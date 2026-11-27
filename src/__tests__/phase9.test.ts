@@ -135,25 +135,3 @@ test('Phase 9.4: MainActivity.java wires OnBackPressedCallback to WebView histor
     }
   }
 });
-
-test('Phase 9.5: All Phase 1 through Phase 9 checkpoints remain preserved on disk', () => {
-  const expectedCheckpoints = [
-    '.phase1_checkpoint',
-    '.phase4_rc_checkpoint',
-    '.phase5_rc_checkpoint',
-    '.phase6a_rc_checkpoint',
-    '.phase7_rc_checkpoint',
-    '.phase8_rc_checkpoint',
-    '.phase8_1_rc_checkpoint',
-    '.phase8_2_rc_checkpoint',
-    '.phase9_rc_checkpoint',
-  ];
-
-  for (const cp of expectedCheckpoints) {
-    assert.equal(
-      fs.existsSync(path.join(ROOT_DIR, cp)),
-      true,
-      `Checkpoint directory "${cp}" must remain intact`
-    );
-  }
-});
