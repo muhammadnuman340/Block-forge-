@@ -1,0 +1,940 @@
+export class AudioEngine {
+  private ctx: AudioContext | null = null;
+  private masterGain: GainNode | null = null;
+  private sfxGain: GainNode | null = null;
+  private musicGain: GainNode | null = null;
+  private voiceGain: GainNode | null = null;
+  private ambienceGain: GainNode | null = null;
+  
+  private nightModeFilter: BiquadFilterNode | null = null;
+  private bassBoostFilter: BiquadFilterNode | null = null;
+  private spatialPanner: StereoPannerNode | null = null;
+  private masterCompressor: DynamicsCompressorNode | null = null;
+
+  private masterVol = 1.0;
+  private sfxVol = 0.4;
+  private musicVol = 0.3;
+  private voiceVol = 1.0;
+  private ambienceVol = 0.2;
+
+  private hapticsEnabled = true;
+  private hapticIntensity = 80;
+  private touchVibrationEnabled = true;
+  private nightModeEnabled = false;
+  private bassBoostEnabled = false;
+  private spatialEnabled = false;
+  private streamerSafeEnabled = false;
+  private monoAudioEnabled = false;
+
+  private dynamicMusicEnabled = true;
+  private lowBatteryAudioEnabled = false;
+  private calmOnlyModeEnabled = false;
+  private highEnergyModeEnabled = false;
+  private shuffleSoundtrackEnabled = false;
+  private headphoneModeEnabled = false;
+  private reduceIntenseFreqEnabled = false;
+  private softSensoryEnabled = false;
+  private lowerBassEnabled = false;
+
+  private musicOscillators: OscillatorNode[] = [];
+  private currentMusicType: 'menu' | 'game' | 'zen' | null = null;
+  private currentMusicTheme: string = 'Futuristic Cyber';
+  private currentAmbientTheme: string = 'Space Theme';
+  private playedStartup = false;
+
+  // Ambience nodes
+  private noiseNode: OscillatorNode | AudioBufferSourceNode | null = null;
+  private ambienceOsc2: OscillatorNode | null = null;
+  private ambienceFilter: BiquadFilterNode | null = null;
+  private ambienceNodeGain: GainNode | null = null;
+  private sfxTimeouts: Set<ReturnType<typeof setTimeout>> = new Set();
+
+  constructor() {
+    this.loadSettings();
+  }
+
+  private safeGetItem(key: string): string | null {
+    try {
+      if (typeof localStorage !== 'undefined') {
+        return localStorage.getItem(key);
+      }
+    } catch {
+      // Storage unavailable or blocked
+    }
+    return null;
+  }
+
+  public isMuted(): boolean {
+    return this.safeGetItem('nx_opt_muteAll') === 'true' || this.masterVol <= 0;
+  }
+
+  public toggleMute(): boolean {
+    const currentlyMuted = this.isMuted();
+    const nextMuted = !currentlyMuted;
+    try {
+      if (typeof localStorage !== 'undefined') {
+        localStorage.setItem('nx_opt_muteAll', nextMuted ? 'true' : 'false');
+      }
+    } catch {}
+    if (nextMuted) {
+      this.masterVol = 0;
+      this.clearPendingSfx();
+      this.stopMusic();
+    } else {
+      const savedMaster = Number(this.safeGetItem('nx_opt_master') || 100);
+      this.masterVol = Math.max(0.1, (Number.isFinite(savedMaster) ? savedMaster : 100) / 100);
+    }
+    this.updateVolumes();
+    return nextMuted;
+  }
+
+  private scheduleSfx(fn: () => void, delayMs: number): void {
+    if (this.isMuted() || this.sfxVol <= 0) return;
+    const id = setTimeout(() => {
+      this.sfxTimeouts.delete(id);
+      if (!this.isMuted() && this.masterVol > 0 && this.sfxVol > 0) {
+        fn();
+      }
+    }, delayMs);
+    this.sfxTimeouts.add(id);
+  }
+
+  public clearPendingSfx(): void {
+    for (const id of this.sfxTimeouts) {
+      clearTimeout(id);
+    }
+    this.sfxTimeouts.clear();
+    if (typeof window !== 'undefined' && 'speechSynthesis' in window) {
+      try {
+        window.speechSynthesis.cancel();
+      } catch {}
+    }
+  }
+
+  private loadSettings() {
+     const getStoredNum = (key: string, def: number) => {
+         const v = this.safeGetItem(key);
+         if (v === null || v.trim() === '') return def;
+         const parsed = Number(v);
+         return Number.isFinite(parsed) ? Math.max(0, Math.min(100, parsed)) : def;
+     };
+     const getStoredStr = (key: string, def: string) => {
+         const v = this.safeGetItem(key);
+         return v || def;
+     };
+
+     const muteAll = this.safeGetItem('nx_opt_muteAll') === 'true';
+     if (muteAll) {
+         this.masterVol = 0;
+     } else {
+         this.masterVol = getStoredNum('nx_opt_master', 100) / 100;
+     }
+
+     this.sfxVol = getStoredNum('nx_opt_sfx', 40) / 100;
+     this.musicVol = getStoredNum('nx_opt_music', 30) / 100;
+     this.voiceVol = getStoredNum('nx_opt_voice', 100) / 100;
+     this.ambienceVol = getStoredNum('nx_opt_ambience', 20) / 100;
+     this.currentMusicTheme = getStoredStr('nx_opt_theme', 'Block Forge Anthem');
+     this.nightModeEnabled = this.safeGetItem('nx_opt_nightMode') === 'true';
+     this.bassBoostEnabled = this.safeGetItem('nx_opt_bassBoost') === 'true';
+     this.spatialEnabled = this.safeGetItem('nx_opt_spatialMode') === 'true';
+     this.streamerSafeEnabled = this.safeGetItem('nx_opt_streamerSafe') === 'true';
+     this.monoAudioEnabled = this.safeGetItem('nx_opt_monoAudio') === 'true';
+     this.lowDistraction = this.safeGetItem('nx_opt_lowDistraction') === 'true';
+     
+     this.hapticIntensity = getStoredNum('nx_opt_haptics', 80);
+     this.touchVibrationEnabled = this.safeGetItem('nx_opt_touchVibration') !== 'false';
+     
+     this.dynamicMusicEnabled = this.safeGetItem('nx_opt_dynamicMusic') !== 'false'; // default true
+     this.lowBatteryAudioEnabled = this.safeGetItem('nx_opt_lowBatteryAudio') === 'true';
+     this.calmOnlyModeEnabled = this.safeGetItem('nx_opt_calmOnlyMode') === 'true';
+     this.highEnergyModeEnabled = this.safeGetItem('nx_opt_highEnergyMode') === 'true';
+     this.shuffleSoundtrackEnabled = this.safeGetItem('nx_opt_shuffleSoundtrack') === 'true';
+     this.headphoneModeEnabled = this.safeGetItem('nx_opt_headphoneMode') === 'true';
+     this.reduceIntenseFreqEnabled = this.safeGetItem('nx_opt_reduceIntenseFreq') === 'true';
+     this.softSensoryEnabled = this.safeGetItem('nx_opt_softSensory') === 'true';
+     this.lowerBassEnabled = this.safeGetItem('nx_opt_lowerBass') === 'true';
+  }
+
+  public init() {
+    if (!this.ctx) {
+      this.loadSettings();
+      const AudioCtor =
+        typeof window !== 'undefined'
+          ? window.AudioContext || (window as any).webkitAudioContext
+          : undefined;
+      if (typeof AudioCtor !== 'function') {
+        return;
+      }
+      this.ctx = new AudioCtor();
+      
+      this.masterGain = this.ctx.createGain();
+      this.sfxGain = this.ctx.createGain();
+      this.musicGain = this.ctx.createGain();
+      this.voiceGain = this.ctx.createGain();
+      this.ambienceGain = this.ctx.createGain();
+
+      this.nightModeFilter = this.ctx.createBiquadFilter();
+      this.nightModeFilter.type = 'lowpass';
+      this.nightModeFilter.frequency.value = this.nightModeEnabled ? 1500 : 20000;
+
+      this.bassBoostFilter = this.ctx.createBiquadFilter();
+      this.bassBoostFilter.type = 'lowshelf';
+      this.bassBoostFilter.frequency.value = 150;
+      this.bassBoostFilter.gain.value = this.bassBoostEnabled ? 6 : 0;
+
+      this.spatialPanner = this.ctx.createStereoPanner();
+      this.spatialPanner.pan.value = 0; // Will be animated if spatial is enabled
+
+      // Create advanced dynamic mixing engine compressor
+      this.masterCompressor = this.ctx.createDynamicsCompressor();
+      this.masterCompressor.threshold.value = -24;
+      this.masterCompressor.knee.value = 30;
+      this.masterCompressor.ratio.value = 12;
+      this.masterCompressor.attack.value = 0.003;
+      this.masterCompressor.release.value = 0.25;
+
+      // Routing
+      this.sfxGain.connect(this.masterGain);
+      this.musicGain.connect(this.masterGain);
+      this.voiceGain.connect(this.masterGain);
+      this.ambienceGain.connect(this.masterGain);
+
+      this.masterGain.connect(this.bassBoostFilter);
+      this.bassBoostFilter.connect(this.spatialPanner);
+      this.spatialPanner.connect(this.nightModeFilter);
+      this.nightModeFilter.connect(this.masterCompressor);
+      this.masterCompressor.connect(this.ctx.destination);
+
+      this.updateVolumes();
+    }
+    if (this.ctx && this.ctx.state === 'suspended' && !this.isMuted()) {
+      this.ctx.resume().catch(() => {});
+    }
+  }
+
+  public setVolumes(master: number, sfx: number, music: number, voice: number = 1.0, ambience: number = 0.5) {
+    const clamp01 = (v: number, fallback: number) =>
+      typeof v === 'number' && Number.isFinite(v) ? Math.max(0, Math.min(1, v)) : fallback;
+    this.masterVol = this.safeGetItem('nx_opt_muteAll') === 'true' ? 0 : clamp01(master, this.masterVol);
+    this.sfxVol = clamp01(sfx, this.sfxVol);
+    this.musicVol = clamp01(music, this.musicVol);
+    this.voiceVol = clamp01(voice, this.voiceVol);
+    this.ambienceVol = clamp01(ambience, this.ambienceVol);
+    if (this.masterVol <= 0) {
+      this.clearPendingSfx();
+      this.stopMusic();
+    }
+    this.updateVolumes();
+  }
+
+  public setHaptics(enabled: boolean) {
+    this.hapticsEnabled = enabled;
+  }
+  
+  public setMonoAudio(enabled: boolean) {
+     // A simple software toggle for Mono Audio isn't straightforward without a Splitter/Merger node chain
+     // But we will respect the conceptual setting. A true Flagship edition might implement real downmixing
+     // but since all synthesized sounds here are already centrally panned mono inherently, we just note it.
+  }
+  
+  public setNightMode(enabled: boolean) {
+    this.nightModeEnabled = enabled;
+    if (this.nightModeFilter && this.ctx) {
+      this.nightModeFilter.frequency.setTargetAtTime(enabled ? 1500 : 20000, this.ctx.currentTime, 0.5);
+    }
+  }
+
+  public setBassBoost(enabled: boolean) {
+    this.bassBoostEnabled = enabled;
+    if (this.bassBoostFilter && this.ctx) {
+       this.bassBoostFilter.gain.setTargetAtTime(enabled ? 8 : 0, this.ctx.currentTime, 0.5);
+    }
+  }
+
+  public setSpatialMode(enabled: boolean) {
+    this.spatialEnabled = enabled;
+  }
+
+  public setStreamerSafe(enabled: boolean) {
+    this.streamerSafeEnabled = enabled;
+  }
+
+  public setDynamicMusic(enabled: boolean) {
+     this.dynamicMusicEnabled = enabled;
+  }
+  public setLowBatteryAudio(enabled: boolean) {
+     this.lowBatteryAudioEnabled = enabled;
+  }
+  public setCalmOnlyMode(enabled: boolean) {
+     this.calmOnlyModeEnabled = enabled;
+  }
+  public setHighEnergyMode(enabled: boolean) {
+     this.highEnergyModeEnabled = enabled;
+  }
+  public setShuffleSoundtrack(enabled: boolean) {
+     this.shuffleSoundtrackEnabled = enabled;
+  }
+  public setHeadphoneMode(enabled: boolean) {
+     this.headphoneModeEnabled = enabled;
+  }
+  public setReduceIntenseFreq(enabled: boolean) {
+     this.reduceIntenseFreqEnabled = enabled;
+     if (this.ctx && this.nightModeFilter) {
+         this.nightModeFilter.frequency.setTargetAtTime(enabled ? 8000 : (this.nightModeEnabled ? 1500 : 20000), this.ctx.currentTime, 0.5);
+     }
+  }
+  public setSoftSensory(enabled: boolean) {
+     this.softSensoryEnabled = enabled;
+  }
+  public setLowerBass(enabled: boolean) {
+     this.lowerBassEnabled = enabled;
+     if (this.ctx && this.bassBoostFilter) {
+         this.bassBoostFilter.gain.setTargetAtTime(enabled ? -10 : (this.bassBoostEnabled ? 8 : 0), this.ctx.currentTime, 0.5);
+     }
+  }
+
+  public setMusicTheme(theme: string) {
+    this.currentMusicTheme = theme;
+    if (this.currentMusicType) {
+       const type = this.currentMusicType;
+       this.stopMusic();
+       this.playMusic(type);
+    }
+  }
+
+  private updateVolumes() {
+    if (this.masterGain && this.sfxGain && this.musicGain && this.voiceGain && this.ambienceGain && this.ctx) {
+      this.masterGain.gain.setTargetAtTime(this.masterVol, this.ctx.currentTime, 0.1);
+      this.sfxGain.gain.setTargetAtTime(this.sfxVol, this.ctx.currentTime, 0.1);
+      
+      const adjustedMusicVol = this.streamerSafeEnabled ? this.musicVol * 0.5 : this.musicVol;
+      this.musicGain.gain.setTargetAtTime(adjustedMusicVol, this.ctx.currentTime, 0.1);
+      
+      this.voiceGain.gain.setTargetAtTime(this.voiceVol, this.ctx.currentTime, 0.1);
+      this.ambienceGain.gain.setTargetAtTime(this.ambienceVol, this.ctx.currentTime, 0.1);
+    }
+  }
+
+  // --- Background ambient generative music ---
+  private musicIntervalId: any = null;
+  private sequencerStep: number = 0;
+  private sequencerNextNoteTime: number = 0;
+  private sequencerTempo: number = 110;
+  private currentIntensityLevel: number = 0;
+  private scheduledNodes: { osc: OscillatorNode, gain: GainNode }[] = [];
+
+  public playMusic(type: 'menu' | 'game' | 'zen') {
+    if (this.isMuted() || this.musicVol <= 0) return;
+    this.init();
+    if (!this.ctx || !this.musicGain) return;
+    if (this.currentMusicType === type) return;
+
+    this.stopMusic();
+    this.currentMusicType = type;
+
+    // Start playing background sequence
+    this.sequencerStep = 0;
+    this.sequencerNextNoteTime = this.ctx.currentTime + 0.1;
+    this.scheduleSequencer();
+
+    if (!this.noiseNode && this.ambienceVol > 0) {
+       this.playAmbience();
+    }
+  }
+
+  public suspendForBackground(): void {
+    this.clearPendingSfx();
+    this.stopMusic();
+    if (this.ctx && this.ctx.state === 'running') {
+      this.ctx.suspend().catch(() => {});
+    }
+  }
+
+  public resumeFromBackground(): void {
+    if (!this.isMuted() && this.ctx && this.ctx.state === 'suspended') {
+      this.ctx.resume().catch(() => {});
+    }
+  }
+
+  private scheduleSequencer = () => {
+    if (!this.ctx || !this.currentMusicType) return;
+    const lookahead = 25.0; // ms
+    const scheduleAheadTime = 0.1; // s
+
+    while (this.sequencerNextNoteTime < this.ctx.currentTime + scheduleAheadTime) {
+        this.scheduleStep(this.sequencerStep, this.sequencerNextNoteTime);
+        this.advanceStep();
+    }
+    
+    // Clean up and disconnect finished nodes to free Web Audio graph memory
+    const now = this.ctx.currentTime;
+    const activeNodes: { osc: OscillatorNode; gain: GainNode }[] = [];
+    for (const node of this.scheduledNodes) {
+      const stopTime = (node.osc as any).stopTime;
+      if (typeof stopTime === 'number' && now < stopTime) {
+        activeNodes.push(node);
+      } else {
+        try { node.osc.disconnect(); } catch {}
+        try { node.gain.disconnect(); } catch {}
+      }
+    }
+    this.scheduledNodes = activeNodes.slice(-64);
+    
+    this.musicIntervalId = setTimeout(this.scheduleSequencer, lookahead);
+  };
+
+  private advanceStep() {
+      // 16th notes based on tempo
+      const secondsPerBeat = 60.0 / this.sequencerTempo;
+      this.sequencerNextNoteTime += 0.25 * secondsPerBeat;
+      this.sequencerStep = (this.sequencerStep + 1) % 16;
+  }
+
+  private scheduleStep(step: number, time: number) {
+      if (!this.ctx || !this.musicGain || this.isMuted() || this.musicVol <= 0) return;
+      if (this.calmOnlyModeEnabled) return; // In calm mode, just rely on playAmbience drone
+
+      let baseFreqs: number[] = [];
+      let oscType: OscillatorType = 'sine';
+      let arpSeq = [0, 3, 7, 10, 12, 10, 7, 3]; // standard minor 7 arpeggio scale intervals
+      let rootNote = 130.81; // C3
+      let isPercussiveStep = step % 4 === 0;
+
+      // Theme-based variations
+      if (this.currentMusicTheme === 'Block Forge Anthem') {
+          rootNote = 130.81; // C3
+          oscType = 'sawtooth';
+      } else if (this.currentMusicTheme === 'Cyber Neon Pack') {
+          rootNote = 146.83; // D3
+          oscType = 'square';
+          arpSeq = [0, 7, 12, 7, 0, 7, 12, 14];
+      } else if (this.currentMusicTheme === 'Retro Arcade Pack') {
+          rootNote = 220; // A3
+          oscType = 'square';
+      } else if (this.currentMusicTheme === 'Space Nexus Pack') {
+          rootNote = 110; // A2
+          oscType = 'sine';
+          arpSeq = [0, 5, 7, 12, 7, 5, 0, -5];
+      } else if (this.currentMusicTheme === 'Desert Forge Pack') {
+          rootNote = 123.47; // B2
+          oscType = 'triangle';
+          arpSeq = [0, 1, 4, 7, 8, 7, 4, 1]; // Phrygian feel
+      } else if (this.currentMusicTheme === 'Lo-Fi Study Pack') {
+          rootNote = 103.83; // G#2
+          oscType = 'triangle';
+          arpSeq = [0, 3, 7, 10, 7, 3, 0, -5];
+          this.sequencerTempo = 85; 
+      }
+
+      if (this.highEnergyModeEnabled) {
+          this.sequencerTempo = 130;
+      } else {
+          this.sequencerTempo = this.currentMusicTheme === 'Lo-Fi Study Pack' ? 85 : 110;
+      }
+
+      // 1. DYNAMIC BASS GENERATION (Always active)
+      if (step % 2 === 0) {
+          const bassOsc = this.ctx.createOscillator();
+          const bassGain = this.ctx.createGain();
+          bassOsc.type = this.currentMusicTheme === 'Retro Arcade Pack' ? 'square' : 'triangle';
+          // Follow the root progression roughly
+          let shift = step < 8 ? 0 : (step < 12 ? -5 : -2);
+          bassOsc.frequency.value = rootNote * 0.5 * Math.pow(2, shift / 12);
+          
+          bassGain.gain.setValueAtTime(0, time);
+          bassGain.gain.linearRampToValueAtTime(0.3, time + 0.05);
+          bassGain.gain.exponentialRampToValueAtTime(0.001, time + 0.3);
+
+          bassOsc.connect(bassGain);
+          bassGain.connect(this.musicGain);
+
+          bassOsc.start(time);
+          bassOsc.stop(time + 0.3);
+          (bassOsc as any).stopTime = time + 0.3;
+          this.scheduledNodes.push({ osc: bassOsc, gain: bassGain });
+      }
+
+      // 2. DYNAMIC DRUMS (Intensity >= 1)
+      if (this.currentIntensityLevel >= 1 && this.dynamicMusicEnabled && !this.softSensoryEnabled) {
+          // Kick Drum on 0, 4, 8, 12
+          if (step % 4 === 0) {
+              const kickOsc = this.ctx.createOscillator();
+              const kickGain = this.ctx.createGain();
+              kickOsc.type = 'sine';
+              kickOsc.frequency.setValueAtTime(150, time);
+              kickOsc.frequency.exponentialRampToValueAtTime(40, time + 0.1);
+              
+              kickGain.gain.setValueAtTime(0.6, time);
+              kickGain.gain.exponentialRampToValueAtTime(0.001, time + 0.3);
+
+              kickOsc.connect(kickGain);
+              kickGain.connect(this.musicGain);
+
+              kickOsc.start(time);
+              kickOsc.stop(time + 0.3);
+              (kickOsc as any).stopTime = time + 0.3;
+              this.scheduledNodes.push({ osc: kickOsc, gain: kickGain });
+          }
+
+          // Snare / Clap on 4, 12 (Intensity >= 2)
+          if (this.currentIntensityLevel >= 2 && (step === 4 || step === 12)) {
+              // Creating a noise burst for snare (simplified)
+              const snareOsc = this.ctx.createOscillator();
+              const snareGain = this.ctx.createGain();
+              snareOsc.type = 'square';
+              snareOsc.frequency.setValueAtTime(300, time);
+              snareGain.gain.setValueAtTime(0.3, time);
+              snareGain.gain.exponentialRampToValueAtTime(0.01, time + 0.2);
+              
+              snareOsc.connect(snareGain);
+              snareGain.connect(this.musicGain);
+
+              snareOsc.start(time);
+              snareOsc.stop(time + 0.2);
+              (snareOsc as any).stopTime = time + 0.2;
+              this.scheduledNodes.push({ osc: snareOsc, gain: snareGain });
+          }
+      }
+
+      // 3. ARP MELODY (Intensity >= 3 or Menu)
+      if (this.currentIntensityLevel >= 3 || this.currentMusicType === 'menu') {
+          // Play 8th note arpeggios
+          if (step % 2 === 0) {
+              const arpIndex = (step / 2) % arpSeq.length;
+              const arpOsc = this.ctx.createOscillator();
+              const arpGain = this.ctx.createGain();
+              
+              // Filter out intense highs if setting enabled
+              let targetOsc: AudioNode = arpOsc;
+              if (this.reduceIntenseFreqEnabled || this.softSensoryEnabled) {
+                  const lpFilter = this.ctx.createBiquadFilter();
+                  lpFilter.type = 'lowpass';
+                  lpFilter.frequency.value = 1000;
+                  arpOsc.connect(lpFilter);
+                  targetOsc = lpFilter;
+              }
+              
+              arpOsc.type = oscType;
+              let scaleVal = arpSeq[arpIndex];
+              arpOsc.frequency.value = rootNote * 2 * Math.pow(2, scaleVal / 12);
+
+              arpGain.gain.setValueAtTime(0, time);
+              arpGain.gain.linearRampToValueAtTime(0.08, time + 0.02);
+              arpGain.gain.exponentialRampToValueAtTime(0.001, time + 0.25);
+
+              targetOsc.connect(arpGain);
+              arpGain.connect(this.musicGain);
+
+              arpOsc.start(time);
+              arpOsc.stop(time + 0.3);
+              (arpOsc as any).stopTime = time + 0.3;
+              this.scheduledNodes.push({ osc: arpOsc, gain: arpGain });
+          }
+      }
+
+      // 4. DANGER TENSION (Intensity >= 5)
+      if (this.currentIntensityLevel >= 5 && step % 4 === 0) {
+          const beatOsc = this.ctx.createOscillator();
+          const beatGain = this.ctx.createGain();
+          beatOsc.type = 'sawtooth';
+          beatOsc.frequency.setValueAtTime(rootNote * 4, time); // High pitched tension pulse
+          
+          beatGain.gain.setValueAtTime(0.02, time);
+          beatGain.gain.exponentialRampToValueAtTime(0.1, time + 0.1);
+          beatGain.gain.exponentialRampToValueAtTime(0.001, time + 0.4);
+
+          // Spatial swirling
+          if (this.spatialEnabled && this.spatialPanner) {
+              this.spatialPanner.pan.setTargetAtTime(Math.sin(time * 5), time, 0.1);
+          }
+
+          beatOsc.connect(beatGain);
+          beatGain.connect(this.musicGain);
+
+          beatOsc.start(time);
+          beatOsc.stop(time + 0.4);
+          (beatOsc as any).stopTime = time + 0.4;
+          this.scheduledNodes.push({ osc: beatOsc, gain: beatGain });
+      }
+  }
+
+  public stopMusic() {
+    if (this.musicIntervalId) {
+        clearTimeout(this.musicIntervalId);
+        this.musicIntervalId = null;
+    }
+    this.scheduledNodes.forEach(node => {
+       try { node.osc.stop(); } catch(e) {}
+       try { node.osc.disconnect(); } catch(e) {}
+       try { node.gain.disconnect(); } catch(e) {}
+    });
+    this.scheduledNodes = [];
+    this.currentMusicType = null;
+    
+    if (this.noiseNode) {
+       try { (this.noiseNode as any).stop?.(); } catch(e) {}
+       try { this.noiseNode.disconnect(); } catch(e) {}
+       this.noiseNode = null;
+    }
+    if (this.ambienceOsc2) {
+       try { this.ambienceOsc2.stop(); } catch(e) {}
+       try { this.ambienceOsc2.disconnect(); } catch(e) {}
+       this.ambienceOsc2 = null;
+    }
+    if (this.ambienceFilter) {
+       try { this.ambienceFilter.disconnect(); } catch(e) {}
+       this.ambienceFilter = null;
+    }
+    if (this.ambienceNodeGain) {
+       try { this.ambienceNodeGain.disconnect(); } catch(e) {}
+       this.ambienceNodeGain = null;
+    }
+  }
+  
+  // Generates smooth deep sub-bass ambiance instead of white noise
+  private playAmbience() {
+     if (!this.ctx || !this.ambienceGain) return;
+     
+     // Stop existing if any
+     if (this.noiseNode) {
+       try { (this.noiseNode as any).stop?.(); } catch(e) {}
+       try { this.noiseNode.disconnect(); } catch(e) {}
+       this.noiseNode = null;
+     }
+     if (this.ambienceOsc2) {
+       try { this.ambienceOsc2.stop(); } catch(e) {}
+       try { this.ambienceOsc2.disconnect(); } catch(e) {}
+       this.ambienceOsc2 = null;
+     }
+     if (this.ambienceFilter) {
+       try { this.ambienceFilter.disconnect(); } catch(e) {}
+       this.ambienceFilter = null;
+     }
+     if (this.ambienceNodeGain) {
+       try { this.ambienceNodeGain.disconnect(); } catch(e) {}
+       this.ambienceNodeGain = null;
+     }
+
+     const osc1 = this.ctx.createOscillator();
+     const osc2 = this.ctx.createOscillator();
+     this.noiseNode = osc1;
+     this.ambienceOsc2 = osc2;
+     
+     const gain = this.ctx.createGain();
+     this.ambienceNodeGain = gain;
+     gain.gain.value = 0.2; // Softer drone
+
+     osc1.type = 'sine';
+     osc1.frequency.value = 55; // Low A
+     
+     osc2.type = 'sine';
+     osc2.frequency.value = 55.3; // Slight detune for slow beat frequency
+     
+     this.ambienceFilter = this.ctx.createBiquadFilter();
+     this.ambienceFilter.type = 'lowpass';
+     this.ambienceFilter.frequency.value = 120; // Deep space rumble
+
+     osc1.connect(this.ambienceFilter);
+     osc2.connect(this.ambienceFilter);
+     
+     this.ambienceFilter.connect(gain);
+     gain.connect(this.ambienceGain);
+     
+     osc1.start();
+     osc2.start();
+  }
+
+  public setIntensity(level: number) {
+     if (this.currentMusicType !== 'game' || !this.ctx || !this.dynamicMusicEnabled) return;
+     this.currentIntensityLevel = level;
+  }
+
+
+  // --- Spoken Voice Announcer (Replaced with soft pleasant tones) --- //
+  public announce(text: string, force: boolean = false) {
+     if (this.isMuted() || this.masterVol <= 0 || this.voiceVol <= 0.05) return;
+     if (this.streamerSafeEnabled && !force) return; 
+     this.init();
+
+     this.playTone(600, 'sine', 0.1, 0.3);
+
+     if (typeof window !== 'undefined' && 'speechSynthesis' in window) {
+         try {
+             window.speechSynthesis.cancel();
+             const utterance = new SpeechSynthesisUtterance(text);
+             utterance.volume = Math.min(1, Math.max(0, this.voiceVol * this.masterVol));
+             utterance.rate = 1.1;
+             utterance.pitch = 1.2;
+             
+             // Try to find a pleasant female voice or English voice
+             const voices = window.speechSynthesis.getVoices();
+             const goodVoice = voices.find(v => v.name.includes('Google') || v.name.includes('Samantha') || v.name.includes('Siri')) || voices.find(v => v.lang.startsWith('en'));
+             if (goodVoice) utterance.voice = goodVoice;
+             
+             window.speechSynthesis.speak(utterance);
+         } catch(e) {}
+     }
+  }
+
+  public playNumanXStartup() {
+    if (this.playedStartup || this.isMuted() || this.masterVol <= 0 || this.sfxVol <= 0) return;
+    this.init();
+    if (!this.ctx || !this.sfxGain) return;
+    this.playedStartup = true;
+    
+    // NumanX Signature Chord
+    [261.63, 392.00, 523.25, 1046.50].forEach((freq, idx) => {
+        const osc = this.ctx!.createOscillator();
+        const gain = this.ctx!.createGain();
+        osc.type = 'sine';
+        osc.frequency.value = freq;
+        
+        gain.gain.setValueAtTime(0, this.ctx!.currentTime);
+        gain.gain.linearRampToValueAtTime(0.05, this.ctx!.currentTime + 0.1);
+        gain.gain.exponentialRampToValueAtTime(0.001, this.ctx!.currentTime + 3 + (idx * 0.5));
+        
+        osc.connect(gain);
+        gain.connect(this.sfxGain!);
+        osc.onended = () => {
+          try {
+            osc.disconnect();
+            gain.disconnect();
+          } catch {}
+        };
+        osc.start();
+        osc.stop(this.ctx!.currentTime + 4);
+    });
+  }
+
+  public triggerHaptic(type: 'light' | 'medium' | 'heavy' | 'success') {
+    if (!this.hapticsEnabled || typeof navigator === 'undefined' || typeof navigator.vibrate !== 'function') return;
+    
+    const scale = Math.max(0, this.hapticIntensity / 100);
+    if (scale === 0) return;
+
+    switch (type) {
+      case 'light': navigator.vibrate(10 * scale); break;
+      case 'medium': navigator.vibrate(20 * scale); break;
+      case 'heavy': navigator.vibrate([30 * scale, 20, 30 * scale]); break;
+      case 'success': navigator.vibrate([20 * scale, 30, 20 * scale, 30, 40 * scale]); break;
+    }
+  }
+
+  // --- Sound Effects Synthesizer --- //
+
+  private playTone(freq: number, type: OscillatorType, duration: number, vol = 1.0, sweepFreq?: number) {
+    if (!this.ctx || !this.sfxGain || this.isMuted() || this.masterVol <= 0 || this.sfxVol <= 0) return;
+    const osc = this.ctx.createOscillator();
+    const gain = this.ctx.createGain();
+    
+    // Randomize panning slightly if spatial is enabled for spatial texture
+    let targetGain: AudioNode = gain;
+    let localPanner: StereoPannerNode | null = null;
+    if (this.spatialEnabled) {
+        localPanner = this.ctx.createStereoPanner();
+        localPanner.pan.value = (Math.random() * 0.6) - 0.3; // Slight left/right
+        gain.connect(localPanner);
+        targetGain = localPanner;
+    }
+
+    osc.type = type;
+    osc.frequency.setValueAtTime(freq, this.ctx.currentTime);
+    
+    if (sweepFreq) {
+      osc.frequency.exponentialRampToValueAtTime(sweepFreq, this.ctx.currentTime + duration);
+    }
+
+    gain.gain.setValueAtTime(vol, this.ctx.currentTime);
+    gain.gain.exponentialRampToValueAtTime(0.01, this.ctx.currentTime + duration);
+
+    osc.connect(gain);
+    targetGain.connect(this.sfxGain);
+
+    osc.onended = () => {
+      try {
+        osc.disconnect();
+        if (localPanner) localPanner.disconnect();
+        gain.disconnect();
+      } catch {}
+    };
+
+    osc.start();
+    osc.stop(this.ctx.currentTime + duration);
+  }
+
+  public playTap() {
+    this.init();
+    this.playTone(600, 'sine', 0.05, 0.2);
+    if (this.touchVibrationEnabled) this.triggerHaptic('light');
+  }
+
+  public playPickup() {
+    this.init();
+    this.playTone(300, 'sine', 0.1, 0.3, 600);
+    if (this.touchVibrationEnabled) this.triggerHaptic('light');
+  }
+
+  public playPlace(material: string = 'wood') {
+    this.init();
+    switch (material.toLowerCase()) {
+      case 'metal':
+        this.playTone(800, 'sine', 0.05, 0.4, 400); // Sharp hit
+        this.playTone(300, 'triangle', 0.1, 0.3, 100);
+        if (this.touchVibrationEnabled) this.triggerHaptic('heavy');
+        break;
+      case 'crystal':
+        this.playTone(1200, 'sine', 0.15, 0.15, 2000); // Glass shimmer
+        this.playTone(1800, 'sine', 0.2, 0.1, 800);
+        if (this.touchVibrationEnabled) this.triggerHaptic('light');
+        break;
+      case 'neon':
+        this.playTone(400, 'triangle', 0.1, 0.2, 100); // Digital zap
+        this.playTone(600, 'sine', 0.1, 0.2, 50);
+        if (this.touchVibrationEnabled) this.triggerHaptic('medium');
+        break;
+      case 'wood':
+      default:
+        this.playTone(150, 'triangle', 0.1, 0.4, 50); // Warm knock
+        this.playTone(100, 'sine', 0.1, 0.5, 20);
+        if (this.touchVibrationEnabled) this.triggerHaptic('medium');
+        break;
+    }
+  }
+
+  public playTargetNearFail() {
+     this.init();
+     this.playTone(150, 'triangle', 0.15, 0.3, 100);
+     this.scheduleSfx(() => this.playTone(150, 'triangle', 0.15, 0.3, 100), 200);
+     this.triggerHaptic('heavy');
+  }
+
+  public playInvalid() {
+    this.init();
+    this.playTone(200, 'triangle', 0.15, 0.2, 180);
+    this.scheduleSfx(() => this.playTone(180, 'triangle', 0.15, 0.2, 150), 100);
+    this.triggerHaptic('heavy');
+  }
+
+  public playGameOver() {
+    this.init();
+    this.stopMusic();
+    
+    // Defeat Theme - Gentle retry motivation tone (falling minor)
+    [329.63, 261.63, 196.00].forEach((freq, idx) => {
+       this.scheduleSfx(() => this.playTone(freq, 'sine', 1.0, 0.4, freq * 0.9), idx * 300);
+    });
+    this.triggerHaptic('heavy');
+    this.announce("Game Over.");
+  }
+
+  public playVictory() {
+    this.init();
+    this.stopMusic();
+    
+    // Victory Theme - Instant major-key celebration
+    [261.63, 329.63, 392.00, 523.25].forEach((freq, idx) => {
+       this.scheduleSfx(() => this.playTone(freq, 'triangle', 0.5, 0.5), idx * 150);
+    });
+    this.scheduleSfx(() => this.playTone(1046.50, 'square', 1.0, 0.6), 600);
+    this.triggerHaptic('success');
+    this.announce("Victory!");
+  }
+
+  private lowDistraction = false;
+
+  public setLowDistraction(enabled: boolean) {
+     this.lowDistraction = enabled;
+  }
+
+  public playClear(lines: number) {
+    this.init();
+    
+    const volMod = this.nightModeEnabled ? 0.4 : 1.0;
+    
+    if (this.lowDistraction) {
+       this.playTone(400, 'sine', 0.1, 0.1 * volMod);
+       if(lines >= 4) this.triggerHaptic('success');
+       else this.triggerHaptic('light');
+       return;
+    }
+    
+    const baseFreq = 400 + (lines * 100);
+    
+    this.playTone(baseFreq, 'sine', 0.3, 0.3 * volMod);
+    
+    if (lines >= 2) this.scheduleSfx(() => this.playTone(baseFreq * 1.25, 'sine', 0.3, 0.3 * volMod), 50);
+    if (lines >= 3) this.scheduleSfx(() => this.playTone(baseFreq * 1.5, 'sine', 0.4, 0.3 * volMod), 100);
+
+    if (lines >= 4) {
+      this.scheduleSfx(() => this.playTone(100, 'triangle', 0.5, 0.5 * volMod, 20), 130);
+      this.scheduleSfx(() => this.playTone(800, 'sine', 0.3, 0.2 * volMod, 1200), 100);
+      this.triggerHaptic('success');
+      this.announce("Legendary Clear!");
+    } else {
+      this.triggerHaptic('heavy');
+    }
+  }
+
+  public playCombo(comboLevel: number) {
+    this.init();
+    const freq = 400 * Math.pow(1.1, comboLevel); // Pitch shifts up
+    const isEpic = comboLevel >= 10;
+    
+    this.playTone(freq, 'sine', isEpic ? 0.3 : 0.2, isEpic ? 0.4 : 0.2);
+    this.scheduleSfx(() => this.playTone(freq * 1.5, 'triangle', isEpic ? 0.4 : 0.3, isEpic ? 0.3 : 0.2), 100);
+    
+    if (isEpic) {
+       this.scheduleSfx(() => this.playTone(freq * 2, 'sine', 0.4, 0.5), 200);
+       this.triggerHaptic('success');
+    } else {
+       this.triggerHaptic('medium');
+    }
+    
+    if (comboLevel === 5) this.announce("Combo Rising!");
+    if (comboLevel === 10) this.announce("Unstoppable!");
+    if (comboLevel === 20) this.announce("Legendary!");
+  }
+
+  public playReward() {
+    this.init();
+    [0, 50, 100, 150, 200, 250].forEach((delay, i) => {
+        this.scheduleSfx(() => {
+            this.playTone(600 + (i * 100), 'sine', 0.2, 0.1);
+        }, delay);
+    });
+    this.triggerHaptic('success');
+  }
+
+  public playChestOpen() {
+    this.init();
+    this.playTone(400, 'sine', 0.2, 0.5, 600);
+    this.scheduleSfx(() => this.playTone(600, 'sine', 0.3, 0.5, 800), 200);
+    this.scheduleSfx(() => this.playTone(1200, 'triangle', 0.4, 0.6, 1200), 500);
+    this.triggerHaptic('success');
+  }
+
+  public playAchievementUnlock() {
+    this.init();
+    this.playReward();
+    this.scheduleSfx(() => this.playTone(1000, 'square', 0.3, 0.5, 800), 300);
+    this.scheduleSfx(() => this.announce("Achievement Unlocked!"), 400);
+    this.triggerHaptic('success');
+  }
+
+  public playDailyComplete() {
+    this.init();
+    this.playReward();
+    this.scheduleSfx(() => this.announce("Daily Mission Complete."), 400);
+  }
+
+  public playMenuHover() {
+    this.init();
+    this.playTone(800, 'sine', 0.05, 0.05);
+  }
+}
+
+// Global scope initialization for lastOut
+let lastOut = 0;
+
+export const audio = new AudioEngine();

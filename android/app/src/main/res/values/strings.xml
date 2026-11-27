@@ -1,0 +1,7 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+    <string name="app_name">Block Forge</string>
+    <string name="title_activity_main">Block Forge</string>
+    <string name="package_name">com.numanx.blockforge</string>
+    <string name="custom_url_scheme">com.numanx.blockforge</string>
+</resources>

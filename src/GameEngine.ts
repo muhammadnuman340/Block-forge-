@@ -1,0 +1,2314 @@
+// Game Engine logic for 8x8 block puzzle
+
+export type CellValue = number; // 0 = empty, 1-6 = colors, 7+ = specials
+
+export type Rarity = 'common' | 'rare' | 'epic' | 'legendary';
+export type BlockType = 'standard' | 'bomb' | 'gold' | 'multiplier';
+
+export interface BlockShape {
+  id: string;
+  grid: number[][]; // e.g. [[1, 1], [1, 1]] for a 2x2 square
+  color: number;
+  rarity?: Rarity;
+  type?: BlockType;
+  minGridSize?: number;
+  maxGridSize?: number;
+}
+
+export const GRID_SIZE = 10;
+
+export const COLORS = [
+  'bg-transparent',
+  'bg-[#06b6d4] shadow-[inset_3px_3px_rgba(255,255,255,0.6),inset_-3px_-3px_rgba(0,0,0,0.4),0_8px_16px_rgba(0,0,0,0.4)] rounded-[4px] border border-[#0891b2] block-pop', // Cyan
+  'bg-[#ec4899] shadow-[inset_3px_3px_rgba(255,255,255,0.6),inset_-3px_-3px_rgba(0,0,0,0.4),0_8px_16px_rgba(0,0,0,0.4)] rounded-[4px] border border-[#db2777] block-pop', // Pink
+  'bg-[#eab308] shadow-[inset_3px_3px_rgba(255,255,255,0.7),inset_-3px_-3px_rgba(0,0,0,0.4),0_8px_16px_rgba(0,0,0,0.4)] rounded-[4px] border border-[#ca8a04] block-pop', // Yellow
+  'bg-[#10b981] shadow-[inset_3px_3px_rgba(255,255,255,0.6),inset_-3px_-3px_rgba(0,0,0,0.4),0_8px_16px_rgba(0,0,0,0.4)] rounded-[4px] border border-[#059669] block-pop', // Emerald
+  'bg-[#f97316] shadow-[inset_3px_3px_rgba(255,255,255,0.6),inset_-3px_-3px_rgba(0,0,0,0.4),0_8px_16px_rgba(0,0,0,0.4)] rounded-[4px] border border-[#ea580c] block-pop', // Orange
+  'bg-[#8b5cf6] shadow-[inset_3px_3px_rgba(255,255,255,0.6),inset_-3px_-3px_rgba(0,0,0,0.4),0_8px_16px_rgba(0,0,0,0.4)] rounded-[4px] border border-[#7c3aed] block-pop', // Purple
+  // Specials
+  'bg-red-600 shadow-[inset_3px_3px_rgba(255,255,255,0.7),inset_-3px_-3px_rgba(0,0,0,0.5),0_0_25px_rgba(225,29,72,0.8)] rounded-[4px] border border-red-800 bg-[url("data:image/svg+xml,%3Csvg xmlns=\'http://www.w3.org/2000/svg\' width=\'12\' height=\'12\' viewBox=\'0 0 24 24\' fill=\'none\' stroke=\'white\' stroke-width=\'2\' stroke-linecap=\'round\' stroke-linejoin=\'round\'%3E%3Cpath d=\'M12 22a8.5 8.5 0 0 0 8.5-8.5c0-4.2-3.1-7.8-7.3-8.4A2 2 0 0 0 11 3.2V2a1 1 0 0 1 2 0v1.2a2 2 0 0 0-2.2 2A8.5 8.5 0 0 0 3.5 13.5 8.5 8.5 0 0 0 12 22z\'/%3E%3C/svg%3E")] bg-center bg-no-repeat',
+  'bg-yellow-400 shadow-[inset_3px_3px_rgba(255,255,255,0.8),inset_-3px_-3px_rgba(0,0,0,0.4),0_0_25px_rgba(251,191,36,0.9)] rounded-[4px] border border-yellow-600 bg-[url("data:image/svg+xml,%3Csvg xmlns=\'http://www.w3.org/2000/svg\' width=\'24\' height=\'24\' viewBox=\'0 0 24 24\' fill=\'none\' stroke=\'rgba(255,255,255,0.8)\' stroke-width=\'2\' stroke-linecap=\'round\' stroke-linejoin=\'round\'%3E%3Cpath d=\'M12 2L15 9l8 1-6 5.5 2 8-7-4.5L5 23.5l2-8L1 10l8-1z\'/%3E%3C/svg%3E")] bg-center bg-no-repeat',
+  'bg-blue-500 shadow-[inset_3px_3px_rgba(255,255,255,0.8),inset_-3px_-3px_rgba(0,0,0,0.5),0_0_25px_rgba(56,189,248,0.8)] rounded-[4px] border border-blue-800 bg-[url("data:image/svg+xml,%3Csvg xmlns=\'http://www.w3.org/2000/svg\' width=\'16\' height=\'16\' viewBox=\'0 0 24 24\' fill=\'none\' stroke=\'white\' stroke-width=\'3\' stroke-linecap=\'round\' stroke-linejoin=\'round\'%3E%3Cpath d=\'M6 18L18 6M6 6l12 12\'/%3E%3C/svg%3E")] bg-center bg-no-repeat'
+];
+
+export const BASE_SHAPES: Omit<BlockShape, 'id'>[] = [
+  // 1x1
+  { grid: [[1]], color: 1, rarity: 'common', type: 'standard' },
+  // 1x2 and 2x1
+  { grid: [[1, 1]], color: 2, rarity: 'common', type: 'standard' },
+  { grid: [[1], [1]], color: 2, rarity: 'common', type: 'standard' },
+  // 1x3 and 3x1
+  { grid: [[1, 1, 1]], color: 3, rarity: 'common', type: 'standard' },
+  { grid: [[1], [1], [1]], color: 3, rarity: 'common', type: 'standard' },
+  // 1x4 and 4x1
+  { grid: [[1, 1, 1, 1]], color: 4, rarity: 'rare', type: 'standard' },
+  { grid: [[1], [1], [1], [1]], color: 4, rarity: 'rare', type: 'standard' },
+  // 1x5 and 5x1
+  { grid: [[1, 1, 1, 1, 1]], color: 5, rarity: 'epic', type: 'standard' },
+  { grid: [[1], [1], [1], [1], [1]], color: 5, rarity: 'epic', type: 'standard' },
+  // Squares
+  { grid: [[1, 1], [1, 1]], color: 2, rarity: 'common', type: 'standard' },
+  { grid: [[1, 1, 1], [1, 1, 1], [1, 1, 1]], color: 6, rarity: 'rare', type: 'standard' },
+  // L Shapes
+  { grid: [[1, 0], [1, 1]], color: 3, rarity: 'common', type: 'standard' },
+  { grid: [[0, 1], [1, 1]], color: 4, rarity: 'common', type: 'standard' },
+  { grid: [[1, 1], [1, 0]], color: 5, rarity: 'common', type: 'standard' },
+  { grid: [[1, 1], [0, 1]], color: 1, rarity: 'common', type: 'standard' },
+  // Big L
+  { grid: [[1, 0, 0], [1, 0, 0], [1, 1, 1]], color: 2, rarity: 'rare', type: 'standard' },
+  { grid: [[0, 0, 1], [0, 0, 1], [1, 1, 1]], color: 3, rarity: 'rare', type: 'standard' },
+  { grid: [[1, 1, 1], [1, 0, 0], [1, 0, 0]], color: 4, rarity: 'rare', type: 'standard' },
+  { grid: [[1, 1, 1], [0, 0, 1], [0, 0, 1]], color: 5, rarity: 'rare', type: 'standard' },
+  // T Shapes
+  { grid: [[1, 1, 1], [0, 1, 0]], color: 6, rarity: 'common', type: 'standard' },
+  { grid: [[0, 1, 0], [1, 1, 1]], color: 1, rarity: 'common', type: 'standard' },
+  { grid: [[1, 0], [1, 1], [1, 0]], color: 2, rarity: 'common', type: 'standard' },
+  { grid: [[0, 1], [1, 1], [0, 1]], color: 3, rarity: 'common', type: 'standard' },
+  // Zigzag (S/Z)
+  { grid: [[0, 1, 1], [1, 1, 0]], color: 4, rarity: 'rare', type: 'standard' },
+  { grid: [[1, 1, 0], [0, 1, 1]], color: 5, rarity: 'rare', type: 'standard' },
+  { grid: [[1, 0], [1, 1], [0, 1]], color: 6, rarity: 'rare', type: 'standard' },
+  { grid: [[0, 1], [1, 1], [1, 0]], color: 1, rarity: 'rare', type: 'standard' },
+  // U shape
+  { grid: [[1, 0, 1], [1, 1, 1]], color: 2, rarity: 'epic', type: 'standard' },
+  { grid: [[1, 1, 1], [1, 0, 1]], color: 3, rarity: 'epic', type: 'standard' },
+  { grid: [[1, 1], [0, 1], [1, 1]], color: 4, rarity: 'epic', type: 'standard' },
+  { grid: [[1, 1], [1, 0], [1, 1]], color: 5, rarity: 'epic', type: 'standard' },
+  // Cross mini
+  { grid: [[0, 1, 0], [1, 1, 1], [0, 1, 0]], color: 6, rarity: 'epic', type: 'standard' },
+  // Big blocks
+  { grid: [[1, 1, 1, 1], [1, 1, 1, 1], [1, 1, 1, 1], [1, 1, 1, 1]], color: 2, rarity: 'legendary', type: 'standard', minGridSize: 10 },
+  { grid: [[0, 1, 0], [1, 1, 1], [0, 1, 0], [0, 1, 0]], color: 1, rarity: 'epic', type: 'standard', minGridSize: 8 },
+  // Giant Lines
+  { grid: [[1, 1, 1, 1, 1, 1]], color: 3, rarity: 'legendary', type: 'standard', minGridSize: 10 },
+  { grid: [[1], [1], [1], [1], [1], [1]], color: 3, rarity: 'legendary', type: 'standard', minGridSize: 10 },
+];
+
+export const SPECIAL_BLOCKS: Omit<BlockShape, 'id'>[] = [
+  { grid: [[1]], color: 7, rarity: 'epic', type: 'bomb' }, // Bomb
+  { grid: [[1]], color: 8, rarity: 'legendary', type: 'gold' }, // Gold
+  { grid: [[1]], color: 9, rarity: 'epic', type: 'multiplier' }, // Multiplier
+];
+
+import { gameRandom } from './PRNG';
+
+export function createEmptyGrid(size: number = 10): number[][] {
+  const safeSize =
+    Number.isFinite(size) && size >= 1 && size <= 20 ? Math.floor(size) : GRID_SIZE;
+  return Array.from({ length: safeSize }, () => Array(safeSize).fill(0));
+}
+
+export function isValidBlockShape(raw: unknown): raw is BlockShape {
+  if (!raw || typeof raw !== 'object') return false;
+  const b = raw as Partial<BlockShape>;
+  if (typeof b.id !== 'string' || b.id.trim() === '') return false;
+  if (!Number.isFinite(b.color) || !Number.isInteger(b.color) || (b.color as number) < 1 || (b.color as number) > 9) {
+    return false;
+  }
+  if (!Array.isArray(b.grid) || b.grid.length === 0 || b.grid.length > 10) return false;
+  const cols = Array.isArray(b.grid[0]) ? b.grid[0].length : 0;
+  if (cols === 0 || cols > 10) return false;
+  let hasFilledCell = false;
+  for (let r = 0; r < b.grid.length; r++) {
+    const row = b.grid[r];
+    if (!Array.isArray(row) || row.length !== cols) return false;
+    for (let c = 0; c < cols; c++) {
+      const cell = row[c];
+      if (!Number.isFinite(cell)) return false;
+      if (cell !== 0) hasFilledCell = true;
+    }
+  }
+  return hasFilledCell;
+}
+
+export function isValidSquareGrid(rawGrid: unknown, maxSize: number = 20): rawGrid is number[][] {
+  if (!Array.isArray(rawGrid) || rawGrid.length < 1 || rawGrid.length > maxSize) return false;
+  const size = rawGrid.length;
+  for (let r = 0; r < size; r++) {
+    const row = rawGrid[r];
+    if (!Array.isArray(row) || row.length !== size) return false;
+    for (let c = 0; c < size; c++) {
+      const cell = row[c];
+      if (typeof cell !== 'number' || !Number.isFinite(cell) || !Number.isSafeInteger(cell) || cell < 0) {
+        return false;
+      }
+    }
+  }
+  return true;
+}
+
+export function getRandomBlocks(count: number, grid?: number[][], isEndless: boolean = false, momentum: number = 0): BlockShape[] {
+  const safeCount = Number.isFinite(count) && count > 0 ? Math.min(10, Math.floor(count)) : 3;
+  const safeMomentum = Number.isFinite(momentum) ? Math.max(0, Math.min(100, momentum)) : 0;
+  const result: BlockShape[] = [];
+  
+  let emptyCount = 100;
+  let totalCells = 100;
+  let currentGridSize = 10;
+  if (isValidSquareGrid(grid)) {
+     currentGridSize = grid.length;
+     totalCells = grid.length * grid[0].length;
+     emptyCount = 0;
+     for (let r=0; r<grid.length; r++) {
+         for (let c=0; c<grid[r].length; c++) {
+             if (grid[r][c] === 0) emptyCount++;
+         }
+     }
+  }
+
+  // Filter shapes based on grid size constraints once
+  const sizeFilteredShapes = BASE_SHAPES.filter(s => {
+      if (s.minGridSize && currentGridSize < s.minGridSize) return false;
+      if (s.maxGridSize && currentGridSize > s.maxGridSize) return false;
+      return true;
+  });
+
+  for (let i = 0; i < safeCount; i++) {
+    let shapeTemplate;
+    const rand = gameRandom();
+    
+    // Calculate rare chance based on momentum (up to 15% with high momentum), disabled if endless
+    const rareChance = isEndless ? 0 : 0.02 + (safeMomentum / 100) * 0.13;
+    
+    if (rand < rareChance && !isEndless) {
+       shapeTemplate = SPECIAL_BLOCKS[Math.floor(gameRandom() * SPECIAL_BLOCKS.length)];
+    } else {
+       // Filter previously size-filtered shapes based on crowdedness
+       let availableShapes = sizeFilteredShapes;
+       if (isValidSquareGrid(grid) && emptyCount < (totalCells * 0.35)) {
+          // Crowded board -> strictly spawn small recovery shapes (<= 3 blocks) plus a slight chance for lines
+          availableShapes = sizeFilteredShapes.filter(s => {
+              const area = s.grid.flat().filter(v => v!==0).length;
+              return area <= 3 || s.grid.length >= 4 || s.grid[0].length >= 4; // allow longs
+          });
+          // Fallback if somehow empty
+          if (availableShapes.length === 0) availableShapes = sizeFilteredShapes;
+       }
+       shapeTemplate = availableShapes[Math.floor(gameRandom() * availableShapes.length)];
+    }
+
+    const idToken = Math.floor(gameRandom() * 1e9).toString(36);
+    result.push({ ...shapeTemplate, id: `block-${i}-${idToken}` });
+  }
+  return result;
+}
+
+export function canPlaceBlock(grid: number[][], block: BlockShape, row: number, col: number): boolean {
+  if (!isValidSquareGrid(grid)) return false;
+  if (!isValidBlockShape(block)) return false;
+  const gridRows = grid.length;
+  const gridCols = grid[0].length;
+  if (!Number.isSafeInteger(row) || !Number.isSafeInteger(col)) return false;
+
+  // Special 1x1 spells (bomb, gold, multiplier) can be dropped on any valid in-bounds coordinate
+  if (block.type === 'bomb' || block.type === 'gold' || block.type === 'multiplier') {
+    return row >= 0 && row < gridRows && col >= 0 && col < gridCols;
+  }
+
+  for (let r = 0; r < block.grid.length; r++) {
+    for (let c = 0; c < block.grid[r].length; c++) {
+      if (block.grid[r][c] !== 0) {
+        if (row + r < 0 || row + r >= gridRows || col + c < 0 || col + c >= gridCols) {
+          return false; // Out of bounds
+        }
+        if (grid[row + r][col + c] !== 0) {
+          return false; // Overlapping
+        }
+      }
+    }
+  }
+  return true;
+}
+
+export function placeBlock(grid: number[][], block: BlockShape, row: number, col: number): number[][] {
+  if (!isValidSquareGrid(grid)) {
+    return createEmptyGrid(GRID_SIZE);
+  }
+  const newGrid = grid.map(r => [...r]);
+  if (!canPlaceBlock(grid, block, row, col)) {
+    return newGrid;
+  }
+  for (let r = 0; r < block.grid.length; r++) {
+    for (let c = 0; c < block.grid[r].length; c++) {
+      if (block.grid[r][c] !== 0) {
+        newGrid[row + r][col + c] = block.color;
+      }
+    }
+  }
+  return newGrid;
+}
+
+// Returns { grid, clearedRows, clearedCols }
+export function checkLines(grid: number[][]): { grid: number[][], clearedRows: number[], clearedCols: number[] } {
+  if (!isValidSquareGrid(grid)) {
+    return { grid: [], clearedRows: [], clearedCols: [] };
+  }
+  const size = grid.length;
+  const clearedRows: number[] = [];
+  const clearedCols: number[] = [];
+  const newGrid = grid.map(r => r.slice(0, size));
+
+  // Check rows
+  for (let r = 0; r < size; r++) {
+    let full = true;
+    for (let c = 0; c < size; c++) {
+      if (newGrid[r][c] === 0) {
+        full = false;
+        break;
+      }
+    }
+    if (full) clearedRows.push(r);
+  }
+
+  // Check cols
+  for (let c = 0; c < size; c++) {
+    let full = true;
+    for (let r = 0; r < size; r++) {
+      if (newGrid[r][c] === 0) {
+        full = false;
+        break;
+      }
+    }
+    if (full) clearedCols.push(c);
+  }
+
+  // Clear them (Ice 98 cracks into standard crystal 1 on first clear; Stone 97 and standard blocks clear to 0)
+  for (let r of clearedRows) {
+    for (let c = 0; c < size; c++) {
+      newGrid[r][c] = grid[r][c] === 98 ? 1 : 0;
+    }
+  }
+  for (let c of clearedCols) {
+    for (let r = 0; r < size; r++) {
+      if (!clearedRows.includes(r)) {
+        newGrid[r][c] = grid[r][c] === 98 ? 1 : 0;
+      } else if (grid[r][c] === 98) {
+        // Intersection of simultaneous row + col clear shatters Ice completely!
+        newGrid[r][c] = 0;
+      }
+    }
+  }
+
+  return { grid: newGrid, clearedRows, clearedCols };
+}
+
+// Check what lines WOULD be cleared if we place this block here
+export function getPotentialClears(grid: number[][], block: BlockShape, row: number, col: number): { rows: number[], cols: number[] } {
+  if (!canPlaceBlock(grid, block, row, col)) return { rows: [], cols: [] };
+  if (block.type === 'bomb' || block.type === 'gold' || block.type === 'multiplier') {
+    return { rows: [], cols: [] };
+  }
+  const tempGrid = placeBlock(grid, block, row, col);
+  const { clearedRows, clearedCols } = checkLines(tempGrid);
+  return { rows: clearedRows, cols: clearedCols };
+}
+
+export const STONE_CELL_VALUE = 97;
+export const ICE_CELL_VALUE = 98;
+export const VIRUS_CELL_VALUE = 99;
+export const BLITZ_DURATION_SECONDS = 180;
+
+export interface NeonZoneCell {
+  r: number;
+  c: number;
+}
+
+export type DnaMutationType = 'explosive_combos' | 'double_gold' | 'volatile_gravity';
+
+export function applyGravityCompaction(grid: number[][]): { grid: number[][]; movedCount: number } {
+  if (!isValidSquareGrid(grid)) {
+    return { grid: [], movedCount: 0 };
+  }
+  const size = grid.length;
+  const nextGrid = createEmptyGrid(size);
+  let movedCount = 0;
+
+  for (let c = 0; c < size; c++) {
+    let writeRow = size - 1;
+    for (let r = size - 1; r >= 0; r--) {
+      if (grid[r][c] !== 0) {
+        nextGrid[writeRow][c] = grid[r][c];
+        if (writeRow !== r) movedCount++;
+        writeRow--;
+      }
+    }
+  }
+
+  return { grid: nextGrid, movedCount };
+}
+
+export interface MoveEvaluationInput {
+  grid: number[][];
+  block: BlockShape;
+  row: number;
+  col: number;
+  gridSize: number;
+  gameMode: string;
+  comboCount: number;
+  turnsPlayed: number;
+  momentum: number;
+  pressure: number;
+  sessionTime: number;
+  multiplier: { active: boolean; duration: number };
+  dnaMutation?: DnaMutationType;
+  neonZones?: NeonZoneCell[];
+}
+
+export interface MoveEvaluationResult {
+  valid: boolean;
+  placedGrid: number[][];
+  finalGrid: number[][];
+  clearedRows: number[];
+  clearedCols: number[];
+  linesCleared: number;
+  isCross: boolean;
+  isMega: boolean;
+  isPerfect: boolean;
+  isRisk: boolean;
+  virusesCleared: number;
+  obstaclesCleared: number;
+  clearedNeonZoneCells: number;
+  eventTokensEarned: number;
+  pressureReduction: number;
+  pointsEarned: number;
+  newCombo: number;
+  newMomentum: number;
+  newPressure: number;
+  newTurnsPlayed: number;
+  newMultiplier: { active: boolean; duration: number };
+  awardedCoins: number;
+  placedSize: number;
+  precisionBonus: number;
+}
+
+/**
+ * Shared deterministic turn evaluation used by both GameBoard and ReplayValidator.
+ */
+export function evaluatePlacementMove(input: MoveEvaluationInput): MoveEvaluationResult {
+  const {
+    grid,
+    block,
+    row,
+    col,
+    gridSize: rawGridSize,
+    gameMode,
+    comboCount: rawComboCount,
+    turnsPlayed: rawTurnsPlayed,
+    momentum: rawMomentum,
+    pressure: rawPressure,
+    sessionTime: rawSessionTime,
+    multiplier: rawMultiplier,
+    dnaMutation,
+    neonZones,
+  } = input;
+
+  const gridSize =
+    isValidSquareGrid(grid)
+      ? grid.length
+      : Number.isFinite(rawGridSize) && rawGridSize >= 1 && rawGridSize <= 20
+      ? Math.floor(rawGridSize)
+      : GRID_SIZE;
+  const comboCount = Number.isFinite(rawComboCount)
+    ? Math.min(1_000_000, Math.max(0, Math.floor(rawComboCount)))
+    : 0;
+  const turnsPlayed = Number.isFinite(rawTurnsPlayed)
+    ? Math.min(1_000_000, Math.max(0, Math.floor(rawTurnsPlayed)))
+    : 0;
+  const momentum = Number.isFinite(rawMomentum) ? Math.max(0, Math.min(100, rawMomentum)) : 0;
+  const pressure = Number.isFinite(rawPressure) ? Math.max(0, Math.min(100, rawPressure)) : 0;
+  const sessionTime = Number.isFinite(rawSessionTime)
+    ? Math.min(1_000_000, Math.max(0, Math.floor(rawSessionTime)))
+    : 0;
+  const multiplier = {
+    active: Boolean(rawMultiplier?.active),
+    duration: Number.isFinite(rawMultiplier?.duration)
+      ? Math.min(1_000, Math.max(0, Math.floor(rawMultiplier.duration)))
+      : 0,
+  };
+
+  if (!canPlaceBlock(grid, block, row, col)) {
+    return {
+      valid: false,
+      placedGrid: grid,
+      finalGrid: grid,
+      clearedRows: [],
+      clearedCols: [],
+      linesCleared: 0,
+      isCross: false,
+      isMega: false,
+      isPerfect: false,
+      isRisk: false,
+      virusesCleared: 0,
+      obstaclesCleared: 0,
+      clearedNeonZoneCells: 0,
+      eventTokensEarned: 0,
+      pressureReduction: 0,
+      pointsEarned: 0,
+      newCombo: comboCount,
+      newMomentum: momentum,
+      newPressure: pressure,
+      newTurnsPlayed: turnsPlayed,
+      newMultiplier: { ...multiplier },
+      awardedCoins: 0,
+      placedSize: 0,
+      precisionBonus: 0,
+    };
+  }
+
+  let placedGrid = grid.map(r => [...r]);
+  let finalGrid = placedGrid;
+  let clearedRows: number[] = [];
+  let clearedCols: number[] = [];
+  let linesCleared = 0;
+  let isCross = false;
+  let isMega = false;
+  let isPerfect = false;
+  let isRisk = false;
+  let virusesCleared = 0;
+  let obstaclesCleared = 0;
+  let clearedNeonZoneCells = 0;
+  let eventTokensEarned = 0;
+  let pressureReduction = 0;
+  let pointsEarned = 0;
+  let newCombo = comboCount;
+  let newMomentum = momentum;
+  let newPressure = pressure;
+  let newTurnsPlayed = turnsPlayed;
+  let newMultiplier = { ...multiplier };
+  let awardedCoins = 0;
+  let placedSize = 0;
+  let precisionBonus = 0;
+
+  if (block.type === 'bomb') {
+    for (let r = -1; r <= 1; r++) {
+      for (let c = -1; c <= 1; c++) {
+        const nr = row + r;
+        const nc = col + c;
+        if (nr >= 0 && nr < gridSize && nc >= 0 && nc < gridSize) {
+          if (placedGrid[nr][nc] === STONE_CELL_VALUE || placedGrid[nr][nc] === ICE_CELL_VALUE) {
+            obstaclesCleared++;
+          }
+          placedGrid[nr][nc] = 0;
+        }
+      }
+    }
+    finalGrid = placedGrid;
+    pointsEarned = 100 + obstaclesCleared * 75;
+    if (gameMode === 'hardcore') pointsEarned *= 2;
+  } else if (block.type === 'gold') {
+    pointsEarned = 500;
+    if (gameMode === 'survival') {
+      newPressure = Math.max(0, pressure - 30);
+    } else if (gameMode === 'classic' || gameMode === 'hardcore') {
+      newMomentum = Math.min(100, momentum + 30);
+    }
+    if (gameMode === 'hardcore') pointsEarned *= 2;
+  } else if (block.type === 'multiplier') {
+    newMultiplier = { active: true, duration: 3 };
+    pointsEarned = 0;
+  } else {
+    // Standard block placement
+    placedGrid = placeBlock(grid, block, row, col);
+    const lineCheck = checkLines(placedGrid);
+    finalGrid = lineCheck.grid;
+    clearedRows = lineCheck.clearedRows;
+    clearedCols = lineCheck.clearedCols;
+    linesCleared = clearedRows.length + clearedCols.length;
+
+    if (linesCleared > 0) {
+      for (const r of clearedRows) {
+        for (let c = 0; c < gridSize; c++) {
+          if (gameMode === 'survival' && placedGrid[r][c] === VIRUS_CELL_VALUE) virusesCleared++;
+          if (placedGrid[r][c] === STONE_CELL_VALUE || placedGrid[r][c] === ICE_CELL_VALUE) {
+            obstaclesCleared++;
+          }
+        }
+      }
+      for (const c of clearedCols) {
+        for (let r = 0; r < gridSize; r++) {
+          if (!clearedRows.includes(r)) {
+            if (gameMode === 'survival' && placedGrid[r][c] === VIRUS_CELL_VALUE) virusesCleared++;
+            if (placedGrid[r][c] === STONE_CELL_VALUE || placedGrid[r][c] === ICE_CELL_VALUE) {
+              obstaclesCleared++;
+            }
+          }
+        }
+      }
+    }
+
+    placedSize = block.grid.flat().filter(v => v !== 0).length;
+
+    if (linesCleared > 0) {
+      isCross = clearedRows.length > 0 && clearedCols.length > 0;
+      isMega = linesCleared >= 4;
+      newCombo = comboCount + 1;
+
+      // DNA Lab: Explosive Combos vaporizes up to 2 extra occupied cells on combo >= 2
+      if (gameMode === 'dna' && dnaMutation === 'explosive_combos' && newCombo >= 2) {
+        let blasted = 0;
+        for (let r = 0; r < gridSize && blasted < 2; r++) {
+          for (let c = 0; c < gridSize && blasted < 2; c++) {
+            if (finalGrid[r][c] !== 0) {
+              finalGrid[r][c] = 0;
+              blasted++;
+            }
+          }
+        }
+      }
+
+      // DNA Lab: Volatile Gravity compacts remaining blocks downward when rows clear
+      if (gameMode === 'dna' && dnaMutation === 'volatile_gravity' && clearedRows.length > 0) {
+        const compacted = applyGravityCompaction(finalGrid);
+        finalGrid = compacted.grid;
+      }
+
+      let emptyCount = 0;
+      for (let r = 0; r < gridSize; r++) {
+        for (let c = 0; c < gridSize; c++) {
+          if (finalGrid[r][c] === 0) emptyCount++;
+        }
+      }
+      isPerfect = emptyCount === gridSize * gridSize;
+
+      const baseScores = [0, 100, 250, 400, 600, 800, 1000];
+      let clearPoints = baseScores[Math.min(linesCleared, 6)] || linesCleared * 150;
+      if (isCross) clearPoints = Math.floor(clearPoints * 1.5);
+
+      if (isMega || isPerfect || newCombo >= 3) {
+        awardedCoins =
+          (isPerfect ? 10 : 0) +
+          (isMega ? 5 : 0) +
+          (newCombo >= 3 ? Math.floor(newCombo / 2) : 0);
+      }
+
+      clearPoints += (newCombo - 1) * 50;
+      if (multiplier.active) clearPoints *= 2;
+
+      const placementPoints = placedSize * 10;
+
+      let initialEmptyCount = 0;
+      for (let r = 0; r < gridSize; r++) {
+        for (let c = 0; c < gridSize; c++) {
+          if (grid[r][c] === 0) initialEmptyCount++;
+        }
+      }
+      isRisk = initialEmptyCount < gridSize * gridSize * 0.25;
+      const riskBonus = isRisk ? 300 : 0;
+      precisionBonus = placedSize >= 6 ? 200 : 0;
+
+      const survivalBonus =
+        gameMode === 'survival'
+          ? Math.floor(sessionTime / 10) * 20 + Math.floor(pressure / 10) * 10
+          : Math.floor(turnsPlayed / 10) * 10;
+
+      let momentumGained = 15;
+      if (isMega) momentumGained += 15;
+      else if (isCross) momentumGained += 10;
+      newMomentum = Math.min(100, momentum + momentumGained);
+
+      if (gameMode === 'survival') {
+        pressureReduction += 15 + linesCleared * 5;
+        if (virusesCleared > 0) {
+          pressureReduction += virusesCleared * 10;
+        }
+        if (newCombo >= 3) pressureReduction += 10;
+        if (isPerfect) pressureReduction += 30;
+        newPressure = Math.max(0, pressure - pressureReduction);
+      }
+
+      const momentumBonus = Math.floor(clearPoints * (momentum / 100));
+      pointsEarned =
+        clearPoints +
+        placementPoints +
+        riskBonus +
+        precisionBonus +
+        survivalBonus +
+        momentumBonus +
+        (gameMode === 'survival' ? virusesCleared * 500 : 0) +
+        obstaclesCleared * 120;
+
+      if (gameMode === 'survival' && pressure > 80) {
+        pointsEarned = Math.floor(pointsEarned * 1.5);
+      } else if (gameMode === 'classic' && momentum >= 90) {
+        pointsEarned = Math.floor(pointsEarned * 1.5);
+      }
+
+      if (isPerfect) pointsEarned += 2000;
+
+      // Mode-specific multipliers & bonuses
+      if (gameMode === 'dna') {
+        if (dnaMutation === 'explosive_combos') {
+          pointsEarned = Math.floor(pointsEarned * 1.35);
+        } else if (dnaMutation === 'double_gold') {
+          pointsEarned = Math.floor(pointsEarned * 1.15) + (linesCleared >= 2 ? 250 : 0);
+          awardedCoins = Math.max(10, awardedCoins * 2 + linesCleared * 5);
+        } else if (dnaMutation === 'volatile_gravity') {
+          pointsEarned = Math.floor(pointsEarned * 1.5);
+          awardedCoins = Math.max(awardedCoins, linesCleared * 3);
+        }
+      }
+
+      if (gameMode === 'event' && Array.isArray(neonZones) && neonZones.length > 0) {
+        for (const z of neonZones) {
+          if (clearedRows.includes(z.r) || clearedCols.includes(z.c)) {
+            clearedNeonZoneCells++;
+          }
+        }
+        if (clearedNeonZoneCells > 0) {
+          pointsEarned += clearedNeonZoneCells * 150;
+          eventTokensEarned = clearedNeonZoneCells * 5;
+        }
+      }
+
+      if (gameMode === 'hardcore') {
+        pointsEarned *= 2;
+      }
+
+      newTurnsPlayed = turnsPlayed + 1;
+    } else {
+      newCombo = 0;
+      pointsEarned = placedSize * 10;
+      precisionBonus = placedSize >= 6 ? 50 : 0;
+      const survivalBonus =
+        gameMode === 'survival'
+          ? Math.floor(sessionTime / 10) * 10 + Math.floor(pressure / 10) * 5
+          : Math.floor(turnsPlayed / 10) * 10;
+
+      newMomentum = Math.min(100, momentum + 5);
+      const momentumBonus = Math.floor(pointsEarned * (momentum / 100));
+      pointsEarned += precisionBonus + survivalBonus + momentumBonus;
+
+      if (gameMode === 'survival' && pressure > 80) {
+        pointsEarned = Math.floor(pointsEarned * 1.5);
+      } else if (gameMode === 'classic' && momentum >= 90) {
+        pointsEarned = Math.floor(pointsEarned * 1.5);
+      }
+
+      if (gameMode === 'hardcore') {
+        pointsEarned *= 2;
+      }
+
+      newTurnsPlayed = turnsPlayed + 1;
+    }
+  }
+
+  // Decrement active multiplier duration on any non-multiplier move
+  if (multiplier.active && block.type !== 'multiplier') {
+    if (multiplier.duration <= 1) {
+      newMultiplier = { active: false, duration: 0 };
+    } else {
+      newMultiplier = { active: true, duration: multiplier.duration - 1 };
+    }
+  }
+
+  return {
+    valid: true,
+    placedGrid,
+    finalGrid,
+    clearedRows,
+    clearedCols,
+    linesCleared,
+    isCross,
+    isMega,
+    isPerfect,
+    isRisk,
+    virusesCleared,
+    obstaclesCleared,
+    clearedNeonZoneCells,
+    eventTokensEarned,
+    pressureReduction,
+    pointsEarned,
+    newCombo,
+    newMomentum,
+    newPressure,
+    newTurnsPlayed,
+    newMultiplier,
+    awardedCoins,
+    placedSize,
+    precisionBonus,
+  };
+}
+
+// --- Phase 2: Mode Rules & Deterministic Generators ---
+
+export function isCountdownMode(gameMode: string): boolean {
+  return gameMode === 'time_attack' || gameMode === 'weekly';
+}
+
+export function getInitialSessionTime(gameMode: string): number {
+  return isCountdownMode(gameMode) ? BLITZ_DURATION_SECONDS : 0;
+}
+
+export function isHardcoreMode(gameMode: string): boolean {
+  return gameMode === 'hardcore';
+}
+
+export function canShowGhostPreview(gameMode: string): boolean {
+  return gameMode !== 'hardcore';
+}
+
+export function arePowerUpsAllowedInMode(gameMode: string): boolean {
+  return gameMode !== 'hardcore' && gameMode !== 'daily';
+}
+
+export function doesModeDrainMomentumFatal(gameMode: string): boolean {
+  // Step 2A & 2H: Classic is endless without fatal draining energy bar; Hardcore has fatal draining momentum
+  return gameMode === 'hardcore';
+}
+
+export interface CampaignStageConfig {
+  stage: number;
+  targetScore: number;
+  iceCount: number;
+  stoneCount: number;
+  rewardCoins: number;
+  initialGrid: number[][];
+}
+
+export function createCampaignStageConfig(stage: number, gridSize: number = 8): CampaignStageConfig {
+  const cleanStage = Number.isFinite(stage) ? Math.max(1, Math.min(50, Math.floor(stage))) : 1;
+  const size = gridSize === 6 || gridSize === 8 || gridSize === 10 ? gridSize : 8;
+  const targetScore = 800 + (cleanStage - 1) * 450;
+  const maxObstacles = Math.max(2, Math.floor(size * size * 0.16));
+  const iceCount = Math.min(Math.floor(maxObstacles / 2), 1 + Math.floor(cleanStage / 2));
+  const stoneCount = Math.min(Math.floor(maxObstacles / 2), Math.floor((cleanStage + 1) / 2));
+  const rewardCoins = 120 + cleanStage * 25;
+
+  const grid = createEmptyGrid(size);
+  // Deterministic perimeter/corner placement leaving the central landing zone open for guaranteed winnability
+  const candidateCoords: [number, number][] = [];
+  for (let r = 0; r < size; r++) {
+    for (let c = 0; c < size; c++) {
+      const isCenter =
+        r >= Math.floor(size / 2) - 1 &&
+        r <= Math.floor(size / 2) &&
+        c >= Math.floor(size / 2) - 1 &&
+        c <= Math.floor(size / 2);
+      if (!isCenter) {
+        candidateCoords.push([r, c]);
+      }
+    }
+  }
+
+  let placedIce = 0;
+  let placedStone = 0;
+  const step = Math.max(3, (cleanStage * 5) % 11);
+
+  for (let i = 0; i < candidateCoords.length; i++) {
+    const idx = (i * step + cleanStage * 3) % candidateCoords.length;
+    const [r, c] = candidateCoords[idx];
+    if (grid[r][c] !== 0) continue;
+
+    if (placedIce < iceCount) {
+      grid[r][c] = ICE_CELL_VALUE;
+      placedIce++;
+    } else if (placedStone < stoneCount) {
+      grid[r][c] = STONE_CELL_VALUE;
+      placedStone++;
+    } else {
+      break;
+    }
+  }
+
+  return {
+    stage: cleanStage,
+    targetScore,
+    iceCount: placedIce,
+    stoneCount: placedStone,
+    rewardCoins,
+    initialGrid: grid,
+  };
+}
+
+export interface PuzzleDefinition {
+  stage: number;
+  name: string;
+  description: string;
+  moveLimit: number;
+  targetLines: number;
+  gridSize: number;
+  initialGrid: number[][];
+  tray: BlockShape[];
+}
+
+export function createPuzzleDefinition(stage: number, gridSize: number = 8): PuzzleDefinition {
+  const cleanStage = Number.isFinite(stage) ? Math.max(1, Math.min(10, Math.floor(stage))) : 1;
+  const size = gridSize === 6 || gridSize === 8 || gridSize === 10 ? gridSize : 8;
+  const grid = createEmptyGrid(size);
+  const mid = Math.floor(size / 2);
+
+  if (cleanStage % 3 === 1) {
+    // Stage Type 1: Triple Row Sweep — 3 rows missing 2 cells each in the middle, tray has three 1x2 horizontal bars
+    const rows = [mid - 1, mid, mid + 1];
+    for (const r of rows) {
+      for (let c = 0; c < size; c++) {
+        if (c !== mid - 1 && c !== mid) {
+          grid[r][c] = ((r + c) % 5) + 1;
+        }
+      }
+    }
+    return {
+      stage: cleanStage,
+      name: `Precision Lock #${cleanStage}`,
+      description: 'Clear all 3 incomplete rows using exactly 3 moves to wipe the board clean.',
+      moveLimit: 3,
+      targetLines: 3,
+      gridSize: size,
+      initialGrid: grid,
+      tray: [
+        { id: `puz-${cleanStage}-0`, grid: [[1, 1]], color: 1, rarity: 'common', type: 'standard' },
+        { id: `puz-${cleanStage}-1`, grid: [[1, 1]], color: 2, rarity: 'common', type: 'standard' },
+        { id: `puz-${cleanStage}-2`, grid: [[1, 1]], color: 3, rarity: 'common', type: 'standard' },
+      ],
+    };
+  } else if (cleanStage % 3 === 2) {
+    // Stage Type 2: Twin Column + Row Cross — 2 rows missing a 2x2 square + 1 row missing 1x3 bar + 1x1 lock
+    const r0 = mid - 1;
+    const r1 = mid;
+    const r2 = mid + 1;
+    for (let c = 0; c < size; c++) {
+      if (c !== mid - 1 && c !== mid) {
+        grid[r0][c] = 4;
+        grid[r1][c] = 4;
+      }
+      if (c !== 0 && c !== 1 && c !== 2) {
+        grid[r2][c] = 5;
+      }
+    }
+    grid[r2][2] = 0; // 1x2 + 1x1 fills r2[0..2]
+    return {
+      stage: cleanStage,
+      name: `Core Breach #${cleanStage}`,
+      description: 'Slot the 2x2 core and seal the lower line within 3 moves.',
+      moveLimit: 3,
+      targetLines: 3,
+      gridSize: size,
+      initialGrid: grid,
+      tray: [
+        { id: `puz-${cleanStage}-0`, grid: [[1, 1], [1, 1]], color: 4, rarity: 'common', type: 'standard' },
+        { id: `puz-${cleanStage}-1`, grid: [[1, 1]], color: 5, rarity: 'common', type: 'standard' },
+        { id: `puz-${cleanStage}-2`, grid: [[1]], color: 6, rarity: 'common', type: 'standard' },
+      ],
+    };
+  } else {
+    // Stage Type 3: Parallel Pillars — 3 columns missing 1x2 vertical pieces at top, mid, and bottom
+    const cols = [mid - 1, mid, mid + 1];
+    for (let idx = 0; idx < cols.length; idx++) {
+      const col = cols[idx];
+      for (let r = 0; r < size; r++) {
+        if (r !== idx * 2 && r !== idx * 2 + 1) {
+          grid[r][col] = idx + 1;
+        }
+      }
+    }
+    return {
+      stage: cleanStage,
+      name: `Vertical Conduit #${cleanStage}`,
+      description: 'Complete all 3 vertical conduits in 3 moves.',
+      moveLimit: 3,
+      targetLines: 3,
+      gridSize: size,
+      initialGrid: grid,
+      tray: [
+        { id: `puz-${cleanStage}-0`, grid: [[1], [1]], color: 1, rarity: 'common', type: 'standard' },
+        { id: `puz-${cleanStage}-1`, grid: [[1], [1]], color: 2, rarity: 'common', type: 'standard' },
+        { id: `puz-${cleanStage}-2`, grid: [[1], [1]], color: 3, rarity: 'common', type: 'standard' },
+      ],
+    };
+  }
+}
+
+export function evaluatePuzzleOutcome(
+  grid: number[][],
+  tray: (BlockShape | null)[],
+  movesRemaining: number,
+  linesClearedTotal: number,
+  targetLines: number = 3
+): 'solved' | 'failed' | 'in_progress' {
+  if (!isValidSquareGrid(grid) || !Array.isArray(tray)) {
+    return 'failed';
+  }
+  const safeMovesRemaining = Number.isFinite(movesRemaining)
+    ? Math.min(1_000, Math.floor(movesRemaining))
+    : 0;
+  const safeLinesCleared = Number.isFinite(linesClearedTotal)
+    ? Math.min(1_000_000, Math.max(0, Math.floor(linesClearedTotal)))
+    : 0;
+  const safeTargetLines =
+    Number.isFinite(targetLines) && targetLines > 0
+      ? Math.min(1_000, Math.floor(targetLines))
+      : 3;
+
+  let remainingBlocks = 0;
+  for (let r = 0; r < grid.length; r++) {
+    for (let c = 0; c < grid[r].length; c++) {
+      if (grid[r][c] !== 0) remainingBlocks++;
+    }
+  }
+
+  if (remainingBlocks === 0 || safeLinesCleared >= safeTargetLines) {
+    return 'solved';
+  }
+
+  if (safeMovesRemaining <= 0) {
+    return 'failed';
+  }
+
+  const remainingPieces = tray.filter((b): b is BlockShape => isValidBlockShape(b));
+  if (remainingPieces.length === 0) {
+    return 'failed';
+  }
+
+  // Check if at least one remaining piece can be legally placed
+  let hasLegalMove = false;
+  for (const piece of remainingPieces) {
+    for (let r = 0; r < grid.length; r++) {
+      for (let c = 0; c < grid[r].length; c++) {
+        if (canPlaceBlock(grid, piece, r, c)) {
+          hasLegalMove = true;
+          break;
+        }
+      }
+      if (hasLegalMove) break;
+    }
+    if (hasLegalMove) break;
+  }
+
+  return hasLegalMove ? 'in_progress' : 'failed';
+}
+
+export function computeSimulatedGhostScore(
+  sessionTime: number,
+  turnsPlayed: number,
+  gridSize: number = 8
+): number {
+  const cleanTime = Number.isFinite(sessionTime)
+    ? Math.min(1_000_000, Math.max(0, Math.floor(sessionTime)))
+    : 0;
+  const cleanTurns = Number.isFinite(turnsPlayed)
+    ? Math.min(1_000_000, Math.max(0, Math.floor(turnsPlayed)))
+    : 0;
+  const gridFactor = gridSize === 6 ? 0.85 : gridSize === 10 ? 1.15 : 1.0;
+  const raw = cleanTurns * 85 + cleanTime * 14 + Math.floor(cleanTurns / 3) * 160;
+  return Math.floor(raw * gridFactor);
+}
+
+export function generateNeonTargetZones(gridSize: number, rotationStep: number = 0): NeonZoneCell[] {
+  const size = Number.isFinite(gridSize) ? Math.max(6, Math.min(16, Math.floor(gridSize))) : 8;
+  const step = Number.isFinite(rotationStep)
+    ? Math.min(1_000_000, Math.abs(Math.floor(rotationStep)))
+    : 0;
+  const maxAnchor = Math.max(1, size - 3);
+  const anchorR = 1 + ((step * 2) % maxAnchor);
+  const anchorC = 1 + ((step * 3 + 1) % maxAnchor);
+
+  return [
+    { r: anchorR, c: anchorC },
+    { r: anchorR, c: Math.min(size - 1, anchorC + 1) },
+    { r: Math.min(size - 1, anchorR + 1), c: anchorC },
+    { r: Math.min(size - 1, anchorR + 1), c: Math.min(size - 1, anchorC + 1) },
+  ];
+}
+
+// --- Phase 2 Step 4: Deterministic Execution for All 12 Interactive Power-Ups ---
+
+export interface PowerUpExecutionInput {
+  powerUpId: string;
+  grid: number[][];
+  tray: (BlockShape | null)[];
+  score: number;
+  comboCount: number;
+  momentum: number;
+  pressure: number;
+  multiplier: { active: boolean; duration: number };
+  freezeTimeRemaining: number;
+  gameMode: string;
+  targetRow?: number;
+  targetCol?: number;
+  targetSlotIndex?: number;
+}
+
+export interface PowerUpExecutionResult {
+  valid: boolean;
+  requiresBoardTarget?: boolean;
+  reason?: string;
+  grid: number[][];
+  tray: (BlockShape | null)[];
+  scoreDelta: number;
+  coinsDelta: number;
+  comboCount: number;
+  momentum: number;
+  pressure: number;
+  multiplier: { active: boolean; duration: number };
+  freezeTimeRemaining: number;
+  bannerText: string;
+}
+
+export function executePowerUpAction(input: PowerUpExecutionInput): PowerUpExecutionResult {
+  const {
+    powerUpId,
+    grid,
+    tray,
+    comboCount: rawComboCount,
+    momentum: rawMomentum,
+    pressure: rawPressure,
+    multiplier: rawMultiplier,
+    freezeTimeRemaining: rawFreezeTimeRemaining,
+    gameMode,
+    targetRow,
+    targetCol,
+    targetSlotIndex,
+  } = input;
+
+  const comboCount = Number.isFinite(rawComboCount)
+    ? Math.min(1_000_000, Math.max(0, Math.floor(rawComboCount)))
+    : 0;
+  const momentum = Number.isFinite(rawMomentum) ? Math.max(0, Math.min(100, rawMomentum)) : 0;
+  const pressure = Number.isFinite(rawPressure) ? Math.max(0, Math.min(100, rawPressure)) : 0;
+  const freezeTimeRemaining = Number.isFinite(rawFreezeTimeRemaining)
+    ? Math.min(1_000_000, Math.max(0, Math.floor(rawFreezeTimeRemaining)))
+    : 0;
+  const multiplier = {
+    active: Boolean(rawMultiplier?.active),
+    duration: Number.isFinite(rawMultiplier?.duration)
+      ? Math.min(1_000, Math.max(0, Math.floor(rawMultiplier.duration)))
+      : 0,
+  };
+
+  if (!isValidSquareGrid(grid) || !Array.isArray(tray)) {
+    return {
+      valid: false,
+      reason: 'Malformed board or tray state',
+      grid: isValidSquareGrid(grid) ? grid : createEmptyGrid(GRID_SIZE),
+      tray: Array.isArray(tray) ? tray : [null, null, null],
+      scoreDelta: 0,
+      coinsDelta: 0,
+      comboCount,
+      momentum,
+      pressure,
+      multiplier: { ...multiplier },
+      freezeTimeRemaining,
+      bannerText: '',
+    };
+  }
+
+  const size = grid.length;
+  const nextGrid = grid.map(r => [...r]);
+  const nextTray = tray.map(b => (isValidBlockShape(b) ? { ...b, grid: b.grid.map(r => [...r]) } : null));
+
+  const fail = (reason: string, requiresBoardTarget = false): PowerUpExecutionResult => ({
+    valid: false,
+    requiresBoardTarget,
+    reason,
+    grid,
+    tray,
+    scoreDelta: 0,
+    coinsDelta: 0,
+    comboCount,
+    momentum,
+    pressure,
+    multiplier: { ...multiplier },
+    freezeTimeRemaining,
+    bannerText: '',
+  });
+
+  if (!arePowerUpsAllowedInMode(gameMode)) {
+    return fail(`Power-ups are disabled in ${gameMode.toUpperCase()} mode`);
+  }
+
+  switch (powerUpId) {
+    case 'hammer': {
+      if (targetRow === undefined || targetCol === undefined) {
+        return fail('Select a filled block on the board to smash', true);
+      }
+      if (
+        !Number.isInteger(targetRow) ||
+        !Number.isInteger(targetCol) ||
+        targetRow < 0 ||
+        targetRow >= size ||
+        targetCol < 0 ||
+        targetCol >= size
+      ) {
+        return fail('Target out of bounds', true);
+      }
+      if (nextGrid[targetRow][targetCol] === 0) {
+        return fail('Cannot use Hammer on an empty cell', true);
+      }
+      nextGrid[targetRow][targetCol] = 0;
+      return {
+        valid: true,
+        grid: nextGrid,
+        tray: nextTray,
+        scoreDelta: 50,
+        coinsDelta: 0,
+        comboCount,
+        momentum,
+        pressure,
+        multiplier: { ...multiplier },
+        freezeTimeRemaining,
+        bannerText: 'HAMMER SMASH! +50',
+      };
+    }
+
+    case 'line_blaster': {
+      if (targetRow === undefined || targetCol === undefined) {
+        return fail('Tap a cell on the board to vaporize its row & column', true);
+      }
+      if (
+        !Number.isInteger(targetRow) ||
+        !Number.isInteger(targetCol) ||
+        targetRow < 0 ||
+        targetRow >= size ||
+        targetCol < 0 ||
+        targetCol >= size
+      ) {
+        return fail('Target out of bounds', true);
+      }
+      let destroyed = 0;
+      for (let c = 0; c < size; c++) {
+        if (nextGrid[targetRow][c] !== 0) {
+          nextGrid[targetRow][c] = 0;
+          destroyed++;
+        }
+      }
+      for (let r = 0; r < size; r++) {
+        if (nextGrid[r][targetCol] !== 0) {
+          nextGrid[r][targetCol] = 0;
+          destroyed++;
+        }
+      }
+      if (destroyed === 0) {
+        return fail('Selected row and column are already empty', true);
+      }
+      return {
+        valid: true,
+        grid: nextGrid,
+        tray: nextTray,
+        scoreDelta: 150 + destroyed * 20,
+        coinsDelta: 0,
+        comboCount: comboCount + 1,
+        momentum: Math.min(100, momentum + 15),
+        pressure: Math.max(0, pressure - 15),
+        multiplier: { ...multiplier },
+        freezeTimeRemaining,
+        bannerText: `LINE BLASTER! (${destroyed} CLEARED)`,
+      };
+    }
+
+    case 'grid_bomb':
+    case 'plasma_bomb':
+    case 'bomb': {
+      if (targetRow === undefined || targetCol === undefined) {
+        return fail('Tap a cell on the board to detonate a 3x3 Plasma Bomb', true);
+      }
+      if (
+        !Number.isInteger(targetRow) ||
+        !Number.isInteger(targetCol) ||
+        targetRow < 0 ||
+        targetRow >= size ||
+        targetCol < 0 ||
+        targetCol >= size
+      ) {
+        return fail('Target out of bounds', true);
+      }
+      let destroyed = 0;
+      for (let dr = -1; dr <= 1; dr++) {
+        for (let dc = -1; dc <= 1; dc++) {
+          const nr = targetRow + dr;
+          const nc = targetCol + dc;
+          if (nr >= 0 && nr < size && nc >= 0 && nc < size && nextGrid[nr][nc] !== 0) {
+            nextGrid[nr][nc] = 0;
+            destroyed++;
+          }
+        }
+      }
+      if (destroyed === 0) {
+        return fail('No blocks in the 3x3 blast radius', true);
+      }
+      return {
+        valid: true,
+        grid: nextGrid,
+        tray: nextTray,
+        scoreDelta: 120 + destroyed * 25,
+        coinsDelta: 0,
+        comboCount,
+        momentum: Math.min(100, momentum + 10),
+        pressure: Math.max(0, pressure - 10),
+        multiplier: { ...multiplier },
+        freezeTimeRemaining,
+        bannerText: `PLASMA BOMB! (${destroyed} BLASTED)`,
+      };
+    }
+
+    case 'shuffle':
+    case 'reroll': {
+      const freshTray = getRandomBlocks(
+        3,
+        nextGrid,
+        gameMode === 'endless' || gameMode === 'zen',
+        momentum
+      );
+      return {
+        valid: true,
+        grid: nextGrid,
+        tray: freshTray,
+        scoreDelta: 0,
+        coinsDelta: 0,
+        comboCount,
+        momentum,
+        pressure,
+        multiplier: { ...multiplier },
+        freezeTimeRemaining,
+        bannerText: 'TRAY REROLL!',
+      };
+    }
+
+    case 'freeze':
+    case 'chrono_freeze': {
+      return {
+        valid: true,
+        grid: nextGrid,
+        tray: nextTray,
+        scoreDelta: 0,
+        coinsDelta: 0,
+        comboCount,
+        momentum: Math.min(100, momentum + 20),
+        pressure: Math.max(0, pressure - 20),
+        multiplier: { ...multiplier },
+        freezeTimeRemaining: Math.max(freezeTimeRemaining, 0) + 15,
+        bannerText: 'CHRONO FREEZE (15s)!',
+      };
+    }
+
+    case 'wild':
+    case 'holo_wild': {
+      if (
+        targetSlotIndex !== undefined &&
+        (!Number.isSafeInteger(targetSlotIndex) || targetSlotIndex < 0 || targetSlotIndex >= 3)
+      ) {
+        return fail('Invalid target slot index');
+      }
+      const emptyIdx = nextTray.findIndex(b => b === null);
+      let targetSlot = emptyIdx;
+      if (emptyIdx === -1) {
+        // Replace the largest piece in tray (or targetSlotIndex) with a 1x1 Holo Wild Block
+        let replaceIdx =
+          targetSlotIndex !== undefined &&
+          Number.isSafeInteger(targetSlotIndex) &&
+          targetSlotIndex >= 0 &&
+          targetSlotIndex < 3
+            ? targetSlotIndex
+            : -1;
+        if (replaceIdx === -1) {
+          let maxArea = 0;
+          for (let i = 0; i < nextTray.length; i++) {
+            const b = nextTray[i];
+            if (b) {
+              const area = b.grid.flat().filter(v => v !== 0).length;
+              if (area > maxArea) {
+                maxArea = area;
+                replaceIdx = i;
+              }
+            }
+          }
+        }
+        if (replaceIdx === -1) replaceIdx = 0;
+        const existing = nextTray[replaceIdx];
+        if (
+          existing &&
+          existing.grid.length === 1 &&
+          existing.grid[0].length === 1 &&
+          nextTray.every(b => b && b.grid.length === 1 && b.grid[0].length === 1)
+        ) {
+          return fail('All tray slots already contain 1x1 blocks');
+        }
+        targetSlot = replaceIdx;
+      }
+      const wildBlock: BlockShape = {
+        id: `wild-slot-${targetSlot}-${comboCount}`,
+        grid: [[1]],
+        color: 1,
+        rarity: 'legendary',
+        type: 'standard',
+      };
+      nextTray[targetSlot] = wildBlock;
+      return {
+        valid: true,
+        grid: nextGrid,
+        tray: nextTray,
+        scoreDelta: 0,
+        coinsDelta: 0,
+        comboCount,
+        momentum,
+        pressure,
+        multiplier: { ...multiplier },
+        freezeTimeRemaining,
+        bannerText: 'HOLO WILD 1x1 READY!',
+      };
+    }
+
+    case 'magnet':
+    case 'gravity_magnet': {
+      const compacted = applyGravityCompaction(nextGrid);
+      if (compacted.movedCount === 0) {
+        return fail('Blocks are already settled at the bottom edge');
+      }
+      const lineCheck = checkLines(compacted.grid);
+      const lines = lineCheck.clearedRows.length + lineCheck.clearedCols.length;
+      return {
+        valid: true,
+        grid: lineCheck.grid,
+        tray: nextTray,
+        scoreDelta: 100 + lines * 200,
+        coinsDelta: lines > 0 ? lines * 5 : 0,
+        comboCount: lines > 0 ? comboCount + 1 : comboCount,
+        momentum: Math.min(100, momentum + 15),
+        pressure: Math.max(0, pressure - lines * 15),
+        multiplier: { ...multiplier },
+        freezeTimeRemaining,
+        bannerText: lines > 0 ? `MAGNET PULL + ${lines} LINE CLEAR!` : 'GRAVITY MAGNET COMPACTED!',
+      };
+    }
+
+    case 'combo_boost':
+    case 'comboBooster':
+    case 'overdrive': {
+      return {
+        valid: true,
+        grid: nextGrid,
+        tray: nextTray,
+        scoreDelta: 0,
+        coinsDelta: 0,
+        comboCount: comboCount + 2,
+        momentum: Math.min(100, momentum + 25),
+        pressure,
+        multiplier: { active: true, duration: Math.max(multiplier.duration, 3) },
+        freezeTimeRemaining,
+        bannerText: 'OVERDRIVE 2X (+2 COMBO)!',
+      };
+    }
+
+    case 'golden_rain': {
+      const emptyIdx = nextTray.findIndex(b => b === null);
+      const hasOccupiedCell = nextGrid.some(row => row.some(cell => cell !== 0));
+      if (!hasOccupiedCell && emptyIdx === -1) {
+        return fail('Board is empty and tray has no open slot for a Gold Block');
+      }
+      let clearedGold = 0;
+      for (let r = 0; r < size && clearedGold < 4; r++) {
+        for (let c = 0; c < size && clearedGold < 4; c++) {
+          if (nextGrid[r][c] !== 0) {
+            nextGrid[r][c] = 0;
+            clearedGold++;
+          }
+        }
+      }
+      if (emptyIdx !== -1) {
+        nextTray[emptyIdx] = {
+          id: `gold-slot-${emptyIdx}-${comboCount}`,
+          grid: [[1]],
+          color: 8,
+          rarity: 'legendary',
+          type: 'gold',
+        };
+      }
+      return {
+        valid: true,
+        grid: nextGrid,
+        tray: nextTray,
+        scoreDelta: 400 + clearedGold * 50,
+        coinsDelta: 120,
+        comboCount,
+        momentum: Math.min(100, momentum + 20),
+        pressure: Math.max(0, pressure - 15),
+        multiplier: { ...multiplier },
+        freezeTimeRemaining,
+        bannerText: 'GOLDEN RAIN! +120 COINS & +400 PTS',
+      };
+    }
+
+    case 'clone':
+    case 'clone_block':
+    case 'saveSlot': {
+      const validIndices = nextTray
+        .map((b, i) => (b ? i : -1))
+        .filter(i => i !== -1);
+      if (validIndices.length === 0) {
+        return fail('No pieces in tray to clone');
+      }
+
+      if (
+        targetSlotIndex !== undefined &&
+        (!Number.isSafeInteger(targetSlotIndex) ||
+          targetSlotIndex < 0 ||
+          targetSlotIndex >= nextTray.length ||
+          !nextTray[targetSlotIndex])
+      ) {
+        return fail('Invalid target slot index for clone');
+      }
+
+      // Pick smallest piece to clone (or targetSlotIndex if valid)
+      let sourceIdx =
+        targetSlotIndex !== undefined &&
+        Number.isSafeInteger(targetSlotIndex) &&
+        nextTray[targetSlotIndex]
+          ? targetSlotIndex
+          : validIndices[0];
+      if (targetSlotIndex === undefined) {
+        let minArea = Infinity;
+        for (const idx of validIndices) {
+          const b = nextTray[idx]!;
+          const area = b.grid.flat().filter(v => v !== 0).length;
+          if (area < minArea) {
+            minArea = area;
+            sourceIdx = idx;
+          }
+        }
+      }
+
+      const sourcePiece = nextTray[sourceIdx]!;
+      const clonedPiece: BlockShape = {
+        ...sourcePiece,
+        id: `${sourcePiece.id}-clone-${sourceIdx}-${comboCount}`,
+        grid: sourcePiece.grid.map(r => [...r]),
+      };
+
+      const emptyIdx = nextTray.findIndex(b => b === null);
+      if (emptyIdx !== -1) {
+        nextTray[emptyIdx] = clonedPiece;
+      } else {
+        // Replace the largest piece in a different slot
+        let replaceIdx = validIndices.find(i => i !== sourceIdx) ?? 0;
+        let maxArea = -1;
+        for (const idx of validIndices) {
+          if (idx === sourceIdx) continue;
+          const area = nextTray[idx]!.grid.flat().filter(v => v !== 0).length;
+          if (area > maxArea) {
+            maxArea = area;
+            replaceIdx = idx;
+          }
+        }
+        nextTray[replaceIdx] = clonedPiece;
+      }
+
+      return {
+        valid: true,
+        grid: nextGrid,
+        tray: nextTray,
+        scoreDelta: 0,
+        coinsDelta: 0,
+        comboCount,
+        momentum,
+        pressure,
+        multiplier: { ...multiplier },
+        freezeTimeRemaining,
+        bannerText: 'PIECE CLONED!',
+      };
+    }
+
+    case 'reality_reset': {
+      const hasAnyBlock = nextGrid.some(row => row.some(cell => cell !== 0));
+      if (!hasAnyBlock && pressure === 0) {
+        return fail('Board is already completely clear');
+      }
+      const wiped = createEmptyGrid(size);
+      return {
+        valid: true,
+        grid: wiped,
+        tray: nextTray,
+        scoreDelta: 300,
+        coinsDelta: 0,
+        comboCount,
+        momentum: 100,
+        pressure: 0,
+        multiplier: { ...multiplier },
+        freezeTimeRemaining,
+        bannerText: 'REALITY RESET! BOARD WIPED +300',
+      };
+    }
+
+    case 'dna_surge': {
+      const freshSpecialTray: (BlockShape | null)[] = [
+        { id: `surge-0-${comboCount}`, grid: [[1]], color: 7, rarity: 'epic', type: 'bomb' },
+        { id: `surge-1-${comboCount}`, grid: [[1]], color: 8, rarity: 'legendary', type: 'gold' },
+        { id: `surge-2-${comboCount}`, grid: [[1]], color: 9, rarity: 'epic', type: 'multiplier' },
+      ];
+      return {
+        valid: true,
+        grid: nextGrid,
+        tray: freshSpecialTray,
+        scoreDelta: 150,
+        coinsDelta: 25,
+        comboCount: comboCount + 1,
+        momentum: 100,
+        pressure: Math.max(0, pressure - 25),
+        multiplier: { active: true, duration: 3 },
+        freezeTimeRemaining,
+        bannerText: 'DNA SURGE! SPECIAL TRAY UNLOCKED',
+      };
+    }
+
+    case 'phoenix': {
+      const centerStartR = Math.max(0, Math.floor(size / 2) - 2);
+      const centerStartC = Math.max(0, Math.floor(size / 2) - 2);
+      const centerEndR = Math.min(size - 1, centerStartR + 4);
+      const centerEndC = Math.min(size - 1, centerStartC + 4);
+      let clearedCount = 0;
+
+      for (let r = centerStartR; r <= centerEndR; r++) {
+        for (let c = centerStartC; c <= centerEndC; c++) {
+          if (nextGrid[r][c] !== 0) {
+            nextGrid[r][c] = 0;
+            clearedCount++;
+          }
+        }
+      }
+
+      if (clearedCount === 0) {
+        for (let r = 0; r < size && clearedCount < 9; r++) {
+          for (let c = 0; c < size && clearedCount < 9; c++) {
+            if (nextGrid[r][c] !== 0) {
+              nextGrid[r][c] = 0;
+              clearedCount++;
+            }
+          }
+        }
+      }
+
+      if (clearedCount === 0 && pressure === 0) {
+        return fail('Board has no blocks to clear with Phoenix Save');
+      }
+
+      const emptySlot = nextTray.findIndex(b => b === null);
+      if (emptySlot !== -1) {
+        nextTray[emptySlot] = {
+          id: `phoenix-slot-${emptySlot}-${comboCount}`,
+          grid: [[1]],
+          color: 1,
+          rarity: 'legendary',
+          type: 'standard',
+        };
+      } else {
+        const hasPlayablePiece = nextTray.some(b => {
+          if (!b) return false;
+          if (b.type === 'bomb' || b.type === 'gold' || b.type === 'multiplier') return true;
+          for (let r = 0; r < size; r++) {
+            for (let c = 0; c < size; c++) {
+              if (canPlaceBlock(nextGrid, b, r, c)) return true;
+            }
+          }
+          return false;
+        });
+        if (!hasPlayablePiece) {
+          let replaceIdx = 0;
+          let maxCells = -1;
+          nextTray.forEach((b, idx) => {
+            if (!b) return;
+            const cells = b.grid.reduce(
+              (acc, row) => acc + row.filter(v => v !== 0).length,
+              0
+            );
+            if (cells > maxCells) {
+              maxCells = cells;
+              replaceIdx = idx;
+            }
+          });
+          nextTray[replaceIdx] = {
+            id: `phoenix-slot-${replaceIdx}-${comboCount}`,
+            grid: [[1]],
+            color: 1,
+            rarity: 'legendary',
+            type: 'standard',
+          };
+        }
+      }
+
+      return {
+        valid: true,
+        grid: nextGrid,
+        tray: nextTray,
+        scoreDelta: 200,
+        coinsDelta: 0,
+        comboCount,
+        momentum: Math.min(100, momentum + 50),
+        pressure: Math.max(0, pressure - 50),
+        multiplier: { ...multiplier },
+        freezeTimeRemaining,
+        bannerText: 'PHOENIX REBIRTH! +200',
+      };
+    }
+
+    default:
+      return fail(`Unknown power-up: ${powerUpId}`);
+  }
+}
+
+export const SESSION_SCHEMA_VERSION = 1;
+
+export interface SavedGameSession {
+  schemaVersion?: number;
+  gameMode: string;
+  gridSize: number;
+  grid: number[][];
+  score: number;
+  blocksInTray: (BlockShape | null)[];
+  comboCount: number;
+  turnsPlayed: number;
+  momentum: number;
+  pressure: number;
+  multiplier: { active: boolean; duration: number };
+  stats: {
+    linesCleared: number;
+    blocksPlaced: number;
+    maxCombo: number;
+    megaClears: number;
+    isNewBest: boolean;
+  };
+  sessionTime: number;
+}
+
+export function getSessionStorageKey(gameMode: string, gridSize: number): string {
+  return `savedSession_${gameMode}_${gridSize}`;
+}
+
+export function sanitizeSessionGrid(
+  rawGrid: unknown,
+  gridSize: number,
+  gameMode: string
+): number[][] | null {
+  if (!Number.isInteger(gridSize) || gridSize < 1 || gridSize > 20) return null;
+  if (!Array.isArray(rawGrid) || rawGrid.length !== gridSize) return null;
+  const sanitized: number[][] = [];
+  for (let r = 0; r < gridSize; r++) {
+    const row = rawGrid[r];
+    if (!Array.isArray(row) || row.length !== gridSize) return null;
+    const cleanRow: number[] = [];
+    for (let c = 0; c < gridSize; c++) {
+      const val = Number(row[c]);
+      if (!Number.isInteger(val) || val < 0) {
+        cleanRow.push(0);
+      } else if (val === VIRUS_CELL_VALUE) {
+        // Virus cells (99) are strictly exclusive to Survival mode
+        cleanRow.push(gameMode === 'survival' ? VIRUS_CELL_VALUE : 0);
+      } else if (val === STONE_CELL_VALUE || val === ICE_CELL_VALUE) {
+        // Campaign obstacles (97, 98) are exclusive to Campaign ('level' / 'campaign')
+        cleanRow.push(gameMode === 'level' || gameMode === 'campaign' ? val : 0);
+      } else if (val > 9) {
+        cleanRow.push(0);
+      } else {
+        cleanRow.push(val);
+      }
+    }
+    sanitized.push(cleanRow);
+  }
+  return sanitized;
+}
+
+export function saveIsolatedSession(
+  storage: Pick<Storage, 'setItem'> | null | undefined,
+  session: SavedGameSession
+): boolean {
+  if (!storage || typeof storage.setItem !== 'function') return false;
+  const key = getSessionStorageKey(session.gameMode, session.gridSize);
+  try {
+    const payload: SavedGameSession = {
+      ...session,
+      schemaVersion: SESSION_SCHEMA_VERSION,
+    };
+    storage.setItem(key, JSON.stringify(payload));
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+export function clearIsolatedSession(
+  storage: Pick<Storage, 'removeItem'> | null | undefined,
+  gameMode: string,
+  gridSize: number
+): void {
+  if (!storage || typeof storage.removeItem !== 'function') return;
+  try {
+    storage.removeItem(getSessionStorageKey(gameMode, gridSize));
+    storage.removeItem(`savedSession_${gridSize}`);
+  } catch {
+    // Ignore storage removal errors
+  }
+}
+
+export function loadIsolatedSession(
+  storage: Pick<Storage, 'getItem' | 'removeItem'> | null | undefined,
+  gameMode: string,
+  gridSize: number
+): SavedGameSession | null {
+  if (!storage || typeof storage.getItem !== 'function') return null;
+
+  const safeRemove = (k: string) => {
+    try {
+      if (typeof storage.removeItem === 'function') {
+        storage.removeItem(k);
+      }
+    } catch {
+      // Ignore storage denial
+    }
+  };
+
+  // Seeded competitive modes (daily, weekly) and curated 3-move Puzzle mode always start fresh
+  if (gameMode === 'daily' || gameMode === 'weekly' || gameMode === 'puzzle') {
+    safeRemove(getSessionStorageKey(gameMode, gridSize));
+    return null;
+  }
+
+  const key = getSessionStorageKey(gameMode, gridSize);
+  let raw: string | null = null;
+  let isLegacy = false;
+
+  try {
+    raw = storage.getItem(key);
+    if (!raw) {
+      const legacyRaw = storage.getItem(`savedSession_${gridSize}`);
+      if (legacyRaw) {
+        raw = legacyRaw;
+        isLegacy = true;
+      }
+    }
+  } catch {
+    return null;
+  }
+
+  if (!raw) return null;
+
+  try {
+    const parsed = JSON.parse(raw);
+    if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) {
+      if (isLegacy) safeRemove(`savedSession_${gridSize}`);
+      safeRemove(key);
+      return null;
+    }
+
+    // Reject unknown future schema versions safely
+    if (
+      parsed.schemaVersion !== undefined &&
+      parsed.schemaVersion !== SESSION_SCHEMA_VERSION
+    ) {
+      safeRemove(key);
+      return null;
+    }
+
+    // If session explicitly belongs to a different mode or grid size, do not load it
+    if (parsed.gameMode && parsed.gameMode !== gameMode) {
+      return null;
+    }
+    if (parsed.gridSize !== undefined && Number(parsed.gridSize) !== gridSize) {
+      return null;
+    }
+
+    // In Blitz (time_attack) or Weekly, discard expired sessions (sessionTime <= 0)
+    if (
+      isCountdownMode(gameMode) &&
+      typeof parsed.sessionTime === 'number' &&
+      parsed.sessionTime <= 0
+    ) {
+      safeRemove(key);
+      return null;
+    }
+
+    // If legacy session has no mode tag, check if it contains mode-exclusive obstacle blocks (97, 98, 99)
+    if (isLegacy && !parsed.gameMode) {
+      const hasVirusCells =
+        Array.isArray(parsed.grid) &&
+        parsed.grid.some((r: unknown) => Array.isArray(r) && r.includes(VIRUS_CELL_VALUE));
+      const hasCampaignObstacles =
+        Array.isArray(parsed.grid) &&
+        parsed.grid.some(
+          (r: unknown) =>
+            Array.isArray(r) &&
+            (r.includes(STONE_CELL_VALUE) || r.includes(ICE_CELL_VALUE))
+        );
+      if (hasVirusCells && gameMode !== 'survival') {
+        // Do not allow a legacy survival board to bleed into Zen/Classic/Endless
+        return null;
+      }
+      if (!hasVirusCells && gameMode === 'survival') {
+        return null;
+      }
+      if (hasCampaignObstacles && gameMode !== 'level' && gameMode !== 'campaign') {
+        return null;
+      }
+      safeRemove(`savedSession_${gridSize}`);
+    }
+
+    const cleanGrid = sanitizeSessionGrid(parsed.grid, gridSize, gameMode);
+    if (!cleanGrid) {
+      safeRemove(key);
+      return null;
+    }
+
+    let sanitizedTray: (BlockShape | null)[] = [];
+    if (Array.isArray(parsed.blocksInTray)) {
+      sanitizedTray = parsed.blocksInTray
+        .slice(0, 3)
+        .map((item: unknown) =>
+          isValidBlockShape(item)
+            ? {
+                ...item,
+                grid: item.grid.map(r => [...r]),
+              }
+            : null
+        );
+      while (sanitizedTray.length < 3) {
+        sanitizedTray.push(null);
+      }
+    }
+
+    const hasUsableTray = sanitizedTray.some(b => b !== null);
+
+    const validTray = hasUsableTray
+      ? sanitizedTray
+      : getRandomBlocks(3, cleanGrid, gameMode === 'endless' || gameMode === 'zen', 0);
+
+    safeRemove(key);
+
+    const safeNonNeg = (v: unknown, fallback = 0): number => {
+      const n = Number(v);
+      return Number.isFinite(n) && n >= 0 ? Math.floor(n) : fallback;
+    };
+
+    return {
+      schemaVersion: SESSION_SCHEMA_VERSION,
+      gameMode,
+      gridSize,
+      grid: cleanGrid,
+      score: safeNonNeg(parsed.score, 0),
+      blocksInTray: validTray,
+      comboCount: safeNonNeg(parsed.comboCount, 0),
+      turnsPlayed: safeNonNeg(parsed.turnsPlayed, 0),
+      momentum:
+        typeof parsed.momentum === 'number' && Number.isFinite(parsed.momentum)
+          ? Math.max(0, Math.min(100, parsed.momentum))
+          : gameMode === 'classic' || gameMode === 'hardcore'
+          ? 100
+          : 0,
+      pressure:
+        gameMode === 'survival' && typeof parsed.pressure === 'number' && Number.isFinite(parsed.pressure)
+          ? Math.max(0, Math.min(100, parsed.pressure))
+          : 0,
+      multiplier:
+        parsed.multiplier && typeof parsed.multiplier.active === 'boolean'
+          ? {
+              active: parsed.multiplier.active,
+              duration: safeNonNeg(parsed.multiplier.duration, 0),
+            }
+          : { active: false, duration: 0 },
+      stats: {
+        linesCleared: safeNonNeg(parsed.stats?.linesCleared, 0),
+        blocksPlaced: safeNonNeg(parsed.stats?.blocksPlaced, 0),
+        maxCombo: safeNonNeg(parsed.stats?.maxCombo, 0),
+        megaClears: safeNonNeg(parsed.stats?.megaClears, 0),
+        isNewBest: Boolean(parsed.stats?.isNewBest),
+      },
+      sessionTime:
+        typeof parsed.sessionTime === 'number' && Number.isFinite(parsed.sessionTime) && parsed.sessionTime >= 0
+          ? Math.floor(parsed.sessionTime)
+          : getInitialSessionTime(gameMode),
+    };
+  } catch {
+    safeRemove(key);
+    return null;
+  }
+}
+
+// --- Functional Undo Snapshot Helpers (F-08) ---
+
+export interface UndoSnapshot<TReplay = any> {
+  grid: number[][];
+  tray: (BlockShape | null)[];
+  score: number;
+  comboCount: number;
+  turnsPlayed: number;
+  momentum: number;
+  pressure: number;
+  multiplier: { active: boolean; duration: number };
+  dailyReplay: TReplay[];
+  stats: {
+    linesCleared: number;
+    blocksPlaced: number;
+    maxCombo: number;
+    megaClears: number;
+    isNewBest: boolean;
+  };
+  freezeTimeRemaining?: number;
+  puzzleMovesLeft?: number;
+  eventTokensThisMatch?: number;
+  coinsBalance?: number;
+  eventTokensBalance?: number;
+  neonStep?: number;
+  neonZones?: NeonZoneCell[];
+}
+
+export function createUndoSnapshot<TReplay = any>(
+  state: UndoSnapshot<TReplay>
+): UndoSnapshot<TReplay> {
+  return {
+    grid: state.grid.map(row => [...row]),
+    tray: state.tray.map(b =>
+      b ? { ...b, grid: b.grid.map(r => [...r]) } : null
+    ),
+    score: state.score,
+    comboCount: state.comboCount,
+    turnsPlayed: state.turnsPlayed,
+    momentum: state.momentum,
+    pressure: state.pressure,
+    multiplier: { ...state.multiplier },
+    dailyReplay: state.dailyReplay.map(item => ({ ...item })),
+    stats: { ...state.stats },
+    freezeTimeRemaining: state.freezeTimeRemaining,
+    puzzleMovesLeft: state.puzzleMovesLeft,
+    eventTokensThisMatch: state.eventTokensThisMatch,
+    coinsBalance: state.coinsBalance,
+    eventTokensBalance: state.eventTokensBalance,
+    neonStep: state.neonStep,
+    neonZones: state.neonZones ? state.neonZones.map(z => ({ ...z })) : undefined,
+  };
+}
+
+// --- Live Board Telemetry & Tactical Hint Engine ---
+
+export interface BoardTelemetry {
+  totalCells: number;
+  filledCells: number;
+  emptyCells: number;
+  occupancyPct: number;
+  playableTrayIndices: boolean[];
+  playableCount: number;
+}
+
+export interface TacticalMoveHint {
+  trayIndex: number;
+  row: number;
+  col: number;
+  linesCleared: number;
+  cells: { r: number; c: number }[];
+  scoreWeight: number;
+}
+
+export function getBoardTelemetry(
+  grid: number[][],
+  tray: (BlockShape | null)[]
+): BoardTelemetry {
+  const size = Array.isArray(grid) ? grid.length : 0;
+  const totalCells = size * size;
+  let filledCells = 0;
+
+  for (let r = 0; r < size; r++) {
+    const row = grid[r];
+    if (!Array.isArray(row)) continue;
+    for (let c = 0; c < size; c++) {
+      if (row[c] !== 0) filledCells++;
+    }
+  }
+
+  const emptyCells = Math.max(0, totalCells - filledCells);
+  const occupancyPct = totalCells > 0 ? Math.round((filledCells / totalCells) * 100) : 0;
+
+  const playableTrayIndices = (tray || []).map(block => {
+    if (!block) return false;
+    for (let r = 0; r < size; r++) {
+      for (let c = 0; c < size; c++) {
+        if (canPlaceBlock(grid, block, r, c)) {
+          return true;
+        }
+      }
+    }
+    return false;
+  });
+
+  const playableCount = playableTrayIndices.filter(Boolean).length;
+
+  return {
+    totalCells,
+    filledCells,
+    emptyCells,
+    occupancyPct,
+    playableTrayIndices,
+    playableCount,
+  };
+}
+
+export function findBestTacticalMove(
+  grid: number[][],
+  tray: (BlockShape | null)[]
+): TacticalMoveHint | null {
+  if (!isValidSquareGrid(grid) || !Array.isArray(tray) || tray.length === 0) {
+    return null;
+  }
+
+  const size = grid.length;
+  let best: TacticalMoveHint | null = null;
+
+  for (let trayIndex = 0; trayIndex < tray.length; trayIndex++) {
+    const block = tray[trayIndex];
+    if (!block || !isValidBlockShape(block)) continue;
+
+    let blockCellCount = 0;
+    for (let br = 0; br < block.grid.length; br++) {
+      for (let bc = 0; bc < block.grid[0].length; bc++) {
+        if (block.grid[br][bc] !== 0) blockCellCount++;
+      }
+    }
+
+    for (let r = 0; r < size; r++) {
+      for (let c = 0; c < size; c++) {
+        if (!canPlaceBlock(grid, block, r, c)) continue;
+
+        const clears = getPotentialClears(grid, block, r, c);
+        const linesCleared = clears.rows.length + clears.cols.length;
+
+        let adjacency = 0;
+        const cells: { r: number; c: number }[] = [];
+        for (let br = 0; br < block.grid.length; br++) {
+          for (let bc = 0; bc < block.grid[0].length; bc++) {
+            if (block.grid[br][bc] === 0) continue;
+            const gr = r + br;
+            const gc = c + bc;
+            cells.push({ r: gr, c: gc });
+
+            const neighbors = [
+              [gr - 1, gc],
+              [gr + 1, gc],
+              [gr, gc - 1],
+              [gr, gc + 1],
+            ];
+            for (const [nr, nc] of neighbors) {
+              if (nr < 0 || nr >= size || nc < 0 || nc >= size) {
+                adjacency += 1;
+              } else if (grid[nr][nc] !== 0) {
+                adjacency += 2;
+              }
+            }
+          }
+        }
+
+        const multiLineBonus = linesCleared >= 2 ? linesCleared * 450 : 0;
+        const scoreWeight =
+          linesCleared * 1000 +
+          multiLineBonus +
+          blockCellCount * 18 +
+          adjacency * 8;
+
+        if (!best || scoreWeight > best.scoreWeight) {
+          best = {
+            trayIndex,
+            row: r,
+            col: c,
+            linesCleared,
+            cells,
+            scoreWeight,
+          };
+        }
+      }
+    }
+  }
+
+  return best;
+}
+
+// --- Ultra Pro Max Gameplay Engines: Magnetic Snap, Hold/Swap & Forge Overdrive ---
+
+export function findMagneticSnapCell(
+  grid: number[][],
+  block: BlockShape,
+  exactRowFloat: number,
+  exactColFloat: number,
+  allowSnap: boolean = true
+): { row: number; col: number; snapped: boolean } {
+  const baseRow = Math.round(exactRowFloat);
+  const baseCol = Math.round(exactColFloat);
+
+  if (!allowSnap || !isValidSquareGrid(grid) || !isValidBlockShape(block)) {
+    return { row: baseRow, col: baseCol, snapped: false };
+  }
+
+  // Exact target cell is already legal — zero interference
+  if (canPlaceBlock(grid, block, baseRow, baseCol)) {
+    return { row: baseRow, col: baseCol, snapped: false };
+  }
+
+  // Search immediate orthogonal 1-cell neighborhood and pick closest legal placement to sub-cell pointer
+  const candidates: Array<{ row: number; col: number; distSq: number }> = [
+    { row: baseRow - 1, col: baseCol, distSq: 0 },
+    { row: baseRow + 1, col: baseCol, distSq: 0 },
+    { row: baseRow, col: baseCol - 1, distSq: 0 },
+    { row: baseRow, col: baseCol + 1, distSq: 0 },
+  ];
+
+  let bestCandidate: { row: number; col: number; distSq: number } | null = null;
+  for (const cand of candidates) {
+    if (!canPlaceBlock(grid, block, cand.row, cand.col)) continue;
+    const dr = cand.row - exactRowFloat;
+    const dc = cand.col - exactColFloat;
+    const distSq = dr * dr + dc * dc;
+    // Only snap when pointer is reasonably close (<= 1.15 cell radius)
+    if (distSq <= 1.35 && (!bestCandidate || distSq < bestCandidate.distSq)) {
+      bestCandidate = { row: cand.row, col: cand.col, distSq };
+    }
+  }
+
+  if (bestCandidate) {
+    return { row: bestCandidate.row, col: bestCandidate.col, snapped: true };
+  }
+
+  return { row: baseRow, col: baseCol, snapped: false };
+}
+
+export function canUseHoldSlotInMode(gameMode: string): boolean {
+  // Competitive deterministic / fixed-budget / hardcore modes keep strict classic tray rules
+  return (
+    gameMode !== 'hardcore' &&
+    gameMode !== 'daily' &&
+    gameMode !== 'weekly' &&
+    gameMode !== 'puzzle'
+  );
+}
+
+export interface HoldSwapResult {
+  valid: boolean;
+  reason?: string;
+  tray: (BlockShape | null)[];
+  heldBlock: BlockShape | null;
+  holdUsedThisTurn: boolean;
+}
+
+export function executeHoldPieceSwap(params: {
+  gameMode: string;
+  grid: number[][];
+  tray: (BlockShape | null)[];
+  trayIndex: number;
+  heldBlock: BlockShape | null;
+  holdUsedThisTurn: boolean;
+  momentum?: number;
+}): HoldSwapResult {
+  const { gameMode, grid, tray, trayIndex, heldBlock, holdUsedThisTurn, momentum = 0 } = params;
+
+  if (!canUseHoldSlotInMode(gameMode)) {
+    return { valid: false, reason: 'Hold slot disabled in this mode', tray, heldBlock, holdUsedThisTurn };
+  }
+  if (holdUsedThisTurn) {
+    return { valid: false, reason: '1 Hold swap allowed per turn', tray, heldBlock, holdUsedThisTurn };
+  }
+  if (!Number.isInteger(trayIndex) || trayIndex < 0 || trayIndex >= tray.length) {
+    return { valid: false, reason: 'Invalid tray slot', tray, heldBlock, holdUsedThisTurn };
+  }
+
+  const targetBlock = tray[trayIndex];
+  if (!targetBlock || !isValidBlockShape(targetBlock)) {
+    return { valid: false, reason: 'No piece in selected slot', tray, heldBlock, holdUsedThisTurn };
+  }
+
+  const nextTray = tray.map(b => (b ? { ...b, grid: b.grid.map(r => [...r]) } : null));
+  const nextHeld: BlockShape = { ...targetBlock, grid: targetBlock.grid.map(r => [...r]) };
+
+  if (heldBlock && isValidBlockShape(heldBlock)) {
+    // Swap selected tray piece with previously held piece
+    nextTray[trayIndex] = { ...heldBlock, grid: heldBlock.grid.map(r => [...r]) };
+  } else {
+    // First hold: stash the piece and replace slot (or refill tray if empty)
+    nextTray[trayIndex] = null;
+    if (nextTray.every(b => b === null)) {
+      const replacement = getRandomBlocks(1, grid, gameMode === 'endless' || gameMode === 'zen', momentum);
+      nextTray[trayIndex] = replacement[0] || null;
+    }
+  }
+
+  return {
+    valid: true,
+    tray: nextTray,
+    heldBlock: nextHeld,
+    holdUsedThisTurn: true,
+  };
+}
+
+export interface OverdriveState {
+  charge: number; // 0..100
+  activeMovesLeft: number; // > 0 means Forge Overdrive is active
+  activations: number;
+}
+
+export function isOverdriveScoreBoostAllowed(gameMode: string): boolean {
+  return (
+    gameMode !== 'daily' &&
+    gameMode !== 'weekly' &&
+    gameMode !== 'puzzle' &&
+    gameMode !== 'hardcore'
+  );
+}
+
+export function advanceOverdriveState(
+  current: OverdriveState,
+  linesCleared: number,
+  comboCount: number,
+  gameMode: string
+): {
+  next: OverdriveState;
+  justActivated: boolean;
+  bonusMultiplier: number;
+} {
+  const boostAllowed = isOverdriveScoreBoostAllowed(gameMode);
+
+  if (current.activeMovesLeft > 0) {
+    // Active Overdrive consumes 1 move; clearing 2+ lines extends it by +1 (capped at 4)
+    const extension = linesCleared >= 2 ? 1 : 0;
+    const remaining = Math.min(4, Math.max(0, current.activeMovesLeft - 1 + extension));
+    return {
+      next: {
+        charge: remaining > 0 ? 100 : 0,
+        activeMovesLeft: remaining,
+        activations: current.activations,
+      },
+      justActivated: false,
+      bonusMultiplier: boostAllowed ? 1.5 : 1,
+    };
+  }
+
+  if (linesCleared <= 0) {
+    // Gentle charge bleed on non-clearing moves keeps players chasing combos
+    return {
+      next: {
+        charge: Math.max(0, current.charge - 5),
+        activeMovesLeft: 0,
+        activations: current.activations,
+      },
+      justActivated: false,
+      bonusMultiplier: 1,
+    };
+  }
+
+  const gain = linesCleared * 28 + Math.min(4, comboCount) * 10;
+  const nextCharge = Math.min(100, current.charge + gain);
+
+  if (nextCharge >= 100) {
+    return {
+      next: {
+        charge: 100,
+        activeMovesLeft: 3,
+        activations: current.activations + 1,
+      },
+      justActivated: true,
+      bonusMultiplier: boostAllowed ? 1.5 : 1,
+    };
+  }
+
+  return {
+    next: {
+      charge: nextCharge,
+      activeMovesLeft: 0,
+      activations: current.activations,
+    },
+    justActivated: false,
+    bonusMultiplier: 1,
+  };
+}
+
+
+
+
