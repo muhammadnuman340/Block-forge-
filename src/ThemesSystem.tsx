@@ -68,7 +68,7 @@ export const ALL_THEMES: ThemeProps[] = [
         coverBorder: 'border-[#111111]',
         icon: Palette,
         iconColor: 'text-[#111111]',
-        boardBg: 'bg-white',
+        boardBg: 'bg-[#e9e8e2]',
         gridLine: 'border-[#ececea]',
         blockColors: [
     'bg-[#ffc414] border-2 border-[#111111]',
@@ -92,7 +92,7 @@ export const ALL_THEMES: ThemeProps[] = [
         coverBorder: 'border-[#111111]',
         icon: Palette,
         iconColor: 'text-[#111111]',
-        boardBg: 'bg-white',
+        boardBg: 'bg-[#e9e8e2]',
         gridLine: 'border-[#ececea]',
         blockColors: [
     'bg-[#ffc414] border-2 border-[#111111]',

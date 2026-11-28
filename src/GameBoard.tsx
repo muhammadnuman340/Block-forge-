@@ -2775,10 +2775,12 @@ export default function GameBoard({ onGoBack, onOpenSettings, gridSize = 8, game
                             transition={isGameOver ? { duration: 0.6, ease: "easeInOut" } : (clearingLines.rows.length > 0 || clearingLines.cols.length > 0) ? { duration: 0.35, ease: "circOut" } : { type: "spring", stiffness: 420, damping: 22 }}
                             className={cn(
                                 "w-[min(100cqw,100cqh,420px)] lg:w-[min(100cqw,100cqh,464px)] shrink-0 aspect-square rounded-xl sm:rounded-2xl p-1.5 sm:p-3 relative group transition-[border-color,background-color] duration-200 board-container",
-                                overdrive.activeMovesLeft > 0 ? "bg-surface border-2 border-ink " :
-                                comboCount >= 6 ? "bg-surface border-2 border-ink " :
-                                comboCount >= 3 ? "bg-surface border border-ink " : 
-                                `${activeTheme.boardBg} ${settings.gridContrast ? 'bg-surface' : 'bg-surface'} border border-line-strong`
+                                // The board panel always keeps the theme colour; only the edge changes with the action
+                                activeTheme.boardBg,
+                                overdrive.activeMovesLeft > 0 ? "border-[3px] border-accent" :
+                                comboCount >= 6 ? "border-[3px] border-ink" :
+                                comboCount >= 3 ? "border-2 border-ink" :
+                                "border border-line-strong"
                             )}
                         >
                             <div className="absolute inset-0 rounded-xl sm:rounded-2xl pointer-events-none -z-10" />
@@ -2849,9 +2851,9 @@ export default function GameBoard({ onGoBack, onOpenSettings, gridSize = 8, game
                                          className={cn(
                                              "relative w-12 h-12 rounded-2xl transition-all flex items-center justify-center group active:scale-95",
                                              isTargeting
-                                                 ? "bg-accent-soft border-2 border-ink text-ink"
+                                                 ? "bg-accent border-2 border-ink text-ink"
                                                  : isAvailable
-                                                     ? "bg-surface border border-line-strong hover:border-ink text-ink"
+                                                     ? "bg-accent-soft border-[1.5px] border-ink hover:bg-accent text-ink"
                                                      : "bg-surface-soft border border-line text-ink-muted opacity-50 cursor-not-allowed grayscale"
                                          )}
                                          title={`${pMeta?.title || slotId}: ${pMeta?.description || ''}`}
@@ -2873,8 +2875,8 @@ export default function GameBoard({ onGoBack, onOpenSettings, gridSize = 8, game
                              className={cn(
                                  "w-12 h-12 rounded-2xl flex items-center justify-center transition-all active:scale-95 group relative border",
                                  tacticalHint && gameMode !== 'survival'
-                                     ? "bg-surface-soft border-ink text-ink"
-                                     : "border-line bg-surface-soft hover:bg-surface-soft"
+                                     ? "bg-accent border-2 border-ink text-ink"
+                                     : "bg-accent-soft border-[1.5px] border-ink hover:bg-accent text-ink"
                              )}
                          >
                              {gameMode === 'survival' ? (

@@ -188,8 +188,8 @@ html.battery-saver .blur-3xl {
 }
 
 html.simple-ui .board-container,
-html.battery-saver .board-container {
-  background: var(--color-surface);
+html.battery-saver /* Board panel colour comes from the theme (default: warm grey); this only adds the edge */
+.board-container {
   border: 1px solid var(--color-line);
 }
 
@@ -242,15 +242,15 @@ html.extra-large-btns button {
   pointer-events: none;
 }
 
+/* Board panel colour comes from the theme (default: warm grey); this only adds the edge */
 .board-container {
-  background: var(--color-surface);
   border: 1px solid var(--color-line);
 }
 
-/* Empty cell: soft surface with a hairline */
+/* Empty cell: a clean white square with a visible hairline, so it stands out on the board panel */
 .cell-well {
-  background: var(--color-surface-soft);
-  border-color: var(--color-line) !important;
+  background: #ffffff;
+  border-color: #d6d5ce !important;
 }
 
 /* Placed block: flat fill, crisp ink outline and a light top edge so it reads as a solid tile */

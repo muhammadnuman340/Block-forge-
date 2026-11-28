@@ -155,9 +155,9 @@ export const RightToolsPanel = ({
                                     className={cn(
                                         "relative flex-1 h-12 rounded-xl transition-all flex items-center justify-center group active:scale-95",
                                         isTargeting
-                                            ? "bg-accent-soft border-2 border-ink text-ink"
+                                            ? "bg-accent border-2 border-ink text-ink"
                                             : isAvailable
-                                                ? "bg-surface border border-line-strong hover:border-ink text-ink"
+                                                ? "bg-accent-soft border-[1.5px] border-ink hover:bg-accent text-ink"
                                                 : "bg-surface-soft border border-line text-ink-muted opacity-50 cursor-not-allowed grayscale"
                                     )}
                                 >
@@ -178,8 +178,8 @@ export const RightToolsPanel = ({
                                 gameMode === 'survival'
                                     ? "bg-danger/10 border-line text-danger hover:bg-danger/10"
                                     : tacticalHint
-                                        ? "bg-surface-soft border-ink text-ink"
-                                        : "bg-surface-soft border-line text-ink hover:border-ink hover:text-ink"
+                                        ? "bg-accent border-ink text-ink"
+                                        : "bg-accent-soft border-ink text-ink hover:bg-accent"
                             )}
                         >
                             {gameMode === 'survival' ? (

@@ -288,7 +288,7 @@ export const HoldSlotWidget = React.memo(
             ? 'bg-surface-soft border-line opacity-50 cursor-not-allowed'
             : heldBlock
               ? 'bg-ink border-ink hover:border-ink cursor-pointer'
-              : 'bg-surface border-line-strong hover:border-ink cursor-pointer'
+              : 'bg-accent-soft border-[1.5px] border-ink hover:bg-accent text-ink cursor-pointer'
         )}
       >
         <div className="absolute -top-1.5 -left-1.5 bg-surface border border-line-strong text-ink text-[13px] tabular-nums font-black px-1 h-4 flex items-center justify-center rounded tracking-tighter">
