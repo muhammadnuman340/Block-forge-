@@ -268,6 +268,16 @@ html.extra-large-btns button {
   background-image: repeating-linear-gradient(135deg, #111111 0 1.5px, transparent 1.5px 6px);
 }
 
+/* A piece landing: quick stamp (squash and settle), 180ms */
+@keyframes nx-stamp {
+  0% { transform: scale(1.16); }
+  55% { transform: scale(0.94); }
+  100% { transform: scale(1); }
+}
+.nx-stamp {
+  animation: nx-stamp 180ms cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+
 /* Row or column about to clear */
 .line-clear-lock {
   box-shadow: inset 0 0 0 3px var(--color-accent);

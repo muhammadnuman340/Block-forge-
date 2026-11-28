@@ -1,0 +1,212 @@
+import React from 'react';
+import { motion, AnimatePresence } from 'motion/react';
+import { X } from 'lucide-react';
+
+const SEEN_KEY = 'nx_seen_how_to_play';
+
+export const hasSeenHowToPlay = (): boolean => {
+  try {
+    return localStorage.getItem(SEEN_KEY) === '1';
+  } catch {
+    return true; // storage blocked: don't nag on every game
+  }
+};
+
+export const markHowToPlaySeen = () => {
+  try {
+    localStorage.setItem(SEEN_KEY, '1');
+  } catch {
+    /* storage blocked: nothing to persist */
+  }
+};
+
+// Flat NumanX illustrations: ink outlines, yellow fills, no gradients or shadows.
+const INK = '#111111';
+const YELLOW = '#ffc414';
+const SOFT = '#fafaf8';
+
+const Cell = ({ x, y, fill = SOFT, s = 22 }: { x: number; y: number; fill?: string; s?: number }) => (
+  <rect x={x} y={y} width={s} height={s} rx={4} fill={fill} stroke={fill === SOFT ? '#d9d9d4' : INK} strokeWidth={fill === SOFT ? 1.5 : 3} />
+);
+
+const Board = ({ filled = [] as [number, number, string?][] }) => {
+  const map = new Map(filled.map(([r, c, f]) => [`${r}-${c}`, f ?? YELLOW]));
+  return (
+    <>
+      {Array.from({ length: 5 }).map((_, r) =>
+        Array.from({ length: 5 }).map((_, c) => (
+          <Cell key={`${r}-${c}`} x={40 + c * 26} y={14 + r * 26} fill={map.get(`${r}-${c}`) ?? SOFT} />
+        ))
+      )}
+    </>
+  );
+};
+
+const DragArt = () => (
+  <svg viewBox="0 0 210 200" className="w-full h-full" aria-hidden="true">
+    <Board filled={[[4, 0, INK], [4, 1, INK], [3, 0, INK]]} />
+    {/* piece in the tray, with an arrow up onto the board */}
+    <Cell x={70} y={164} fill={YELLOW} s={18} />
+    <Cell x={90} y={164} fill={YELLOW} s={18} />
+    <Cell x={110} y={164} fill={YELLOW} s={18} />
+    <path d="M168 176 C 186 150, 186 120, 160 96" fill="none" stroke={INK} strokeWidth={3} strokeLinecap="round" />
+    <path d="M160 96 l 12 2 M160 96 l 3 11" fill="none" stroke={INK} strokeWidth={3} strokeLinecap="round" />
+  </svg>
+);
+
+const ClearArt = () => (
+  <svg viewBox="0 0 210 200" className="w-full h-full" aria-hidden="true">
+    <Board filled={[[2, 0], [2, 1], [2, 2], [2, 3], [2, 4], [4, 0, INK], [3, 4, INK]]} />
+    {/* burst lines around the full row */}
+    {[[28, 78, 18, 72], [28, 92, 16, 98], [182, 78, 194, 72], [182, 92, 196, 98]].map(([x1, y1, x2, y2], i) => (
+      <line key={i} x1={x1} y1={y1} x2={x2} y2={y2} stroke={INK} strokeWidth={3} strokeLinecap="round" />
+    ))}
+    <rect x={124} y={150} width={66} height={32} rx={9} fill={YELLOW} stroke={INK} strokeWidth={3} />
+    <text x={157} y={172} textAnchor="middle" fontFamily="Archivo, sans-serif" fontWeight={900} fontSize={17} fill={INK}>+80</text>
+  </svg>
+);
+
+const NoFitArt = () => (
+  <svg viewBox="0 0 210 200" className="w-full h-full" aria-hidden="true">
+    <Board
+      filled={[
+        [0, 0, INK], [0, 2, INK], [0, 4, INK], [1, 1, INK], [1, 3, INK], [2, 0, INK], [2, 2, INK],
+        [2, 4, INK], [3, 1, INK], [3, 3, INK], [4, 0, INK], [4, 2, INK], [4, 4, INK],
+      ]}
+    />
+    <Cell x={74} y={164} fill={YELLOW} s={18} />
+    <Cell x={94} y={164} fill={YELLOW} s={18} />
+    <Cell x={94} y={144} fill={YELLOW} s={18} />
+    <circle cx={150} cy={170} r={14} fill="#ffffff" stroke={INK} strokeWidth={3} />
+    <path d="M144 164 l12 12 M156 164 l-12 12" stroke={INK} strokeWidth={3} strokeLinecap="round" />
+  </svg>
+);
+
+const STEPS = [
+  {
+    title: 'Drag a piece onto the board',
+    body: 'Pick any of the three pieces at the bottom and drop it on empty squares. Pieces can’t be rotated.',
+    Art: DragArt,
+  },
+  {
+    title: 'Fill a row or column to clear it',
+    body: 'A full row or column clears and scores points. Clear several at once, or keep clearing on every move, for bigger combos.',
+    Art: ClearArt,
+  },
+  {
+    title: 'The game ends when nothing fits',
+    body: 'When none of your pieces fit, the game is over. Keep space open and plan your next pieces.',
+    Art: NoFitArt,
+  },
+];
+
+export const HowToPlayModal = React.memo(({ isOpen, onClose }: { isOpen: boolean; onClose: () => void }) => {
+  const [step, setStep] = React.useState(0);
+  const primaryRef = React.useRef<HTMLButtonElement>(null);
+  const titleId = React.useId();
+
+  React.useEffect(() => {
+    if (!isOpen) return;
+    setStep(0);
+    const t = window.setTimeout(() => primaryRef.current?.focus(), 50);
+    return () => window.clearTimeout(t);
+  }, [isOpen]);
+
+  React.useEffect(() => {
+    if (!isOpen) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') {
+        e.stopPropagation();
+        onClose();
+      }
+    };
+    window.addEventListener('keydown', onKey, true);
+    return () => window.removeEventListener('keydown', onKey, true);
+  }, [isOpen, onClose]);
+
+  const last = step === STEPS.length - 1;
+  const { title, body, Art } = STEPS[step];
+
+  return (
+    <AnimatePresence>
+      {isOpen && (
+        <motion.div
+          initial={{ opacity: 0 }}
+          animate={{ opacity: 1 }}
+          exit={{ opacity: 0 }}
+          transition={{ duration: 0.16 }}
+          className="fixed inset-0 z-[300] bg-ink/40 flex items-end sm:items-center justify-center p-3 sm:p-6"
+          onPointerDown={e => e.stopPropagation()}
+        >
+          <motion.div
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby={titleId}
+            initial={{ y: 16, opacity: 0 }}
+            animate={{ y: 0, opacity: 1 }}
+            exit={{ y: 12, opacity: 0 }}
+            transition={{ duration: 0.24, ease: [0.2, 0.8, 0.2, 1] }}
+            className="w-full max-w-[400px] bg-surface rounded-[24px] border border-line p-5 sm:p-6 nx-float"
+          >
+            <div className="flex items-center justify-between mb-2">
+              <p className="text-[13px] font-semibold text-ink-muted">
+                How to play · {step + 1} of {STEPS.length}
+              </p>
+              <button
+                type="button"
+                onClick={onClose}
+                aria-label="Close how to play"
+                className="w-11 h-11 -mr-2 rounded-xl flex items-center justify-center text-ink hover:bg-surface-soft transition-colors duration-150"
+              >
+                <X className="w-5 h-5" aria-hidden="true" />
+              </button>
+            </div>
+
+            <div className="nx-stage rounded-[20px] h-[180px] sm:h-[200px] p-2 mb-4">
+              <div className="w-full h-full bg-surface rounded-[14px] p-1">
+                <Art />
+              </div>
+            </div>
+
+            <h2 id={titleId} className="font-display text-[22px] font-extrabold text-ink leading-tight">{title}</h2>
+            <p className="mt-2 text-[15px] leading-relaxed text-ink">{body}</p>
+
+            <div className="mt-5 flex items-center gap-2" aria-hidden="true">
+              {STEPS.map((_, i) => (
+                <span key={i} className={`h-1.5 rounded-full transition-all duration-150 ${i === step ? 'w-6 bg-ink' : 'w-2 bg-line-strong'}`} />
+              ))}
+            </div>
+
+            <div className="mt-4 flex gap-2">
+              {step > 0 ? (
+                <button
+                  type="button"
+                  onClick={() => setStep(s => s - 1)}
+                  className="min-h-[52px] px-5 rounded-xl border-[1.5px] border-ink bg-surface text-ink font-display font-bold text-base hover:bg-surface-soft transition-colors duration-150"
+                >
+                  Back
+                </button>
+              ) : (
+                <button
+                  type="button"
+                  onClick={onClose}
+                  className="min-h-[52px] px-5 rounded-xl border-[1.5px] border-line-strong bg-surface text-ink font-display font-bold text-base hover:border-ink transition-colors duration-150"
+                >
+                  Skip
+                </button>
+              )}
+              <button
+                ref={primaryRef}
+                type="button"
+                onClick={() => (last ? onClose() : setStep(s => s + 1))}
+                className="flex-1 min-h-[52px] rounded-xl bg-ink text-white font-display font-bold text-base hover:bg-[#2a2a2a] transition-colors duration-150"
+              >
+                {last ? 'Start playing' : 'Next'}
+              </button>
+            </div>
+          </motion.div>
+        </motion.div>
+      )}
+    </AnimatePresence>
+  );
+});

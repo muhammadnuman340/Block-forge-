@@ -235,7 +235,7 @@ export default function MainMenuUltra({ onOpenSettings, onPlayGame }: MainMenuPr
                 <h1 className="text-3xl font-black text-ink font-display">
                   Block <span className="text-ink">Forge</span>
                 </h1>
-                <p className="text-[11px] text-ink mt-1 font-bold">
+                <p className="text-[13px] text-ink mt-1 font-bold">
                   Neon Glass Edition
                 </p>
             </div>
@@ -266,7 +266,7 @@ export default function MainMenuUltra({ onOpenSettings, onPlayGame }: MainMenuPr
                         N<span className="text-ink">X</span>
                      </span>
                   </div>
-                  <div className="absolute -bottom-1 -right-1 text-ink text-[11px] tabular-nums font-black px-1.5 py-0.2 rounded-md border border-ink leading-tight bg-accent">
+                  <div className="absolute -bottom-1 -right-1 text-ink text-[13px] tabular-nums font-black px-1.5 py-0.2 rounded-md border border-ink leading-tight bg-accent">
                      {level}
                   </div>
                </div>
@@ -277,7 +277,7 @@ export default function MainMenuUltra({ onOpenSettings, onPlayGame }: MainMenuPr
                         {username}
                      </span>
                   </div>
-                  <div className="flex items-center gap-1 text-[11px] text-ink-muted tabular-nums tabular-nums">
+                  <div className="flex items-center gap-1 text-[13px] text-ink-muted tabular-nums tabular-nums">
                      <Flame className="w-3 h-3 text-ink fill-ink shrink-0" />
                      <span className="text-ink font-bold">{streakCount}d</span>
                      <span className="text-ink-muted">•</span>
@@ -296,17 +296,17 @@ export default function MainMenuUltra({ onOpenSettings, onPlayGame }: MainMenuPr
                >
                   <div className="flex items-center gap-1" title="Coins">
                      <Hexagon className="w-3.5 h-3.5 text-ink fill-ink shrink-0" />
-                     <span className="text-ink text-[11px] sm:text-xs tabular-nums font-bold tabular-nums">{coins}</span>
+                     <span className="text-ink text-[13px] sm:text-xs tabular-nums font-bold tabular-nums">{coins}</span>
                   </div>
                   <div className="w-px h-3.5 bg-surface-soft" />
                   <div className="flex items-center gap-1" title="Gems">
                      <Gem className="w-3.5 h-3.5 text-ink fill-ink shrink-0" />
-                     <span className="text-ink text-[11px] sm:text-xs tabular-nums font-bold tabular-nums">{gems}</span>
+                     <span className="text-ink text-[13px] sm:text-xs tabular-nums font-bold tabular-nums">{gems}</span>
                   </div>
                   <div className="hidden xs:block w-px h-3.5 bg-surface-soft" />
                   <div className="hidden xs:flex items-center gap-1" title="Tickets">
                      <Ticket className="w-3.5 h-3.5 text-ink shrink-0" />
-                     <span className="text-ink text-[11px] sm:text-xs tabular-nums font-bold tabular-nums">{tickets}</span>
+                     <span className="text-ink text-[13px] sm:text-xs tabular-nums font-bold tabular-nums">{tickets}</span>
                   </div>
                </button>
 
@@ -444,12 +444,12 @@ export default function MainMenuUltra({ onOpenSettings, onPlayGame }: MainMenuPr
                   className="w-full"
                >
                   <div className="flex items-center justify-between mb-2 px-1">
-                     <h2 className="font-display text-ink-muted text-[11px] font-bold">
+                     <h2 className="font-display text-ink-muted text-[13px] font-bold">
                         Quick actions
                      </h2>
                      <button 
                         onClick={() => openModal('inventory')}
-                        className="text-[11px] font-semibold text-ink hover:text-ink flex items-center gap-0.5 transition-colors cursor-pointer"
+                        className="text-[13px] font-semibold text-ink hover:underline flex items-center gap-0.5 min-h-[44px] px-1 -mr-1 cursor-pointer"
                      >
                         <span>Open vault</span>
                         <ChevronRight className="w-3 h-3" />
@@ -473,10 +473,10 @@ export default function MainMenuUltra({ onOpenSettings, onPlayGame }: MainMenuPr
                            <div className="w-9 h-9 rounded-xl bg-surface-soft border border-line flex items-center justify-center mb-1.5 group-hover:scale-110 transition-transform">
                               <action.icon className={`w-4 h-4 ${action.accent}`} />
                            </div>
-                           <span className="font-display text-ink font-bold text-[11px] sm:text-xs tracking-tight leading-tight">
+                           <span className="font-display text-ink font-bold text-[13px] sm:text-xs tracking-tight leading-tight">
                               {action.label}
                            </span>
-                           <span className={`tabular-nums text-[11px] font-semibold ${action.accent} opacity-90 mt-0.5 truncate max-w-full`}>
+                           <span className={`tabular-nums text-[13px] font-semibold ${action.accent} opacity-90 mt-0.5 truncate max-w-full`}>
                               {action.sub}
                            </span>
                         </motion.button>
@@ -506,12 +506,12 @@ export default function MainMenuUltra({ onOpenSettings, onPlayGame }: MainMenuPr
                            <span className="font-display font-black text-xs text-ink truncate">
                               Forge Pass
                            </span>
-                           <span className="text-[11px] text-ink tabular-nums tabular-nums truncate">
+                           <span className="text-[13px] text-ink tabular-nums tabular-nums truncate">
                               Tier {passTier} • {xp} XP
                            </span>
                         </div>
                      </div>
-                     <span className="font-display text-[11px] font-black bg-accent text-ink px-2.5 py-1.5 rounded-xl group-hover:bg-accent transition-colors shrink-0">
+                     <span className="font-display text-[13px] font-black bg-accent text-ink px-2.5 py-1.5 rounded-xl group-hover:bg-accent transition-colors shrink-0">
                         View
                      </span>
                   </motion.button>
@@ -527,10 +527,10 @@ export default function MainMenuUltra({ onOpenSettings, onPlayGame }: MainMenuPr
                         <Gift className="w-4 h-4 text-ink group-hover:scale-110 transition-transform" />
                      </div>
                      <div className="flex flex-col min-w-0 flex-1">
-                        <span className="font-display font-bold text-[11px] text-ink leading-tight truncate">
+                        <span className="font-display font-bold text-[13px] text-ink leading-tight truncate">
                            Daily
                         </span>
-                        <span className={`tabular-nums text-[11px] font-bold ${dailyClaimedToday ? 'text-ink-muted' : 'text-ink'}`}>
+                        <span className={`tabular-nums text-[13px] font-bold ${dailyClaimedToday ? 'text-ink-muted' : 'text-ink'}`}>
                            {dailyClaimedToday ? 'Claimed' : 'Ready'}
                         </span>
                      </div>
@@ -545,17 +545,20 @@ export default function MainMenuUltra({ onOpenSettings, onPlayGame }: MainMenuPr
                   className="w-full pt-0.5"
                >
                   <div className="flex justify-between items-center mb-2 px-1">
-                     <h2 className="font-display text-ink-muted text-[11px] font-bold">
+                     <h2 className="font-display text-ink-muted text-[13px] font-bold">
                         Featured
                      </h2>
-                     <div className="flex gap-1">
+                     <div className="flex">
                         {CAROUSEL_CARDS.map((_, idx) => (
                            <button
                               key={idx}
                               aria-label={`Slide ${idx + 1}`}
                               onClick={() => setCarouselIndex(idx)}
-                              className={`h-1.5 rounded-full transition-all duration-300 cursor-pointer ${idx === carouselIndex ? 'bg-ink w-5' : 'bg-surface-soft w-2 hover:bg-surface-soft'}`}
-                           />
+                              aria-current={idx === carouselIndex ? 'true' : undefined}
+                              className="h-6 min-w-6 px-1 flex items-center justify-center cursor-pointer group"
+                           >
+                              <span className={`block h-1.5 rounded-full transition-all duration-150 ${idx === carouselIndex ? 'bg-ink w-5' : 'bg-line-strong w-2 group-hover:bg-ink'}`} />
+                           </button>
                         ))}
                      </div>
                   </div>
@@ -576,7 +579,7 @@ export default function MainMenuUltra({ onOpenSettings, onPlayGame }: MainMenuPr
                            <div className="absolute inset-0 z-0 bg-surface" />
                            
                            <div className="z-10 bg-surface-soft px-2.5 py-0.5 rounded-md w-fit flex items-center gap-1.5 border border-line">
-                              <span className="text-ink tabular-nums font-bold text-[11px]">
+                              <span className="text-ink tabular-nums font-bold text-[13px]">
                                  {CAROUSEL_CARDS[carouselIndex].badge}
                               </span>
                            </div>
@@ -642,7 +645,7 @@ export default function MainMenuUltra({ onOpenSettings, onPlayGame }: MainMenuPr
                         </motion.div>
                      )}
                      <tab.icon className={`w-4 h-4 transition-transform duration-200 relative z-10 ${isActive ? 'text-ink scale-105' : ''}`} />
-                     <span className={`font-display text-[11px] font-bold tracking-wide relative z-10 ${isActive ? 'text-ink' : 'text-ink-muted'}`}>
+                     <span className={`font-display text-[13px] font-bold tracking-wide relative z-10 ${isActive ? 'text-ink' : 'text-ink-muted'}`}>
                         {tab.label}
                      </span>
                   </button>

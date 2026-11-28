@@ -1,5 +1,5 @@
 import { setUsePRNG, getDailySeed, getWeeklySeed } from './PRNG';
-import React, { useState, useEffect, useRef } from 'react';
+import React, { useState, useEffect, useRef, useCallback } from 'react';
 import { motion, AnimatePresence } from 'motion/react';
 import { Pause, Settings, Trophy, ShieldAlert, Shield, Crosshair, Zap, Flame, Crown, Cloud, Target, Sparkles, Timer, Ghost, Skull, Dna, Lock, Volume2, VolumeX, Lightbulb, Keyboard, Magnet } from 'lucide-react';
 import { clsx, type ClassValue } from 'clsx';
@@ -37,6 +37,7 @@ import {
   type MatchStats,
   type FloatingCallout,
 } from './game/GameTypes';
+import { HowToPlayModal, hasSeenHowToPlay, markHowToPlaySeen } from './game/HowToPlay';
 import {
   AnimatedCounter,
   LineClearParticles,
@@ -50,6 +51,13 @@ import { GameOverModal, PauseOverlayModal } from './game/GameOverlays';
 function cn(...inputs: ClassValue[]) {
   return twMerge(clsx(inputs));
 }
+
+// Tray piece cell size: the old fixed sizes, capped so the tallest piece fits the tray height.
+const trayCellSize = (grid: number[][]) => {
+    const n = Math.max(grid.length, grid[0].length);
+    const base = n > 5 ? 14 : n > 4 ? 18 : 26;
+    return `min(${base}px, calc((clamp(84px, 13dvh, 128px) - 14px) / ${n}))`;
+};
 
 export default function GameBoard({ onGoBack, onOpenSettings, gridSize = 8, gameMode = 'endless' }: { onGoBack: () => void, onOpenSettings?: () => void, gridSize?: number, gameMode?: 'endless' | 'classic' | 'zen' | 'survival' | 'daily' | 'weekly' | string }) {
     const [grid, setGrid] = useState(createEmptyGrid(gridSize));
@@ -195,6 +203,9 @@ export default function GameBoard({ onGoBack, onOpenSettings, gridSize = 8, game
     // New stats & game over state
     const [isGameOver, setIsGameOver] = useState(false);
     const [isPaused, setIsPaused] = useState(false);
+    // First-run how-to-play (untimed modes only, so a running clock never penalises reading)
+    const [showHowTo, setShowHowTo] = useState<boolean>(() => !hasSeenHowToPlay() && !isCountdownMode(gameMode));
+    const closeHowTo = useCallback(() => { markHowToPlaySeen(); setShowHowTo(false); }, []);
     const [showRestartConfirm, setShowRestartConfirm] = useState(false);
     const [sessionStartTime, setSessionStartTime] = useState(Date.now());
     const [sessionTime, setSessionTime] = useState(0);
@@ -836,8 +847,9 @@ export default function GameBoard({ onGoBack, onOpenSettings, gridSize = 8, game
                         setIsBoardPulsing(true);
                         scheduleGameplayTimeout(() => setIsBoardPulsing(false), 110);
 
-                        if (linesCleared > 0) {
-                            setShakeIntensity(linesCleared);
+                        // Shake only for big moments (2+ lines), never with reduced motion or battery saver
+                        if (linesCleared >= 2 && !settings.reduceMotion && !settings.batterySaver) {
+                            setShakeIntensity(Math.min(linesCleared - 1, 3) * 0.75);
                             scheduleGameplayTimeout(() => setShakeIntensity(0), 220);
                         }
 
@@ -885,11 +897,11 @@ export default function GameBoard({ onGoBack, onOpenSettings, gridSize = 8, game
 
                             if (gameMode === 'survival') {
                                 if (virusesCleared > 0) {
-                                    setFloatingTexts(ft => [...ft, { id: Date.now() + 5, text: `VIRUS KILLED x${virusesCleared}`, x: window.innerWidth / 2, y: window.innerHeight / 2 - 100, color: "text-success font-bold" }]);
+                                    setFloatingTexts(ft => [...ft, { id: Date.now() + 5, text: `Virus cleared ×${virusesCleared}`, x: window.innerWidth / 2, y: window.innerHeight / 2 - 100, color: "text-success font-bold" }]);
                                 }
                                 setPressure(newPressure);
                                 if (pressureReduction > 0) {
-                                    setFloatingTexts(prev => [...prev, { id: Date.now() + 2, text: `PRESSURE -${pressureReduction}`, x: window.innerWidth / 2, y: window.innerHeight / 2 - 50, color: "text-ink font-bold" }]);
+                                    setFloatingTexts(prev => [...prev, { id: Date.now() + 2, text: `Pressure −${pressureReduction}`, x: window.innerWidth / 2, y: window.innerHeight / 2 - 50, color: "text-ink font-bold" }]);
                                 }
                             }
 
@@ -912,7 +924,7 @@ export default function GameBoard({ onGoBack, onOpenSettings, gridSize = 8, game
                                 audio.setIntensity(0);
                             }
 
-                            let msg = "CLEAR";
+                            let msg = "Clear";
                             let clr = "text-ink";
                             let voiceMsg = "";
 
@@ -922,7 +934,7 @@ export default function GameBoard({ onGoBack, onOpenSettings, gridSize = 8, game
                             else if (linesCleared >= 4) { msg = "Mega clear"; clr = "text-ink"; voiceMsg = "Brilliant!"; }
                             
                             if (isCross) { 
-                                msg = "CROSS " + msg;
+                                msg = "Cross " + msg.toLowerCase();
                                 voiceMsg = "Awesome cross!";
                             }
                             if (newCombo > 1) { 
@@ -1407,6 +1419,7 @@ export default function GameBoard({ onGoBack, onOpenSettings, gridSize = 8, game
     // Keyboard navigation for board, tray slots (1-3), targeted power-ups, and pause (Escape)
     useEffect(() => {
         const handleKeyDown = (e: KeyboardEvent) => {
+            if (showHowTo) return;
             const target = e.target as HTMLElement | null;
             if (target && (target.tagName === 'INPUT' || target.tagName === 'TEXTAREA' || target.tagName === 'SELECT')) {
                 return;
@@ -1527,7 +1540,7 @@ export default function GameBoard({ onGoBack, onOpenSettings, gridSize = 8, game
 
         window.addEventListener('keydown', handleKeyDown);
         return () => window.removeEventListener('keydown', handleKeyDown);
-    }, [activeTargetPowerUp, draggingBlock, isGameOver, isPaused, showRestartConfirm, blocksInTray, kbCursor, hoverCell, gridSize, gameMode, grid, heldBlock, holdUsedThisTurn, momentum]);
+    }, [showHowTo, activeTargetPowerUp, draggingBlock, isGameOver, isPaused, showRestartConfirm, blocksInTray, kbCursor, hoverCell, gridSize, gameMode, grid, heldBlock, holdUsedThisTurn, momentum]);
     
     // Blitz 3:00 ('time_attack') and Weekly Tournament ('weekly') Countdown Expiry
     useEffect(() => {
@@ -2291,7 +2304,7 @@ export default function GameBoard({ onGoBack, onOpenSettings, gridSize = 8, game
                     isPotentialClear && "bg-accent-soft border-ink line-clear-lock z-10",
                     isHintCell && value === 0 && "bg-surface-soft border-ink ring-1 ring-ink hint-cell-glow z-20",
                     isClearing && "scale-0 opacity-0 bg-surface", 
-                    isRecent && "ring-2 ring-ink z-10",
+                    isRecent && "nx-stamp z-10",
                     
                     // Spell modifiers
                     draggingBlock?.block.type === 'bomb' && isHoverFill && "bg-danger border-danger transform scale-110 z-20",
@@ -2641,7 +2654,7 @@ export default function GameBoard({ onGoBack, onOpenSettings, gridSize = 8, game
                initial={{ y: -50, opacity: 0 }}
                animate={{ y: 0, opacity: 1 }}
                className={cn(
-                   "w-full max-w-lg mx-auto flex items-start justify-between p-4 sm:p-6 pointer-events-auto relative z-20 transition-opacity duration-300", 
+                   "w-full max-w-lg mx-auto flex items-start justify-between px-3 pt-2 pb-1 sm:p-4 pointer-events-auto relative z-20 transition-opacity duration-300 shrink-0", 
                    draggingBlock ? "opacity-30" : "opacity-100",
                    settings.leftHanded && "flex-row-reverse"
                )}
@@ -2678,10 +2691,10 @@ export default function GameBoard({ onGoBack, onOpenSettings, gridSize = 8, game
                     </div>
                     {/* Level Tracker (Hidden in Zen) */}
                     {gameMode !== 'zen' && (
-                        <div className="flex items-center gap-1.5 bg-surface-soft border border-line rounded-full px-2.5 py-1 w-max">
+                        <div className="flex items-center gap-1.5 bg-surface-soft border border-line rounded-full px-2.5 py-1 w-max [@media(max-height:700px)]:hidden">
                         <Flame className="w-3 h-3 text-ink" />
                         <div className="flex flex-col ml-1">
-                             <span className="text-[11px] font-black text-ink-muted leading-none">Level {Math.floor(score / 2000) + 1}</span>
+                             <span className="text-[13px] font-black text-ink-muted leading-none">Level {Math.floor(score / 2000) + 1}</span>
                              <div className="w-16 h-1 mt-0.5 bg-surface-soft rounded-full overflow-hidden">
                                  <div 
                                       className="h-full transition-all duration-500 bg-accent" 
@@ -2695,7 +2708,7 @@ export default function GameBoard({ onGoBack, onOpenSettings, gridSize = 8, game
                 
                 {/* Center: Score Area */}
                 <div className={cn("flex flex-col items-center transition-all duration-1000", gameMode === 'zen' && "opacity-30 hover:opacity-100")}>
-                    <div className="bg-surface-soft border border-line px-6 py-2 rounded-[2rem] flex flex-col items-center relative group overflow-hidden">
+                    <div className="bg-surface-soft border border-line px-5 py-1.5 [@media(max-height:700px)]:py-1 rounded-[1.5rem] flex flex-col items-center relative group overflow-hidden">
                         <div className="absolute inset-0 pointer-events-none bg-surface-soft" />
                         
                         {/* Dynamic glow under score when combo is high */}
@@ -2718,12 +2731,12 @@ export default function GameBoard({ onGoBack, onOpenSettings, gridSize = 8, game
                             {gameMode !== 'zen' ? (
                             <div className="flex items-center gap-2 mb-0.5 opacity-80">
                                 <Trophy className="w-3 h-3 text-ink" />
-                                <span className="text-ink-muted text-[11px] font-bold">Best <AnimatedCounter value={bestScore} /></span>
+                                <span className="text-ink-muted text-[13px] font-bold">Best <AnimatedCounter value={bestScore} /></span>
                             </div>
                             ) : (
                                 <div className="flex items-center gap-2 mb-0.5 opacity-80">
                                     <Sparkles className="w-3 h-3 text-success" />
-                                    <span className="text-success text-[11px] font-bold">{Math.floor(sessionTime / 60)}m {(sessionTime % 60).toString().padStart(2, '0')}s</span>
+                                    <span className="text-success text-[13px] font-bold">{Math.floor(sessionTime / 60)}m {(sessionTime % 60).toString().padStart(2, '0')}s</span>
                                 </div>
                             )}
 
@@ -2790,7 +2803,7 @@ export default function GameBoard({ onGoBack, onOpenSettings, gridSize = 8, game
                             {isCountdownMode(gameMode) && (
                             <div className="w-[120%] flex flex-col gap-1 mt-2 relative mb-1">
                                 <div className={cn("flex justify-between w-full items-center", sessionTime <= 15 && "")}>
-                                    <span className={cn("text-[11px] font-black flex items-center gap-1", sessionTime <= 15 ? "text-danger" : "text-ink")}>
+                                    <span className={cn("text-[13px] font-black flex items-center gap-1", sessionTime <= 15 ? "text-danger" : "text-ink")}>
                                         <Timer className="w-3 h-3" /> {gameMode === 'time_attack' ? 'Blitz clock' : 'tournament'}
                                     </span>
                                     <span className={cn("text-xs tabular-nums font-black", sessionTime <= 15 ? "text-danger" : "text-ink")}>
@@ -2803,7 +2816,7 @@ export default function GameBoard({ onGoBack, onOpenSettings, gridSize = 8, game
                             {/* Campaign Target Progress */}
                             {(gameMode === 'level' || gameMode === 'campaign') && (
                             <div className="w-[125%] flex flex-col gap-1 mt-2 relative mb-1">
-                                <div className="flex justify-between w-full items-center text-[11px] font-black">
+                                <div className="flex justify-between w-full items-center text-[13px] font-black">
                                     <span className="text-ink flex items-center gap-1"><Target className="w-3 h-3" /> STAGE {campaignConfig.stage}</span>
                                     <span className="text-ink tabular-nums">{Math.min(score, campaignConfig.targetScore).toLocaleString()} / {campaignConfig.targetScore.toLocaleString()}</span>
                                 </div>
@@ -2819,11 +2832,11 @@ export default function GameBoard({ onGoBack, onOpenSettings, gridSize = 8, game
                             {/* Puzzle Lab Move Budget */}
                             {gameMode === 'puzzle' && (
                             <div className="w-[125%] flex flex-col gap-1 mt-2 relative mb-1">
-                                <div className="flex justify-between w-full items-center text-[11px] font-black">
+                                <div className="flex justify-between w-full items-center text-[13px] font-black">
                                     <span className="text-ink">PUZZLE #{puzzleDef.stage}</span>
                                     <span className="text-ink tabular-nums">{puzzleMovesLeft} MOVES LEFT</span>
                                 </div>
-                                <div className="text-[11px] text-ink font-bold text-center">
+                                <div className="text-[13px] text-ink font-bold text-center">
                                     Goal: Clear {puzzleDef.targetLines}+ Line (Cleared: {stats.linesCleared})
                                 </div>
                             </div>
@@ -2833,7 +2846,7 @@ export default function GameBoard({ onGoBack, onOpenSettings, gridSize = 8, game
                             {gameMode === 'survival' && (
                             <div className="w-[120%] flex flex-col gap-1 mt-2 relative mb-2">
                                 <div className="flex justify-between w-full opacity-80 items-center">
-                                    <span className="text-[11px] font-black text-danger flex flex-row items-center gap-1">Survived</span>
+                                    <span className="text-[13px] font-black text-danger flex flex-row items-center gap-1">Survived</span>
                                     <span className="text-xs tabular-nums font-bold text-ink">{Math.floor(sessionTime / 60).toString().padStart(2, '0')}:{(sessionTime % 60).toString().padStart(2, '0')}</span>
                                 </div>
                             </div>
@@ -2843,8 +2856,8 @@ export default function GameBoard({ onGoBack, onOpenSettings, gridSize = 8, game
                             {gameMode === 'survival' && (
                             <div className="w-[120%] flex flex-col gap-1 mt-0 relative mb-2">
                                 <div className="flex justify-between w-full opacity-80">
-                                    <span className="text-[11px] font-black text-danger flex flex-row items-center gap-1"><Flame className="w-3 h-3" /> Pressure</span>
-                                    <span className="text-[11px] font-bold text-ink">{pressure}%</span>
+                                    <span className="text-[13px] font-black text-danger flex flex-row items-center gap-1"><Flame className="w-3 h-3" /> Pressure</span>
+                                    <span className="text-[13px] font-bold text-ink">{pressure}%</span>
                                 </div>
                                 <div className="w-full h-2 bg-surface-soft rounded-full overflow-hidden relative border border-line">
                                     <div className={cn("absolute inset-y-0 left-0 rounded-full transition-all duration-300", pressure >= 80 ? 'bg-danger' : 'bg-accent')} style={{ width: `${pressure}%` }} />
@@ -2856,8 +2869,8 @@ export default function GameBoard({ onGoBack, onOpenSettings, gridSize = 8, game
                             {doesModeDrainMomentumFatal(gameMode) && (
                             <div className="w-[120%] flex flex-col gap-1 mt-2 relative mb-2">
                                 <div className={cn("flex justify-between w-full opacity-80", momentum < 30 && "")}>
-                                    <span className={cn("text-[11px] font-black flex flex-row items-center gap-1", momentum < 30 ? "text-danger" : "text-danger")}><Skull className="w-3 h-3" /> {momentum < 30 ? "CRITICAL" : "MOMENTUM"}</span>
-                                    <span className="text-[11px] font-bold text-ink">{Math.ceil(momentum)}%</span>
+                                    <span className={cn("text-[13px] font-black flex flex-row items-center gap-1", momentum < 30 ? "text-danger" : "text-danger")}><Skull className="w-3 h-3" /> {momentum < 30 ? "CRITICAL" : "MOMENTUM"}</span>
+                                    <span className="text-[13px] font-bold text-ink">{Math.ceil(momentum)}%</span>
                                 </div>
                                 <div className="w-full h-2 bg-surface-soft rounded-full overflow-hidden relative border border-line">
                                     <div className={cn("absolute inset-y-0 left-0 rounded-full transition-all duration-500", momentum < 30 ? 'bg-danger' : 'bg-danger')} style={{ width: `${momentum}%` }} />
@@ -2868,14 +2881,14 @@ export default function GameBoard({ onGoBack, onOpenSettings, gridSize = 8, game
                     </div>
 
                     {/* Active Combos/Multipliers & Freeze / Targeting Status */}
-                    <div className="flex items-center gap-2 mt-2 h-6">
+                    <div className="flex items-center gap-2 mt-1 empty:hidden">
                         <AnimatePresence>
                             {multiplier.active && (
                                 <motion.span 
                                     initial={{ scale: 0, opacity: 0 }}
                                     animate={{ scale: 1, opacity: 1 }}
                                     exit={{ scale: 0, opacity: 0 }}
-                                    className="bg-surface-soft text-ink border border-ink rounded-full px-2.5 py-0.5 text-[11px] font-bold flex items-center gap-1"
+                                    className="bg-surface-soft text-ink border border-ink rounded-full px-2.5 py-0.5 text-[13px] font-bold flex items-center gap-1"
                                 >
                                     <Zap className="w-2.5 h-2.5" /> 2X MULTI ({multiplier.duration})
                                 </motion.span>
@@ -2885,7 +2898,7 @@ export default function GameBoard({ onGoBack, onOpenSettings, gridSize = 8, game
                                     initial={{ scale: 0, opacity: 0 }}
                                     animate={{ scale: 1, opacity: 1 }}
                                     exit={{ scale: 0, opacity: 0 }}
-                                    className="bg-surface-soft text-ink border border-ink rounded-full px-2.5 py-0.5 text-[11px] font-bold flex items-center gap-1"
+                                    className="bg-surface-soft text-ink border border-ink rounded-full px-2.5 py-0.5 text-[13px] font-bold flex items-center gap-1"
                                 >
                                     FROZEN ({freezeTimeRemaining}s)
                                 </motion.span>
@@ -2895,7 +2908,7 @@ export default function GameBoard({ onGoBack, onOpenSettings, gridSize = 8, game
                                     initial={{ scale: 0.9, opacity: 0 }}
                                     animate={{ scale: 1, opacity: 1 }}
                                     exit={{ scale: 0.9, opacity: 0 }}
-                                    className="bg-accent-soft text-ink border border-ink rounded-full pl-3 pr-1.5 py-0.5 text-[11px] font-black flex items-center gap-2"
+                                    className="bg-accent-soft text-ink border border-ink rounded-full pl-3 pr-1.5 py-0.5 text-[13px] font-black flex items-center gap-2"
                                 >
                                     <span>TARGET: {activeTargetPowerUp.replace('_', ' ')}</span>
                                     <button
@@ -2907,7 +2920,7 @@ export default function GameBoard({ onGoBack, onOpenSettings, gridSize = 8, game
                                             setSrAnnouncement('Cancelled power-up targeting.');
                                         }}
                                         aria-label="Cancel power-up targeting"
-                                        className="min-h-[36px] sm:min-h-[44px] px-3 py-1 rounded-full bg-surface hover:bg-surface text-ink text-[11px] font-bold border border-line-strong transition-colors flex items-center justify-center"
+                                        className="min-h-[36px] sm:min-h-[44px] px-3 py-1 rounded-full bg-surface hover:bg-surface text-ink text-[13px] font-bold border border-line-strong transition-colors flex items-center justify-center"
                                     >
                                         Cancel
                                     </button>
@@ -2922,21 +2935,21 @@ export default function GameBoard({ onGoBack, onOpenSettings, gridSize = 8, game
                     {gameMode === 'zen' ? (
                         <div className="flex items-center gap-1.5 bg-surface-soft border border-line rounded-xl px-3 py-1.5 transition-all">
                             <Sparkles className="w-4 h-4 text-ink" />
-                            <span className="text-[11px] font-black text-ink">
+                            <span className="text-[13px] font-black text-ink">
                                 Zen state
                             </span>
                         </div>
                     ) : gameMode === 'daily' ? (
                         <div className="flex items-center gap-1.5 bg-surface-soft border border-line rounded-xl px-3 py-1.5 transition-all">
                             <Crown className="w-4 h-4 text-ink" />
-                            <span className="text-[11px] font-black text-ink">
+                            <span className="text-[13px] font-black text-ink">
                                 Daily seed
                             </span>
                         </div>
                     ) : gameMode === 'weekly' ? (
                         <div className="flex items-center gap-1.5 bg-surface-soft border border-line rounded-xl px-3 py-1.5 transition-all">
                             <Trophy className="w-4 h-4 text-ink" />
-                            <span className="text-[11px] font-black text-ink">
+                            <span className="text-[13px] font-black text-ink">
                                 Tournament
                             </span>
                         </div>
@@ -2948,10 +2961,10 @@ export default function GameBoard({ onGoBack, onOpenSettings, gridSize = 8, game
                                 <div className="flex flex-col items-end bg-surface-soft border border-line rounded-xl px-3 py-1.5">
                                     <div className="flex items-center gap-1">
                                         <Ghost className="w-3.5 h-3.5 text-ink" />
-                                        <span className="text-[11px] font-black text-ink">Simulated ghost</span>
+                                        <span className="text-[13px] font-black text-ink">Simulated ghost</span>
                                     </div>
                                     <div className="text-xs tabular-nums font-black text-ink">
-                                        {ghostScore.toLocaleString()} <span className={cn("text-[11px]", diff >= 0 ? "text-success" : "text-danger")}>({diff >= 0 ? `+${diff}` : diff})</span>
+                                        {ghostScore.toLocaleString()} <span className={cn("text-[13px]", diff >= 0 ? "text-success" : "text-danger")}>({diff >= 0 ? `+${diff}` : diff})</span>
                                     </div>
                                 </div>
                             );
@@ -2959,19 +2972,19 @@ export default function GameBoard({ onGoBack, onOpenSettings, gridSize = 8, game
                     ) : gameMode === 'dna' ? (
                         <div className="flex items-center gap-1.5 bg-success/10 border border-line rounded-xl px-3 py-1.5">
                             <Dna className="w-4 h-4 text-success" />
-                            <span className="text-[11px] font-black text-success">
+                            <span className="text-[13px] font-black text-success">
                                 {DNA_MUTATIONS[dnaMutation]?.name || 'DNA lab'}
                             </span>
                         </div>
                     ) : gameMode === 'event' ? (
                         <div className="flex flex-col items-end bg-surface-soft border border-line rounded-xl px-3 py-1.5">
-                            <span className="text-[11px] font-black text-ink">Neon clash</span>
-                            <span className="text-[11px] tabular-nums font-bold text-ink">+{matchEventTokens}/{MAX_EVENT_TOKENS_PER_MATCH} TOKENS</span>
+                            <span className="text-[13px] font-black text-ink">Neon clash</span>
+                            <span className="text-[13px] tabular-nums font-bold text-ink">+{matchEventTokens}/{MAX_EVENT_TOKENS_PER_MATCH} TOKENS</span>
                         </div>
                     ) : gameMode === 'hardcore' ? (
                         <div className="flex items-center gap-1.5 bg-danger/10 border border-danger rounded-xl px-3 py-1.5">
                             <Skull className="w-4 h-4 text-danger" />
-                            <span className="text-[11px] font-black text-danger">Hardcore 2x</span>
+                            <span className="text-[13px] font-black text-danger">Hardcore 2x</span>
                         </div>
                     ) : (
                     <div className={cn(
@@ -2980,7 +2993,7 @@ export default function GameBoard({ onGoBack, onOpenSettings, gridSize = 8, game
                     )}>
                         <Flame className={cn("w-4 h-4", 
                             gameMode === 'survival' && pressure > 80 ? "text-danger" : "text-ink")} />
-                        <span className="text-[11px] font-black text-ink">
+                        <span className="text-[13px] font-black text-ink">
                             {gameMode === 'survival' && pressure > 80 ? 'DANGER x1.5' : 'x1.2 XP'}
                         </span>
                     </div>
@@ -2995,7 +3008,7 @@ export default function GameBoard({ onGoBack, onOpenSettings, gridSize = 8, game
                                 className="flex items-center gap-1.5 bg-success/10 rounded-full px-2 py-1 border border-line"
                             >
                                 <Cloud className="w-3 h-3 text-success" />
-                                <span className="text-[11px] font-bold text-success">Sync</span>
+                                <span className="text-[13px] font-bold text-success">Sync</span>
                             </motion.div>
                         )}
                     </AnimatePresence>
@@ -3005,14 +3018,14 @@ export default function GameBoard({ onGoBack, onOpenSettings, gridSize = 8, game
             {/* COMBO CINEMATIC TEXT OVERLAYS REMOVED FOR CLEANER UX */}
 
             {/* PRO ARCADE ARENA (Mobile: Compact Vertical Stack | Desktop lg+: 3-Zone Tactical Layout) */}
-            <div className="flex-1 w-full max-w-[1060px] mx-auto flex flex-col lg:grid lg:grid-cols-[240px_minmax(0,480px)_240px] lg:items-center lg:gap-6 px-3 sm:px-4 relative z-10">
+            <div className="flex-1 min-h-0 w-full max-w-[1060px] mx-auto flex flex-col lg:grid lg:grid-cols-[240px_minmax(0,480px)_240px] lg:items-center lg:gap-6 px-3 sm:px-4 relative z-10">
 
                 {/* DESKTOP LEFT TACTICAL PANEL: Overdrive, Mode Intel & Shortcuts */}
                 <aside aria-label="Tactical Status" className={cn("hidden lg:flex flex-col gap-3 transition-opacity duration-300", (isPaused || isGameOver) && "opacity-25 pointer-events-none")}>
                     {gameMode !== 'zen' && (
                         <div className="rounded-2xl bg-surface-soft border border-line p-3.5">
                             <OverdriveMeterBar overdrive={overdrive} boostAllowed={overdriveBoostAllowed} />
-                            <p className="text-[11px] text-ink-muted mt-2 leading-relaxed">
+                            <p className="text-[13px] text-ink-muted mt-2 leading-relaxed">
                                 {overdriveBoostAllowed
                                     ? 'Clear lines to charge Forge Overdrive. At 100%, earn 1.5× score for 3 moves (multi-clears extend).'
                                     : 'Clear lines to enter Flow Surge. Competitive rules keep scoring normalized.'}
@@ -3022,8 +3035,8 @@ export default function GameBoard({ onGoBack, onOpenSettings, gridSize = 8, game
 
                     <div className="rounded-2xl bg-surface-soft border border-line p-3.5 space-y-2.5">
                         <div className="flex items-center justify-between">
-                            <span className="text-[11px] tabular-nums font-bold text-ink-muted">Arena Config</span>
-                            <span className="text-[11px] tabular-nums font-black text-ink">{gridSize}×{gridSize}</span>
+                            <span className="text-[13px] tabular-nums font-bold text-ink-muted">Arena Config</span>
+                            <span className="text-[13px] tabular-nums font-black text-ink">{gridSize}×{gridSize}</span>
                         </div>
                         <div className="flex items-center justify-between text-xs">
                             <span className="text-ink-muted">Mode</span>
@@ -3031,7 +3044,7 @@ export default function GameBoard({ onGoBack, onOpenSettings, gridSize = 8, game
                         </div>
                         <div className="flex items-center justify-between text-xs">
                             <span className="text-ink-muted">Magnetic Snap</span>
-                            <span className={cn("tabular-nums text-[11px] font-bold flex items-center gap-1", canShowGhostPreview(gameMode) ? "text-success" : "text-danger")}>
+                            <span className={cn("tabular-nums text-[13px] font-bold flex items-center gap-1", canShowGhostPreview(gameMode) ? "text-success" : "text-danger")}>
                                 <Magnet className="w-3 h-3" /> {canShowGhostPreview(gameMode) ? 'Active' : 'off'}
                             </span>
                         </div>
@@ -3042,10 +3055,10 @@ export default function GameBoard({ onGoBack, onOpenSettings, gridSize = 8, game
                     </div>
 
                     <div className="rounded-2xl bg-surface-soft border border-line p-3.5">
-                        <div className="flex items-center gap-1.5 text-[11px] tabular-nums font-bold text-ink-muted mb-2">
+                        <div className="flex items-center gap-1.5 text-[13px] tabular-nums font-bold text-ink-muted mb-2">
                             <Keyboard className="w-3.5 h-3.5 text-ink" /> Pro Controls
                         </div>
-                        <div className="grid grid-cols-2 gap-y-1.5 gap-x-2 text-[11px] tabular-nums text-ink">
+                        <div className="grid grid-cols-2 gap-y-1.5 gap-x-2 text-[13px] tabular-nums text-ink">
                             <span><kbd className="px-1 py-0.5 rounded bg-surface-soft text-ink">1-3</kbd> Pick</span>
                             <span><kbd className="px-1 py-0.5 rounded bg-surface-soft text-ink">H</kbd> Hold</span>
                             <span><kbd className="px-1 py-0.5 rounded bg-surface-soft text-ink">←↑↓→</kbd> Aim</span>
@@ -3055,17 +3068,17 @@ export default function GameBoard({ onGoBack, onOpenSettings, gridSize = 8, game
                 </aside>
 
                 {/* CENTER ARENA: Board + Mobile Overdrive/Loadout + Tray */}
-                <div className="flex-1 flex flex-col items-center w-full">
+                <div className="flex-1 min-h-0 flex flex-col items-center w-full lg:self-stretch">
 
                     {/* Mobile-only Compact Forge Overdrive Gauge */}
                     {gameMode !== 'zen' && (
-                        <div className={cn("w-full max-w-[360px] sm:max-w-[420px] mb-2 lg:hidden transition-opacity duration-300", (isPaused || isGameOver) && "opacity-20 pointer-events-none")}>
+                        <div className={cn("w-full max-w-[420px] mb-1.5 lg:hidden transition-opacity duration-300 shrink-0", (isPaused || isGameOver) && "opacity-20 pointer-events-none")}>
                             <OverdriveMeterBar overdrive={overdrive} boostAllowed={overdriveBoostAllowed} compact />
                         </div>
                     )}
 
                     {/* GAME BOARD */}
-                    <div className={cn("flex-1 flex flex-col items-center w-full relative z-10 transition-all duration-500", (settings.oneHandMode ? "justify-end pb-6" : "justify-center"), isPaused && "opacity-40 pointer-events-none blur-sm")}>
+                    <div className={cn("flex-1 min-h-0 [container-type:size] flex flex-col items-center w-full relative z-10 transition-all duration-500", (settings.oneHandMode ? "justify-end pb-6" : "justify-center"), isPaused && "opacity-40 pointer-events-none blur-sm")}>
                         {isGameOver && (
                             <motion.div 
                                 initial={{ opacity: 0, scale: 0 }}
@@ -3109,7 +3122,7 @@ export default function GameBoard({ onGoBack, onOpenSettings, gridSize = 8, game
                             }}
                             transition={isGameOver ? { duration: 0.6, ease: "easeInOut" } : (clearingLines.rows.length > 0 || clearingLines.cols.length > 0) ? { duration: 0.35, ease: "circOut" } : { type: "spring", stiffness: 420, damping: 22 }}
                             className={cn(
-                                "w-full max-w-[360px] sm:max-w-[420px] lg:max-w-[464px] aspect-square rounded-xl sm:rounded-2xl p-2 sm:p-3 relative group transition-all duration-500 board-container",
+                                "w-[min(100cqw,100cqh,420px)] lg:w-[min(100cqw,100cqh,464px)] shrink-0 aspect-square rounded-xl sm:rounded-2xl p-1.5 sm:p-3 relative group transition-all duration-500 board-container",
                                 overdrive.activeMovesLeft > 0 ? "bg-surface border-2 border-ink " :
                                 comboCount >= 6 ? "bg-surface border-2 border-ink " :
                                 comboCount >= 3 ? "bg-surface border border-ink " : 
@@ -3133,16 +3146,19 @@ export default function GameBoard({ onGoBack, onOpenSettings, gridSize = 8, game
                                     gridTemplateRows: `repeat(${gridSize}, minmax(0, 1fr))`
                                 }}
                             >
-                                {Array.from({ length: gridSize }).map((_, r) => 
-                                    Array.from({ length: gridSize }).map((_, c) => renderCell(r, c))
-                                )}
+                                {/* grid > row > gridcell for screen readers; display:contents keeps the CSS grid layout */}
+                                {Array.from({ length: gridSize }).map((_, r) => (
+                                    <div key={`row-${r}`} role="row" aria-rowindex={r + 1} className="contents">
+                                        {Array.from({ length: gridSize }).map((_, c) => renderCell(r, c))}
+                                    </div>
+                                ))}
                             </div>
                         </motion.div>
                     </div>
 
                     {/* MOBILE IN-MATCH LOADOUT + HOLD POCKET BAR (Desktop renders this in Right Panel) */}
                     {arePowerUpsAllowedInMode(gameMode) ? (
-                    <div className={cn("lg:hidden w-full max-w-[360px] sm:max-w-[420px] mx-auto flex items-center justify-between px-1 mt-2 sm:mt-3 mb-1 pointer-events-auto z-10 transition-all duration-500", (isPaused || isGameOver) && "opacity-20 pointer-events-none blur-sm")}>
+                    <div className={cn("lg:hidden w-full max-w-[420px] mx-auto flex items-center justify-between px-1 mt-1.5 mb-0.5 pointer-events-auto z-10 transition-all duration-500 shrink-0", (isPaused || isGameOver) && "opacity-20 pointer-events-none blur-sm")}>
                          <div className={cn("flex items-center gap-2.5 sm:gap-3", gameMode === 'zen' && "w-full justify-center")}>
                              <HoldSlotWidget
                                  heldBlock={heldBlock}
@@ -3158,7 +3174,7 @@ export default function GameBoard({ onGoBack, onOpenSettings, gridSize = 8, game
                                      return (
                                          <div
                                              key={`empty-slot-${slotIdx}`}
-                                             className="w-12 h-12 rounded-2xl border border-dashed border-line bg-surface-soft flex items-center justify-center text-[11px] font-bold text-ink-muted"
+                                             className="w-12 h-12 rounded-2xl border border-dashed border-line bg-surface-soft flex items-center justify-center text-[13px] font-bold text-ink-muted"
                                              title="Empty Loadout Slot (Configure in Armory)"
                                          >
                                              S{slotIdx + 1}
@@ -3188,7 +3204,7 @@ export default function GameBoard({ onGoBack, onOpenSettings, gridSize = 8, game
                                          )}
                                          title={`${pMeta?.title || slotId}: ${pMeta?.description || ''}`}
                                      >
-                                         <div className="absolute -top-1.5 -right-1.5 text-white text-[11px] font-black px-1.5 h-4 flex items-center justify-center rounded-full z-10 shadow bg-ink">
+                                         <div className="absolute -top-1.5 -right-1.5 text-white text-[13px] font-black px-1.5 h-4 flex items-center justify-center rounded-full z-10 shadow bg-ink">
                                              {gameMode === 'zen' ? '∞' : count}
                                          </div>
                                          <IconComp className="w-5 h-5 group-hover:scale-110 transition-transform" />
@@ -3215,9 +3231,9 @@ export default function GameBoard({ onGoBack, onOpenSettings, gridSize = 8, game
                                  <Lightbulb className="w-5 h-5 text-ink opacity-90 group-hover:opacity-100 group-hover:scale-110 transition-all" />
                              )}
                              {gameMode === 'survival' ? (
-                                 <div className="absolute -top-1.5 -right-1.5 text-white text-[11px] font-black px-1.5 h-4 flex items-center justify-center rounded z-10 leading-none pt-0.5 bg-danger">-1k</div>
+                                 <div className="absolute -top-1.5 -right-1.5 text-white text-[13px] font-black px-1.5 h-4 flex items-center justify-center rounded z-10 leading-none pt-0.5 bg-danger">-1k</div>
                              ) : (
-                                 <div className="absolute -top-1.5 -right-1.5 bg-surface border border-ink text-ink text-[11px] font-black px-1 h-4 flex items-center justify-center rounded z-10 tracking-tighter">Hint</div>
+                                 <div className="absolute -top-1.5 -right-1.5 bg-surface border border-ink text-ink text-[13px] font-black px-1 h-4 flex items-center justify-center rounded z-10 tracking-tighter">Hint</div>
                              )}
                              <div className="absolute inset-0 rounded-2xl pointer-events-none" />
                          </button>
@@ -3225,7 +3241,7 @@ export default function GameBoard({ onGoBack, onOpenSettings, gridSize = 8, game
                     </div>
                     ) : (
                     <div className="lg:hidden w-full max-w-[360px] sm:max-w-[420px] mx-auto flex items-center justify-center px-4 mt-2 mb-1">
-                        <div className="px-3 py-1 rounded-full bg-surface-soft border border-line text-[11px] font-black text-ink-muted flex items-center gap-1.5">
+                        <div className="px-3 py-1 rounded-full bg-surface-soft border border-line text-[13px] font-black text-ink-muted flex items-center gap-1.5">
                             <Lock className="w-3 h-3 text-danger" />
                             {gameMode === 'hardcore' ? 'Hardcore mode: power-ups & previews disabled' : 'competitive mode: power-ups locked'}
                         </div>
@@ -3233,15 +3249,15 @@ export default function GameBoard({ onGoBack, onOpenSettings, gridSize = 8, game
                     )}
 
                     {/* TRAY */}
-                    <div className={cn("w-full max-w-[360px] sm:max-w-[420px] lg:max-w-[464px] mx-auto mt-2 sm:mt-3 mb-4 relative z-20 pointer-events-auto transition-all duration-500", (isPaused || isGameOver) && "opacity-20 pointer-events-none blur-sm")}>
+                    <div className={cn("w-full max-w-[420px] lg:max-w-[464px] mx-auto mt-1 mb-4 relative z-20 pointer-events-auto transition-all duration-500 shrink-0", (isPaused || isGameOver) && "opacity-20 pointer-events-none blur-sm")}>
                     
                        {/* Live Tactical Telemetry, Clear Preview & Projected Points Bar */}
-                       <div className="flex justify-between items-center px-2 mb-2 min-h-[22px] gap-2">
+                       <div className="flex justify-between items-center px-2 mb-1 min-h-[22px] gap-2">
                           {(() => {
                               const pendingClearCount = potentialClears.rows.length + potentialClears.cols.length;
                               if (canShowGhostPreview(gameMode) && draggingBlock && pendingClearCount > 0) {
                                   return (
-                                      <div className="flex items-center gap-1.5 text-ink font-display font-black text-[11px]">
+                                      <div className="flex items-center gap-1.5 text-ink font-display font-black text-[13px]">
                                           <Sparkles className="w-3.5 h-3.5 text-ink" />
                                           <span>
                                               {pendingClearCount >= 3
@@ -3251,7 +3267,7 @@ export default function GameBoard({ onGoBack, onOpenSettings, gridSize = 8, game
                                                       : '+1 LINE CLEAR READY'}
                                           </span>
                                           {hoverPreviewPoints !== null && (
-                                              <span className="ml-1 px-1.5 py-0.5 rounded bg-accent-soft border border-ink text-ink tabular-nums text-[11px] tabular-nums">
+                                              <span className="ml-1 px-1.5 py-0.5 rounded bg-accent-soft border border-ink text-ink tabular-nums text-[13px] tabular-nums">
                                                   +{hoverPreviewPoints}
                                               </span>
                                           )}
@@ -3260,7 +3276,7 @@ export default function GameBoard({ onGoBack, onOpenSettings, gridSize = 8, game
                               }
                               if (canShowGhostPreview(gameMode) && draggingBlock && hoverPreviewPoints !== null) {
                                   return (
-                                      <div className="flex items-center gap-1.5 text-ink tabular-nums font-bold text-[11px] tabular-nums">
+                                      <div className="flex items-center gap-1.5 text-ink tabular-nums font-bold text-[13px] tabular-nums">
                                           <Zap className="w-3.5 h-3.5 text-ink" />
                                           <span>PROJECTED +{hoverPreviewPoints} PTS</span>
                                       </div>
@@ -3268,7 +3284,7 @@ export default function GameBoard({ onGoBack, onOpenSettings, gridSize = 8, game
                               }
                               if (tacticalHint) {
                                   return (
-                                      <div className="flex items-center gap-1.5 text-ink tabular-nums font-bold text-[11px]">
+                                      <div className="flex items-center gap-1.5 text-ink tabular-nums font-bold text-[13px]">
                                           <Lightbulb className="w-3.5 h-3.5 text-ink" />
                                           <span>
                                               HINT: PIECE #{tacticalHint.trayIndex + 1}
@@ -3280,7 +3296,7 @@ export default function GameBoard({ onGoBack, onOpenSettings, gridSize = 8, game
                               return (
                                   <div className="flex items-center gap-1.5">
                                       <Sparkles className="w-3 h-3 text-ink" />
-                                      <span className="text-[11px] text-ink-muted font-bold">
+                                      <span className="text-[13px] text-ink-muted font-bold">
                                           {boardTelemetry.playableCount > 0
                                               ? `${boardTelemetry.playableCount} playable piece${boardTelemetry.playableCount === 1 ? '' : 's'}`
                                               : 'No Direct Fit'}
@@ -3289,7 +3305,7 @@ export default function GameBoard({ onGoBack, onOpenSettings, gridSize = 8, game
                               );
                           })()}
                           <div className={cn(
-                              "flex items-center gap-1.5 px-2 py-0.5 rounded border text-[11px] tabular-nums font-bold tabular-nums",
+                              "flex items-center gap-1.5 px-2 py-0.5 rounded border text-[13px] tabular-nums font-bold tabular-nums",
                               boardTelemetry.occupancyPct >= 85
                                   ? "bg-danger/10 border-line text-danger"
                                   : boardTelemetry.occupancyPct >= 68
@@ -3302,7 +3318,7 @@ export default function GameBoard({ onGoBack, onOpenSettings, gridSize = 8, game
                           </div>
                        </div>
                
-               <div className="h-24 sm:h-32 flex items-center justify-center gap-4 sm:gap-8 bg-surface rounded-2xl border border-line-strong p-2 ring-1 ring-line">
+               <div className="h-[clamp(84px,13dvh,128px)] flex items-center justify-center gap-4 sm:gap-8 bg-surface rounded-2xl border border-line-strong p-2 ring-1 ring-line">
                 {blocksInTray.map((block, idx) => {
                     if (!block) return <div key={idx} className="w-20 h-20 sm:w-24 sm:h-24" />;
 
@@ -3321,14 +3337,14 @@ export default function GameBoard({ onGoBack, onOpenSettings, gridSize = 8, game
                         )}>
                             {/* Unplaceable indicator */}
                             {!isPlayable && (
-                                <span className="absolute -top-2.5 right-0 z-20 px-1.5 py-0.5 rounded bg-danger border border-danger text-danger text-[11px] tabular-nums font-black">
+                                <span className="absolute -top-2.5 right-0 z-20 px-1.5 py-0.5 rounded bg-danger border border-danger text-danger text-[13px] tabular-nums font-black">
                                     NO FIT
                                 </span>
                             )}
                             {/* Rarity Label */}
                             {block.rarity !== 'common' && (
                                 <span className={cn(
-                                    "absolute -bottom-4 text-[11px] font-black px-2 py-[1px] rounded-full sm:-bottom-6",
+                                    "absolute -bottom-4 text-[13px] font-black px-2 py-[1px] rounded-full sm:-bottom-6",
                                     block.rarity === 'rare' && "text-ink border border-line",
                                     block.rarity === 'epic' && "text-ink border border-ink",
                                     block.rarity === 'legendary' && "text-ink border border-ink scale-110 bg-accent"
@@ -3380,7 +3396,7 @@ export default function GameBoard({ onGoBack, onOpenSettings, gridSize = 8, game
                                 >
                                     {block.type !== 'standard' && (
                                         <span className={cn(
-                                            "absolute -top-3 left-1/2 -translate-x-1/2 z-20 px-1.5 py-0.5 rounded text-[11px] font-black border shadow",
+                                            "absolute -top-3 left-1/2 -translate-x-1/2 z-20 px-1.5 py-0.5 rounded text-[13px] font-black border shadow",
                                             block.type === 'bomb' ? "bg-danger text-white border-danger" :
                                             block.type === 'gold' ? "bg-accent text-ink border-line-strong" :
                                             "bg-ink text-white border-ink"
@@ -3411,8 +3427,9 @@ export default function GameBoard({ onGoBack, onOpenSettings, gridSize = 8, game
    style={{ 
         gridColumn: c + 1, 
         gridRow: r + 1, 
-        width: Math.max(block.grid.length, block.grid[0].length) > 5 ? 14 : Math.max(block.grid.length, block.grid[0].length) > 4 ? 18 : 26,
-        height: Math.max(block.grid.length, block.grid[0].length) > 5 ? 14 : Math.max(block.grid.length, block.grid[0].length) > 4 ? 18 : 26,
+        // Fit the tray on short phones: never taller than the tray area allows
+        width: trayCellSize(block.grid),
+        height: trayCellSize(block.grid),
    }} 
                                                 />
                                                 );
@@ -3432,8 +3449,8 @@ export default function GameBoard({ onGoBack, onOpenSettings, gridSize = 8, game
                 <aside aria-label="Hold Pocket and Power-Ups" className={cn("hidden lg:flex flex-col gap-3 transition-opacity duration-300", (isPaused || isGameOver) && "opacity-25 pointer-events-none")}>
                     <div className="rounded-2xl bg-surface-soft border border-line p-3.5">
                         <div className="flex items-center justify-between mb-2">
-                            <span className="text-[11px] tabular-nums font-bold text-ink-muted">Hold Pocket</span>
-                            <span className="text-[11px] tabular-nums font-bold text-ink">
+                            <span className="text-[13px] tabular-nums font-bold text-ink-muted">Hold Pocket</span>
+                            <span className="text-[13px] tabular-nums font-bold text-ink">
                                 {!holdAllowed ? 'LOCKED' : holdUsedThisTurn ? 'Used' : 'ready'}
                             </span>
                         </div>
@@ -3449,8 +3466,8 @@ export default function GameBoard({ onGoBack, onOpenSettings, gridSize = 8, game
 
                     <div className="rounded-2xl bg-surface-soft border border-line p-3.5">
                         <div className="flex items-center justify-between mb-2.5">
-                            <span className="text-[11px] tabular-nums font-bold text-ink-muted">Tactical Armory</span>
-                            <span className="text-[11px] tabular-nums font-bold text-ink-muted">
+                            <span className="text-[13px] tabular-nums font-bold text-ink-muted">Tactical Armory</span>
+                            <span className="text-[13px] tabular-nums font-bold text-ink-muted">
                                 {arePowerUpsAllowedInMode(gameMode) ? '3 SLOTS' : 'LOCKED'}
                             </span>
                         </div>
@@ -3462,7 +3479,7 @@ export default function GameBoard({ onGoBack, onOpenSettings, gridSize = 8, game
                                             return (
                                                 <div
                                                     key={`desk-empty-${slotIdx}`}
-                                                    className="w-12 h-12 rounded-xl border border-dashed border-line bg-surface-soft flex items-center justify-center text-[11px] font-bold text-ink-muted"
+                                                    className="w-12 h-12 rounded-xl border border-dashed border-line bg-surface-soft flex items-center justify-center text-[13px] font-bold text-ink-muted"
                                                 >
                                                     S{slotIdx + 1}
                                                 </div>
@@ -3490,7 +3507,7 @@ export default function GameBoard({ onGoBack, onOpenSettings, gridSize = 8, game
                                                             : "bg-surface-soft border border-line text-ink-muted opacity-50 cursor-not-allowed grayscale"
                                                 )}
                                             >
-                                                <div className="absolute -top-1.5 -right-1.5 text-white text-[11px] font-black px-1.5 h-4 flex items-center justify-center rounded-full z-10 shadow bg-ink">
+                                                <div className="absolute -top-1.5 -right-1.5 text-white text-[13px] font-black px-1.5 h-4 flex items-center justify-center rounded-full z-10 shadow bg-ink">
                                                     {gameMode === 'zen' ? '∞' : count}
                                                 </div>
                                                 <IconComp className="w-5 h-5 group-hover:scale-110 transition-transform" />
@@ -3526,7 +3543,7 @@ export default function GameBoard({ onGoBack, onOpenSettings, gridSize = 8, game
                                 )}
                             </div>
                         ) : (
-                            <div className="text-[11px] text-ink-muted flex items-center gap-2 py-2">
+                            <div className="text-[13px] text-ink-muted flex items-center gap-2 py-2">
                                 <Lock className="w-4 h-4 text-danger shrink-0" />
                                 <span>{gameMode === 'hardcore' ? 'Disabled in Hardcore' : 'Locked in Competitive'}</span>
                             </div>
@@ -3534,7 +3551,7 @@ export default function GameBoard({ onGoBack, onOpenSettings, gridSize = 8, game
                     </div>
 
                     <div className="rounded-2xl bg-surface-soft border border-line p-3.5 space-y-2">
-                        <div className="flex items-center justify-between text-[11px] tabular-nums font-bold">
+                        <div className="flex items-center justify-between text-[13px] tabular-nums font-bold">
                             <span className="text-ink-muted">Board Density</span>
                             <span className={cn("tabular-nums", boardTelemetry.occupancyPct >= 85 ? "text-danger" : boardTelemetry.occupancyPct >= 68 ? "text-ink" : "text-ink")}>
                                 {boardTelemetry.occupancyPct}%
@@ -3546,7 +3563,7 @@ export default function GameBoard({ onGoBack, onOpenSettings, gridSize = 8, game
                                 style={{ width: `${boardTelemetry.occupancyPct}%` }}
                             />
                         </div>
-                        <div className="flex justify-between text-[11px] tabular-nums text-ink-muted tabular-nums pt-0.5">
+                        <div className="flex justify-between text-[13px] tabular-nums text-ink-muted tabular-nums pt-0.5">
                             <span>{boardTelemetry.emptyCells} open cells</span>
                             <span>{boardTelemetry.playableCount}/3 fit</span>
                         </div>
@@ -3660,6 +3677,9 @@ export default function GameBoard({ onGoBack, onOpenSettings, gridSize = 8, game
                 onGoBack={onGoBack}
             />
 
+            <HowToPlayModal isOpen={showHowTo} onClose={closeHowTo} />
+
+
             {/* MODULAR PAUSE MENU & RESTART CONFIRM */}
             <PauseOverlayModal
                 isOpen={isPaused && !isGameOver}
@@ -3679,6 +3699,7 @@ export default function GameBoard({ onGoBack, onOpenSettings, gridSize = 8, game
                 }}
                 onCancelRestart={() => setShowRestartConfirm(false)}
                 onSaveAndExit={handleSaveAndExit}
+                onOpenHowToPlay={() => setShowHowTo(true)}
                 onToggleMute={() => {
                     const muted = audio.toggleMute();
                     setIsAudioMuted(muted);

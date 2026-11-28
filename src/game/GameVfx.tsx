@@ -70,12 +70,14 @@ export const LineClearParticles = React.memo(
   }) => {
     const particles = React.useMemo(
       () =>
-        Array.from({ length: 12 }).map((_, i) => ({
+        Array.from({ length: 16 }).map((_, i) => ({
           id: i,
-          pos: ((i + 0.5) / 12) * 100,
-          driftX: ((i % 5) - 2) * 18,
-          driftY: -45 - (i % 4) * 22,
-          life: 0.28 + (i % 3) * 0.06,
+          pos: ((i + 0.5) / 16) * 100,
+          driftX: ((i % 5) - 2) * 22,
+          driftY: -50 - (i % 4) * 26,
+          life: 0.36 + (i % 3) * 0.07,
+          spin: ((i % 2) ? 1 : -1) * (90 + (i % 4) * 45),
+          ink: i % 3 === 0,
         })),
       []
     );
@@ -102,12 +104,14 @@ export const LineClearParticles = React.memo(
             animate={{
               translateY: r !== undefined ? [0, p.driftY] : 0,
               translateX: c !== undefined ? [0, p.driftX] : 0,
-              scale: [0, 1.35, 0],
+              scale: [0, 1.25, 0.6],
+              rotate: [0, p.spin],
               opacity: [1, 1, 0],
             }}
-            transition={{ duration: p.life, ease: 'easeOut' }}
-            className={cn('absolute rounded-full', colorClass)}
-            style={{ width: 6, height: 6 }}
+            transition={{ duration: p.life, ease: [0.2, 0.8, 0.2, 1] }}
+            // Flat NumanX confetti: yellow squares with an ink outline, and solid ink squares
+            className={cn('absolute rounded-[2px]', p.ink ? 'bg-ink' : 'bg-accent border border-ink', colorClass === 'bg-surface' ? '' : '')}
+            style={{ width: 8, height: 8 }}
           />
         ))}
       </div>
@@ -124,7 +128,7 @@ export const ClearShine = React.memo(({ r, c, gridSize }: { r?: number; c?: numb
         opacity: [0, 1, 0],
         scaleX: r !== undefined ? [0, 1.15, 1] : 1,
         scaleY: c !== undefined ? [0, 1.15, 1] : 1,
-        backgroundColor: ['#ffffff', '#00f0ff', '#ffffff'],
+        backgroundColor: ['#fff8df', '#ffc414', '#fff8df'],
       }}
       transition={{ duration: 0.24, ease: 'easeOut' }}
       className="absolute z-[110] pointer-events-none"
@@ -133,7 +137,6 @@ export const ClearShine = React.memo(({ r, c, gridSize }: { r?: number; c?: numb
         left: c !== undefined ? `${(c / gridSize) * 100}%` : 0,
         width: r !== undefined ? '100%' : `${100 / gridSize}%`,
         height: c !== undefined ? '100%' : `${100 / gridSize}%`,
-        boxShadow: '0 0 32px #ffffff, 0 0 64px #00f0ff',
       }}
     />
   );
@@ -163,8 +166,12 @@ export const FloatingCalloutsLayer = React.memo(
           transition={{ duration: 0.9, ease: 'circOut' }}
           onAnimationComplete={() => onRemove(t.id)}
           className={cn(
-            'fixed pointer-events-none z-[200] font-black  text-lg sm:text-3xl text-center floating-text whitespace-pre-line',
-            t.color
+            // Callout chip: Archivo 900 on yellow with an ink outline (errors: white chip, red outline)
+            'fixed pointer-events-none z-[200] font-display font-black text-lg sm:text-2xl text-center floating-text whitespace-pre-line',
+            'px-3 py-1 rounded-xl border-2 leading-tight',
+            /text-danger/.test(t.color || '') ? 'bg-surface border-danger' : 'bg-accent border-ink',
+            t.color,
+            /text-danger/.test(t.color || '') ? '' : 'text-ink'
           )}
           style={{ translateX: '-50%', translateY: '-50%' }}
         >
@@ -197,7 +204,7 @@ export const OverdriveMeterBar = React.memo(
             : 'bg-surface-soft border-line'
         )}
       >
-        <div className="flex items-center justify-between text-[11px] tabular-nums font-bold mb-1">
+        <div className="flex items-center justify-between text-[13px] tabular-nums font-bold mb-1">
           <span className={cn('flex items-center gap-1', isActive ? 'text-ink' : 'text-ink')}>
             {isActive ? <Flame className="w-3.5 h-3.5 text-ink" /> : <Zap className="w-3 h-3 text-ink" />}
             {isActive
@@ -255,7 +262,7 @@ export const HoldSlotWidget = React.memo(
           title="Hold pocket disabled in competitive/hardcore modes"
         >
           <Lock className="w-3.5 h-3.5" />
-          <span className="text-[11px] tabular-nums font-bold">Locked</span>
+          <span className="text-[13px] tabular-nums font-bold">Locked</span>
         </div>
       );
     }
@@ -281,7 +288,7 @@ export const HoldSlotWidget = React.memo(
               : 'bg-surface border-line-strong hover:border-ink cursor-pointer'
         )}
       >
-        <div className="absolute -top-1.5 -left-1.5 bg-surface border border-line-strong text-ink text-[11px] tabular-nums font-black px-1 h-4 flex items-center justify-center rounded tracking-tighter">
+        <div className="absolute -top-1.5 -left-1.5 bg-surface border border-line-strong text-ink text-[13px] tabular-nums font-black px-1 h-4 flex items-center justify-center rounded tracking-tighter">
           Hold
         </div>
         {heldBlock ? (
@@ -310,7 +317,7 @@ export const HoldSlotWidget = React.memo(
           <div className="flex flex-col items-center justify-center text-ink group-hover:text-ink transition-colors">
             <ArrowLeftRight className={cn(compact ? 'w-4 h-4' : 'w-5 h-5')} />
             {!compact && (
-              <span className="text-[11px] tabular-nums font-bold mt-1">
+              <span className="text-[13px] tabular-nums font-bold mt-1">
                 Press H or Tap
               </span>
             )}

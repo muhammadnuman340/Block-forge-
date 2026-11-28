@@ -137,7 +137,7 @@ export const GameOverModal = React.memo((props: GameOverModalProps) => {
                 {stats.isNewBest && (
                   <div className="absolute inset-0 border-2 border-ink rounded-2xl opacity-50 pointer-events-none" />
                 )}
-                <span className="text-ink-muted text-[11px] font-bold mb-1">
+                <span className="text-ink-muted text-[13px] font-bold mb-1">
                   Final Score
                 </span>
                 <div className="flex items-center gap-3">
@@ -151,7 +151,7 @@ export const GameOverModal = React.memo((props: GameOverModalProps) => {
                   </span>
                   <div
                     className={cn(
-                      'px-2 py-1 rounded text-[11px] font-black flex items-center',
+                      'px-2 py-1 rounded text-[13px] font-black flex items-center',
                       rankTier.bg,
                       rankTier.color,
                       rankTier.glow
@@ -173,26 +173,26 @@ export const GameOverModal = React.memo((props: GameOverModalProps) => {
                   <span className="text-base font-bold text-ink tabular-nums">
                     <AnimatedCounter value={stats.maxCombo} />
                   </span>
-                  <span className="text-[11px] font-medium text-ink-muted">Max Combo</span>
+                  <span className="text-[13px] font-medium text-ink-muted">Max Combo</span>
                 </div>
                 <div className="bg-surface-soft rounded-xl p-2.5 flex flex-col items-center">
                   <Zap className="w-4 h-4 text-ink mb-1" />
                   <span className="text-base font-bold text-ink tabular-nums">
                     <AnimatedCounter value={stats.linesCleared} />
                   </span>
-                  <span className="text-[11px] font-medium text-ink-muted">Lines Cleared</span>
+                  <span className="text-[13px] font-medium text-ink-muted">Lines Cleared</span>
                 </div>
                 <div className="bg-surface-soft rounded-xl p-2.5 flex flex-col items-center">
                   <Target className="w-4 h-4 text-success mb-1" />
                   <span className="text-base font-bold text-ink tabular-nums">
                     <AnimatedCounter value={stats.megaClears} />
                   </span>
-                  <span className="text-[11px] font-medium text-ink-muted">Mega Clears</span>
+                  <span className="text-[13px] font-medium text-ink-muted">Mega Clears</span>
                 </div>
                 <div className="bg-surface-soft rounded-xl p-2.5 flex flex-col items-center">
                   <Award className="w-4 h-4 text-ink mb-1" />
                   <span className="text-base font-bold text-ink tabular-nums">{efficiency}%</span>
-                  <span className="text-[11px] font-medium text-ink-muted">Efficiency</span>
+                  <span className="text-[13px] font-medium text-ink-muted">Efficiency</span>
                 </div>
               </div>
 
@@ -202,7 +202,7 @@ export const GameOverModal = React.memo((props: GameOverModalProps) => {
                   <Sparkles className="w-4 h-4 text-ink" />
                 </div>
                 <div className="flex flex-col">
-                  <span className="text-ink-muted text-[11px] font-bold mb-0.5">
+                  <span className="text-ink-muted text-[13px] font-bold mb-0.5">
                     Tactical Coach
                   </span>
                   <p className="text-ink text-xs leading-relaxed">
@@ -298,6 +298,7 @@ export interface PauseOverlayModalProps {
   onSaveAndExit: () => void;
   onToggleMute: () => void;
   onOpenSettings?: () => void;
+  onOpenHowToPlay?: () => void;
 }
 
 export const PauseOverlayModal = React.memo((props: PauseOverlayModalProps) => {
@@ -317,6 +318,7 @@ export const PauseOverlayModal = React.memo((props: PauseOverlayModalProps) => {
     onSaveAndExit,
     onToggleMute,
     onOpenSettings,
+    onOpenHowToPlay,
   } = props;
 
   return (
@@ -400,7 +402,7 @@ export const PauseOverlayModal = React.memo((props: PauseOverlayModalProps) => {
                   gameMode === 'zen' && 'opacity-60'
                 )}
               >
-                <span className="text-ink-muted text-[11px] font-bold mb-1">
+                <span className="text-ink-muted text-[13px] font-bold mb-1">
                   Current score
                 </span>
                 <span className="text-4xl font-black font-display text-ink mb-2 tabular-nums">
@@ -435,6 +437,15 @@ export const PauseOverlayModal = React.memo((props: PauseOverlayModalProps) => {
                   <Home className="w-4 h-4 text-ink" />
                   Save and quit
                 </button>
+                {onOpenHowToPlay && (
+                  <button
+                    type="button"
+                    onClick={onOpenHowToPlay}
+                    className="w-full min-h-[44px] rounded-xl font-semibold text-ink hover:underline transition-colors flex items-center justify-center gap-2"
+                  >
+                    How to play
+                  </button>
+                )}
               </div>
 
               <div className="mt-6 flex justify-center gap-5 border-t border-line pt-5">

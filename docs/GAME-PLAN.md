@@ -1,0 +1,83 @@
+# Block Forge: game energy and phone audit, and plan
+
+Audit date: 28 Nov 2026. Measured in Chromium with Playwright at phone sizes (360×640, 360×780,
+390×844, 412×915), axe-core 4.10 (WCAG 2.2 AA), and a production build.
+
+## What the research says
+
+Short version of what makes phone block puzzles feel good (sources at the end):
+
+- The reward is the **clear**: multi-line clears and back-to-back combos are the payoff players plan for.
+- Feedback must be **instant** (about 50–100 ms) and **short**. Delay feels like lag; long effects get in the way.
+- Effects must match the size of the event. A single line gets a small pop; a triple or a full-board clear
+  gets the big moment. Constant shaking and particles hide what matters.
+- Sound, haptics and visuals should fire together.
+- On phones, a dragged piece must sit **above the finger** so the thumb doesn't hide it.
+- Accessibility basics: no information by colour alone, high contrast, readable default text size,
+  an option to turn off shake and flashing.
+
+## Audit findings
+
+| # | Area | Finding | Severity |
+| --- | --- | --- | --- |
+| 1 | Fit | On a 360×640 phone the piece tray is off-screen (bottom at 725 px of 640) and the screen can't scroll. The game is unplayable there. | Critical |
+| 2 | Fit | The board is sized by width only. Header and "Forge overdrive" bar push it down to 224–289 px from the top on every phone. | High |
+| 3 | Energy | Line-clear particles are white on a white board (invisible). The clear flash still uses the old neon cyan glow. Floating score text inherits grey. The restyle removed most of the excitement. | High |
+| 4 | Onboarding | No tutorial or "how to play". A new player meets 13 modes, power-ups, Hold and Overdrive with no explanation. | High |
+| 5 | Accessibility | Board cells use `role="gridcell"` without rows (64 critical axe violations); screen readers can't navigate the board. | High |
+| 6 | Typography | Almost all text on the game screen is 11 px; the menu has 28 text nodes at 11 px. NumanX minimum is 13 px. | Medium |
+| 7 | Touch | Menu carousel dots are 8×6 px; "Open vault" link is 17 px tall (minimum 24 px, aim for 44 px). | Medium |
+| 8 | Game design | 17 mode entries, 17 power-ups, Overdrive, Hold, Magnetic Snap, ranks, pass, quests, shop. A lot of systems for a casual phone puzzle; names like "Forge overdrive" and "Tactical armory" don't say what they do. | Medium |
+| 9 | Performance | 227 KB gzipped JS in total (React 67, motion 41). Fine for a game; no action needed now. | Low |
+| 10 | What's good | Drag already lifts the piece 40 px above the finger; vibration exists (light/medium/heavy); reduced-motion and battery-saver settings exist; colour-blind patterns on the default blocks. | n/a |
+
+## Plan
+
+### Phase 1: done (see the status at the end of this list)
+
+1. **Fit every phone.** Size the board by the space left after the header and tray, not only by width,
+   so header, board, tools and tray always fit from 360×640 up. Tighten the header.
+2. **Bring the energy back, in NumanX style** (flat, ink and yellow, no glow):
+   - Placing a piece: a quick "stamp" (pieces land with a small squash), light haptic.
+   - Clearing: the line flashes yellow and cells pop out in a fast wave; flat yellow and ink square confetti.
+   - Score: "+120" chip flies up from the cleared line (Archivo 900, yellow with an ink outline).
+   - Combos and multi-clears: escalating callouts ("Double", "Triple", "Combo ×3", "Board clear")
+     that scale with the event, plus stronger haptics. Small shake only on big moments, never with
+     reduced motion or battery saver on.
+3. **First-run "How to play"**: three short cards (drag a piece onto the board; fill a row or column
+   to clear it and score; the game ends when no piece fits). Shown once, reopenable from the pause menu.
+4. **Accessibility**: proper `grid > row > gridcell` structure for the board; game-screen text at least
+   12–13 px; carousel dots and small links get 24 px+ hit areas.
+
+**Phase 1 status (re-measured after the change):** every phone size fits (360×640: board 278 px, tray
+bottom at 619 of 640); axe-core reports 0 violations on menu and game (was 65 critical, 7 serious);
+no text below 12 px on the game screen; clear effects, stamp and callout chips restored; first-run
+How to play added (untimed modes; reopen from Pause).
+
+### Phase 2: needs your decisions
+
+- **Simplify modes**: lead with 3 (Classic, Daily challenge, Adventure/Campaign) and put the rest under
+  "More modes". Rename jargon to plain words (for example "Forge overdrive" → "Power meter",
+  "Tactical armory" → "Power-ups").
+- **Economy and shop**: the store shows real-money prices ($2.99, $9.99). Decide whether the game has
+  in-app purchases; if not, remove the prices.
+- **Default player name** "Viper_X" → let the player choose, or "Player".
+- **Sound pass**: one consistent sound set matching the calmer look; escalating pitch for combos.
+- **iOS haptics**: `navigator.vibrate` doesn't work on iOS; use the Capacitor Haptics plugin.
+- **Real-device test** on a low-end Android for frame rate while dragging.
+
+### Phase 3: later
+
+- Daily streak and calendar polish, adventure map, share-your-score card (1200×630, NumanX style).
+
+## Sources
+
+- Juice and feedback timing: [itch.io: making a game feel juicy](https://itch.io/blog/1059831/making-a-game-feel-juicy-with-simple-effects),
+  [Game Developer: 6 mistakes that drain the juice](https://gamedeveloper.com/design/6-mistakes-that-ll-drain-the-juice-out-of-your-game),
+  [Where game feel comes from](https://eastondev.com/blog/en/posts/dev/20260521-game-feedback-feel/),
+  [Juice research (arXiv)](https://arxiv.org/pdf/2011.09201)
+- Block puzzle rewards: [Deconstructor of Fun: the post-Block Blast playbook](https://deconstructoroffun.com/blog/2026/1/19/from-tetris-to-block-blast-why-block-puzzles-never-stop-printing)
+- Drag offset on touch: [Game Developer: porting to a touch interface](https://gamedeveloper.com/design/porting-to-a-mobile-touch-interface),
+  [UX Planet: game design UX best practices](https://uxplanet.org/game-design-ux-best-practices-the-ultimate-guide-4a3078c32099)
+- Accessibility: [Game Accessibility Guidelines (basic)](https://gameaccessibilityguidelines.com/basic/),
+  [Unity: accessibility basics](https://unity.com/blog/video-game-accessibility-basics)

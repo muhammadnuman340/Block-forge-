@@ -35,7 +35,17 @@ Both are self-hosted in `public/fonts/` (SIL OFL) because the game runs offline.
 - No full-screen tints during normal play. Survival mode keeps its red pressure cue.
 - A row or column about to clear gets a 3px `accent` inset ring; hint cells pulse between
   ink and accent rings (static when motion is reduced).
-- Overlays (pause, game over) sit on an `ink/40` scrim over the board.
+- Overlays (pause, game over, how to play) sit on an `ink/40` scrim over the board.
+- Fit: the board is a size container and takes `min(width, height left, 420px)`, so header, board,
+  tools and tray fit every phone from 360×640 up without scrolling. Tray pieces scale to the tray height.
+
+## Game feel (energy without neon)
+
+- Placing: 180ms "stamp" (`.nx-stamp`: scale 1.16 → 0.94 → 1) and a light haptic.
+- Clearing: yellow flash on the line, flat confetti (yellow squares with an ink outline and solid ink
+  squares), score and callout chips in Archivo 900 on yellow with a 2px ink outline.
+- Size matches the event: screen shake only for 2+ lines at once, and never with reduced motion or
+  battery saver on. Errors use a white chip with a red outline.
 
 ## Menu
 
