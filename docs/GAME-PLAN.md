@@ -140,6 +140,25 @@ editing there.
   pieces (up to 4 blocks, at most 3×3), then the normal mix. Not in timed, competitive or seeded modes.
   In simulation a simple bot lasts about 19% longer (25 moves vs 21 on average).
 
+### Alignment and visual pass (28 Nov 2026)
+
+- One tab and filter style on every screen (Store, Themes, Ranks, Missions, Profile, Achievements, Events,
+  Settings): selected is yellow with an ink edge, the same as an active tool in the game. The active tab
+  scrolls into view and a fade at the edge shows there are more.
+- Settings: sentence-case titles and headings, visible switches (off is grey, on is yellow), visible
+  slider tracks and selected options (several choices showed no selection at all), small controls on the
+  same row as their label, "Done" instead of "Save & Return", and the "Low battery" tip only appears when
+  the device really reports a low, unplugged battery (it showed all the time).
+- Mode details show your real best for that mode and board, and your recent games; the invented best score
+  and "68% win rate" are gone. Plain section names and one black Play button.
+- Duplicate titles removed (Missions, Events, Store themes); Achievements header no longer clips; Ranks
+  podium names fit and the steps are coloured; tray badges read "Rare" and "No fit" inside the slot.
+- Menu: the splash is removed after it fades (it stayed hidden on top, with old "Neon Glass" text) and
+  uses the app icon; content and nav respect the phone's safe area.
+
+Checked at 390×844, 360×640 and 1280×800: no sideways scroll or clipped text, axe-core clean on menu, game,
+modes, store, profile, events and all five settings tabs; 86 tests pass.
+
 ### Later
 
 - Daily streak and calendar polish, adventure map, share-your-score card (1200×630, NumanX style).

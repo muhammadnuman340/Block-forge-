@@ -325,9 +325,9 @@ test('Phase 10.4: SettingsSystem, FeatureModals, App, and CSS enforce unique acc
 
   // SettingsSystem must inject ariaLabel into controls, disambiguate Mono Audio, and label Music Theme, Player Name, and Search settings
   assert.equal(settingsSource.includes('aria-label={ariaLabel || '), true);
-  assert.equal(settingsSource.includes('title="Mono Audio (Accessibility)"'), true);
-  assert.equal(settingsSource.includes('aria-label="Music Theme"'), true);
-  assert.equal(settingsSource.includes('aria-label="Player Name"'), true);
+  assert.equal(settingsSource.includes('title="Mono audio (accessibility)"'), true);
+  assert.equal(settingsSource.includes('aria-label="Music theme"'), true);
+  assert.equal(settingsSource.includes('aria-label="Player name"'), true);
   assert.equal(settingsSource.includes('aria-label="Search settings"'), true);
   assert.equal(settingsSource.includes("classList.add('battery-saver')"), true);
   assert.equal(
@@ -1111,7 +1111,7 @@ test('Phase 10.6 Polish: Live board telemetry, tactical hint engine, 1-tap mute 
   assert.equal(boardSource.includes('findBestTacticalMove'), true, 'GameBoard must wire findBestTacticalMove for Tactical Hint');
   assert.equal(boardSource.includes('getBoardTelemetry'), true, 'GameBoard must compute real board occupancy and playability');
   assert.equal(boardSource.includes('15% Drop Rate'), false, 'GameBoard must not show hardcoded 15% Drop Rate placeholder');
-  assert.equal(boardSource.includes('NO FIT'), true, 'GameBoard must clearly badge unplaceable tray pieces');
+  assert.equal(boardSource.includes('No fit'), true, 'GameBoard must clearly badge unplaceable tray pieces');
 
   assert.equal(menuSource.includes('04:12:44'), false, 'MainMenuUltra must not show hardcoded static countdown');
   assert.equal(menuSource.includes('1 Win to Gold Rank'), false, 'MainMenuUltra must compute rank progression dynamically');

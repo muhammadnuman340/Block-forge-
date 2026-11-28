@@ -303,32 +303,26 @@ export default function AchievementsSystem() {
              </div>
 
              <div className="flex-1 min-w-0 flex flex-col justify-center">
-                 <div className="flex items-center justify-between gap-2 mb-1">
-                     <h1 className="text-xl sm:text-2xl font-black flex items-center gap-2">
-                         <Award className="w-5 h-5 sm:w-6 sm:h-6 text-ink" />
-                         Achievements
-                     </h1>
-                     <div className="flex flex-col items-end">
-                         <span className="text-[13px] font-bold text-ink-muted">Prestige</span>
-                         <span className="text-sm font-black text-ink flex items-center gap-1">
-                             <Hexagon className="w-3.5 h-3.5 text-ink" /> {totalPrestigePoints.toLocaleString()}
-                         </span>
-                     </div>
+                 <h2 className="font-display text-xl sm:text-2xl font-black flex items-center gap-2 leading-tight">
+                     <Award className="w-5 h-5 sm:w-6 sm:h-6 text-ink shrink-0" aria-hidden="true" />
+                     Achievements
+                 </h2>
+
+                 <div className="flex items-center flex-wrap gap-x-3 gap-y-1 mt-2 text-[13px]">
+                     <span className="font-semibold text-ink-muted">Done <span className="font-black text-ink tabular-nums">{completionPct}%</span></span>
+                     <span className="font-semibold text-ink-muted flex items-center gap-1">
+                         <Hexagon className="w-3.5 h-3.5 text-ink" aria-hidden="true" /> Prestige <span className="font-black text-ink tabular-nums">{totalPrestigePoints.toLocaleString()}</span>
+                     </span>
                  </div>
                  
-                 <div className="flex items-center gap-2 mt-2">
-                     <span className="text-xs font-bold text-ink-muted">Completion</span>
-                     <span className="text-sm font-black text-ink">{completionPct}%</span>
-                 </div>
-                 
-                 <div className="w-full h-2 bg-surface rounded-full overflow-hidden border border-line mt-1.5">
+                 <div className="w-full h-2 bg-line rounded-full overflow-hidden mt-2">
                      <div 
                         className="h-full bg-ink transition-all duration-1000"
                         style={{ width: `${completionPct}%` }}
                      />
                  </div>
                  <div className="mt-2 text-[13px] text-ink-muted font-bold flex items-center gap-1">
-                     <Lock className="w-3 h-3" /> {hiddenCount} Hidden Achievements Remaining
+                     <Lock className="w-3 h-3" aria-hidden="true" /> {hiddenCount} hidden {hiddenCount === 1 ? 'achievement' : 'achievements'} left
                  </div>
              </div>
          </div>
@@ -341,10 +335,11 @@ export default function AchievementsSystem() {
                   <Search className="w-4 h-4 absolute left-3 top-1/2 -translate-y-1/2 text-ink-muted" />
                   <input 
                       type="text"
-                      placeholder="Search achievements..."
+                      placeholder="Search achievements"
                       value={searchQuery}
                       onChange={(e) => setSearchQuery(e.target.value)}
-                      className="w-full bg-surface-soft border border-line rounded-lg pl-9 pr-3 py-2 text-xs font-bold text-ink focus:outline-none focus:border-ink focus:bg-surface-soft transition-all outline-none"
+                      aria-label="Search achievements"
+                      className="w-full min-h-[44px] bg-surface border border-line-strong rounded-xl pl-9 pr-3 text-[14px] text-ink focus:outline-none focus:border-ink transition-colors"
                   />
               </div>
               
@@ -352,19 +347,20 @@ export default function AchievementsSystem() {
                   {achievements.some(a => a.state === 'unlocked') && (
                       <button 
                           onClick={handleClaimAll}
-                          className="px-4 py-2 bg-ink hover:bg-ink text-white font-black text-[13px] rounded-lg transition-transform flex items-center gap-1.5 shrink-0 transform hover:scale-105 active:scale-95 w-full sm:w-auto justify-center hover:text-ink hover:text-white"
+                          type="button"
+                          className="min-h-[44px] px-4 bg-ink hover:bg-[#2a2a2a] text-white font-display font-bold text-[15px] rounded-xl transition-colors flex items-center gap-1.5 shrink-0 w-full sm:w-auto justify-center"
                       >
-                          <Sparkles className="w-3 h-3 flex-shrink-0" />
-                          Claim All Rewards
+                          <Sparkles className="w-4 h-4 flex-shrink-0" aria-hidden="true" />
+                          Claim all rewards
                       </button>
                   )}
               </div>
           </div>
           
-          <div className="overflow-x-auto no-scrollbar flex gap-2 w-full pr-4 pb-1">
+          <div className="nx-tabbar w-full pb-1">
               {[
                   { id: 'all', label: 'All' },
-                  { id: 'near', label: 'Near Completion' },
+                  { id: 'near', label: 'Almost done' },
                   { id: 'score', label: 'Score' },
                   { id: 'combo', label: 'Combo' },
                   { id: 'skill', label: 'Skill' },
@@ -376,13 +372,11 @@ export default function AchievementsSystem() {
               ].map(cat => (
               <button
                   key={cat.id}
+                  type="button"
+                  aria-pressed={activeCategory === cat.id}
+                  ref={activeCategory === cat.id ? (el) => el?.scrollIntoView({ block: 'nearest', inline: 'nearest' }) : undefined}
                   onClick={() => { audio.playMenuHover(); setActiveCategory(cat.id as any); }}
-                  className={cn(
-                      "px-3 py-1.5 rounded-lg text-xs font-bold whitespace-nowrap transition-all border shrink-0",
-                      activeCategory === cat.id 
-                          ? "bg-ink border-ink text-white" 
-                          : "bg-surface-soft border-line text-ink-muted hover:text-ink hover:bg-surface-soft relative"
-                  )}
+                  className="nx-tab relative"
               >
                   {cat.label}
                   {cat.id !== 'all' && cat.id !== 'near' && achievements.some(a => a.category === cat.id && a.state === 'unlocked') && (

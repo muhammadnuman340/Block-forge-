@@ -2991,19 +2991,19 @@ export default function GameBoard({ onGoBack, onOpenSettings, gridSize = 8, game
                         )}>
                             {/* Unplaceable indicator */}
                             {!isPlayable && (
-                                <span className="absolute -top-2.5 right-0 z-20 px-1.5 py-0.5 rounded bg-danger border border-danger text-danger text-[13px] tabular-nums font-black">
-                                    NO FIT
+                                <span className="absolute -top-2.5 right-0 z-20 px-1.5 leading-[18px] rounded-md bg-surface border border-danger text-danger text-[12px] font-bold">
+                                    No fit
                                 </span>
                             )}
                             {/* Rarity Label */}
                             {block.rarity !== 'common' && (
                                 <span className={cn(
-                                    "absolute -bottom-4 text-[13px] font-black px-2 py-[1px] rounded-full sm:-bottom-6",
-                                    block.rarity === 'rare' && "text-ink border border-line",
-                                    block.rarity === 'epic' && "text-ink border border-ink",
-                                    block.rarity === 'legendary' && "text-ink border border-ink scale-110 bg-accent"
+                                    "absolute -top-2.5 left-0 z-20 text-[12px] font-bold px-1.5 leading-[18px] rounded-md border pointer-events-none",
+                                    block.rarity === 'rare' && "text-ink bg-surface border-line-strong",
+                                    block.rarity === 'epic' && "text-ink bg-accent-soft border-ink",
+                                    block.rarity === 'legendary' && "text-ink bg-accent border-ink"
                                 )}>
-                                    {block.rarity}
+                                    {block.rarity === 'rare' ? 'Rare' : block.rarity === 'epic' ? 'Epic' : 'Legendary'}
                                 </span>
                             )}
 

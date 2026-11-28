@@ -98,10 +98,10 @@ export default function PremiumShop() {
 
   const tabs: {id: any, label: string, icon: any}[] = [
     { id: 'featured', label: 'Featured', icon: Star },
-    { id: 'daily', label: 'Daily Deals', icon: Clock },
-    { id: 'season', label: 'Season & VIP', icon: Crown },
-    { id: 'cosmetics', label: 'Vault & Themes', icon: Palette },
-    { id: 'powerups', label: 'Utility', icon: Zap },
+    { id: 'daily', label: 'Daily deals', icon: Clock },
+    { id: 'season', label: 'Season', icon: Crown },
+    { id: 'cosmetics', label: 'Themes', icon: Palette },
+    { id: 'powerups', label: 'Power-ups', icon: Zap },
     { id: 'coins', label: 'Currency', icon: Gem },
   ].filter(t => REAL_MONEY_STORE_ENABLED || !REAL_MONEY_TABS.includes(t.id));
 
@@ -355,9 +355,7 @@ export default function PremiumShop() {
   const renderCosmetics = () => (
      <div className="space-y-8">
         <div>
-           <div className="flex items-center justify-between mb-4">
-               <h3 className="text-ink font-black tracking-wide text-lg sm:text-xl flex items-center gap-2"><Palette className="w-5 h-5 text-ink"/> Themes Store</h3>
-           </div>
+           <h3 className="sr-only">Themes</h3>
            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
               {THEMES_STORE.map(theme => (
                   <div key={theme.id} onClick={() => handlePurchase(theme)} className="bg-surface border border-line rounded-2xl overflow-hidden hover:border-ink transition-all cursor-pointer group">
@@ -512,15 +510,18 @@ export default function PremiumShop() {
   return (
     <div className="flex flex-col h-full w-full relative sm:py-2">
       {/* --- Safe Navigation Tabs --- */}
-      <div className="px-4 pt-2 pb-4 overflow-x-auto thin-scrollbar sticky top-0 z-20 bg-surface border-b border-line">
-         <div className="flex gap-2 sm:gap-3 min-w-max">
+      <div className="px-4 py-3 sticky top-0 z-20 bg-surface border-b border-line">
+         <div className="nx-tabbar">
             {tabs.map((tab) => (
                 <button 
                   key={tab.id}
+                  type="button"
+                  aria-pressed={activeTab === tab.id}
+                  ref={activeTab === tab.id ? (el) => el?.scrollIntoView({ block: 'nearest', inline: 'nearest' }) : undefined}
                   onClick={() => { audio.playTap(); setActiveTab(tab.id as any); }}
-                  className={`flex items-center gap-2 px-4 py-2.5 rounded-2xl font-bold text-xs sm:text-sm transition-all border ${activeTab === tab.id ? 'bg-surface-soft border-line-strong text-ink' : 'bg-surface-soft border-line text-ink-muted hover:text-ink hover:bg-surface-soft'}`}
+                  className="nx-tab"
                 >
-                  <tab.icon className={`w-4 h-4 ${activeTab === tab.id ? 'text-ink' : ''}`} />
+                  <tab.icon aria-hidden="true" />
                   {tab.label}
                 </button>
             ))}

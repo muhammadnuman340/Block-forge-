@@ -129,7 +129,7 @@ export default function LeaderboardSystem() {
       <PracticeNotice className="mx-4 mt-3" />
 
       {/* Category Tabs */}
-      <div className="flex px-4 py-3 overflow-x-auto gap-2 thin-scrollbar border-b border-line shrink-0 bg-surface-soft">
+      <div className="nx-tabbar px-4 py-3 border-b border-line shrink-0 bg-surface">
          {[
            { id: 'global', label: 'All-time', icon: Trophy },
            { id: 'daily', label: 'Daily', icon: Clock },
@@ -141,31 +141,27 @@ export default function LeaderboardSystem() {
            { id: 'event', label: 'Event', icon: Flame },
            { id: 'achievements', label: 'Achievements', icon: Target },
            { id: 'guild', label: 'Guilds', icon: Shield },
-           { id: 'alltime', label: 'All-Time', icon: Trophy },
          ].map(tab => (
             <button
               key={tab.id}
+              type="button"
+              aria-pressed={category === tab.id}
+              ref={category === tab.id ? (el) => el?.scrollIntoView({ block: 'nearest', inline: 'nearest' }) : undefined}
               onClick={() => { audio.playMenuHover(); setCategory(tab.id as LeaderboardCategory); }}
-              className={cn(
-                "flex items-center gap-2 px-4 py-2 rounded-lg font-bold text-xs whitespace-nowrap transition-all border",
-                category === tab.id 
-                  ? "bg-surface-soft border-ink text-ink"
-                  : "bg-surface-soft border-transparent text-ink-muted hover:bg-surface-soft hover:text-ink"
-              )}
+              className="nx-tab"
             >
-              <tab.icon className="w-3.5 h-3.5" />
+              <tab.icon aria-hidden="true" />
               {tab.label}
             </button>
          ))}
       </div>
 
       {/* Podium Area */}
-      <div className="pt-6 pb-4 px-4 flex justify-center items-end shrink-0 relative overflow-hidden">
-          <div className="absolute inset-0 pointer-events-none bg-surface-soft" />
+      <div className="pt-5 px-4 flex justify-center items-end shrink-0 relative overflow-hidden border-b border-ink bg-surface-soft">
           
           {/* Rank 2 */}
           {top3[1] && (
-              <div className="flex-1 flex flex-col items-center relative z-10 translate-y-4 hover:-translate-y-1 transition-transform cursor-pointer">
+              <div className="flex-1 flex flex-col items-center relative z-10 min-w-0">
                  <div className="w-12 h-12 rounded-full outline outline-[3px] outline-line-strong flex items-center justify-center font-bold text-lg mb-2 relative bg-surface">
                     {top3[1].avatar}
                     {['country', 'global'].includes(category) && top3[1].country && (
@@ -174,10 +170,9 @@ export default function LeaderboardSystem() {
                          </div>
                     )}
                  </div>
-                 <span className="text-xs font-bold text-ink mb-0.5 truncate w-20 text-center">{top3[1].name}</span>
+                 <span className="text-[13px] font-bold text-ink mb-0.5 truncate w-full max-w-[104px] text-center">{top3[1].name}</span>
                  <span className="text-[13px] text-ink mb-2 tabular-nums bg-surface-soft px-2 py-0.5 rounded">{top3[1].score.toLocaleString()}</span>
-                 <div className="w-full max-w-[80px] h-20 rounded-t-xl border-t border-line-strong flex flex-col items-center pt-2 relative overflow-hidden group bg-surface">
-                    <div className="absolute inset-0 bg-surface-soft group-hover:bg-surface-soft transition-colors pointer-events-none" />
+                 <div className="w-full max-w-[84px] h-16 rounded-t-xl border-[1.5px] border-b-0 border-ink flex flex-col items-center pt-2 relative overflow-hidden bg-accent-soft">
                     <span className="text-2xl font-black text-ink">2</span>
                     {['daily', 'weekly', 'event'].includes(category) && (
                        <div className="mt-auto mb-2 opacity-80 group-hover:scale-110 transition-transform" title="Epic Reward">
@@ -190,7 +185,7 @@ export default function LeaderboardSystem() {
 
           {/* Rank 1 */}
           {top3[0] && (
-              <div className="flex-1 flex flex-col items-center relative z-20 mx-2 hover:-translate-y-1 transition-transform cursor-pointer">
+              <div className="flex-1 flex flex-col items-center relative z-20 mx-2 min-w-0">
                  <Crown className="w-8 h-8 text-ink mb-1" aria-hidden="true" />
                  <div className="w-16 h-16 rounded-full outline outline-[4px] outline-ink flex items-center justify-center font-black text-3xl mb-2 relative bg-accent">
                     <span className="relative z-10 text-ink">{top3[0].avatar}</span>
@@ -200,10 +195,9 @@ export default function LeaderboardSystem() {
                          </div>
                     )}
                  </div>
-                 <span className="text-sm font-black text-ink mb-0.5 truncate w-24 text-center">{top3[0].name}</span>
+                 <span className="text-sm font-black text-ink mb-0.5 truncate w-full max-w-[112px] text-center">{top3[0].name}</span>
                  <span className="text-[13px] text-ink mb-2 tabular-nums bg-accent-soft px-2 py-0.5 rounded">{top3[0].score.toLocaleString()}</span>
-                 <div className="w-full max-w-[90px] h-28 rounded-t-xl border-t-2 border-ink flex flex-col items-center pt-2 relative overflow-hidden group bg-surface">
-                    <div className="absolute inset-x-0 top-0 h-1/2 pointer-events-none bg-surface-soft" />
+                 <div className="w-full max-w-[92px] h-24 rounded-t-xl border-2 border-b-0 border-ink flex flex-col items-center pt-2 relative overflow-hidden bg-accent">
                     <span className="text-4xl font-black text-ink z-10">1</span>
                     {['daily', 'weekly', 'event'].includes(category) && (
                        <div className="mt-auto mb-3 group-hover:scale-110 transition-transform z-10" title="Legendary Chest Reward">
@@ -216,7 +210,7 @@ export default function LeaderboardSystem() {
 
           {/* Rank 3 */}
           {top3[2] && (
-              <div className="flex-1 flex flex-col items-center relative z-10 translate-y-8 hover:-translate-y-1 transition-transform cursor-pointer">
+              <div className="flex-1 flex flex-col items-center relative z-10 min-w-0">
                  <div className="w-12 h-12 rounded-full outline outline-[3px] outline-ink flex items-center justify-center font-bold text-lg mb-2 relative bg-accent">
                     {top3[2].avatar}
                     {['country', 'global'].includes(category) && top3[2].country && (
@@ -225,10 +219,9 @@ export default function LeaderboardSystem() {
                          </div>
                     )}
                  </div>
-                 <span className="text-xs font-bold text-ink mb-0.5 truncate w-20 text-center">{top3[2].name}</span>
+                 <span className="text-[13px] font-bold text-ink mb-0.5 truncate w-full max-w-[104px] text-center">{top3[2].name}</span>
                  <span className="text-[13px] text-ink mb-2 tabular-nums bg-surface-soft px-2 py-0.5 rounded">{top3[2].score.toLocaleString()}</span>
-                 <div className="w-full max-w-[80px] h-16 rounded-t-xl border-t border-ink flex flex-col items-center pt-2 relative overflow-hidden group bg-surface">
-                    <div className="absolute inset-0 bg-surface-soft group-hover:bg-surface-soft transition-colors pointer-events-none" />
+                 <div className="w-full max-w-[84px] h-12 rounded-t-xl border-[1.5px] border-b-0 border-ink flex flex-col items-center pt-1.5 relative overflow-hidden bg-accent-soft">
                     <span className="text-xl font-black text-ink">3</span>
                     {['daily', 'weekly', 'event'].includes(category) && (
                        <div className="mt-auto mb-1 opacity-80 group-hover:scale-110 transition-transform" title="Rare Reward">

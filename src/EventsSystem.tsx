@@ -205,33 +205,22 @@ export default function EventsSystem() {
       <div className="px-4 py-4 border-b border-line shrink-0 flex flex-col gap-4 relative overflow-hidden bg-surface">
          <div className="absolute top-0 right-0 w-64 h-64 bg-accent-soft hidden rounded-full pointer-events-none translate-x-1/2 -translate-y-1/2" />
          
-         <div className="flex justify-between items-start z-10">
-             <div>
-                <h1 className="text-2xl font-black flex items-center gap-2">
-                    <Flame className="w-6 h-6 text-ink" />
-                    Live Events
-                </h1>
-                <p className="text-xs text-ink-muted mt-1">Limited-time challenges & festivals.</p>
-             </div>
-         </div>
+         <p className="text-[14px] text-ink-muted relative z-10">Limited-time challenges and festivals.</p>
 
          <PracticeNotice className="relative z-10" />
 
          {/* Tabs */}
-         <div className="flex bg-surface-soft p-1 rounded-xl w-full border border-line relative z-10">
+         <div className="nx-tabbar relative z-10">
              {[
-               { id: 'active', label: 'Active Events' },
+               { id: 'active', label: 'Active' },
                { id: 'upcoming', label: 'Upcoming' },
              ].map(tab => (
                  <button 
                     key={tab.id}
+                    type="button"
+                    aria-pressed={activeTab === tab.id}
                     onClick={() => { audio.playMenuHover(); setActiveTab(tab.id as any); }}
-                    className={cn(
-                        "flex-1 flex items-center justify-center py-2 text-xs font-bold rounded-lg transition-all",
-                        activeTab === tab.id 
-                            ? "bg-surface-soft text-ink border border-line" 
-                            : "text-ink-muted hover:text-ink hover:bg-surface-soft border border-transparent"
-                    )}
+                    className="nx-tab"
                  >
                      {tab.label}
                  </button>

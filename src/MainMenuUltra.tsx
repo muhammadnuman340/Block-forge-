@@ -108,7 +108,7 @@ export default function MainMenuUltra({ onOpenSettings, onPlayGame }: MainMenuPr
   const dailyClaimedToday = dailyStreak.claimedToday;
   const [savedSessionScore, setSavedSessionScore] = useState<number | null>(null);
   const [resetCountdown, setResetCountdown] = useState<string>(() => getUtcResetCountdown());
-  const [showSplash] = useState<boolean>(() => {
+  const [showSplash, setShowSplash] = useState<boolean>(() => {
     try {
       if (typeof sessionStorage !== 'undefined') {
         if (sessionStorage.getItem('nx_splash_seen') === '1') return false;
@@ -226,6 +226,8 @@ export default function MainMenuUltra({ onOpenSettings, onPlayGame }: MainMenuPr
          initial={{ opacity: 1 }}
          animate={{ opacity: 0, pointerEvents: 'none' }}
          transition={{ duration: 0.18, delay: 0.08 }}
+         onAnimationComplete={() => setShowSplash(false)}
+         aria-hidden="true"
          className="absolute inset-0 z-[100] bg-surface flex items-center justify-center flex-col"
       >
          <motion.div 
@@ -234,21 +236,17 @@ export default function MainMenuUltra({ onOpenSettings, onPlayGame }: MainMenuPr
             transition={{ duration: 0.14 }}
             className="flex flex-col items-center gap-3"
          >
-            <Hexagon className="w-16 h-16 text-ink" />
+            <img src="/icon.svg" alt="" width="64" height="64" className="w-16 h-16 rounded-2xl" />
             <div className="flex flex-col items-center">
-                <h1 className="text-3xl font-black text-ink font-display">
-                  Block <span className="text-ink">Forge</span>
-                </h1>
-                <p className="text-[13px] text-ink mt-1 font-bold">
-                  Neon Glass Edition
-                </p>
+                <p className="text-3xl font-black text-ink font-display">Block Forge</p>
+                <p className="text-[13px] text-ink-muted mt-1 font-semibold">NumanX Studio</p>
             </div>
          </motion.div>
       </motion.div>
       )}
 
       {/* Main Scrollable Content */}
-      <div className="flex-1 overflow-y-auto overflow-x-hidden relative z-10 pb-28 thin-scrollbar">
+      <div className="flex-1 overflow-y-auto overflow-x-hidden relative z-10 pb-[calc(7.5rem+env(safe-area-inset-bottom))] thin-scrollbar">
          {/* COMPACT SINGLE-ROW TOP HUD BAR */}
          <motion.header 
             initial={{ y: -12, opacity: 0 }} 
@@ -428,7 +426,7 @@ export default function MainMenuUltra({ onOpenSettings, onPlayGame }: MainMenuPr
                      </div>
                      <div className="min-w-0">
                         <p className="font-display text-[17px] font-bold text-ink">All 13 game modes</p>
-                        <p className="text-[13px] text-ink-muted truncate">Casual, challenge, competitive and more</p>
+                        <p className="text-[13px] text-ink-muted leading-snug">Timed, puzzle, campaign and more</p>
                      </div>
                   </div>
                   <span className="flex items-center gap-1 text-[14px] font-semibold text-ink shrink-0">
@@ -615,8 +613,9 @@ export default function MainMenuUltra({ onOpenSettings, onPlayGame }: MainMenuPr
       <motion.nav 
          initial={{ y: 80, opacity: 0 }}
          animate={{ y: 0, opacity: 1 }}
-         transition={{ duration: 0.5, delay: 0.55, type: 'spring', damping: 22 }}
-         className="fixed bottom-3 left-1/2 -translate-x-1/2 z-50 w-full max-w-md px-4"
+         transition={{ duration: 0.3, delay: 0.15, ease: [0.2, 0.8, 0.2, 1] }}
+         style={{ bottom: 'calc(0.75rem + env(safe-area-inset-bottom))' }}
+         className="fixed left-1/2 -translate-x-1/2 z-50 w-full max-w-md px-4"
       >
          <div className="flex justify-between items-center bg-surface border border-line px-2 py-1.5 rounded-2xl relative overflow-hidden">
             <div className="absolute inset-x-10 top-0 h-px" />

@@ -677,18 +677,16 @@ export default function ThemesSystem() {
     return (
         <div className="flex flex-col h-full w-full pb-8 sm:pb-0">
              {/* Category Tabs */}
-             <div className="px-4 py-4 border-b border-line overflow-x-auto no-scrollbar scroll-smooth flex shrink-0">
-                <div className="flex gap-2 min-w-max mx-auto sm:mx-0">
+             <div className="px-4 py-3 border-b border-line shrink-0">
+                <div className="nx-tabbar">
                     {categories.map((cat) => (
                         <button
                             key={cat.id}
+                            type="button"
+                            aria-pressed={activeCategory === cat.id}
+                            ref={activeCategory === cat.id ? (el) => el?.scrollIntoView({ block: 'nearest', inline: 'nearest' }) : undefined}
                             onClick={() => { audio.playTap(); setActiveCategory(cat.id); }}
-                            className={cn(
-                                "px-4 py-2 rounded-full text-[13px] sm:text-xs font-bold transition-all duration-300",
-                                activeCategory === cat.id 
-                                    ? "bg-surface text-ink" 
-                                    : "bg-surface-soft text-ink-muted hover:bg-surface-soft hover:text-ink border border-line"
-                            )}
+                            className="nx-tab"
                         >
                             {cat.label}
                         </button>

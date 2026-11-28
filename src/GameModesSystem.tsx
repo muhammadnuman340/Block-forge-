@@ -20,7 +20,9 @@ import {
   setPuzzleStage,
   getEventTokens,
   spendTickets,
+  getModeBestScore,
 } from './EconomyManager';
+import { getRecentGames } from './lifetimeStats';
 import { clsx, type ClassValue } from 'clsx';
 import { twMerge } from 'tailwind-merge';
 
@@ -493,32 +495,28 @@ export default function GameModesSystem({ onPlayGame }: { onPlayGame?: (size: nu
         return (
             <div className="flex flex-col h-full w-full bg-surface text-ink overflow-y-auto">
                 {/* Detail Header */}
-                <div className={cn("px-4 sm:px-8 py-8 sm:py-12 border-b border-line shrink-0 flex flex-col relative overflow-hidden", detailMode.bgGradient)}>
+                <div className={cn("px-4 sm:px-8 pt-4 pb-6 sm:py-10 border-b border-line shrink-0 flex flex-col relative overflow-hidden", detailMode.bgGradient)}>
                     <div className="absolute inset-0 bg-surface-soft" />
-                    <div className="absolute right-[-10%] top-1/2 -translate-y-1/2 opacity-20 pointer-events-none">
-                        <detailMode.icon className="w-64 h-64 sm:w-96 sm:h-96" />
-                    </div>
                     
                     <div className="relative z-10">
                         <button 
                             onClick={() => { audio.playTap(); setDetailMode(null); }}
-                            className="flex items-center gap-2 text-ink-muted hover:text-ink mb-6 text-[13px] font-bold transition-colors w-fit px-3 py-1.5 rounded-lg bg-surface-soft border border-line"
+                            type="button"
+                            className="flex items-center gap-1.5 text-ink mb-5 text-[14px] font-bold transition-colors w-fit pl-2 pr-4 min-h-[40px] rounded-xl bg-accent-soft border-[1.5px] border-ink hover:bg-accent"
                         >
-                            <ChevronLeft className="w-4 h-4" /> Back to Modes
+                            <ChevronLeft className="w-4 h-4" aria-hidden="true" /> All modes
                         </button>
 
                         <div className="flex items-center gap-4 sm:gap-6 mb-4">
                             <div className={cn(
-                                "w-16 h-16 sm:w-24 sm:h-24 rounded-2xl flex items-center justify-center shrink-0 border border-line-strong bg-surface"
+                                "w-16 h-16 sm:w-24 sm:h-24 rounded-2xl flex items-center justify-center shrink-0 border-[1.5px] border-ink bg-accent"
                             )}>
                                 <detailMode.icon className={cn("w-8 h-8 sm:w-12 sm:h-12", detailMode.color, "")} />
                             </div>
                             <div>
-                                <div className="flex items-center gap-2 mb-1">
-                                    <h1 className="text-3xl sm:text-4xl font-black text-ink">
-                                        {detailMode.title}
-                                    </h1>
-                                </div>
+                                <h1 className="font-display text-3xl sm:text-4xl font-black text-ink leading-none">
+                                    {detailMode.title}
+                                </h1>
                                 <div className="flex flex-wrap gap-2 mt-2">
                                     <span className="text-[13px] font-bold text-ink bg-surface-soft px-2.5 py-1 rounded-md border border-line">
                                         {getCategoryTitle(detailMode.category)}
@@ -539,10 +537,10 @@ export default function GameModesSystem({ onPlayGame }: { onPlayGame?: (size: nu
                                         </span>
                                     )}
                                     <div className="flex items-center gap-1 text-[13px] font-bold text-ink bg-surface-soft px-2.5 py-1 rounded border border-line">
-                                        <span className="mr-1">Diff</span>
+                                        <span className="mr-1">Difficulty</span>
                                         <div className="flex gap-0.5">
                                             {[1,2,3,4,5].map(d => (
-                                                <div key={d} className={cn("w-1.5 h-2.5 rounded-sm", d <= detailMode.difficulty ? detailMode.color.replace('text-', 'bg-') : "bg-surface-soft")} />
+                                                <div key={d} className={cn("w-1.5 h-2.5 rounded-sm", d <= detailMode.difficulty ? "bg-ink" : "bg-line")} />
                                             ))}
                                         </div>
                                     </div>
@@ -550,7 +548,7 @@ export default function GameModesSystem({ onPlayGame }: { onPlayGame?: (size: nu
                             </div>
                         </div>
 
-                        <p className="text-ink text-sm sm:text-base max-w-2xl leading-relaxed mt-4 font-medium p-4 bg-surface-soft rounded-xl border border-line">
+                        <p className="text-ink text-[15px] sm:text-base max-w-2xl leading-relaxed mt-4 p-4 bg-surface rounded-xl border border-line">
                             {detailMode.fullDescription}
                         </p>
                     </div>
@@ -562,55 +560,37 @@ export default function GameModesSystem({ onPlayGame }: { onPlayGame?: (size: nu
                     {/* Left Column: Systems */}
                     <div className="flex-1 space-y-8 cursor-default">
                         
-                        <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                            {/* Personal Best / Rank Badge */}
-                            {(detailMode.bestScore || detailMode.rank) && (
-                                <div className="bg-surface rounded-2xl border border-line p-5 flex items-center gap-4">
-                                     <div className={cn("w-12 h-12 rounded-xl flex items-center justify-center bg-surface border border-line", detailMode.color)}>
-                                         <Trophy className="w-6 h-6" />
-                                     </div>
-                                     <div>
-                                         <div className="text-[13px] font-bold text-ink-muted mb-1">
-                                             {detailMode.bestScore ? `Personal Best (${selectedGridSize}x${selectedGridSize})` : 'Current Rank'}
-                                         </div>
-                                         <div className="text-xl font-black text-ink">
-                                             {detailMode.bestScore
-                                               ? (parseInt(localStorage.getItem(`bestScore_${selectedGridSize}`) || '0', 10) > 0
-                                                   ? parseInt(localStorage.getItem(`bestScore_${selectedGridSize}`) || '0', 10).toLocaleString()
-                                                   : detailMode.bestScore)
-                                               : detailMode.rank}
-                                         </div>
-                                     </div>
+                        {(() => {
+                            const best = getModeBestScore(detailMode.id, selectedGridSize);
+                            const recent = getRecentGames().filter(g => g.mode === detailMode.id || (detailMode.id === 'level' && g.mode === 'campaign'));
+                            return (
+                                <div className="grid grid-cols-2 gap-3">
+                                    <div className="bg-surface rounded-2xl border border-line p-4 flex flex-col gap-1">
+                                        <span className="flex items-center gap-1.5 text-[13px] font-semibold text-ink-muted">
+                                            <Trophy className="w-4 h-4 text-ink" aria-hidden="true" /> Your best ({selectedGridSize}×{selectedGridSize})
+                                        </span>
+                                        <span className="font-display text-2xl font-black text-ink tabular-nums">{best > 0 ? best.toLocaleString() : '—'}</span>
+                                    </div>
+                                    <div className="bg-surface rounded-2xl border border-line p-4 flex flex-col gap-1">
+                                        <span className="flex items-center gap-1.5 text-[13px] font-semibold text-ink-muted">
+                                            <TrendingUp className="w-4 h-4 text-ink" aria-hidden="true" /> Recent games
+                                        </span>
+                                        <span className="font-display text-2xl font-black text-ink tabular-nums">{recent.length}</span>
+                                    </div>
                                 </div>
-                            )}
-
-                            {/* Analytics Data */}
-                            <div className="bg-surface rounded-2xl border border-line p-5 flex items-center gap-4">
-                                 <div className="w-12 h-12 rounded-xl flex items-center justify-center bg-surface border border-line text-success">
-                                     <TrendingUp className="w-6 h-6" />
-                                 </div>
-                                 <div className="flex-1">
-                                     <div className="text-[13px] font-bold text-ink-muted mb-1 flex justify-between">
-                                         <span>Recent Win Rate</span>
-                                         <span className="text-success">68%</span>
-                                     </div>
-                                     <div className="w-full h-1.5 bg-surface rounded-full overflow-hidden">
-                                         <div className="h-full bg-success w-[68%]" />
-                                     </div>
-                                 </div>
-                            </div>
-                        </div>
+                            );
+                        })()}
 
                         {/* Rules & Mechanics */}
                         <div className="space-y-4">
-                            <h3 className="text-xs font-black text-ink-muted flex items-center gap-2">
-                                <Settings className="w-4 h-4" /> Core Rules
+                            <h3 className="font-display text-[15px] font-bold text-ink flex items-center gap-2">
+                                <Settings className="w-4 h-4" aria-hidden="true" /> How it works
                             </h3>
-                            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 cursor-pointer">
+                            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                                 {detailMode.rules.map((rule, i) => (
-                                    <div key={i} className="group flex items-start gap-3 bg-surface hover:bg-surface-soft p-3 sm:p-4 rounded-xl border border-line hover:border-line-strong transition-all duration-300 hover:scale-[1.02]">
-                                        <CheckCircle2 className={cn("w-4 h-4 shrink-0 mt-0.5 transition-transform group-hover:scale-110", detailMode.color)} />
-                                        <span className="text-xs sm:text-sm text-ink font-medium group-hover:text-ink transition-colors">{rule}</span>
+                                    <div key={i} className="group flex items-start gap-3 bg-surface hover:bg-surface-soft p-3 sm:p-4 rounded-xl border border-line transition-colors duration-150">
+                                        <CheckCircle2 className="w-4 h-4 shrink-0 mt-0.5 text-ink" aria-hidden="true" />
+                                        <span className="text-[14px] text-ink font-medium leading-snug">{rule}</span>
                                     </div>
                                 ))}
                             </div>
@@ -619,8 +599,8 @@ export default function GameModesSystem({ onPlayGame }: { onPlayGame?: (size: nu
                         {/* Modifiers (If any) */}
                         {detailMode.modifiers && detailMode.modifiers.length > 0 && (
                             <div className="space-y-4">
-                                <h3 className="text-xs font-black text-ink-muted flex items-center gap-2">
-                                    <Sparkles className="w-4 h-4" /> Active Modifiers
+                                <h3 className="font-display text-[15px] font-bold text-ink flex items-center gap-2">
+                                    <Sparkles className="w-4 h-4" aria-hidden="true" /> Modifiers
                                 </h3>
                                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                                     {detailMode.modifiers.map((mod, i) => (
@@ -637,14 +617,14 @@ export default function GameModesSystem({ onPlayGame }: { onPlayGame?: (size: nu
 
                         {/* Systems */}
                         <div className="space-y-4">
-                            <h3 className="text-xs font-black text-ink-muted flex items-center gap-2">
-                                <Cpu className="w-4 h-4" /> Depth & Mechanics
+                            <h3 className="font-display text-[15px] font-bold text-ink flex items-center gap-2">
+                                <Cpu className="w-4 h-4" aria-hidden="true" /> Features
                             </h3>
-                            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 cursor-pointer">
+                            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                                 {detailMode.systems.map((sys, i) => (
-                                    <div key={i} className="group flex items-start gap-3 bg-surface hover:bg-surface-soft p-3 sm:p-4 rounded-xl border border-line hover:border-line-strong transition-all duration-300 hover:scale-[1.02]">
-                                        <AlertTriangle className={cn("w-4 h-4 shrink-0 mt-0.5 transition-transform group-hover:scale-110", detailMode.color)} fill="currentColor" fillOpacity={0.2} />
-                                        <span className="text-xs sm:text-sm text-ink font-medium group-hover:text-ink transition-colors">{sys}</span>
+                                    <div key={i} className="group flex items-start gap-3 bg-surface hover:bg-surface-soft p-3 sm:p-4 rounded-xl border border-line transition-colors duration-150">
+                                        <CheckCircle2 className="w-4 h-4 shrink-0 mt-0.5 text-ink" aria-hidden="true" />
+                                        <span className="text-[14px] text-ink font-medium leading-snug">{sys}</span>
                                     </div>
                                 ))}
                             </div>
@@ -652,12 +632,12 @@ export default function GameModesSystem({ onPlayGame }: { onPlayGame?: (size: nu
                         
                         {/* Progression */}
                         <div className="space-y-4">
-                            <h3 className="text-xs font-black text-ink-muted flex items-center gap-2">
-                                <Medal className="w-4 h-4" /> Progression & Rewards
+                            <h3 className="font-display text-[15px] font-bold text-ink flex items-center gap-2">
+                                <Medal className="w-4 h-4" aria-hidden="true" /> Progress and rewards
                             </h3>
-                            <div className="flex flex-wrap gap-2 cursor-pointer">
+                            <div className="flex flex-wrap gap-2">
                                 {detailMode.progression.map((prog, i) => (
-                                    <span key={i} className="bg-surface hover:bg-surface-soft border border-line hover:border-line-strong px-4 py-2 rounded-lg text-xs font-bold text-ink hover:text-ink transition-all duration-300 hover:-translate-y-1">
+                                    <span key={i} className="bg-surface border border-line px-3 min-h-[32px] inline-flex items-center rounded-full text-[13px] font-semibold text-ink">
                                         {prog}
                                     </span>
                                 ))}
@@ -673,8 +653,8 @@ export default function GameModesSystem({ onPlayGame }: { onPlayGame?: (size: nu
                             
                             <div className="space-y-3">
                                 <div className="flex items-center justify-between">
-                                    <h3 className="text-[13px] font-black text-ink-muted">Grid Dimensions</h3>
-                                    <span className="text-[13px] font-bold text-ink">{selectedGridSize}x{selectedGridSize}</span>
+                                    <h3 className="text-[13px] font-semibold text-ink-muted">Board size</h3>
+                                    <span className="text-[13px] font-bold text-ink">{selectedGridSize}×{selectedGridSize}</span>
                                 </div>
                                 <div className="grid grid-cols-3 gap-2">
                                     {GRID_OPTIONS.map((opt) => (
@@ -682,14 +662,14 @@ export default function GameModesSystem({ onPlayGame }: { onPlayGame?: (size: nu
                                             key={opt.size}
                                             onClick={() => { audio.playTap(); setSelectedGridSize(opt.size); }}
                                             className={cn(
-                                                "flex flex-col items-center justify-center py-2.5 px-2 rounded-xl border transition-all duration-300",
+                                                "flex flex-col items-center justify-center min-h-[56px] px-2 rounded-xl border-[1.5px] transition-colors duration-150",
                                                 selectedGridSize === opt.size 
-                                                    ? "bg-surface-soft border-ink text-ink" 
-                                                    : "bg-surface border-line text-ink-muted hover:bg-surface-soft"
+                                                    ? "bg-accent border-ink text-ink" 
+                                                    : "bg-surface border-line text-ink-muted hover:bg-accent-soft hover:text-ink"
                                             )}
                                         >
-                                            <span className="text-xs font-black">{opt.label}</span>
-                                            <span className="text-[13px] opacity-70 mt-0.5">{opt.desc}</span>
+                                            <span className="text-[15px] font-black">{opt.label}</span>
+                                            <span className="text-[13px] mt-0.5">{opt.desc}</span>
                                         </button>
                                     ))}
                                 </div>
@@ -699,9 +679,8 @@ export default function GameModesSystem({ onPlayGame }: { onPlayGame?: (size: nu
                             {detailMode.id === 'dna' && (
                                 <div className="space-y-2.5 bg-surface-soft p-3.5 rounded-xl border border-line">
                                     <div className="flex items-center justify-between">
-                                        <h3 className="text-[13px] font-black text-success">Select DNA Mutation</h3>
-                                        <span className="text-[13px] font-bold text-ink-muted">Active Rule</span>
-                                    </div>
+                                        <h3 className="text-[13px] font-bold text-ink">Pick a rule</h3>
+                                                                            </div>
                                     <div className="flex flex-col gap-2">
                                         {(Object.keys(DNA_MUTATIONS) as DnaMutationId[]).map(mutId => {
                                             const mut = DNA_MUTATIONS[mutId];
@@ -724,7 +703,7 @@ export default function GameModesSystem({ onPlayGame }: { onPlayGame?: (size: nu
                                                 >
                                                     <div className="flex items-center justify-between">
                                                         <span className="text-xs font-black text-success">{mut.name}</span>
-                                                        <span className="text-[13px] font-bold text-success">{mut.scoreMultiplier}x PTS</span>
+                                                        <span className="text-[13px] font-bold text-success">×{mut.scoreMultiplier} points</span>
                                                     </div>
                                                     <p className="text-[13px] text-ink mt-0.5 leading-snug">{mut.tagline}</p>
                                                 </button>
@@ -748,11 +727,11 @@ export default function GameModesSystem({ onPlayGame }: { onPlayGame?: (size: nu
                             {detailMode.id === 'puzzle' && (
                                 <div className="space-y-2 bg-surface-soft p-3.5 rounded-xl border border-line">
                                     <div className="flex items-center justify-between">
-                                        <span className="text-[13px] font-black text-ink">Puzzle Lab Stage</span>
+                                        <span className="text-[13px] font-bold text-ink">Puzzle stage</span>
                                         <span className="text-xs font-black text-ink">Puzzle #{puzzleStage}</span>
                                     </div>
                                     <p className="text-[13px] text-ink-muted">
-                                        Strict 3-Move Budget • Clear all target lines before running out of pieces
+                                        3 moves. Clear every target line before you run out of pieces.
                                     </p>
                                     <div className="flex gap-1.5 pt-1">
                                         {[1, 2, 3, 4, 5].map(st => (
@@ -765,10 +744,10 @@ export default function GameModesSystem({ onPlayGame }: { onPlayGame?: (size: nu
                                                     setPuzzleStageState(st);
                                                 }}
                                                 className={cn(
-                                                    "flex-1 py-1.5 rounded-lg text-[13px] font-black border transition-all",
+                                                    "flex-1 min-h-[40px] rounded-lg text-[13px] font-black border-[1.5px] transition-colors",
                                                     puzzleStage === st
-                                                        ? "bg-surface-soft border-ink text-ink"
-                                                        : "bg-surface-soft border-line text-ink-muted hover:text-ink"
+                                                        ? "bg-accent border-ink text-ink"
+                                                        : "bg-surface border-line text-ink-muted hover:text-ink"
                                                 )}
                                             >
                                                 #{st}
@@ -781,10 +760,10 @@ export default function GameModesSystem({ onPlayGame }: { onPlayGame?: (size: nu
                             {detailMode.id === 'ghost' && (
                                 <div className="p-3.5 rounded-xl bg-surface-soft border border-line space-y-1">
                                     <div className="text-[13px] font-black text-ink flex items-center gap-1.5">
-                                        <Ghost className="w-3.5 h-3.5" /> Local Simulated Ghost Rival
+                                        <Ghost className="w-3.5 h-3.5" aria-hidden="true" /> Simulated rival
                                     </div>
                                     <p className="text-[13px] text-ink leading-snug">
-                                        Compete against a deterministic local simulated pace bot. Live lead/deficit HUD updates after every turn and second.
+                                        Race a pace bot on this device. The top bar shows whether you are ahead or behind.
                                     </p>
                                 </div>
                             )}
@@ -792,29 +771,29 @@ export default function GameModesSystem({ onPlayGame }: { onPlayGame?: (size: nu
                             {detailMode.id === 'event' && (
                                 <div className="p-3.5 rounded-xl bg-surface-soft border border-line flex items-center justify-between">
                                     <div>
-                                        <div className="text-[13px] font-black text-ink">Neon Clash Tokens</div>
-                                        <div className="text-[13px] text-ink-muted">Clear glowing 2x2 board zones for +5 Tokens</div>
+                                        <div className="text-[13px] font-bold text-ink">Event tokens</div>
+                                        <div className="text-[13px] text-ink-muted">Clear marked 2×2 zones for 5 tokens</div>
                                     </div>
                                     <div className="text-lg font-black text-ink">{eventTokens}</div>
                                 </div>
                             )}
 
                             {detailMode.id === 'hardcore' && (
-                                <div className="p-3.5 rounded-xl bg-danger/10 border border-line space-y-1">
+                                <div className="p-3.5 rounded-xl bg-danger/10 border border-danger/30 space-y-1">
                                     <div className="text-[13px] font-black text-danger flex items-center gap-1.5">
-                                        <Skull className="w-3.5 h-3.5" /> Hardcore Restrictions Active
+                                        <Skull className="w-3.5 h-3.5" aria-hidden="true" /> Hardcore rules
                                     </div>
                                     <p className="text-[13px] text-ink leading-snug">
-                                        • Ghost Placement Preview Disabled • All Power-Ups Locked • Fatal Draining Momentum Bar • 2x Score Multiplier
+                                        No placement preview, no power-ups, momentum drains, and scores count double.
                                     </p>
                                 </div>
                             )}
 
                             {/* Entry Cost */}
                             <div className="flex items-center justify-between p-3 rounded-lg bg-surface border border-line">
-                                <span className="text-[13px] font-black text-ink-muted">Entry Cost</span>
+                                <span className="text-[13px] font-semibold text-ink-muted">Entry</span>
                                 {!detailMode.entryCost || detailMode.entryCost.type === 'free' ? (
-                                    <span className="text-xs font-bold text-success">Free</span>
+                                    <span className="text-[13px] font-bold text-success">Free</span>
                                 ) : (
                                     <div className="flex items-center gap-1.5 px-2 py-0.5 rounded bg-surface-soft border border-line">
                                         <span className="text-xs font-bold text-ink">{detailMode.entryCost.amount}</span>
@@ -824,9 +803,9 @@ export default function GameModesSystem({ onPlayGame }: { onPlayGame?: (size: nu
                             </div>
 
                             {/* Recommended Loadout / Hint */}
-                            <div className="p-4 bg-surface-soft rounded-xl border border-line text-center">
-                                <h4 className="text-[13px] font-bold text-ink-muted mb-2">Director's Tip</h4>
-                                <p className="text-xs text-ink-muted ">
+                            <div className="p-4 bg-accent-soft rounded-xl border border-line">
+                                <h4 className="text-[13px] font-bold text-ink mb-1">Tip</h4>
+                                <p className="text-[14px] text-ink leading-snug">
                                     {detailMode.category === 'casual' ? 'Take your time. Focus on building dense clusters before clearing.' : 
                                      detailMode.category === 'challenge' ? 'Keep the center open and chain line clears to manage rising pressure and timers.' :
                                      detailMode.category === 'competitive' ? (detailMode.id === 'weekly' ? 'Score high within 3 minutes.' : 'Speed is everything. Memorize the next queue.') : 
@@ -835,7 +814,7 @@ export default function GameModesSystem({ onPlayGame }: { onPlayGame?: (size: nu
                             </div>
 
                             {ticketError && (
-                                <div className="p-3 rounded-xl bg-danger/10 border border-line text-danger text-xs font-bold text-center">
+                                <div className="p-3 rounded-xl bg-danger/10 border border-line text-danger text-[13px] font-bold text-center">
                                     {ticketError}
                                 </div>
                             )}
@@ -848,7 +827,7 @@ export default function GameModesSystem({ onPlayGame }: { onPlayGame?: (size: nu
                                     if (detailMode.id === 'weekly') {
                                          if (!spendTickets(1)) {
                                               audio.playInvalid();
-                                              setTicketError('Not enough tournament tickets! Purchase or win tickets to enter.');
+                                              setTicketError('Not enough tickets. Win tickets in events to enter.');
                                               return;
                                          }
                                     }
@@ -856,23 +835,15 @@ export default function GameModesSystem({ onPlayGame }: { onPlayGame?: (size: nu
                                     audio.playTap();
                                     if (onPlayGame) onPlayGame(selectedGridSize, detailMode.id);
                                 }}
-                                className={cn(
-                                    "w-full min-h-[48px] py-4 rounded-xl flex items-center justify-center gap-3 transition-all duration-300 transform active:scale-95 text-ink border focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-line-strong",
-                                    "bg-ink border-ink hover:bg-ink hover:text-ink hover:text-white",
-                                    detailMode.color === 'text-ink' && "bg-accent border-ink hover:bg-accent",
-                                    detailMode.color === 'text-danger' && "bg-danger border-danger hover:bg-danger text-white hover:text-ink hover:text-white",
-                                    detailMode.color === 'text-ink' && "bg-ink border-ink hover:bg-ink hover:text-ink hover:text-white",
-                                    detailMode.color === 'text-danger' && "bg-danger border-danger hover:bg-danger text-white hover:text-ink hover:text-white",
-                                    detailMode.color === 'text-ink' && "bg-accent border-ink hover:bg-accent"
-                                )}
+                                className="w-full min-h-[56px] rounded-xl flex items-center justify-center gap-2 bg-ink text-white font-display hover:bg-[#2a2a2a] active:scale-[0.98] transition-[background-color,transform] duration-150 disabled:bg-surface-soft disabled:text-ink-muted disabled:border disabled:border-line focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ink focus-visible:ring-offset-2"
                             >
-                                <Play className="w-6 h-6 fill-current" />
+                                <Play className="w-5 h-5 fill-current" aria-hidden="true" />
                                 {detailMode.id === 'daily' && !!localStorage.getItem('nx_daily_played_' + getDailySeed()) ? (
-                                     <span className="text-sm font-black">Completed today</span>
+                                     <span className="text-[17px] font-bold">Played today</span>
                                 ) : detailMode.id === 'weekly' ? (
-                                     <span className="text-sm font-black">Enter tournament (1 ticket)</span>
+                                     <span className="text-[17px] font-bold">Enter (1 ticket)</span>
                                 ) : (
-                                     <span className="text-sm font-black">Start Session ({selectedGridSize}x{selectedGridSize})</span>
+                                     <span className="text-[17px] font-bold">Play {selectedGridSize}×{selectedGridSize}</span>
                                 )}
                             </button>
 

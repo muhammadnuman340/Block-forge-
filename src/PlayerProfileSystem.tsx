@@ -170,27 +170,25 @@ export default function PlayerProfileSystem() {
       </div>
 
       {/* Tabs */}
-      <div className="px-2 py-2 bg-surface border-b border-line shrink-0 overflow-x-auto no-scrollbar">
-          <div className="flex bg-surface-soft p-1 rounded-xl w-full border border-line min-w-max gap-1">
+      <div className="px-4 py-3 bg-surface border-b border-line shrink-0">
+          <div className="nx-tabbar">
               {[
                   { id: 'stats', label: 'Stats', icon: Zap },
-                  { id: 'achievements', label: 'Legacy', icon: Award },
+                  { id: 'achievements', label: 'Achievements', icon: Award },
                   { id: 'history', label: 'Matches', icon: History },
                   { id: 'cosmetics', label: 'Cosmetics', icon: LayoutGrid },
                   { id: 'social', label: 'Share', icon: Users },
               ].map(tab => (
                  <button 
                     key={tab.id}
+                    type="button"
+                    aria-pressed={activeTab === tab.id}
+                    ref={activeTab === tab.id ? (el) => el?.scrollIntoView({ block: 'nearest', inline: 'nearest' }) : undefined}
                     onClick={() => { audio.playMenuHover(); setActiveTab(tab.id as any); }}
-                    className={cn(
-                        "flex flex-col items-center justify-center p-2 rounded-lg transition-all min-w-[75px] sm:min-w-[90px]",
-                        activeTab === tab.id 
-                            ? "bg-surface-soft text-ink border border-line" 
-                            : "text-ink-muted hover:text-ink hover:bg-surface-soft"
-                    )}
+                    className="nx-tab"
                  >
-                     <tab.icon className="w-4 h-4 mb-1" />
-                     <span className="text-[13px] font-bold">{tab.label}</span>
+                     <tab.icon aria-hidden="true" />
+                     {tab.label}
                  </button>
              ))}
           </div>

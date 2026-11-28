@@ -203,11 +203,6 @@ export default function MissionsSystem() {
                 
                 <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4 relative z-10">
                     <div>
-                        <div className="flex items-center gap-2 mb-1">
-                            <h1 className="text-xl sm:text-2xl font-black text-ink flex items-center gap-2">
-                                <Target className="w-6 h-6 text-ink" /> Daily Missions
-                            </h1>
-                        </div>
                         <div className="flex items-center gap-2 text-ink-muted text-[13px] font-bold bg-surface-soft px-3 py-1.5 rounded-lg border border-line w-fit">
                             <Clock className="w-3.5 h-3.5 text-ink" />
                             Resets in: <span className="text-ink">{timeRemaining}</span>
@@ -239,29 +234,23 @@ export default function MissionsSystem() {
             </div>
 
             {/* Tabs */}
-            <div className="px-4 py-3 border-b border-line overflow-x-auto no-scrollbar flex shrink-0 bg-surface z-20 sticky top-0">
-                <div className="flex gap-2">
+            <div className="px-4 py-3 border-b border-line flex shrink-0 bg-surface z-20 sticky top-0">
+                <div className="nx-tabbar">
                     <button
+                        type="button"
+                        aria-pressed={activeTab === 'daily'}
                         onClick={() => { audio.playMenuHover(); setActiveTab('daily'); }}
-                        className={cn(
-                            "px-4 py-1.5 rounded-lg text-[13px] font-bold transition-all whitespace-nowrap border",
-                            activeTab === 'daily'
-                                ? "bg-ink text-white border-ink" 
-                                : "bg-surface-soft text-ink-muted hover:bg-surface-soft hover:text-ink border-line"
-                        )}
+                        className="nx-tab"
                     >
-                        Daily Quests
+                        Daily
                     </button>
                     <button
+                        type="button"
+                        aria-pressed={activeTab === 'weekly'}
                         onClick={() => { audio.playMenuHover(); setActiveTab('weekly'); }}
-                        className={cn(
-                            "px-4 py-1.5 rounded-lg text-[13px] font-bold transition-all whitespace-nowrap border",
-                            activeTab === 'weekly'
-                                ? "bg-ink text-white border-ink" 
-                                : "bg-surface-soft text-ink-muted hover:bg-surface-soft hover:text-ink border-line"
-                        )}
+                        className="nx-tab"
                     >
-                        Weekly Bonus
+                        Weekly
                     </button>
                 </div>
                 
@@ -332,7 +321,7 @@ export default function MissionsSystem() {
                                             "text-ink bg-surface-soft border-line",
                                             mission.claimed && "grayscale opacity-50"
                                         )}>
-                                            {mission.tier}
+                                            {({ standard: 'Daily', bonus: 'Bonus', premium: 'Premium', event: 'Event' } as Record<string, string>)[mission.tier] ?? mission.tier}
                                         </span>
                                         {!mission.completed && mission.tier === 'standard' && (
                                             <button 
