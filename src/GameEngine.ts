@@ -350,7 +350,7 @@ export interface MoveEvaluationInput {
   pressure: number;
   sessionTime: number;
   multiplier: { active: boolean; duration: number };
-  dnaMutation?: DnaMutationType;
+  dnaMutation?: DnaMutationType | null;
   neonZones?: NeonZoneCell[];
 }
 
@@ -2205,7 +2205,7 @@ export function executeHoldPieceSwap(params: {
     return { valid: false, reason: 'No piece in selected slot', tray, heldBlock, holdUsedThisTurn };
   }
 
-  const nextTray = tray.map(b => (b ? { ...b, grid: b.grid.map(r => [...r]) } : null));
+  const nextTray: (BlockShape | null)[] = tray.map(b => (b ? { ...b, grid: b.grid.map(r => [...r]) } : null));
   const nextHeld: BlockShape = { ...targetBlock, grid: targetBlock.grid.map(r => [...r]) };
 
   if (heldBlock && isValidBlockShape(heldBlock)) {
@@ -2214,7 +2214,7 @@ export function executeHoldPieceSwap(params: {
   } else {
     // First hold: stash the piece and replace slot (or refill tray if empty)
     nextTray[trayIndex] = null;
-    if (nextTray.every(b => b === null)) {
+    if (nextTray.every((b): boolean => b === null)) {
       const replacement = getRandomBlocks(1, grid, gameMode === 'endless' || gameMode === 'zen', momentum);
       nextTray[trayIndex] = replacement[0] || null;
     }

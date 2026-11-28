@@ -1,7 +1,12 @@
 import React from 'react';
 import { FileText, Save, Gamepad2, Layers, Code, Play, ShieldAlert, Sparkles, Smartphone, Coins } from 'lucide-react';
 
-const DocSection = ({ title, icon: Icon, children, color = "nx-cyan" }: any) => {
+const DocSection = ({ title, icon: Icon, children, color = "nx-cyan" }: {
+  title: string;
+  icon: React.ComponentType<{ className?: string }>;
+  children?: React.ReactNode;
+  color?: "nx-cyan" | "nx-magenta" | "nx-green";
+}) => {
   const colors = {
     "nx-cyan": "bg-nx-cyan/10 text-nx-cyan border-nx-cyan/20",
     "nx-magenta": "bg-nx-magenta/10 text-nx-magenta border-nx-magenta/20",

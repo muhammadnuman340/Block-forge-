@@ -65,7 +65,12 @@ const Toggle = ({
   );
 };
 
-const Slider = ({ value, onChange, icon: Icon, ariaLabel }: any) => {
+const Slider = ({ value, onChange, icon: Icon, ariaLabel }: {
+  value: number;
+  onChange: (v: number) => void;
+  icon?: React.ComponentType<{ className?: string }>;
+  ariaLabel?: string;
+}) => {
   return (
     <div className="flex items-center gap-4 w-full">
       {Icon && <Icon className={cn("w-5 h-5", value === 0 ? "text-white/40" : "text-white/80")} />}

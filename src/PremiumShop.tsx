@@ -3,7 +3,7 @@ import { motion, AnimatePresence } from 'motion/react';
 import { 
   Gem, Crown, Sparkles, Shield, Palette, Star, Clock, Info, 
   Check, X, Zap, Box, ShoppingCart, ShieldCheck, CreditCard,
-  Ban, Gift, ChevronRight, Heart, Ticket, Infinity, Award, ArrowUp, Coins, Lock
+  Ban, Gift, ChevronRight, Heart, Ticket, Award, ArrowUp, Coins, Lock
 } from 'lucide-react';
 import { audio } from './AudioEngine';
 import {
