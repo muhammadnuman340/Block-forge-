@@ -268,7 +268,7 @@ export const TopHud = ({ gameMode, gridSize, onOpenSettings, activeTargetPowerUp
                     {doesModeDrainMomentumFatal(gameMode) && (
                     <div className="w-[120%] flex flex-col gap-1 mt-2 relative mb-2">
                         <div className={cn("flex justify-between w-full opacity-80", momentum < 30 && "")}>
-                            <span className={cn("text-[13px] font-black flex flex-row items-center gap-1", momentum < 30 ? "text-danger" : "text-danger")}><Skull className="w-3 h-3" /> {momentum < 30 ? "CRITICAL" : "MOMENTUM"}</span>
+                            <span className={cn("text-[13px] font-black flex flex-row items-center gap-1", momentum < 30 ? "text-danger" : "text-danger")}><Skull className="w-3 h-3" /> {momentum < 30 ? "Low momentum" : "Momentum"}</span>
                             <span className="text-[13px] font-bold text-ink">{Math.ceil(momentum)}%</span>
                         </div>
                         <div className="w-full h-2 bg-surface-soft rounded-full overflow-hidden relative border border-line">

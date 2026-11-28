@@ -298,7 +298,7 @@ export default function GameBoard({ onGoBack, onOpenSettings, gridSize = 8, game
                 lastMilestone.current = m;
                 setFloatingTexts(prev => [...prev, { 
                     id: Date.now() + 1, 
-                    text: `${m.toLocaleString()} PTS!`, 
+                    text: `${m.toLocaleString()} points`, 
                     x: window.innerWidth / 2, 
                     y: window.innerHeight / 2 + 50, 
                     color: "text-ink font-black text-3xl"
@@ -943,36 +943,35 @@ export default function GameBoard({ onGoBack, onOpenSettings, gridSize = 8, game
                                 voiceMsg = "Awesome cross!";
                             }
                             if (newCombo > 1) { 
-                                msg = `COMBO x${newCombo}\n` + msg;
+                                msg = `Combo ×${newCombo}\n` + msg;
                                 clr = "text-ink";
                                 if (newCombo > 3) voiceMsg = "Unbelievable combo!";
                                 else voiceMsg = "Nice combo!";
                             }
-                            if (multiplier.active) msg += "\n2x MULTI!";
+                            if (multiplier.active) msg += "\nScore ×2";
                             if (isPerfect) {
-                                msg = "PERFECT CLEAR!\n" + msg;
+                                msg = "Board clear\n" + msg;
                                 clr = "text-ink font-extrabold";
                                 voiceMsg = "Perfect!";
                             }
                             if (isRisk) {
-                                msg += "\nCOMEBACK BONUS!";
-                                clr = "text-danger";
+                                msg += "\nComeback bonus";
+                                clr = "text-ink";
                                 voiceMsg += " Nice comeback!";
                             }
                             if (precisionBonus > 0 && !isPerfect) {
-                                msg += "\nPRECISION!";
+                                msg += "\nBig piece bonus";
                             }
                             if (momentum >= 80) {
-                                msg += "\nMOMENTUM BONUS!";
-                                clr = "text-success";
+                                msg += "\nMomentum bonus";
+                                clr = "text-ink";
                             }
                             if (awardedCoins > 0) {
-                                msg += `\n+${awardedCoins} COINS!`;
+                                msg += `\n+${awardedCoins} coins`;
                             }
 
                             if (voiceMsg) {
-                                audio.announce(voiceMsg);
-                                msg = voiceMsg.toUpperCase() + "\n" + msg;
+                                audio.announce(voiceMsg); // spoken only; the chip shows the plain result
                             }
 
                             popText = msg;
@@ -1059,7 +1058,7 @@ export default function GameBoard({ onGoBack, onOpenSettings, gridSize = 8, game
                         setNeonZones(generateNeonTargetZones(gridSize, nextStep));
                         setFloatingTexts(prev => [...prev, {
                             id: Date.now() + 9,
-                            text: `NEON ZONE CLEARED! +${tokensToGrant} TOKENS`,
+                            text: `Zone cleared +${tokensToGrant} tokens`,
                             x: window.innerWidth / 2,
                             y: window.innerHeight / 2 - 90,
                             color: "text-ink font-black text-base"
@@ -1130,7 +1129,7 @@ export default function GameBoard({ onGoBack, onOpenSettings, gridSize = 8, game
                             audio.playReward();
                             setFloatingTexts(prev => [...prev, {
                                 id: Date.now() + 15,
-                                text: res.firstSolve ? `PUZZLE SOLVED! +${res.coinsAwarded} COINS` : `Puzzle solved`,
+                                text: res.firstSolve ? `Puzzle solved +${res.coinsAwarded} coins` : `Puzzle solved`,
                                 x: window.innerWidth / 2,
                                 y: window.innerHeight / 2 - 40,
                                 color: "text-ink font-black text-2xl"
@@ -2137,7 +2136,7 @@ export default function GameBoard({ onGoBack, onOpenSettings, gridSize = 8, game
                     {
                         id: Date.now() + 15,
                         text: pRes.firstSolve
-                            ? `PUZZLE SOLVED! +${pRes.coinsAwarded} COINS`
+                            ? `Puzzle solved +${pRes.coinsAwarded} coins`
                             : 'Puzzle solved',
                         x: window.innerWidth / 2,
                         y: window.innerHeight / 2 - 40,
@@ -2191,10 +2190,10 @@ export default function GameBoard({ onGoBack, onOpenSettings, gridSize = 8, game
                 setScore(s => s - 1000);
                 setPressure(p => Math.max(0, p - 50));
                 audio.playReward();
-                setFloatingTexts(prev => [...prev, { id: Date.now(), text: "PRESSURE PURGED (-1000 PTS)", x: window.innerWidth / 2, y: window.innerHeight / 2, color: "text-ink font-bold" }]);
+                setFloatingTexts(prev => [...prev, { id: Date.now(), text: "Pressure cleared (−1,000 points)", x: window.innerWidth / 2, y: window.innerHeight / 2, color: "text-ink font-bold" }]);
             } else {
                 audio.playTap();
-                setFloatingTexts(prev => [...prev, { id: Date.now(), text: "NOT ENOUGH SCORE! (1000 REQ)", x: window.innerWidth / 2, y: window.innerHeight / 2, color: "text-danger font-bold text-xs" }]);
+                setFloatingTexts(prev => [...prev, { id: Date.now(), text: "Needs 1,000 points", x: window.innerWidth / 2, y: window.innerHeight / 2, color: "text-danger font-bold text-xs" }]);
             }
             return;
         }
@@ -2458,7 +2457,7 @@ export default function GameBoard({ onGoBack, onOpenSettings, gridSize = 8, game
                                 {
                                     id: Date.now() + 15,
                                     text: pRes.firstSolve
-                                        ? `PUZZLE SOLVED! +${pRes.coinsAwarded} COINS`
+                                        ? `Puzzle solved +${pRes.coinsAwarded} coins`
                                         : 'Puzzle solved',
                                     x: window.innerWidth / 2,
                                     y: window.innerHeight / 2 - 40,
@@ -2914,10 +2913,10 @@ export default function GameBoard({ onGoBack, onOpenSettings, gridSize = 8, game
                                           <Sparkles className="w-3.5 h-3.5 text-ink" />
                                           <span>
                                               {pendingClearCount >= 3
-                                                  ? `MEGA CLEAR! (${pendingClearCount} LINES)`
+                                                  ? `${pendingClearCount} lines ready to clear`
                                                   : pendingClearCount === 2
-                                                      ? 'Double line clear ready'
-                                                      : '+1 LINE CLEAR READY'}
+                                                      ? '2 lines ready to clear'
+                                                      : 'Line ready to clear'}
                                           </span>
                                           {hoverPreviewPoints !== null && (
                                               <span className="ml-1 px-1.5 py-0.5 rounded bg-accent-soft border border-ink text-ink tabular-nums text-[13px] tabular-nums">
@@ -2931,7 +2930,7 @@ export default function GameBoard({ onGoBack, onOpenSettings, gridSize = 8, game
                                   return (
                                       <div className="flex items-center gap-1.5 text-ink tabular-nums font-bold text-[13px] tabular-nums">
                                           <Zap className="w-3.5 h-3.5 text-ink" />
-                                          <span>PROJECTED +{hoverPreviewPoints} PTS</span>
+                                          <span>+{hoverPreviewPoints} points if placed here</span>
                                       </div>
                                   );
                               }
@@ -3044,6 +3043,7 @@ export default function GameBoard({ onGoBack, onOpenSettings, gridSize = 8, game
                                         cachedGridRectRef.current = gridRef.current?.getBoundingClientRect() || null;
                                         dragPosRef.current = { x: e.clientX, y: e.clientY };
                                         setDragPos({ x: e.clientX, y: e.clientY });
+                                        setKbCursor(null); // touch/mouse drag: show the floating piece, not the keyboard preview
                                         setDraggingBlock({ block, originalIndex: idx });
                                     }}
                                 >
@@ -3122,7 +3122,8 @@ export default function GameBoard({ onGoBack, onOpenSettings, gridSize = 8, game
 
             {/* DRAGGING CLONE (Direct-DOM 120Hz position tracking for zero lag) */}
             <AnimatePresence>
-                {draggingBlock && !isGameOver && (
+                {/* Hidden for keyboard play: the on-board preview already shows where the piece goes */}
+                {draggingBlock && !isGameOver && !kbCursor && (
                     <motion.div 
                         ref={dragCloneRef}
                         initial={{ scale: 0.75, opacity: 0 }}
@@ -3175,7 +3176,6 @@ export default function GameBoard({ onGoBack, onOpenSettings, gridSize = 8, game
                                                )}
                                                style={{ width: pSize, height: pSize, gridColumn: c + 1, gridRow: r + 1 }}
                                            >
-                                               <div className="absolute inset-0 rounded-[4px] pointer-events-none bg-surface-soft" />
                                            </div>
                                            );
                                        })
