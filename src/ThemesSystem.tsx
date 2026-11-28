@@ -492,12 +492,12 @@ export default function ThemesSystem() {
                     <div className="relative z-10 flex items-center justify-between mb-8">
                         <button 
                             onClick={() => { audio.playTap(); setDetailTheme(null); }}
-                            className="flex items-center gap-2 text-ink-muted hover:text-ink text-[11px] font-bold px-3 py-1.5 rounded-lg bg-surface-soft border border-line"
+                            className="flex items-center gap-2 text-ink-muted hover:text-ink text-[13px] font-bold px-3 py-1.5 rounded-lg bg-surface-soft border border-line"
                         >
                             Back To Collection
                         </button>
                         
-                        <div className={cn("px-3 py-1 rounded border text-[11px] font-black", getRarityColor(detailTheme.rarity))}>
+                        <div className={cn("px-3 py-1 rounded border text-[13px] font-black", getRarityColor(detailTheme.rarity))}>
                             {detailTheme.rarity}
                         </div>
                     </div>
@@ -510,9 +510,9 @@ export default function ThemesSystem() {
                             <h2 className="text-3xl sm:text-4xl font-black text-ink mb-2">
                                 {detailTheme.title}
                             </h2>
-                            <p className="text-ink-muted text-[11px] font-bold flex items-center gap-2">
+                            <p className="text-ink-muted text-[13px] font-bold flex items-center gap-2">
                                 Designed by <span className="text-ink">{detailTheme.designer}</span>
-                                {detailTheme.animated && <span className="bg-danger/10 text-danger border border-line px-1.5 py-0.5 rounded text-[11px]">Animated</span>}
+                                {detailTheme.animated && <span className="bg-danger/10 text-danger border border-line px-1.5 py-0.5 rounded text-[13px]">Animated</span>}
                             </p>
                         </div>
                     </div>
@@ -588,7 +588,7 @@ export default function ThemesSystem() {
                                                 className="w-full bg-surface-soft border border-line text-ink text-xs p-2 rounded focus:outline-none focus:border-ink"
                                             />
                                             
-                                            <p className="text-[11px] text-ink-muted leading-tight mt-1">Provide direct image URLs (.png, .jpg) to customize your board and blocks.</p>
+                                            <p className="text-[13px] text-ink-muted leading-tight mt-1">Provide direct image URLs (.png, .jpg) to customize your board and blocks.</p>
                                         </div>
                                     )}
 
@@ -618,13 +618,13 @@ export default function ThemesSystem() {
                             ) : (
                                 <div className="flex flex-col gap-6">
                                     <div className="flex items-center justify-between px-2">
-                                        <span className="text-[11px] font-bold text-ink-muted">Unlock Price</span>
+                                        <span className="text-[13px] font-bold text-ink-muted">Unlock Price</span>
                                         <div className="flex items-center gap-2">
                                             {detailTheme.currencyType === 'gems' ? (
                                                 <Gem className="w-5 h-5 text-ink" />
                                             ) : (
                                                 <div className="w-5 h-5 bg-accent rounded-full flex items-center justify-center border border-ink">
-                                                    <span className="text-ink text-[11px] font-black">C</span>
+                                                    <span className="text-ink text-[13px] font-black">C</span>
                                                 </div>
                                             )}
                                             <span className="text-2xl font-black text-ink">{detailTheme.price?.toLocaleString()}</span>
@@ -660,7 +660,7 @@ export default function ThemesSystem() {
                             key={cat.id}
                             onClick={() => { audio.playTap(); setActiveCategory(cat.id); }}
                             className={cn(
-                                "px-4 py-2 rounded-full text-[11px] sm:text-xs font-bold transition-all duration-300",
+                                "px-4 py-2 rounded-full text-[13px] sm:text-xs font-bold transition-all duration-300",
                                 activeCategory === cat.id 
                                     ? "bg-surface text-ink" 
                                     : "bg-surface-soft text-ink-muted hover:bg-surface-soft hover:text-ink border border-line"
@@ -709,22 +709,22 @@ export default function ThemesSystem() {
                                     <div className="flex justify-between items-start mb-1">
                                         <h3 className="font-bold text-ink tracking-wide truncate pr-2">{theme.title}</h3>
                                         {theme.isEquipped && (
-                                            <span className="bg-ink text-white px-1.5 py-0.5 rounded text-[11px] font-black shrink-0">
+                                            <span className="bg-ink text-white px-1.5 py-0.5 rounded text-[13px] font-black shrink-0">
                                                 Active
                                             </span>
                                         )}
                                     </div>
-                                    <p className="text-[11px] text-ink-muted">{theme.category} • {theme.rarity}</p>
+                                    <p className="text-[13px] text-ink-muted">{theme.category} • {theme.rarity}</p>
                                 </div>
 
                                 {/* Status Footer */}
                                 <div className="mt-auto pt-3 border-t border-line flex items-center justify-between">
                                     {isThemeOwned(theme) ? (
-                                        <div className="flex items-center gap-1.5 text-[11px] text-success font-bold">
+                                        <div className="flex items-center gap-1.5 text-[13px] text-success font-bold">
                                             <CheckCircle2 className="w-3.5 h-3.5" /> Owned
                                         </div>
                                     ) : theme.lockedReason ? (
-                                        <div className="flex items-center gap-1.5 text-[11px] text-danger font-bold">
+                                        <div className="flex items-center gap-1.5 text-[13px] text-danger font-bold">
                                             <Lock className="w-3.5 h-3.5" /> Locked
                                         </div>
                                     ) : (
@@ -738,7 +738,7 @@ export default function ThemesSystem() {
                                         </div>
                                     )}
 
-                                    <div className="text-[11px] font-bold text-ink-muted group-hover:text-ink transition-colors">
+                                    <div className="text-[13px] font-bold text-ink-muted group-hover:text-ink transition-colors">
                                         View Detail
                                     </div>
                                 </div>

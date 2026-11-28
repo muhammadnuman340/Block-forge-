@@ -338,9 +338,9 @@ export default function EventsSystem() {
                                   <div className="flex flex-col items-end gap-2">
                                       
                                       {evt.state === 'active' && evt.isParticipating && (
-                                          <button className="px-5 py-2 bg-surface-soft text-ink text-xs font-black rounded-lg border border-line flex items-center gap-2 pointer-events-none opacity-80">
+                                          <span className="px-5 py-2 bg-surface-soft text-ink text-xs font-black rounded-lg border border-line flex items-center gap-2 pointer-events-none opacity-80">
                                               <CheckCircle2 className="w-4 h-4 text-ink" /> Joined
-                                          </button>
+                                          </span>
                                       )}
                                       {evt.state === 'active' && !evt.isParticipating && (
                                           <button 
@@ -351,9 +351,9 @@ export default function EventsSystem() {
                                           </button>
                                       )}
                                       {evt.state === 'upcoming' && (
-                                          <button className="px-5 py-2 bg-surface-soft text-ink-muted text-xs font-black rounded-lg border border-line flex items-center gap-2 pointer-events-none">
+                                          <span className="px-5 py-2 bg-surface-soft text-ink-muted text-xs font-black rounded-lg border border-line flex items-center gap-2 pointer-events-none">
                                               <Clock className="w-4 h-4" /> Waiting
-                                          </button>
+                                          </span>
                                       )}
                                   </div>
                               </div>

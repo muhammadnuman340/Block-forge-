@@ -280,11 +280,11 @@ export default function MainMenuUltra({ onOpenSettings, onPlayGame }: MainMenuPr
                         {username}
                      </span>
                   </div>
-                  <div className="flex items-center gap-1 text-[13px] text-ink-muted tabular-nums tabular-nums">
+                  <div className="flex items-center gap-1 text-[13px] text-ink-muted tabular-nums whitespace-nowrap">
                      <Flame className="w-3 h-3 text-ink fill-ink shrink-0" />
                      <span className="text-ink font-bold" aria-label={`${streakCount}-day streak`}>{streakCount}d</span>
-                     <span className="text-ink-muted">•</span>
-                     <span className="text-ink font-semibold">{xp} XP</span>
+                     <span className="text-ink-muted max-[380px]:hidden">•</span>
+                     <span className="text-ink font-semibold max-[380px]:hidden">{xp} XP</span>
                   </div>
                </div>
             </motion.button>
@@ -347,7 +347,7 @@ export default function MainMenuUltra({ onOpenSettings, onPlayGame }: MainMenuPr
                   <div className="flex w-full items-center justify-between gap-2 mb-4">
                      <span className="inline-flex items-center gap-1.5 bg-surface text-ink text-[13px] font-medium px-3 min-h-[32px] rounded-full">
                         <Calendar className="w-4 h-4 shrink-0" aria-hidden="true" />
-                        <span>Daily reset <span className="tabular-nums">{resetCountdown}</span></span>
+                        <span className="whitespace-nowrap"><span className="max-[380px]:sr-only">Daily reset </span><span className="tabular-nums">{resetCountdown}</span></span>
                      </span>
                      <button
                         type="button"
@@ -355,7 +355,7 @@ export default function MainMenuUltra({ onOpenSettings, onPlayGame }: MainMenuPr
                         className="inline-flex items-center gap-1.5 bg-surface text-ink text-[13px] font-medium px-3 min-h-[32px] rounded-full border border-transparent hover:border-ink transition-colors duration-150 cursor-pointer"
                      >
                         <Crown className="w-4 h-4 shrink-0" aria-hidden="true" />
-                        <span>Best {selectedGridSize}×{selectedGridSize}: <span className="tabular-nums font-semibold">{bestScore}</span></span>
+                        <span className="whitespace-nowrap">Best<span className="max-[380px]:sr-only"> {selectedGridSize}×{selectedGridSize}</span>: <span className="tabular-nums font-semibold">{bestScore}</span></span>
                      </button>
                   </div>
 

@@ -10,6 +10,8 @@ import { getPlayerName, setPlayerName, playerInitials, PLAYER_NAME_MAX } from '.
 import { getBestScore, getLevel } from './EconomyManager';
 import { getLifetimeStats, formatPlayTime } from './lifetimeStats';
 import { getRankTier } from './game/GameTypes';
+import { renderScoreCard } from './game/scoreCard';
+import { shareOrDownload } from './shareFile';
 import AchievementsSystem from './AchievementsSystem';
 import ThemesSystem from './ThemesSystem';
 import { clsx, type ClassValue } from 'clsx';
@@ -35,26 +37,28 @@ export default function PlayerProfileSystem() {
     getBestScore(10)
   );
 
-  const handleCopyFriendCode = () => {
+  const [shareNote, setShareNote] = useState<string | null>(null);
+  const handleShareBest = async () => {
     audio.playTap();
     try {
-      if (typeof navigator !== 'undefined' && navigator.clipboard) {
-        navigator.clipboard.writeText('NMNX-8492-XBT').catch(() => {});
-      }
-    } catch {}
-    setProfileNotice('Friend Code NMNX-8492-XBT copied to clipboard!');
+      const blob = await renderScoreCard({ score: highestScore, isNewBest: false, modeLabel: 'Best score', gridSize: 8, linesCleared: lifetime.linesCleared, maxCombo: lifetime.bestCombo });
+      const res = await shareOrDownload(blob, `block-forge-best-${highestScore}.png`, `My best in Block Forge: ${highestScore.toLocaleString()}`);
+      setShareNote(res === 'downloaded' ? 'Image saved to your downloads.' : res === 'shared' ? 'Shared.' : null);
+    } catch {
+      setShareNote('Could not make the image. Try again.');
+    }
   };
 
   const handleShareProfile = () => {
     audio.playTap();
     const username = getPlayerName();
-    const summary = `Block Forge Profile: ${username} • Best Score: ${highestScore.toLocaleString()} • Friend Code: NMNX-8492-XBT`;
+    const summary = `${username} in Block Forge · best score ${highestScore.toLocaleString()}`;
     try {
       if (typeof navigator !== 'undefined' && navigator.clipboard) {
         navigator.clipboard.writeText(summary).catch(() => {});
       }
     } catch {}
-    setProfileNotice('Profile summary copied to clipboard!');
+    setProfileNotice('Copied to clipboard.');
   };
   
   return (
@@ -97,7 +101,7 @@ export default function PlayerProfileSystem() {
                  </div>
                  
                  {/* Level Badge */}
-                 <div className="absolute -bottom-2 sm:-bottom-3 left-1/2 -translate-x-1/2 px-3 py-0.5 sm:py-1 rounded-full border-2 border-line text-[11px] sm:text-xs font-black text-white bg-ink">
+                 <div className="absolute -bottom-2 sm:-bottom-3 left-1/2 -translate-x-1/2 px-3 py-0.5 sm:py-1 rounded-full border-2 border-line text-[13px] sm:text-xs font-black text-white bg-ink">
                      LV {localStorage.getItem('nx_level') || '1'}
                  </div>
                  
@@ -142,7 +146,7 @@ export default function PlayerProfileSystem() {
                              </button>
                          </>
                      )}
-                     <span className="px-1.5 py-0.5 text-[11px] tabular-nums font-bold bg-surface-soft border border-line-strong rounded text-ink">
+                     <span className="px-1.5 py-0.5 text-[13px] tabular-nums font-bold bg-surface-soft border border-line-strong rounded text-ink">
                          Local
                      </span>
                  </div>
@@ -158,7 +162,7 @@ export default function PlayerProfileSystem() {
                   { id: 'achievements', label: 'Legacy', icon: Award },
                   { id: 'history', label: 'Matches', icon: History },
                   { id: 'cosmetics', label: 'Cosmetics', icon: LayoutGrid },
-                  { id: 'social', label: 'Social', icon: Users },
+                  { id: 'social', label: 'Share', icon: Users },
               ].map(tab => (
                  <button 
                     key={tab.id}
@@ -171,7 +175,7 @@ export default function PlayerProfileSystem() {
                     )}
                  >
                      <tab.icon className="w-4 h-4 mb-1" />
-                     <span className="text-[11px] sm:text-[11px] font-bold">{tab.label}</span>
+                     <span className="text-[13px] font-bold">{tab.label}</span>
                  </button>
              ))}
           </div>
@@ -201,7 +205,7 @@ export default function PlayerProfileSystem() {
                                  <Trophy className="w-7 h-7 text-ink" />
                              </div>
                              <div>
-                                 <div className="text-[11px] font-bold text-ink mb-1">Current Rank</div>
+                                 <div className="text-[13px] font-bold text-ink mb-1">Current Rank</div>
                                  <h2 className="font-display text-2xl font-extrabold text-ink">{getRankTier(highestScore).name.charAt(0) + getRankTier(highestScore).name.slice(1).toLowerCase()}</h2>
                              </div>
                          </div>
@@ -246,14 +250,14 @@ export default function PlayerProfileSystem() {
                                   </div>
                                   <div>
                                       <div className="text-sm font-bold text-ink mb-0.5">Classic Mode</div>
-                                      <div className="text-[11px] text-ink-muted flex items-center gap-2">
+                                      <div className="text-[13px] text-ink-muted flex items-center gap-2">
                                           <CalendarDays className="w-3 h-3" /> {i === 1 ? 'Today' : `${i} days ago`}
                                       </div>
                                   </div>
                              </div>
                              <div className="text-right">
                                   <div className="text-sm font-black text-ink mb-0.5">{(125000 - i * 15000).toLocaleString()}</div>
-                                  <div className="text-[11px] text-ink-muted font-bold">Score</div>
+                                  <div className="text-[13px] text-ink-muted font-bold">Score</div>
                              </div>
                         </div>
                     ))}
@@ -268,20 +272,16 @@ export default function PlayerProfileSystem() {
                     className="flex flex-col items-center justify-center py-10"
                 >
                     <div className="bg-surface border border-line rounded-2xl p-6 flex flex-col items-center text-center w-full max-w-sm">
-                        <Users className="w-12 h-12 text-ink mb-4 opacity-50" />
-                        <h3 className="text-lg font-bold mb-2">Friend Code</h3>
-                        <p className="text-xs text-ink-muted mb-6">Share this code with friends so they can add you and view your score runs.</p>
-                        
-                        <div className="w-full flex items-center gap-2 bg-surface p-2 rounded-xl border border-line">
-                            <div className="flex-1 tabular-nums text-ink font-bold">Nmnx-8492-xbt</div>
-                            <button
-                                onClick={handleCopyFriendCode}
-                                aria-label="Copy Friend Code"
-                                className="p-2 bg-surface-soft hover:bg-surface-soft rounded-lg transition-colors"
-                            >
-                                <Copy className="w-4 h-4 text-ink" />
-                            </button>
-                        </div>
+                        <h3 className="font-display text-lg font-bold mb-2">Share your best</h3>
+                        <p className="text-[15px] text-ink mb-5">Block Forge has no online friends list. Send your best score to friends instead.</p>
+                        <button
+                            type="button"
+                            onClick={handleShareBest}
+                            className="w-full min-h-[52px] rounded-xl bg-ink text-white font-display font-bold flex items-center justify-center gap-2 hover:bg-[#2a2a2a] transition-colors"
+                        >
+                            Share best score ({highestScore.toLocaleString()})
+                        </button>
+                        <p role="status" className="mt-2 min-h-[1.25em] text-[13px] text-ink-muted">{shareNote ?? ''}</p>
                     </div>
                 </motion.div>
             )}
@@ -321,7 +321,7 @@ function StatCard({ icon: Icon, title, value, highlight, color = 'text-ink' }: a
         )}>
             <div className="flex items-center gap-1.5 mb-2">
                 <Icon className={cn("w-3.5 h-3.5", color)} />
-                <span className="text-[11px] font-bold text-ink-muted truncate">{title}</span>
+                <span className="text-[13px] font-bold text-ink-muted truncate">{title}</span>
             </div>
             <div className="text-base sm:text-lg font-black tracking-wide text-ink">
                 {value}

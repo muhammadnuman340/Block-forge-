@@ -154,13 +154,13 @@ const PassView = () => {
        {/* Season Header */}
        <div className="flex flex-col items-center bg-accent-soft border border-line rounded-2xl p-4 relative overflow-hidden">
           <Crown className="w-12 h-12 text-ink opacity-20 absolute -right-2 -top-2" />
-          <span className="text-ink font-bold text-[11px] mb-1">Season 1 Active</span>
+          <span className="text-ink font-bold text-[13px] mb-1">Season 1 Active</span>
           <h3 className="text-2xl font-black text-ink ">Neon forge pass</h3>
           
           {/* Progress Bar */}
           <div className="w-full mt-4 flex items-center gap-3">
              <div className="flex flex-col items-center">
-                <span className="text-[11px] text-ink-muted font-bold">Tier</span>
+                <span className="text-[13px] text-ink-muted font-bold">Tier</span>
                 <span className="text-lg font-black text-ink">42</span>
              </div>
              <div className="flex-1 h-3 bg-surface-soft rounded-full overflow-hidden border border-line relative">
@@ -171,7 +171,7 @@ const PassView = () => {
                 <div className="absolute top-0 left-3/4 w-px h-full bg-surface-soft" />
              </div>
              <div className="flex flex-col items-center">
-                <span className="text-[11px] text-ink-muted font-bold">Tier</span>
+                <span className="text-[13px] text-ink-muted font-bold">Tier</span>
                 <span className="text-lg font-black text-ink-muted">43</span>
              </div>
           </div>
@@ -181,7 +181,7 @@ const PassView = () => {
        <div className="bg-surface-soft rounded-2xl border border-line p-4">
           <div className="flex justify-between items-center mb-4">
              <span className="text-sm font-bold text-ink">Rewards</span>
-             <span className="text-[11px] tabular-nums text-ink-muted">
+             <span className="text-[13px] tabular-nums text-ink-muted">
                Balance: <strong className="text-ink">{coinBalance.toLocaleString()} Coins</strong> • <strong className="text-ink">{gemBalance.toLocaleString()} Gems</strong>
              </span>
           </div>
@@ -193,7 +193,7 @@ const PassView = () => {
                 </div>
                 <div className="flex-1">
                    <p className="text-sm font-bold text-ink">Free Track</p>
-                   <p className="text-[11px] text-ink-muted">Base Rewards Active</p>
+                   <p className="text-[13px] text-ink-muted">Base Rewards Active</p>
                 </div>
                 <span className="px-2 py-1 bg-surface-soft text-ink text-xs font-bold rounded">Active</span>
              </div>
@@ -206,7 +206,7 @@ const PassView = () => {
                   </div>
                   <div className="flex-1">
                      <p className="text-sm font-bold text-ink flex items-center gap-1">Premium Pass <Crown className="w-3 h-3" /></p>
-                     <p className="text-[11px] text-ink">Exclusive Blocks & Themes</p>
+                     <p className="text-[13px] text-ink">Exclusive Blocks & Themes</p>
                   </div>
                   {hasPass && (
                     <span className="px-2 py-1 bg-accent-soft text-ink text-xs font-bold rounded z-10">Unlocked</span>
@@ -231,7 +231,7 @@ const PassView = () => {
                 )}
 
                 {unlockError && (
-                  <div className="text-[11px] font-bold text-danger bg-danger/10 border border-line rounded-lg px-3 py-2 relative z-10">
+                  <div className="text-[13px] font-bold text-danger bg-danger/10 border border-line rounded-lg px-3 py-2 relative z-10">
                     {unlockError}
                   </div>
                 )}

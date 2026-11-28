@@ -830,7 +830,7 @@ export default function GameModesSystem({ onPlayGame }: { onPlayGame?: (size: nu
                                     {detailMode.category === 'casual' ? 'Take your time. Focus on building dense clusters before clearing.' : 
                                      detailMode.category === 'challenge' ? 'Keep the center open and chain line clears to manage rising pressure and timers.' :
                                      detailMode.category === 'competitive' ? (detailMode.id === 'weekly' ? 'Score high within 3 minutes.' : 'Speed is everything. Memorize the next queue.') : 
-                                     detailMode.id === 'hardcore' ? 'One mistake ends the run. Play defensive.' : 'Plan each placement carefully and master the active ruleset!'}
+                                     detailMode.id === 'hardcore' ? 'One mistake ends the run. Play defensive.' : 'Plan each placement carefully.'}
                                 </p>
                             </div>
 
@@ -987,14 +987,14 @@ export default function GameModesSystem({ onPlayGame }: { onPlayGame?: (size: nu
                         </div>
                     )}
                     {mode.tags?.map(tag => (
-                        <span key={tag} className="text-[13px] sm:text-[11px] font-bold text-ink-muted border border-line bg-surface-soft px-2 py-1 rounded">
+                        <span key={tag} className="text-[13px] font-bold text-ink-muted border border-line bg-surface-soft px-2 py-1 rounded">
                             {tag}
                         </span>
                     ))}
 
                     {!mode.isLocked && (
                         <div className="flex items-center gap-1.5 ml-auto border border-line bg-surface-soft px-2.5 py-1 rounded-lg">
-                            <span className="text-[13px] sm:text-[11px] text-ink-muted font-black">Rewards</span>
+                            <span className="text-[13px] text-ink-muted font-black">Rewards</span>
                             {mode.category === 'casual' && <><Star className="w-3.5 h-3.5 text-ink" /><span className="text-[13px] font-bold text-ink">XP</span></>}
                             {mode.category === 'challenge' && <><Zap className="w-3.5 h-3.5 text-ink" /><span className="text-[13px] font-bold text-ink">Coins + XP</span></>}
                             {mode.category === 'competitive' && <><Trophy className="w-3.5 h-3.5 text-ink" /><span className="text-[13px] font-bold text-ink">Rank + Tokens</span></>}

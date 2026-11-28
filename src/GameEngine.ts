@@ -1259,7 +1259,7 @@ export function executePowerUpAction(input: PowerUpExecutionInput): PowerUpExecu
         pressure,
         multiplier: { ...multiplier },
         freezeTimeRemaining,
-        bannerText: 'TRAY REROLL!',
+        bannerText: 'New pieces',
       };
     }
 
@@ -1276,7 +1276,7 @@ export function executePowerUpAction(input: PowerUpExecutionInput): PowerUpExecu
         pressure: Math.max(0, pressure - 20),
         multiplier: { ...multiplier },
         freezeTimeRemaining: Math.max(freezeTimeRemaining, 0) + 15,
-        bannerText: 'CHRONO FREEZE (15s)!',
+        bannerText: 'Timer frozen for 15s',
       };
     }
 
@@ -1343,7 +1343,7 @@ export function executePowerUpAction(input: PowerUpExecutionInput): PowerUpExecu
         pressure,
         multiplier: { ...multiplier },
         freezeTimeRemaining,
-        bannerText: 'HOLO WILD 1x1 READY!',
+        bannerText: '1×1 wild piece ready',
       };
     }
 
@@ -1366,7 +1366,7 @@ export function executePowerUpAction(input: PowerUpExecutionInput): PowerUpExecu
         pressure: Math.max(0, pressure - lines * 15),
         multiplier: { ...multiplier },
         freezeTimeRemaining,
-        bannerText: lines > 0 ? `MAGNET PULL + ${lines} LINE CLEAR!` : 'GRAVITY MAGNET COMPACTED!',
+        bannerText: lines > 0 ? `MAGNET PULL + ${lines} LINE CLEAR!` : 'Blocks pulled together',
       };
     }
 
@@ -1384,7 +1384,7 @@ export function executePowerUpAction(input: PowerUpExecutionInput): PowerUpExecu
         pressure,
         multiplier: { active: true, duration: Math.max(multiplier.duration, 3) },
         freezeTimeRemaining,
-        bannerText: 'OVERDRIVE 2X (+2 COMBO)!',
+        bannerText: 'Score ×2, combo +2',
       };
     }
 
@@ -1502,7 +1502,7 @@ export function executePowerUpAction(input: PowerUpExecutionInput): PowerUpExecu
         pressure,
         multiplier: { ...multiplier },
         freezeTimeRemaining,
-        bannerText: 'PIECE CLONED!',
+        bannerText: 'Piece copied',
       };
     }
 

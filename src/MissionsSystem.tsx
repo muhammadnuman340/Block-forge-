@@ -208,7 +208,7 @@ export default function MissionsSystem() {
                                 <Target className="w-6 h-6 text-ink" /> Daily Missions
                             </h1>
                         </div>
-                        <div className="flex items-center gap-2 text-ink-muted text-[11px] font-bold bg-surface-soft px-3 py-1.5 rounded-lg border border-line w-fit">
+                        <div className="flex items-center gap-2 text-ink-muted text-[13px] font-bold bg-surface-soft px-3 py-1.5 rounded-lg border border-line w-fit">
                             <Clock className="w-3.5 h-3.5 text-ink" />
                             Resets in: <span className="text-ink">{timeRemaining}</span>
                         </div>
@@ -220,7 +220,7 @@ export default function MissionsSystem() {
                             <Flame className="w-5 h-5 text-ink" />
                         </div>
                         <div className="flex-1">
-                            <div className="text-[11px] text-ink-muted font-bold mb-1">Current Streak</div>
+                            <div className="text-[13px] text-ink-muted font-bold mb-1">Current Streak</div>
                             <div className="flex items-center gap-1">
                                 {[1,2,3,4,5,6,7].map(day => (
                                     <div key={day} className={cn(
@@ -232,7 +232,7 @@ export default function MissionsSystem() {
                         </div>
                         <div className="flex flex-col items-center justify-center bg-surface-soft px-2 py-1 rounded w-12 shrink-0">
                             <span className="text-sm font-black text-ink leading-none">{streakDays}</span>
-                            <span className="text-[11px] text-ink-muted">Days</span>
+                            <span className="text-[13px] text-ink-muted">Days</span>
                         </div>
                     </div>
                 </div>
@@ -244,7 +244,7 @@ export default function MissionsSystem() {
                     <button
                         onClick={() => { audio.playMenuHover(); setActiveTab('daily'); }}
                         className={cn(
-                            "px-4 py-1.5 rounded-lg text-[11px] font-bold transition-all whitespace-nowrap border",
+                            "px-4 py-1.5 rounded-lg text-[13px] font-bold transition-all whitespace-nowrap border",
                             activeTab === 'daily'
                                 ? "bg-ink text-white border-ink" 
                                 : "bg-surface-soft text-ink-muted hover:bg-surface-soft hover:text-ink border-line"
@@ -255,7 +255,7 @@ export default function MissionsSystem() {
                     <button
                         onClick={() => { audio.playMenuHover(); setActiveTab('weekly'); }}
                         className={cn(
-                            "px-4 py-1.5 rounded-lg text-[11px] font-bold transition-all whitespace-nowrap border",
+                            "px-4 py-1.5 rounded-lg text-[13px] font-bold transition-all whitespace-nowrap border",
                             activeTab === 'weekly'
                                 ? "bg-ink text-white border-ink" 
                                 : "bg-surface-soft text-ink-muted hover:bg-surface-soft hover:text-ink border-line"
@@ -265,7 +265,7 @@ export default function MissionsSystem() {
                     </button>
                 </div>
                 
-                <div className="ml-auto text-[11px] font-bold text-ink-muted hidden sm:flex items-center gap-1">
+                <div className="ml-auto text-[13px] font-bold text-ink-muted hidden sm:flex items-center gap-1">
                     <span className="text-ink">{claimedCount}</span> / {missions.length} Completed
                 </div>
             </div>
@@ -326,7 +326,7 @@ export default function MissionsSystem() {
                                     </div>
                                     <div className="flex sm:flex-col items-center gap-2 sm:gap-1.5 flex-1 sm:flex-none">
                                         <span className={cn(
-                                            "text-[11px] font-black px-1.5 py-0.5 rounded border",
+                                            "text-[13px] font-black px-1.5 py-0.5 rounded border",
                                             mission.tier === 'bonus' ? "text-ink bg-accent-soft border-line" :
                                             mission.tier === 'premium' ? "text-ink bg-accent-soft border-line" :
                                             "text-ink bg-surface-soft border-line",
@@ -337,7 +337,7 @@ export default function MissionsSystem() {
                                         {!mission.completed && mission.tier === 'standard' && (
                                             <button 
                                                 onClick={() => handleReroll(mission.id)}
-                                                className="hidden sm:flex text-[11px] bg-surface-soft hover:bg-surface-soft text-ink-muted py-1 px-2 rounded items-center gap-1 transition-colors ml-auto sm:ml-0"
+                                                className="hidden sm:flex text-[13px] bg-surface-soft hover:bg-surface-soft text-ink-muted py-1 px-2 rounded items-center gap-1 transition-colors ml-auto sm:ml-0"
                                             >
                                                 <RefreshCw className="w-2.5 h-2.5" /> Skip
                                             </button>
@@ -359,13 +359,13 @@ export default function MissionsSystem() {
                                          <div className="w-full max-w-[280px]">
                                               <div className="flex justify-between items-end mb-1.5">
                                                   <span className={cn(
-                                                      "text-[11px] font-black",
+                                                      "text-[13px] font-black",
                                                       mission.completed ? "text-success" : "text-ink-muted"
                                                   )}>
                                                       {mission.completed ? "Goal Reached" : "Progress"}
                                                   </span>
                                                   <span className={cn(
-                                                      "text-[11px] font-bold tabular-nums",
+                                                      "text-[13px] font-bold tabular-nums",
                                                       mission.completed ? "text-success" : "text-ink-muted"
                                                   )}>
                                                       {mission.progress} / {mission.target}
@@ -387,7 +387,7 @@ export default function MissionsSystem() {
                                 {/* Reward Block */}
                                 <div className="shrink-0 flex sm:flex-col items-center justify-between sm:justify-center gap-3 sm:gap-2 relative z-10 w-full sm:w-28 pl-0 sm:pl-4 border-l-0 sm:border-l border-line bg-surface-soft sm:bg-transparent -mx-4 sm:mx-0 px-4 sm:px-0 py-3 sm:py-0 rounded-b-2xl sm:rounded-none">
                                     {mission.claimed ? (
-                                        <div className="w-full flex items-center justify-center gap-1.5 text-[11px] font-bold text-ink-muted">
+                                        <div className="w-full flex items-center justify-center gap-1.5 text-[13px] font-bold text-ink-muted">
                                             <CheckCircle2 className="w-3.5 h-3.5" /> Claimed
                                         </div>
                                     ) : (
@@ -399,7 +399,7 @@ export default function MissionsSystem() {
                                                 {mission.rewardType === 'powerup' && <Zap className="w-3.5 h-3.5 text-ink" />}
                                                 {mission.rewardType === 'chest' && <Gift className="w-3.5 h-3.5 text-ink" />}
                                                 
-                                                <span className="text-xs sm:text-[11px] font-black">
+                                                <span className="text-xs font-black">
                                                     +{mission.rewardAmount} {mission.rewardType === 'coins' ? '' : mission.rewardType}
                                                 </span>
                                             </div>
@@ -407,12 +407,12 @@ export default function MissionsSystem() {
                                             {mission.completed ? (
                                                 <button 
                                                     onClick={() => handleClaim(mission.id)}
-                                                    className="w-full max-w-[120px] sm:max-w-none py-2 bg-ink hover:bg-ink text-white text-[11px] font-black rounded transition-transform active:scale-95 hover:text-ink hover:text-white"
+                                                    className="w-full max-w-[120px] sm:max-w-none py-2 bg-ink hover:bg-ink text-white text-[13px] font-black rounded transition-transform active:scale-95 hover:text-ink hover:text-white"
                                                 >
                                                     Claim
                                                 </button>
                                             ) : (
-                                                <div className="w-full max-w-[120px] sm:max-w-none py-2 text-center text-[11px] font-bold text-ink-muted border border-line rounded bg-surface-soft">
+                                                <div className="w-full max-w-[120px] sm:max-w-none py-2 text-center text-[13px] font-bold text-ink-muted border border-line rounded bg-surface-soft">
                                                     In Progress
                                                 </div>
                                             )}

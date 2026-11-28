@@ -380,12 +380,12 @@ export default function PowerUpsSystem() {
                     <div className="relative z-10 flex flex-col items-center text-center max-w-sm mx-auto gap-3">
                         <button 
                             onClick={() => { audio.playTap(); setDetailItem(null); }}
-                            className="absolute -top-2 sm:top-0 left-0 flex items-center gap-2 text-ink hover:text-ink text-[11px] font-bold px-3 py-1.5 rounded-lg bg-surface-soft border border-line"
+                            className="absolute -top-2 sm:top-0 left-0 flex items-center gap-2 text-ink hover:text-ink text-[13px] font-bold px-3 py-1.5 rounded-lg bg-surface-soft border border-line"
                         >
                             <ChevronLeft className="w-4 h-4" /> Back
                         </button>
 
-                        <div className={cn("px-3 py-1 rounded border text-[11px] font-black self-center", getRarityColor(detailItem.rarity))}>
+                        <div className={cn("px-3 py-1 rounded border text-[13px] font-black self-center", getRarityColor(detailItem.rarity))}>
                             {detailItem.rarity} Power-Up
                         </div>
 
@@ -414,18 +414,18 @@ export default function PowerUpsSystem() {
 
                     <div className="grid grid-cols-2 gap-4">
                         <div className="bg-surface p-4 rounded-2xl border border-line flex flex-col gap-1 items-center justify-center text-center">
-                            <span className="text-[11px] font-black text-ink-muted">Total Owned</span>
+                            <span className="text-[13px] font-black text-ink-muted">Total Owned</span>
                             <span className={cn("text-3xl font-black", getInventory(detailItem.id) > 0 ? "text-success" : "text-danger")}>
                                 {getInventory(detailItem.id)}
                             </span>
                         </div>
                         <div className="bg-surface p-4 rounded-2xl border border-line flex flex-col gap-1 items-center justify-center text-center">
-                            <span className="text-[11px] font-black text-ink-muted">Usage Type</span>
+                            <span className="text-[13px] font-black text-ink-muted">Usage Type</span>
                             <div className="flex items-center gap-1.5 mt-1">
                                 {detailItem.usage === 'Drag to Target' && <Crosshair className="w-4 h-4 text-ink" />}
                                 {detailItem.usage === 'Instant Tap Use' && <Zap className="w-4 h-4 text-ink" />}
                                 {detailItem.usage === 'Auto Trigger' && <Sparkles className="w-4 h-4 text-ink" />}
-                                <span className={cn("text-[11px] sm:text-xs font-bold tracking-wide", detailItem.color)}>
+                                <span className={cn("text-[13px] sm:text-xs font-bold tracking-wide", detailItem.color)}>
                                     {detailItem.usage}
                                 </span>
                             </div>
@@ -436,11 +436,11 @@ export default function PowerUpsSystem() {
                     {isEquippable && (
                         <div className="bg-surface p-4 rounded-2xl border border-line space-y-3">
                             <div className="flex items-center justify-between">
-                                <span className="text-[11px] font-black text-ink-muted">
+                                <span className="text-[13px] font-black text-ink-muted">
                                     Equip to Match Loadout
                                 </span>
                                 {equippedSlot !== -1 && (
-                                    <span className="text-[11px] font-black text-success flex items-center gap-1">
+                                    <span className="text-[13px] font-black text-success flex items-center gap-1">
                                         <CheckCircle2 className="w-3.5 h-3.5" /> Active in Slot {equippedSlot + 1}
                                     </span>
                                 )}
@@ -479,7 +479,7 @@ export default function PowerUpsSystem() {
                                     <CheckCircle2 className="w-4 h-4" />
                                     {getInventory(detailItem.id) > 0 ? 'Passive Perk Active' : 'Passive Perk Inactive'}
                                 </div>
-                                <div className="text-[11px] text-ink-muted mt-0.5">
+                                <div className="text-[13px] text-ink-muted mt-0.5">
                                     Applies automatically during matches while owned without using a 3-slot tactical slot.
                                 </div>
                             </div>
@@ -491,7 +491,7 @@ export default function PowerUpsSystem() {
                         <div className="bg-surface p-4 rounded-2xl border border-line flex items-center justify-between gap-4">
                             <div>
                                 <div className="text-xs font-black text-ink">Forge +1 Charge</div>
-                                <div className="text-[11px] text-ink-muted">Instant Armory synthesis</div>
+                                <div className="text-[13px] text-ink-muted">Instant Armory synthesis</div>
                             </div>
                             <button
                                 onClick={() => handleBuyCharge(detailItem)}
@@ -517,7 +517,7 @@ export default function PowerUpsSystem() {
                             <Zap className="w-6 h-6 sm:w-8 sm:h-8 text-ink" />
                             Armory & Loadout
                         </h1>
-                        <p className="text-[11px] sm:text-xs text-ink-muted mt-0.5 font-bold">
+                        <p className="text-[13px] sm:text-xs text-ink-muted mt-0.5 font-bold">
                             Equip up to 3 active power-ups for in-match tactical deployment
                         </p>
                     </div>
@@ -532,10 +532,10 @@ export default function PowerUpsSystem() {
                 {/* 3-Slot Equipped Loadout Bar (Step 3) */}
                 <div className="mt-4 bg-surface border border-line rounded-2xl p-3 sm:p-4">
                     <div className="flex items-center justify-between mb-2.5">
-                        <span className="text-[11px] font-black text-ink flex items-center gap-1.5">
+                        <span className="text-[13px] font-black text-ink flex items-center gap-1.5">
                             <Crosshair className="w-3.5 h-3.5" /> Active 3-Slot Match Loadout
                         </span>
-                        <span className="text-[11px] text-ink-muted font-bold">
+                        <span className="text-[13px] text-ink-muted font-bold">
                             Target Slot: #{selectedSlotIdx + 1}
                         </span>
                     </div>
@@ -568,14 +568,14 @@ export default function PowerUpsSystem() {
                                         )}
                                     </div>
                                     <div className="min-w-0 flex-1">
-                                        <div className="text-[11px] font-black text-ink-muted">
+                                        <div className="text-[13px] font-black text-ink-muted">
                                             Slot {slotIdx + 1}
                                         </div>
                                         <div className="text-xs font-bold text-ink truncate">
                                             {itemMeta ? itemMeta.title : 'Empty Slot'}
                                         </div>
                                         {itemMeta && (
-                                            <div className="text-[11px] font-bold text-success">
+                                            <div className="text-[13px] font-bold text-success">
                                                 x{count} Owned
                                             </div>
                                         )}
@@ -587,7 +587,7 @@ export default function PowerUpsSystem() {
                                                 handleUnequipSlot(slotIdx);
                                             }}
                                             title="Unequip slot"
-                                            className="text-[11px] font-black px-1.5 py-1 rounded bg-surface-soft hover:bg-danger/10 text-ink-muted hover:text-danger border border-line"
+                                            className="text-[13px] font-black px-1.5 py-1 rounded bg-surface-soft hover:bg-danger/10 text-ink-muted hover:text-danger border border-line"
                                         >
                                             Clear
                                         </button>
@@ -607,7 +607,7 @@ export default function PowerUpsSystem() {
                             key={cat.id}
                             onClick={() => { audio.playMenuHover(); setActiveTab(cat.id); }}
                             className={cn(
-                                "px-4 py-1.5 rounded-lg text-[11px] sm:text-xs font-bold transition-all whitespace-nowrap",
+                                "px-4 py-1.5 rounded-lg text-[13px] sm:text-xs font-bold transition-all whitespace-nowrap",
                                 activeTab === cat.id 
                                     ? "bg-ink text-white border border-ink" 
                                     : "bg-surface-soft text-ink-muted hover:bg-surface-soft hover:text-ink border border-line"
@@ -646,13 +646,13 @@ export default function PowerUpsSystem() {
                                     )}
                                 >
                                     {/* Rarity Tag */}
-                                    <div className={cn("absolute top-2 left-2 px-1.5 py-0.5 rounded text-[11px] font-black border", getRarityColor(item.rarity))}>
+                                    <div className={cn("absolute top-2 left-2 px-1.5 py-0.5 rounded text-[13px] font-black border", getRarityColor(item.rarity))}>
                                         {item.rarity}
                                     </div>
 
                                     {/* Count Badge */}
                                     <div className={cn(
-                                        "absolute top-2 right-2 px-2 py-0.5 rounded text-[11px] font-black",
+                                        "absolute top-2 right-2 px-2 py-0.5 rounded text-[13px] font-black",
                                         owned > 0 ? "bg-surface-soft text-ink" : "bg-danger/10 text-danger border border-line"
                                     )}>
                                         x{owned}
@@ -667,7 +667,7 @@ export default function PowerUpsSystem() {
                                     {/* Details */}
                                     <div className="text-center mt-auto">
                                         <h3 className="font-bold text-ink text-xs sm:text-sm tracking-wide truncate mb-1">{item.title}</h3>
-                                        <p className="text-[11px] text-ink-muted truncate mb-2">{item.usage}</p>
+                                        <p className="text-[13px] text-ink-muted truncate mb-2">{item.usage}</p>
 
                                         {canEquip && (
                                             <button
@@ -680,7 +680,7 @@ export default function PowerUpsSystem() {
                                                     }
                                                 }}
                                                 className={cn(
-                                                    "w-full py-1.5 rounded-lg text-[11px] font-black border transition-all",
+                                                    "w-full py-1.5 rounded-lg text-[13px] font-black border transition-all",
                                                     equippedSlot !== -1
                                                         ? "bg-success/10 border-success text-success"
                                                         : owned > 0

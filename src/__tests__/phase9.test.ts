@@ -120,7 +120,7 @@ test('Phase 9.4: MainActivity.java wires OnBackPressedCallback to WebView histor
     path.join(ROOT_DIR, 'android', 'app', 'src', 'main', 'res', 'values', 'ic_launcher_background.xml'),
     'utf8'
   );
-  assert.ok(bgXml.includes('#0B0F1A'), 'Adaptive icon background color must match #0B0F1A');
+  assert.ok(bgXml.includes('#111111'), 'Adaptive icon background must be NumanX ink #111111');
 
   const mipmapDirs = ['mipmap-mdpi', 'mipmap-hdpi', 'mipmap-xhdpi', 'mipmap-xxhdpi', 'mipmap-xxxhdpi'];
   for (const dir of mipmapDirs) {

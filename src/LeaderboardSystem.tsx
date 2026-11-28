@@ -169,13 +169,13 @@ export default function LeaderboardSystem() {
                  <div className="w-12 h-12 rounded-full outline outline-[3px] outline-line-strong flex items-center justify-center font-bold text-lg mb-2 relative bg-surface">
                     {top3[1].avatar}
                     {['country', 'global'].includes(category) && top3[1].country && (
-                         <div className="absolute -bottom-1 -right-1 text-[11px] bg-surface border border-line-strong rounded px-1 font-sans font-bold">
+                         <div className="absolute -bottom-1 -right-1 text-[13px] bg-surface border border-line-strong rounded px-1 font-sans font-bold">
                              {top3[1].country}
                          </div>
                     )}
                  </div>
                  <span className="text-xs font-bold text-ink mb-0.5 truncate w-20 text-center">{top3[1].name}</span>
-                 <span className="text-[11px] text-ink mb-2 tabular-nums bg-surface-soft px-2 py-0.5 rounded">{top3[1].score.toLocaleString()}</span>
+                 <span className="text-[13px] text-ink mb-2 tabular-nums bg-surface-soft px-2 py-0.5 rounded">{top3[1].score.toLocaleString()}</span>
                  <div className="w-full max-w-[80px] h-20 rounded-t-xl border-t border-line-strong flex flex-col items-center pt-2 relative overflow-hidden group bg-surface">
                     <div className="absolute inset-0 bg-surface-soft group-hover:bg-surface-soft transition-colors pointer-events-none" />
                     <span className="text-2xl font-black text-ink">2</span>
@@ -195,13 +195,13 @@ export default function LeaderboardSystem() {
                  <div className="w-16 h-16 rounded-full outline outline-[4px] outline-ink flex items-center justify-center font-black text-3xl mb-2 relative bg-accent">
                     <span className="relative z-10 text-ink">{top3[0].avatar}</span>
                     {['country', 'global'].includes(category) && top3[0].country && (
-                         <div className="absolute -bottom-1 -right-1 text-[11px] bg-surface border border-line-strong rounded px-1.5 font-sans font-bold">
+                         <div className="absolute -bottom-1 -right-1 text-[13px] bg-surface border border-line-strong rounded px-1.5 font-sans font-bold">
                              {top3[0].country}
                          </div>
                     )}
                  </div>
                  <span className="text-sm font-black text-ink mb-0.5 truncate w-24 text-center">{top3[0].name}</span>
-                 <span className="text-[11px] text-ink mb-2 tabular-nums bg-accent-soft px-2 py-0.5 rounded">{top3[0].score.toLocaleString()}</span>
+                 <span className="text-[13px] text-ink mb-2 tabular-nums bg-accent-soft px-2 py-0.5 rounded">{top3[0].score.toLocaleString()}</span>
                  <div className="w-full max-w-[90px] h-28 rounded-t-xl border-t-2 border-ink flex flex-col items-center pt-2 relative overflow-hidden group bg-surface">
                     <div className="absolute inset-x-0 top-0 h-1/2 pointer-events-none bg-surface-soft" />
                     <span className="text-4xl font-black text-ink z-10">1</span>
@@ -220,13 +220,13 @@ export default function LeaderboardSystem() {
                  <div className="w-12 h-12 rounded-full outline outline-[3px] outline-ink flex items-center justify-center font-bold text-lg mb-2 relative bg-accent">
                     {top3[2].avatar}
                     {['country', 'global'].includes(category) && top3[2].country && (
-                         <div className="absolute -bottom-1 -right-1 text-[11px] bg-surface border border-line-strong rounded px-1 font-sans font-bold">
+                         <div className="absolute -bottom-1 -right-1 text-[13px] bg-surface border border-line-strong rounded px-1 font-sans font-bold">
                              {top3[2].country}
                          </div>
                     )}
                  </div>
                  <span className="text-xs font-bold text-ink mb-0.5 truncate w-20 text-center">{top3[2].name}</span>
-                 <span className="text-[11px] text-ink mb-2 tabular-nums bg-surface-soft px-2 py-0.5 rounded">{top3[2].score.toLocaleString()}</span>
+                 <span className="text-[13px] text-ink mb-2 tabular-nums bg-surface-soft px-2 py-0.5 rounded">{top3[2].score.toLocaleString()}</span>
                  <div className="w-full max-w-[80px] h-16 rounded-t-xl border-t border-ink flex flex-col items-center pt-2 relative overflow-hidden group bg-surface">
                     <div className="absolute inset-0 bg-surface-soft group-hover:bg-surface-soft transition-colors pointer-events-none" />
                     <span className="text-xl font-black text-ink">3</span>
@@ -294,7 +294,7 @@ export default function LeaderboardSystem() {
                   }}
                   aria-label="Cycle Grid Filter"
                   title="Cycle Grid Size Filter"
-                  className="h-10 px-3 shrink-0 bg-surface-soft hover:bg-surface-soft border border-line rounded-xl flex items-center justify-center gap-1.5 transition-colors text-[11px] font-bold text-ink"
+                  className="h-10 px-3 shrink-0 bg-surface-soft hover:bg-surface-soft border border-line rounded-xl flex items-center justify-center gap-1.5 transition-colors text-[13px] font-bold text-ink"
               >
                   <LayoutDashboard className="w-4 h-4 text-ink" />
                   <span>{selectedGridFilter === 'all' ? 'All' : `${selectedGridFilter}×${selectedGridFilter}`}</span>
@@ -329,7 +329,7 @@ export default function LeaderboardSystem() {
                      <span className="relative z-10">{player.avatar}</span>
                      
                      {['country', 'global'].includes(category) && player.country && (
-                         <div className="absolute -bottom-1 -right-1 text-[11px] bg-surface border border-line-strong rounded-sm px-1 py-0.5 z-20 font-bold">
+                         <div className="absolute -bottom-1 -right-1 text-[13px] bg-surface border border-line-strong rounded-sm px-1 py-0.5 z-20 font-bold">
                              {player.country}
                          </div>
                      )}
@@ -338,13 +338,13 @@ export default function LeaderboardSystem() {
                   <div className="flex-1 min-w-0">
                      <div className="flex items-center gap-2 mb-1">
                          <span className={cn("font-bold truncate text-sm sm:text-base", player.isMe ? "text-ink" : "text-ink")}>{player.name}</span>
-                         {player.isMe && <span className="px-1.5 py-0.5 bg-ink text-white text-[11px] font-black rounded">You</span>}
+                         {player.isMe && <span className="px-1.5 py-0.5 bg-ink text-white text-[13px] font-black rounded">You</span>}
                          {player.tier === 'legend' && <Crown className="w-3.5 h-3.5 text-ink" />}
                      </div>
                      <div className="flex items-center gap-3 text-xs">
-                        <span className="tabular-nums text-ink font-bold bg-surface-soft px-2 py-0.5 rounded text-[11px] sm:text-xs">{player.score.toLocaleString()} PTS</span>
+                        <span className="tabular-nums text-ink font-bold bg-surface-soft px-2 py-0.5 rounded text-[13px] sm:text-xs">{player.score.toLocaleString()} PTS</span>
                         <span className={cn(
-                           "text-[11px] font-black px-1.5 py-0.5 rounded",
+                           "text-[13px] font-black px-1.5 py-0.5 rounded",
                            player.tier === 'legend' ? "bg-surface-soft text-ink" :
                            player.tier === 'master' ? "bg-danger/10 text-danger" :
                            player.tier === 'diamond' ? "bg-surface-soft text-ink" :
@@ -363,7 +363,7 @@ export default function LeaderboardSystem() {
                             setLiveUpdate(`${player.name} marked as your active Rival target!`);
                             setTimeout(() => setLiveUpdate(null), 2800);
                          }}
-                         className="px-4 py-2 text-white font-black text-[11px] sm:text-xs rounded-lg transition-all shrink-0 bg-ink"
+                         className="px-4 py-2 text-white font-black text-[13px] sm:text-xs rounded-lg transition-all shrink-0 bg-ink"
                      >
                          Rival
                      </button>
@@ -386,7 +386,7 @@ export default function LeaderboardSystem() {
                               title="Watch Replay"
                            >
                               <Play className="w-3 h-3 fill-ink-muted group-hover:fill-ink transition-colors" />
-                              <span className="text-[11px] font-bold text-ink-muted group-hover:text-ink">Watch</span>
+                              <span className="text-[13px] font-bold text-ink-muted group-hover:text-ink">Watch</span>
                            </button>
                         )}
                      </div>
@@ -426,7 +426,7 @@ export default function LeaderboardSystem() {
              className="pointer-events-auto w-12 h-12 bg-ink hover:bg-ink text-white rounded-full flex items-center justify-center transition-all hover:scale-110 active:scale-95 group relative hover:text-ink hover:text-white"
            >
                <Share2 className="w-5 h-5 group-hover:-translate-y-0.5 transition-transform" />
-               <span className="absolute right-14 bg-surface text-ink text-[11px] font-bold px-2 py-1 rounded opacity-0 group-hover:opacity-100 transition-opacity whitespace-nowrap">Share Rank</span>
+               <span className="absolute right-14 bg-surface text-ink text-[13px] font-bold px-2 py-1 rounded opacity-0 group-hover:opacity-100 transition-opacity whitespace-nowrap">Share Rank</span>
            </button>
        </div>
     </div>

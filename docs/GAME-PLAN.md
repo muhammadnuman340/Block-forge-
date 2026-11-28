@@ -105,6 +105,26 @@ fixed demo value. Decide whether to label these as simulated or remove them befo
   Replaces buttons that let you jump to unreached stages.
 - Also fixed: menu level badge defaulted to 12, leaderboard podium covered the tabs.
 
+### Phase 4: done (28 Nov 2026), publishing prep
+
+- App icon and splash in NumanX style (ink tile, yellow L-piece, white next block) at the correct size
+  for every Android density, plus web icons; adaptive icon background is NumanX ink.
+- Privacy policy (`public/privacy.html`), accurate to the code: no accounts, no network calls, no ads,
+  analytics or tracking; linked from Settings and cached for offline use.
+- Dead controls removed or wired: support links (privacy policy, contact NumanX Studio), notification
+  switches removed (the game sends none), event status labels are no longer buttons, fake friend code
+  replaced by "Share your best score".
+- Text: 11 px labels raised to 13 px across secondary screens (only in-cell block badges stay small);
+  on-screen exclamation marks removed (spoken announcer lines keep their intonation).
+- Tests: 5 behaviour tests (streak rule, lifetime stats, player name, campaign targets match the engine,
+  store switch) - 81 in total.
+- Store assets in `store-assets/`: 1024×500 feature graphic and five 1080×1920 screenshots.
+- Small phones: menu header and hero chips no longer wrap or clip at 360 px.
+
+**Still for you:** test on a real phone (vibration, share sheet, backup, smoothness), build a signed
+release (AAB), host the privacy policy at a public URL, and pull this version into AI Studio before
+editing there.
+
 ### Later
 
 - Daily streak and calendar polish, adventure map, share-your-score card (1200×630, NumanX style).

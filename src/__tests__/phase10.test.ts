@@ -847,7 +847,7 @@ test('Phase 10.9: Full Functionality Audit & Verification — Apex QA (Themes cu
 
   // 6. InboxView, SocialView, PlayerProfileSystem, LeaderboardSystem, and DailyRewardsSystem interactive controls must be wired
   assert.equal(additionalViewsSource.includes('claimIdempotentReward(`inbox_gift_${id}`'), true);
-  assert.equal(profileSource.includes('handleCopyFriendCode'), true);
+  assert.equal(profileSource.includes('handleShareBest'), true);
   assert.equal(profileSource.includes('handleShareProfile'), true);
   assert.equal(profileSource.includes('<AchievementsSystem />'), true);
   assert.equal(profileSource.includes('<ThemesSystem />'), true);

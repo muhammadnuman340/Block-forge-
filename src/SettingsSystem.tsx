@@ -663,7 +663,7 @@ export default function SettingsSystem({ onClose }: { onClose?: () => void }) {
                     
                     <div className="h-px bg-surface-soft my-4" />
                     
-                    <h4 className="text-[11px] font-bold text-ink-muted pl-2 pb-2">Audio Accessibility</h4>
+                    <h4 className="text-[13px] font-bold text-ink-muted pl-2 pb-2">Audio Accessibility</h4>
                     
                     <SettingRow icon={Activity} title="Reduce Intense Frequencies" desc="Softer treble and high notes">
                       <Toggle enabled={reduceIntenseFreq} onChange={(v) => { setReduceIntenseFreq(v); audio.setReduceIntenseFreq(v); audio.playTap(); }} color="nx-magenta" />
@@ -745,27 +745,6 @@ export default function SettingsSystem({ onClose }: { onClose?: () => void }) {
                 </section>
 
                 <section>
-                  <h3 className="text-xs tabular-nums text-success mb-2 ml-2">Notifications</h3>
-                  <div className="bg-surface-soft rounded-2xl p-2 sm:p-4 border border-line">
-                    <SettingRow icon={Bell} title="Daily Rewards" desc="Reminders to claim daily loot">
-                      <Toggle enabled={dailyReminders} onChange={setDailyReminders} color="nx-green" />
-                    </SettingRow>
-                    <SettingRow icon={Target} title="Event Alerts" desc="When special modes are active">
-                      <Toggle enabled={eventAlerts} onChange={setEventAlerts} color="nx-green" />
-                    </SettingRow>
-                    <SettingRow icon={Gift} title="Come Back Rewards" desc="Reminders for free missed loot">
-                      <Toggle enabled={comeBackRewards} onChange={setComeBackRewards} color="nx-green" />
-                    </SettingRow>
-                    <SettingRow icon={MessageCircle} title="New Content" desc="Announcements for updates">
-                      <Toggle enabled={newContentAnnouncements} onChange={setNewContentAnnouncements} color="nx-green" />
-                    </SettingRow>
-                    <SettingRow icon={Users} title="Friend Challenges" desc="When someone beats your score">
-                      <Toggle enabled={friendChallenges} onChange={setFriendChallenges} color="nx-green" />
-                    </SettingRow>
-                  </div>
-                </section>
-
-                <section>
                   <h3 className="text-xs tabular-nums text-success mb-2 ml-2">Privacy & Data</h3>
                   <div className="bg-surface-soft rounded-2xl p-2 sm:p-4 border border-line space-y-2">
                     <SettingRow icon={Shield} title="Ad-Free Guarantee" desc="Zero ads, trackers, or forced interrupts">
@@ -791,50 +770,25 @@ export default function SettingsSystem({ onClose }: { onClose?: () => void }) {
           case 'support': return (
                <div className="space-y-8 animate-in fade-in slide-in-from-right-4 duration-300">
                 <section>
-                  <h3 className="text-xs tabular-nums text-ink mb-2 ml-2">Support & Links</h3>
+                  <h3 className="text-[13px] font-semibold text-ink mb-2 ml-2">Help and links</h3>
                   <div className="bg-surface-soft rounded-2xl p-2 sm:p-4 border border-line">
-                    <SettingRow icon={HelpCircle} title="FAQ & Help Center" desc="Common questions">
-                      <ChevronRight className="w-5 h-5 text-ink-muted" />
+                    <SettingRow icon={Shield} title="Privacy policy" desc="No accounts, no ads, no tracking. Progress stays on this device.">
+                      <a href="/privacy.html" className="min-h-[44px] px-4 inline-flex items-center gap-1 bg-surface text-ink border-[1.5px] border-ink rounded-xl text-sm font-bold hover:bg-surface-soft whitespace-nowrap">
+                        Read <ChevronRight className="w-4 h-4" aria-hidden="true" />
+                      </a>
                     </SettingRow>
-                    <SettingRow icon={Bug} title="Report a Bug" desc="Found an issue? Let us know">
-                      <ChevronRight className="w-5 h-5 text-ink-muted" />
-                    </SettingRow>
-                    <SettingRow icon={MessageCircle} title="Contact Support" desc="Direct help from the dev team">
-                      <ChevronRight className="w-5 h-5 text-ink-muted" />
-                    </SettingRow>
-                    <SettingRow icon={Star} title="Rate Active Forge" desc="Support us on the App Store">
-                      <ChevronRight className="w-5 h-5 text-ink-muted" />
-                    </SettingRow>
-                    <SettingRow icon={Globe2} title="Community Discord" desc="Join the champions">
-                      <ChevronRight className="w-5 h-5 text-ink-muted" />
+                    <SettingRow icon={MessageCircle} title="Contact NumanX Studio" desc="Questions, bugs or ideas">
+                      <a href="https://numanxstudio.com" target="_blank" rel="noopener noreferrer" className="min-h-[44px] px-4 inline-flex items-center gap-1 bg-surface text-ink border-[1.5px] border-ink rounded-xl text-sm font-bold hover:bg-surface-soft whitespace-nowrap">
+                        Open site <ChevronRight className="w-4 h-4" aria-hidden="true" />
+                      </a>
                     </SettingRow>
                   </div>
                 </section>
 
-                <section>
-                  <h3 className="text-xs tabular-nums text-ink-muted mb-2 ml-2 flex items-center gap-2">
-                     <Cloud className="w-3.5 h-3.5" /> Future Expansions
-                  </h3>
-                  <div className="bg-surface-soft rounded-2xl p-2 sm:p-4 border border-line opacity-50 select-none">
-                     <SettingRow icon={User} title="Profile Presets" desc="Save multiple control maps">
-                       <span className="text-[11px] tabular-nums bg-surface-soft px-2 py-1 rounded text-ink-muted">Soon</span>
-                     </SettingRow>
-                     <SettingRow icon={Shield} title="Child Mode" desc="Simplified family-friendly interface">
-                       <span className="text-[11px] tabular-nums bg-surface-soft px-2 py-1 rounded text-ink-muted">Soon</span>
-                     </SettingRow>
-                     <SettingRow icon={MonitorPlay} title="Creator Mode Visuals" desc="Optimized for streaming">
-                       <span className="text-[11px] tabular-nums bg-surface-soft px-2 py-1 rounded text-ink-muted">Soon</span>
-                     </SettingRow>
-                  </div>
-                </section>
-
-                <div className="flex flex-col items-center justify-center p-8 opacity-40">
-                    <div className="text-ink font-display font-black text-2xl tracking-tighter mb-1">Block forge</div>
-                    <div className="text-xs tabular-nums mb-4">Version 1.0.0</div>
-                    <div className="text-[11px] text-center">
-                        Developed by NumanX Studios<br/>
-                        © 2026 All Rights Reserved
-                    </div>
+                <div className="flex flex-col items-center justify-center p-8 text-ink-muted">
+                    <div className="text-ink font-display font-black text-2xl tracking-tight mb-1">Block Forge</div>
+                    <div className="text-[13px] tabular-nums mb-2">Version 1.0.0</div>
+                    <div className="text-[13px] text-center">© NumanX Studio</div>
                 </div>
               </div>
           );
@@ -891,13 +845,13 @@ export default function SettingsSystem({ onClose }: { onClose?: () => void }) {
                             {showSaving && (
                                 <motion.span 
                                 initial={{ opacity: 0, scale: 0.5 }} animate={{ opacity: 1, scale: 1 }} exit={{ opacity: 0 }}
-                                className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded border border-line bg-success/10 text-success text-[11px] tabular-nums font-medium"
+                                className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded border border-line bg-success/10 text-success text-[13px] tabular-nums font-medium"
                                 >
                                 <Check className="w-2.5 h-2.5" /> Saved
                                 </motion.span>
                             )}
                          </h2>
-                         <p className="text-[11px] text-ink-muted tabular-nums mt-0.5 hidden md:block">Active Profile: NumanX</p>
+                         <p className="text-[13px] text-ink-muted tabular-nums mt-0.5 hidden md:block">Active Profile: NumanX</p>
                      </div>
                      <button onClick={handleClose} aria-label="Close Settings" className="md:hidden min-w-[44px] min-h-[44px] flex items-center justify-center p-2 bg-surface-soft hover:bg-surface-soft rounded-full text-ink hover:text-ink transition-colors shrink-0 ml-4">
                         <X className="w-5 h-5" />
@@ -960,7 +914,7 @@ export default function SettingsSystem({ onClose }: { onClose?: () => void }) {
                          {/* Recently Changed Section */}
                          {recentChanges.length > 0 && (
                              <motion.div initial={{ opacity: 0, height: 0 }} animate={{ opacity: 1, height: 'auto' }} className="space-y-2">
-                                <h4 className="text-[11px] tabular-nums text-ink-muted">Recently Changed</h4>
+                                <h4 className="text-[13px] tabular-nums text-ink-muted">Recently Changed</h4>
                                 <div className="flex flex-wrap gap-2">
                                     <AnimatePresence>
                                     {recentChanges.map((change) => {

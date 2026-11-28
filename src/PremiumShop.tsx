@@ -132,7 +132,7 @@ export default function PremiumShop() {
     if (typeof selectedItem.price === 'string' && selectedItem.price.trim().startsWith('$')) {
       audio.playInvalid();
       setPurchaseError(
-        'Real-money billing is disabled in client-only demo mode. Use Coins/Gems earned in gameplay to unlock Utility and Vault items!'
+        'Real-money purchases aren’t available yet. Use coins and gems you earn by playing.'
       );
       return;
     }
@@ -207,7 +207,7 @@ export default function PremiumShop() {
         {/* Hero Premium Offer */}
         <div className="relative rounded-3xl overflow-hidden border border-line cursor-pointer group bg-ink" onClick={() => handlePurchase(FEATURED_OFFERS[0])}>
             <div className="absolute inset-0 pointer-events-none group-hover:opacity-80 transition-opacity" />
-            <div className="absolute top-0 right-0 bg-danger text-white text-[11px] sm:text-xs font-black px-8 py-1.5 rotate-45 translate-x-8 translate-y-4 z-10">
+            <div className="absolute top-0 right-0 bg-danger text-white text-[13px] sm:text-xs font-black px-8 py-1.5 rotate-45 translate-x-8 translate-y-4 z-10">
                {FEATURED_OFFERS[0].save} OFF
             </div>
             
@@ -217,7 +217,7 @@ export default function PremiumShop() {
                     <Sparkles className="absolute top-2 right-2 w-4 h-4 sm:w-5 sm:h-5 text-ink" />
                 </div>
                 <div className="flex-1 text-center sm:text-left">
-                    <span className="text-ink text-[11px] sm:text-xs font-bold bg-surface-soft px-2 py-1 rounded inline-block mb-2 border border-line">
+                    <span className="text-ink text-[13px] sm:text-xs font-bold bg-surface-soft px-2 py-1 rounded inline-block mb-2 border border-line">
                        {FEATURED_OFFERS[0].badge}
                     </span>
                     <h2 className="text-xl sm:text-4xl font-black text-ink tracking-wide">{FEATURED_OFFERS[0].name}</h2>
@@ -260,7 +260,7 @@ export default function PremiumShop() {
                       </div>
                       <div className="flex justify-between items-end mt-4">
                          <div className="flex flex-col">
-                            {bundle.oldPrice && <span className="text-[11px] text-ink-muted line-through mb-0.5">{bundle.oldPrice}</span>}
+                            {bundle.oldPrice && <span className="text-[13px] text-ink-muted line-through mb-0.5">{bundle.oldPrice}</span>}
                             <span className="text-ink font-black text-2xl">{bundle.price}</span>
                          </div>
                          <div className="w-10 h-10 rounded-full bg-surface-soft flex items-center justify-center group-hover:bg-surface-soft group-hover:scale-110 transition-all">
@@ -337,7 +337,7 @@ export default function PremiumShop() {
                   <div key={item.id} onClick={() => handlePurchase(item)} className={`bg-surface border border-line rounded-2xl overflow-hidden hover:border-ink transition-colors cursor-pointer group relative`}>
                      <div className={`h-24 ${item.color} flex items-center justify-center relative overflow-hidden`}>
                         <Award className="w-10 h-10 text-ink-muted group-hover:scale-110 group-hover:text-ink transition-all" />
-                        <div className="absolute bottom-2 left-2 bg-surface px-2 py-0.5 rounded text-[11px] font-bold text-ink">{item.type}</div>
+                        <div className="absolute bottom-2 left-2 bg-surface px-2 py-0.5 rounded text-[13px] font-bold text-ink">{item.type}</div>
                      </div>
                      <div className="p-3 bg-surface flex justify-between items-center border-t border-line">
                         <div className="flex-1">
@@ -365,7 +365,7 @@ export default function PremiumShop() {
                           <div className="absolute inset-0 z-10 bg-surface" />
                           <Palette className="w-12 h-12 text-ink-muted group-hover:scale-110 group-hover:text-ink-muted transition-all z-0" />
                           <div className="absolute bottom-3 left-3 z-20">
-                             <div className="bg-surface text-ink text-[11px] font-bold px-2 py-0.5 rounded border border-line mb-1 inline-block">{theme.type}</div>
+                             <div className="bg-surface text-ink text-[13px] font-bold px-2 py-0.5 rounded border border-line mb-1 inline-block">{theme.type}</div>
                              <h4 className="text-lg font-black text-ink">{theme.name}</h4>
                           </div>
                       </div>
@@ -384,24 +384,24 @@ export default function PremiumShop() {
         </div>
 
         <div>
-           <h3 className="text-ink font-black tracking-wide text-lg sm:text-xl mb-4 flex items-center gap-2"><Lock className="w-5 h-5 text-ink-muted"/> The Vault <span className="text-[11px] sm:text-xs font-sans normal-case font-normal text-ink-muted ml-2">(Ultra Rare & Prestige)</span></h3>
+           <h3 className="text-ink font-black tracking-wide text-lg sm:text-xl mb-4 flex items-center gap-2"><Lock className="w-5 h-5 text-ink-muted"/> The Vault <span className="text-[13px] sm:text-xs font-sans normal-case font-normal text-ink-muted ml-2">(Ultra Rare & Prestige)</span></h3>
            <div className="grid grid-cols-2 lg:grid-cols-3 gap-3 sm:gap-4 opacity-90">
               {COSMETICS_VAULT.map(item => (
                  <div key={item.id} onClick={() => handlePurchase(item)} className="bg-surface border border-line rounded-2xl overflow-hidden hover:border-line-strong transition-colors cursor-pointer group relative">
                     {item.locked && (
                         <div className="absolute inset-0 bg-surface z-30 flex flex-col items-center justify-center">
                             <Lock className="w-8 h-8 text-ink-muted mb-2" />
-                            <span className="text-[11px] font-bold text-ink-muted">Vault Closed</span>
+                            <span className="text-[13px] font-bold text-ink-muted">Vault Closed</span>
                         </div>
                     )}
                     <div className={`h-24 sm:h-32 ${item.color} flex items-center justify-center relative overflow-hidden grayscale-[0.2]`}>
                        <Sparkles className="w-10 h-10 text-ink-muted group-hover:scale-110 group-hover:text-ink-muted transition-all" />
-                       <div className="absolute bottom-2 left-2 bg-surface px-2 py-0.5 rounded text-[11px] sm:text-[11px] font-bold text-ink border border-line">{item.type}</div>
+                       <div className="absolute bottom-2 left-2 bg-surface px-2 py-0.5 rounded text-[13px] font-bold text-ink border border-line">{item.type}</div>
                     </div>
                     <div className="p-3 bg-surface flex justify-between items-center border-t border-line">
                        <div className="flex-1 min-w-0 pr-2">
                          <div className="text-xs sm:text-sm font-bold text-ink mb-0.5 truncate">{item.name}</div>
-                         <div className="text-[11px] sm:text-xs text-ink font-bold flex items-center gap-1"><Gem className="w-3 h-3"/> {item.price}</div>
+                         <div className="text-[13px] sm:text-xs text-ink font-bold flex items-center gap-1"><Gem className="w-3 h-3"/> {item.price}</div>
                        </div>
                     </div>
                  </div>
@@ -445,7 +445,7 @@ export default function PremiumShop() {
           {COIN_PACKS.map((pack) => (
              <div key={pack.id} onClick={() => handlePurchase(pack)} className="relative bg-surface border border-line p-4 sm:p-5 rounded-3xl flex flex-col items-center hover:bg-surface-soft transition-colors cursor-pointer group hover:border-line-strong">
                 {pack.badge && (
-                   <div className="absolute -top-3 text-ink text-[11px] font-black px-3 py-1 rounded-full z-10 whitespace-nowrap bg-accent">
+                   <div className="absolute -top-3 text-ink text-[13px] font-black px-3 py-1 rounded-full z-10 whitespace-nowrap bg-accent">
                      {pack.badge}
                    </div>
                 )}
@@ -454,9 +454,9 @@ export default function PremiumShop() {
                 </div>
                 <h3 className="text-ink font-black text-lg sm:text-xl tracking-wide">{pack.coins.toLocaleString()}</h3>
                 {pack.bonus > 0 ? (
-                   <span className="text-success text-[11px] sm:text-xs font-bold bg-success/10 px-2 py-0.5 rounded mt-1 border border-line">+{pack.bonus}% BONUS</span>
+                   <span className="text-success text-[13px] sm:text-xs font-bold bg-success/10 px-2 py-0.5 rounded mt-1 border border-line">+{pack.bonus}% BONUS</span>
                 ) : (
-                   <span className="text-transparent text-[11px] sm:text-xs px-2 py-0.5 mt-1 select-none border border-transparent">-</span>
+                   <span className="text-transparent text-[13px] sm:text-xs px-2 py-0.5 mt-1 select-none border border-transparent">-</span>
                 )}
                 <div className="w-full h-px bg-surface-soft my-3 sm:my-4" />
                 <span className="text-ink tabular-nums text-sm sm:text-base bg-surface-soft px-2 sm:px-4 py-1.5 rounded-lg border border-line w-full text-center group-hover:bg-surface-soft transition-colors font-bold">{pack.price}</span>
@@ -473,7 +473,7 @@ export default function PremiumShop() {
               <Clock className="w-6 h-6 sm:w-8 sm:h-8 text-ink" />
               <div>
                  <h3 className="text-ink font-bold tracking-wide text-sm sm:text-base">Store Refresh</h3>
-                 <p className="text-[11px] sm:text-xs text-ink-muted">Exclusive deals update every 24 hours.</p>
+                 <p className="text-[13px] sm:text-xs text-ink-muted">Exclusive deals update every 24 hours.</p>
               </div>
            </div>
            <div className="text-lg sm:text-2xl tabular-nums text-ink font-bold bg-surface-soft px-4 py-1.5 rounded-xl border border-line text-center">
@@ -488,14 +488,14 @@ export default function PremiumShop() {
                   <div className="p-5 sm:p-6 relative z-10 h-full flex flex-col justify-between min-h-[160px] sm:min-h-[180px]">
                      <div>
                          <div className="flex justify-between items-start">
-                            <span className="bg-surface text-ink text-[11px] sm:text-xs font-bold px-2.5 py-1 rounded border border-line">{deal.type}</span>
-                            {deal.save && <span className="bg-danger text-white text-[11px] sm:text-xs font-bold px-2.5 py-1 rounded">{deal.save} OFF</span>}
+                            <span className="bg-surface text-ink text-[13px] sm:text-xs font-bold px-2.5 py-1 rounded border border-line">{deal.type}</span>
+                            {deal.save && <span className="bg-danger text-white text-[13px] sm:text-xs font-bold px-2.5 py-1 rounded">{deal.save} OFF</span>}
                          </div>
                          <h3 className="text-xl sm:text-2xl font-black text-ink tracking-wide mt-4">{deal.name}</h3>
                      </div>
                      <div className="flex items-center justify-between mt-6">
                          <div className="flex flex-col">
-                             {deal.oldPrice && <span className="text-[11px] sm:text-xs text-ink-muted line-through mb-0.5">{deal.oldPrice}</span>}
+                             {deal.oldPrice && <span className="text-[13px] sm:text-xs text-ink-muted line-through mb-0.5">{deal.oldPrice}</span>}
                              <span className="text-lg sm:text-xl font-black text-ink">{deal.price}</span>
                          </div>
                          <div className="w-10 h-10 sm:w-12 sm:h-12 bg-surface-soft rounded-full flex items-center justify-center group-hover:bg-surface-soft transition-colors">
@@ -554,7 +554,7 @@ export default function PremiumShop() {
                  {recentlyViewed.map((item, idx) => (
                     <div key={idx} onClick={() => handlePurchase(item)} className="min-w-[120px] bg-surface-soft border border-line rounded-2xl p-3 flex flex-col items-center gap-2 cursor-pointer hover:bg-surface-soft transition-colors flex-shrink-0 group">
                        <span className="text-ink text-xs font-bold text-center truncate w-full group-hover:text-ink transition-colors">{item.name}</span>
-                       <span className="text-ink-muted text-[11px] tabular-nums">{item.price}</span>
+                       <span className="text-ink-muted text-[13px] tabular-nums">{item.price}</span>
                     </div>
                  ))}
               </div>
@@ -567,7 +567,7 @@ export default function PremiumShop() {
               Everything here is bought with coins, gems and tokens you earn by playing. Purchases are saved on this device.
             </p>
             <button
-              className="text-ink text-[11px] sm:text-xs font-bold mt-6 hover:text-ink transition-all hover:bg-surface-soft border border-line px-6 py-2 rounded-full"
+              className="text-ink text-[13px] sm:text-xs font-bold mt-6 hover:text-ink transition-all hover:bg-surface-soft border border-line px-6 py-2 rounded-full"
               onClick={() => {
                 audio.playTap();
                 migrateStorageOnce();
@@ -577,7 +577,7 @@ export default function PremiumShop() {
               Restore Purchases
             </button>
             {restoreNotice && (
-              <p role="status" className="mt-3 text-[11px] font-bold text-success text-center">
+              <p role="status" className="mt-3 text-[13px] font-bold text-success text-center">
                 {restoreNotice}
               </p>
             )}
@@ -606,7 +606,7 @@ export default function PremiumShop() {
                     <div className="flex items-center justify-center gap-2 mt-2">
                       <p className="text-ink tabular-nums font-bold text-xl">{selectedItem.price}</p>
                       {typeof selectedItem.price === 'string' && selectedItem.price.trim().startsWith('$') && (
-                        <span className="px-2 py-0.5 rounded bg-accent-soft border border-line text-ink text-[11px] tabular-nums">
+                        <span className="px-2 py-0.5 rounded bg-accent-soft border border-line text-ink text-[13px] tabular-nums">
                           Demo Preview
                         </span>
                       )}
@@ -632,7 +632,7 @@ export default function PremiumShop() {
                           ? 'Preview Only (Demo Mode)'
                           : 'Confirm Purchase'}
                      </button>
-                     <p className="text-center text-[11px] text-ink-muted font-medium">Client-Side Economy • No Real-Money Billing</p>
+                     <p className="text-center text-[13px] text-ink-muted font-medium">Client-Side Economy • No Real-Money Billing</p>
                  </div>
               </motion.div>
            </motion.div>

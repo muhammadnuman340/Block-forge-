@@ -8,6 +8,7 @@ const CORE_ASSETS = [
   './pwa-512x512.png',
   './pwa-maskable-512x512.png',
   './apple-touch-icon.png',
+  './privacy.html',
   './fonts/inter-latin-400-normal.woff2',
   './fonts/inter-latin-500-normal.woff2',
   './fonts/inter-latin-600-normal.woff2',

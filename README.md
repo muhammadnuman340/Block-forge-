@@ -53,7 +53,7 @@ npm run dev
 | `npm run build` | Builds the optimized production bundle into `dist/` |
 | `npm run preview` | Previews the production build locally |
 | `npm run lint` | Runs TypeScript type-checking (`tsc --noEmit`) |
-| `npm test` | Runs the full automated test suite (76 tests across 5 suites) |
+| `npm test` | Runs the full automated test suite (81 tests across 5 suites) |
 | `npm run clean` | Removes the `dist/` build directory |
 
 ## Android (Capacitor) Sync

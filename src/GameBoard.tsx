@@ -1126,7 +1126,7 @@ export default function GameBoard({ onGoBack, onOpenSettings, gridSize = 8, game
                             audio.playReward();
                             setFloatingTexts(prev => [...prev, {
                                 id: Date.now() + 15,
-                                text: res.firstSolve ? `PUZZLE SOLVED! +${res.coinsAwarded} COINS` : `PUZZLE SOLVED!`,
+                                text: res.firstSolve ? `PUZZLE SOLVED! +${res.coinsAwarded} COINS` : `Puzzle solved`,
                                 x: window.innerWidth / 2,
                                 y: window.innerHeight / 2 - 40,
                                 color: "text-ink font-black text-2xl"

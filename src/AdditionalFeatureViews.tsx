@@ -13,7 +13,7 @@ export const MissionsView = () => (
     <div className="flex items-center justify-between mb-2">
        <div>
          <h3 className="text-xl sm:text-2xl font-black text-ink tracking-wide">Daily Quests</h3>
-         <p className="text-[11px] sm:text-xs text-success font-bold">Resets in 11h 42m</p>
+         <p className="text-[13px] sm:text-xs text-success font-bold">Resets in 11h 42m</p>
        </div>
        <div className="bg-success/10 border border-success px-3 py-1.5 rounded-lg flex items-center gap-2">
          <Star className="w-4 h-4 text-success" fill="currentColor"/>
@@ -33,7 +33,7 @@ export const MissionsView = () => (
              <div className="flex-1 h-1.5 bg-surface rounded-full overflow-hidden border border-line">
                 <div className="h-full bg-success w-full" />
              </div>
-             <span className="text-[11px] text-success font-bold">500/500</span>
+             <span className="text-[13px] text-success font-bold">500/500</span>
           </div>
        </div>
        <motion.button 
@@ -55,7 +55,7 @@ export const MissionsView = () => (
              <div className="flex-1 h-1.5 bg-surface rounded-full overflow-hidden border border-line">
                 <div className="h-full bg-ink w-[66%]" />
              </div>
-             <span className="text-[11px] text-ink-muted font-bold">2/3</span>
+             <span className="text-[13px] text-ink-muted font-bold">2/3</span>
           </div>
        </div>
        <span className="px-6 py-2 border border-line text-ink-muted font-bold rounded-xl text-center text-sm w-full sm:w-auto">
@@ -84,7 +84,7 @@ export const GoalsView = () => (
     {/* Achievement Badge 2 */}
     <div className="bg-surface border border-ink rounded-2xl p-5 relative overflow-hidden">
        <div className="absolute -right-4 -top-4 text-[80px] opacity-10">🥇</div>
-       <div className="bg-accent-soft border border-ink rounded text-ink text-[11px] font-bold px-2 py-0.5 inline-block mb-3">Completed</div>
+       <div className="bg-accent-soft border border-ink rounded text-ink text-[13px] font-bold px-2 py-0.5 inline-block mb-3">Completed</div>
        <h4 className="text-lg font-bold text-ink relative z-10">Grandmaster</h4>
        <p className="text-xs text-ink-muted mb-4 relative z-10">Reach the highest rank tier.</p>
        <div className="flex items-center gap-2 text-ink font-bold text-sm">
@@ -106,12 +106,12 @@ export const EventsView = () => (
        
        <Flame className="w-16 h-16 sm:w-20 sm:h-20 text-ink mb-4 relative z-10" />
        
-       <div className="bg-accent text-ink text-[11px] sm:text-xs font-black px-3 py-1 rounded-full mb-2 relative z-10">
+       <div className="bg-accent text-ink text-[13px] sm:text-xs font-black px-3 py-1 rounded-full mb-2 relative z-10">
           Live Now
        </div>
        
        <h2 className="text-3xl sm:text-4xl font-display font-black text-ink tracking-tighter relative z-10">Weekend Rush</h2>
-       <p className="text-ink text-sm mt-3 max-w-sm relative z-10">Double XP and 2x Coin drops in all Multiplayer matches until Monday!</p>
+       <p className="text-ink text-sm mt-3 max-w-sm relative z-10">Double XP and ×2 coins until Monday.</p>
        
        <div className="mt-8 flex gap-4 w-full relative z-10">
           <button className="flex-1 bg-accent hover:bg-accent text-ink font-black py-4 rounded-xl transition-colors">
@@ -178,7 +178,7 @@ export function claimInboxGift(id: string): boolean {
 export const InboxView = () => {
   const [messages, setMessages] = React.useState<{id: string, title: string, desc: string, isGift: boolean, time: string, claimed?: boolean, deleted?: boolean}[]>(() => {
     const fallback = [
-      { id: '1', title: 'System Reward', desc: 'Thanks for playing the beta. Here is a gift!', isGift: true, time: 'Just Now' },
+      { id: '1', title: 'System Reward', desc: 'Thanks for playing the beta. Here is a gift.', isGift: true, time: 'Just Now' },
       { id: '2', title: 'Weekend Event Ended', desc: 'Your final rank has been calculated.', isGift: false, time: '2d ago' },
     ];
     const saved = localStorage.getItem('nx_inbox');
@@ -224,7 +224,7 @@ export const InboxView = () => {
            <div className="flex-1">
               <div className="flex justify-between items-start mb-1">
                  <h4 className="text-ink font-bold text-sm">{msg.title}</h4>
-                 <span className="text-[11px] text-ink">{msg.time}</span>
+                 <span className="text-[13px] text-ink">{msg.time}</span>
               </div>
               <p className="text-xs text-ink">{msg.desc}</p>
            </div>
@@ -242,11 +242,11 @@ export const InboxView = () => {
            <div className="flex-1 opacity-60 group-hover:opacity-100 transition-opacity">
               <div className="flex justify-between items-start mb-1">
                  <h4 className="text-ink font-bold text-sm">{msg.title}</h4>
-                 <span className="text-[11px] text-ink-muted">{msg.time}</span>
+                 <span className="text-[13px] text-ink-muted">{msg.time}</span>
               </div>
               <p className="text-xs text-ink-muted">{msg.desc}</p>
            </div>
-           <button onClick={(e) => { e.stopPropagation(); deleteMsg(msg.id); }} className="px-3 py-1 bg-surface-soft hover:bg-danger/10 hover:text-danger text-ink-muted font-bold text-[11px] rounded-lg">Delete</button>
+           <button onClick={(e) => { e.stopPropagation(); deleteMsg(msg.id); }} className="px-3 py-1 bg-surface-soft hover:bg-danger/10 hover:text-danger text-ink-muted font-bold text-[13px] rounded-lg">Delete</button>
         </div>
       ))}
     </div>
@@ -318,8 +318,8 @@ export const SocialView = () => {
                  <div className={cn("absolute bottom-0 right-0 w-3 h-3 rounded-full border-2 border-line", friend.bg)} />
               </div>
               <div>
-                 <h4 className="text-ink font-bold text-sm tracking-wide">{friend.name} <span className="text-[11px] text-ink-muted font-normal ml-1">{friend.rank}</span></h4>
-                 <p className={cn("text-[11px] font-bold", friend.color)}>{friend.status}</p>
+                 <h4 className="text-ink font-bold text-sm tracking-wide">{friend.name} <span className="text-[13px] text-ink-muted font-normal ml-1">{friend.rank}</span></h4>
+                 <p className={cn("text-[13px] font-bold", friend.color)}>{friend.status}</p>
               </div>
            </div>
            <button
@@ -360,9 +360,9 @@ export const InventoryView = () => (
     <div className="grid grid-cols-3 sm:grid-cols-4 gap-3">
        {[1, 2, 3].map(i => (
           <div key={i} className="aspect-square border border-line rounded-2xl flex flex-col items-center justify-center relative group cursor-pointer hover:border-ink transition-colors bg-surface-soft">
-             <div className="absolute top-2 right-2 bg-surface rounded text-[11px] font-bold text-ink px-1.5">x5</div>
+             <div className="absolute top-2 right-2 bg-surface rounded text-[13px] font-bold text-ink px-1.5">x5</div>
              <Zap className="w-8 h-8 text-ink group-hover:scale-110 transition-transform duration-300" />
-             <span className="absolute bottom-2 text-[11px] sm:text-[11px] text-ink font-bold text-center px-1">Bomb</span>
+             <span className="absolute bottom-2 text-[13px] text-ink font-bold text-center px-1">Bomb</span>
           </div>
        ))}
        {/* Empty slots */}

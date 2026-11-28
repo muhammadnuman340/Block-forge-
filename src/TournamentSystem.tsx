@@ -39,7 +39,7 @@ export default function TournamentSystem({ onPlayGame }: TournamentProps) {
                         <Trophy className="w-8 h-8 text-ink" />
                         Tournaments
                     </h1>
-                    <span className="px-2.5 py-1 rounded-full bg-surface-soft border border-line text-ink text-[11px] tabular-nums">
+                    <span className="px-2.5 py-1 rounded-full bg-surface-soft border border-line text-ink text-[13px] tabular-nums">
                         Weekly Seed • Simulated Bracket
                     </span>
                 </div>
@@ -62,7 +62,7 @@ export default function TournamentSystem({ onPlayGame }: TournamentProps) {
                 {tab === 'active' && (
                     <motion.div initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} className="space-y-6">
                         <div className="rounded-3xl border border-line p-6 relative overflow-hidden bg-surface-soft">
-                             <div className="absolute top-0 right-0 px-4 py-1 bg-danger text-white text-[11px] font-black rounded-bl-xl">Live Ending Soon</div>
+                             <div className="absolute top-0 right-0 px-4 py-1 bg-danger text-white text-[13px] font-black rounded-bl-xl">Live Ending Soon</div>
                              <h2 className="text-2xl font-black text-ink mb-2">Weekly gauntlet</h2>
                              <p className="text-ink text-sm mb-4 max-w-md">Prove your mastery on this week's deterministic seed. High-speed, high-pressure, fixed 3-minute burst mode.</p>
                              
@@ -126,12 +126,12 @@ export default function TournamentSystem({ onPlayGame }: TournamentProps) {
                                  </div>
                              </div>
                              <div className="text-right">
-                                 <span className="text-[11px] text-success font-bold px-2 py-1 bg-success/10 rounded-full border border-line">Top 12%</span>
+                                 <span className="text-[13px] text-success font-bold px-2 py-1 bg-success/10 rounded-full border border-line">Top 12%</span>
                              </div>
                          </div>
                          
                          <div className="bg-surface-soft rounded-2xl border border-line overflow-hidden">
-                             <div className="p-3 bg-surface-soft border-b border-line text-[11px] font-black text-ink-muted flex">
+                             <div className="p-3 bg-surface-soft border-b border-line text-[13px] font-black text-ink-muted flex">
                                  <span className="w-12 text-center">Rank</span>
                                  <span className="flex-1">Player</span>
                                  <span className="text-right pr-4">Score</span>
