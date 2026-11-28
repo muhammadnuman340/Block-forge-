@@ -47,7 +47,7 @@ export default function App() {
       if (t.globalBgColor) {
         document.documentElement.style.setProperty('--theme-bg-color', t.globalBgColor);
       } else {
-        document.documentElement.style.setProperty('--theme-bg-color', '#0b0f1a');
+        document.documentElement.style.setProperty('--theme-bg-color', '#ffffff');
       }
       // Guard custom/external CSS background images against unsafe javascript: or http: schemes
       if (
@@ -59,7 +59,7 @@ export default function App() {
       } else {
         document.documentElement.style.setProperty(
           '--theme-bg-image',
-          'linear-gradient(135deg, rgba(30, 27, 75, 0.4) 0%, rgba(15, 23, 42, 0.8) 100%)'
+          'none'
         );
       }
     };
@@ -184,7 +184,7 @@ export default function App() {
   }, [view, prevView]);
 
   return (
-    <div className="w-screen h-[100dvh] bg-nx-bg text-white overflow-hidden flex flex-col relative font-sans">
+    <div className="w-screen h-[100dvh] bg-surface text-ink overflow-hidden flex flex-col relative font-sans">
       {/* Global Animated Background */}
       <div className="absolute inset-0 z-0 pointer-events-none">
         <LivingBackground noBg={view === "game"} />
@@ -207,7 +207,7 @@ export default function App() {
         )}
         <Suspense
           fallback={
-            <div className="w-full h-full flex items-center justify-center bg-[#0b0f1a]/80 text-nx-cyan font-mono text-xs uppercase tracking-widest">
+            <div className="w-full h-full flex items-center justify-center bg-surface text-ink tabular-nums text-xs">
               Loading Forge Module...
             </div>
           }

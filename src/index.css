@@ -1,24 +1,47 @@
 @import "tailwindcss";
 
-@theme {
-  --font-sans: 'Plus Jakarta Sans', 'Inter', 'Roboto', ui-sans-serif, system-ui, sans-serif;
-  --font-mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, monospace;
-  --font-display: 'Outfit', 'Plus Jakarta Sans', 'Roboto', ui-sans-serif, system-ui, sans-serif;
-  
-  --color-nx-cyan: #00f0ff;
-  --color-nx-magenta: #ff00ff;
-  --color-nx-green: #00ff7f;
-  
-  --color-nx-bg: #07090e;
-  --color-nx-panel: #111622;
-  --color-nx-panel-hover: #182032;
-  --color-nx-border: rgba(255, 255, 255, 0.08);
+/* NumanX design system (see DESIGN.md). Fonts are self-hosted in /public/fonts
+   because the game runs offline as a PWA and Android app. SIL OFL, see LICENSE.txt. */
+@font-face { font-family: "Inter"; font-weight: 400; font-style: normal; font-display: swap; src: url("/fonts/inter-latin-400-normal.woff2") format("woff2"); }
+@font-face { font-family: "Inter"; font-weight: 500; font-style: normal; font-display: swap; src: url("/fonts/inter-latin-500-normal.woff2") format("woff2"); }
+@font-face { font-family: "Inter"; font-weight: 600; font-style: normal; font-display: swap; src: url("/fonts/inter-latin-600-normal.woff2") format("woff2"); }
+@font-face { font-family: "Inter"; font-weight: 700; font-style: normal; font-display: swap; src: url("/fonts/inter-latin-700-normal.woff2") format("woff2"); }
+@font-face { font-family: "Archivo"; font-weight: 700; font-style: normal; font-display: swap; src: url("/fonts/archivo-latin-700-normal.woff2") format("woff2"); }
+@font-face { font-family: "Archivo"; font-weight: 800; font-style: normal; font-display: swap; src: url("/fonts/archivo-latin-800-normal.woff2") format("woff2"); }
+@font-face { font-family: "Archivo"; font-weight: 900; font-style: normal; font-display: swap; src: url("/fonts/archivo-latin-900-normal.woff2") format("woff2"); }
 
-  --animate-slide: slide 2s infinite;
-  @keyframes slide {
-    0% { transform: translateX(-100%) skewX(-12deg); }
-    100% { transform: translateX(200%) skewX(-12deg); }
-  }
+@theme {
+  --font-sans: "Inter", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --font-display: "Archivo", "Inter", system-ui, sans-serif;
+  --font-mono: ui-monospace, SFMono-Regular, Menlo, monospace;
+
+  /* NumanX tokens */
+  --color-surface: #ffffff;
+  --color-surface-soft: #fafaf8;
+  --color-ink: #111111;
+  --color-ink-muted: #5c5c5c;
+  --color-line: #ececea;
+  --color-line-strong: #8c8c86;
+  --color-accent: #ffc414;
+  --color-accent-soft: #fff8df;
+  --color-focus: #111111;
+  --color-success: #157a3f;
+  --color-danger: #cc2f24;
+
+  /* Legacy names kept so older classes still resolve to NumanX values */
+  --color-nx-cyan: #111111;
+  --color-nx-magenta: #111111;
+  --color-nx-green: #157a3f;
+  --color-nx-bg: #ffffff;
+  --color-nx-panel: #fafaf8;
+  --color-nx-panel-hover: #f3f3ef;
+  --color-nx-border: #ececea;
+
+  --radius-nx-md: 12px;
+  --radius-nx-lg: 16px;
+  --radius-nx-xl: 32px;
+  --shadow-float: 0 18px 36px -20px rgba(0, 0, 0, 0.35);
+  --shadow-offset: 6px 6px 0 #ffc414;
 
   --animate-shake: shake 0.5s ease-in-out infinite;
   @keyframes shake {
@@ -36,14 +59,15 @@ html, body {
 }
 
 body {
-  background-color: var(--theme-bg-color, #07090e);
-  background-image: var(--theme-bg-image, radial-gradient(circle at 50% 0%, rgba(0, 240, 255, 0.12) 0%, rgba(168, 85, 247, 0.08) 45%, rgba(7, 9, 14, 0.98) 100%));
+  background-color: var(--theme-bg-color, #ffffff);
+  background-image: var(--theme-bg-image, none);
   background-attachment: fixed;
-  color: #F8FAFC;
+  color: var(--color-ink);
   user-select: none;
   -webkit-user-select: none;
   -webkit-touch-callout: none;
   font-family: var(--font-sans);
+  font-size: 16px;
   min-height: 100vh;
   min-height: 100dvh;
   padding-top: env(safe-area-inset-top, 0px);
@@ -52,19 +76,37 @@ body {
   padding-right: env(safe-area-inset-right, 0px);
 }
 
+h1, h2, h3, h4, .font-display {
+  font-family: var(--font-display);
+  letter-spacing: -0.02em;
+  text-wrap: balance;
+}
+
+/* Floating card on the stage (cards, dropdowns): the only elevated surfaces */
+.nx-float {
+  box-shadow: var(--shadow-float);
+}
+
+/* The yellow stage: one per screen, in the hero */
+.nx-stage {
+  background:
+    radial-gradient(circle, rgba(17, 17, 17, 0.13) 1.3px, transparent 1.6px) 0 0 / 18px 18px,
+    linear-gradient(150deg, #ffd447, #ffbf00);
+}
+
 /* Custom scrollbar for web app */
 ::-webkit-scrollbar {
   width: 6px;
 }
 ::-webkit-scrollbar-track {
-  background-color: rgba(255, 255, 255, 0.02);
+  background-color: var(--color-surface-soft);
 }
 ::-webkit-scrollbar-thumb {
-  background-color: rgba(255, 255, 255, 0.1);
+  background-color: var(--color-line-strong);
   border-radius: 9999px;
 }
 ::-webkit-scrollbar-thumb:hover {
-  background-color: var(--color-nx-cyan);
+  background-color: var(--color-ink);
 }
 
 /* Settings & Accessibility Overrides */
@@ -88,7 +130,7 @@ html.reduce-motion *::after {
   }
 }
 
-/* Visible Neon-Compatible Keyboard Focus Indicator */
+/* Keyboard focus: 2px ink ring, 2px offset, yellow halo */
 button:focus-visible,
 [role="button"]:focus-visible,
 [role="switch"]:focus-visible,
@@ -97,9 +139,9 @@ input:focus-visible,
 select:focus-visible,
 textarea:focus-visible,
 a:focus-visible {
-  outline: 2px solid var(--color-nx-cyan, #00f0ff) !important;
+  outline: 2px solid var(--color-focus) !important;
   outline-offset: 2px !important;
-  box-shadow: 0 0 0 2px rgba(7, 9, 14, 0.9), 0 0 14px rgba(0, 240, 255, 0.55) !important;
+  box-shadow: 0 0 0 5px rgba(255, 196, 20, 0.45) !important;
 }
 
 .sr-only {
@@ -124,22 +166,9 @@ html.high-contrast {
 
 html.high-contrast [role="gridcell"] {
    border-width: 1.5px !important;
-   border-color: rgba(255, 255, 255, 0.55) !important;
+   border-color: var(--color-ink) !important;
 }
 
-html.theme-light body {
-   background: #f0f0f5 !important;
-   color: #111 !important;
-}
-html.theme-light .bg-black {
-   background-color: rgba(255,255,255,0.8) !important;
-}
-html.theme-light .text-white {
-   color: #000 !important;
-}
-html.theme-light .border-white\/10 {
-   border-color: rgba(0,0,0,0.1) !important;
-}
 html[data-colorblind="Protan"] { filter: saturate(1.5) hue-rotate(10deg); }
 html[data-colorblind="Deutan"] { filter: saturate(1.5) hue-rotate(-10deg); }
 html[data-colorblind="Tritan"] { filter: saturate(1.5) hue-rotate(30deg); }
@@ -161,8 +190,8 @@ html.battery-saver .blur-3xl {
 html.simple-ui [class*="backdrop-blur"],
 html.battery-saver [class*="backdrop-blur"],
 html.battery-saver .board-container {
-   backdrop-filter: none !important;
-   -webkit-backdrop-filter: none !important;
+  background: var(--color-surface);
+  border: 1px solid var(--color-line);
 }
 
 html.battery-saver *,
@@ -209,45 +238,34 @@ html.extra-large-btns button {
   content: "";
   position: absolute;
   inset: -1px;
-  border: 1px solid rgba(255, 255, 255, 0.2);
   border-radius: inherit;
   pointer-events: none;
 }
 
 .board-container {
-  box-shadow: 0 0 50px rgba(0, 0, 0, 0.5), inset 0 0 20px rgba(0, 240, 255, 0.1);
-  background: rgba(0, 0, 0, 0.4);
-  backdrop-filter: blur(10px);
+  background: var(--color-surface);
+  border: 1px solid var(--color-line);
 }
 
-/* Tactile recessed empty cell cavity for high figure-ground contrast */
+/* Empty cell: soft surface with a hairline */
 .cell-well {
-  background: linear-gradient(180deg, rgba(15, 23, 42, 0.72) 0%, rgba(30, 41, 59, 0.42) 100%);
-  box-shadow: inset 0 2px 4px rgba(0, 0, 0, 0.55), inset 0 -1px 0 rgba(255, 255, 255, 0.06);
+  background: var(--color-surface-soft);
+  border-color: var(--color-line) !important;
 }
 
-/* Crisp jewel-glass specular bevel for placed blocks */
+/* Placed block: flat fill with a crisp ink outline (NumanX illustration style) */
 .block-tactile {
-  box-shadow:
-    inset 0 2px 3px rgba(255, 255, 255, 0.48),
-    inset 0 -3px 4px rgba(0, 0, 0, 0.42),
-    0 4px 12px rgba(0, 0, 0, 0.6);
+  box-shadow: inset 0 0 0 2px var(--color-ink);
 }
 
-/* Razor-sharp potential line-clear lock glow */
+/* Row or column about to clear */
 .line-clear-lock {
-  box-shadow:
-    inset 0 0 14px rgba(250, 204, 21, 0.65),
-    0 0 16px rgba(0, 240, 255, 0.55);
+  box-shadow: inset 0 0 0 3px var(--color-accent);
 }
 
 @keyframes hint-pulse {
-  0%, 100% {
-    box-shadow: inset 0 0 12px rgba(0, 240, 255, 0.75), 0 0 14px rgba(0, 240, 255, 0.6);
-  }
-  50% {
-    box-shadow: inset 0 0 20px rgba(250, 204, 21, 0.85), 0 0 22px rgba(0, 240, 255, 0.9);
-  }
+  0%, 100% { box-shadow: inset 0 0 0 2px var(--color-ink); }
+  50% { box-shadow: inset 0 0 0 4px var(--color-accent); }
 }
 
 .hint-cell-glow {
@@ -258,13 +276,13 @@ html.reduced-flashing .hint-cell-glow,
 html.reduce-motion .hint-cell-glow,
 html.battery-saver .hint-cell-glow {
   animation: none !important;
-  box-shadow: inset 0 0 14px rgba(0, 240, 255, 0.75), 0 0 14px rgba(0, 240, 255, 0.55);
+  box-shadow: inset 0 0 0 3px var(--color-accent);
 }
 
 .thin-scrollbar::-webkit-scrollbar {
   width: 4px;
 }
 .thin-scrollbar::-webkit-scrollbar-thumb {
-  background: rgba(255, 255, 255, 0.1);
+  background: var(--color-line-strong);
   border-radius: 2px;
 }

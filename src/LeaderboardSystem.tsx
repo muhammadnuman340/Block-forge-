@@ -107,7 +107,7 @@ export default function LeaderboardSystem() {
 
 
   return (
-    <div className="flex flex-col h-full w-full bg-[#0a0a0f] text-white relative">
+    <div className="flex flex-col h-full w-full bg-surface text-ink relative">
       {/* Live Update Toast */}
       <AnimatePresence>
         {liveUpdate && (
@@ -117,16 +117,16 @@ export default function LeaderboardSystem() {
             initial={{ opacity: 0, y: -20, scale: 0.9 }}
             animate={{ opacity: 1, y: 0, scale: 1 }}
             exit={{ opacity: 0, y: -20, scale: 0.9 }}
-            className="absolute top-16 left-1/2 -translate-x-1/2 z-50 bg-gradient-to-r from-blue-600 to-nx-cyan px-4 py-2 rounded-full text-black font-bold text-xs shadow-[0_0_20px_rgba(0,240,255,0.4)] whitespace-nowrap flex items-center gap-2"
+            className="absolute top-16 left-1/2 -translate-x-1/2 z-50 px-4 py-2 rounded-full text-white font-bold text-xs whitespace-nowrap flex items-center gap-2 bg-ink"
           >
-            <Flame className="w-3.5 h-3.5 animate-pulse" />
+            <Flame className="w-3.5 h-3.5" />
             {liveUpdate}
           </motion.div>
         )}
       </AnimatePresence>
 
       {/* Category Tabs */}
-      <div className="flex px-4 py-3 overflow-x-auto gap-2 thin-scrollbar border-b border-white/5 shrink-0 bg-black/40 backdrop-blur-md">
+      <div className="flex px-4 py-3 overflow-x-auto gap-2 thin-scrollbar border-b border-line shrink-0 bg-surface-soft">
          {[
            { id: 'global', label: 'Global', icon: Trophy },
            { id: 'daily', label: 'Daily', icon: Clock },
@@ -144,10 +144,10 @@ export default function LeaderboardSystem() {
               key={tab.id}
               onClick={() => { audio.playMenuHover(); setCategory(tab.id as LeaderboardCategory); }}
               className={cn(
-                "flex items-center gap-2 px-4 py-2 rounded-lg font-bold text-xs uppercase tracking-wider whitespace-nowrap transition-all border",
+                "flex items-center gap-2 px-4 py-2 rounded-lg font-bold text-xs whitespace-nowrap transition-all border",
                 category === tab.id 
-                  ? "bg-nx-cyan/20 border-nx-cyan text-nx-cyan shadow-[0_0_15px_rgba(0,240,255,0.4)]"
-                  : "bg-white/5 border-transparent text-white/50 hover:bg-white/10 hover:text-white"
+                  ? "bg-surface-soft border-ink text-ink"
+                  : "bg-surface-soft border-transparent text-ink-muted hover:bg-surface-soft hover:text-ink"
               )}
             >
               <tab.icon className="w-3.5 h-3.5" />
@@ -158,27 +158,27 @@ export default function LeaderboardSystem() {
 
       {/* Podium Area */}
       <div className="pt-8 pb-4 px-4 flex justify-center items-end h-56 sm:h-64 shrink-0 relative">
-          <div className="absolute inset-0 bg-gradient-to-b from-fuchsia-900/10 via-nx-cyan/5 to-transparent pointer-events-none" />
+          <div className="absolute inset-0 pointer-events-none bg-surface-soft" />
           
           {/* Rank 2 */}
           {top3[1] && (
               <div className="flex-1 flex flex-col items-center relative z-10 translate-y-4 hover:-translate-y-1 transition-transform cursor-pointer">
-                 <div className="w-12 h-12 rounded-full outline outline-[3px] outline-slate-300 bg-gradient-to-br from-slate-600 to-slate-800 flex items-center justify-center font-bold text-lg mb-2 shadow-[0_0_20px_rgba(203,213,225,0.4)] relative">
+                 <div className="w-12 h-12 rounded-full outline outline-[3px] outline-line-strong flex items-center justify-center font-bold text-lg mb-2 relative bg-surface">
                     {top3[1].avatar}
                     {['country', 'global'].includes(category) && top3[1].country && (
-                         <div className="absolute -bottom-1 -right-1 text-[8px] bg-black border border-white/20 rounded px-1 font-sans font-bold shadow-md">
+                         <div className="absolute -bottom-1 -right-1 text-[11px] bg-surface border border-line-strong rounded px-1 font-sans font-bold">
                              {top3[1].country}
                          </div>
                     )}
                  </div>
-                 <span className="text-xs font-bold text-white mb-0.5 truncate w-20 text-center drop-shadow-md">{top3[1].name}</span>
-                 <span className="text-[10px] text-white/70 mb-2 font-mono bg-black/40 px-2 py-0.5 rounded shadow-inner">{top3[1].score.toLocaleString()}</span>
-                 <div className="w-full max-w-[80px] bg-gradient-to-t from-black via-slate-800 to-slate-400 h-20 rounded-t-xl border-t border-slate-300 flex flex-col items-center pt-2 relative overflow-hidden shadow-[0_-5px_20px_rgba(203,213,225,0.15)] group">
-                    <div className="absolute inset-0 bg-white/5 group-hover:bg-white/10 transition-colors pointer-events-none" />
-                    <span className="text-2xl font-black text-white/90 drop-shadow-md">2</span>
+                 <span className="text-xs font-bold text-ink mb-0.5 truncate w-20 text-center">{top3[1].name}</span>
+                 <span className="text-[11px] text-ink mb-2 tabular-nums bg-surface-soft px-2 py-0.5 rounded">{top3[1].score.toLocaleString()}</span>
+                 <div className="w-full max-w-[80px] h-20 rounded-t-xl border-t border-line-strong flex flex-col items-center pt-2 relative overflow-hidden group bg-surface">
+                    <div className="absolute inset-0 bg-surface-soft group-hover:bg-surface-soft transition-colors pointer-events-none" />
+                    <span className="text-2xl font-black text-ink">2</span>
                     {['daily', 'weekly', 'event'].includes(category) && (
                        <div className="mt-auto mb-2 opacity-80 group-hover:scale-110 transition-transform" title="Epic Reward">
-                           <Shield className="w-5 h-5 text-slate-300 drop-shadow-sm" />
+                           <Shield className="w-5 h-5 text-ink" />
                        </div>
                     )}
                  </div>
@@ -189,25 +189,25 @@ export default function LeaderboardSystem() {
           {top3[0] && (
               <div className="flex-1 flex flex-col items-center relative z-20 mx-2 hover:-translate-y-1 transition-transform cursor-pointer">
                  <motion.div animate={{ y: [-2, 2, -2] }} transition={{ repeat: Infinity, duration: 2, ease: "easeInOut" }}>
-                    <Crown className="w-8 h-8 text-yellow-400 mb-1 drop-shadow-[0_0_15px_rgba(250,204,21,0.8)]" />
+                    <Crown className="w-8 h-8 text-ink mb-1" />
                  </motion.div>
-                 <div className="w-16 h-16 rounded-full outline outline-[4px] outline-yellow-400 bg-gradient-to-br from-yellow-600 to-amber-800 flex items-center justify-center font-black text-3xl mb-2 shadow-[0_0_35px_rgba(250,204,21,0.6)] relative">
-                    <Sparkles className="absolute inset-0 w-full h-full text-white/30 animate-pulse p-1" />
-                    <span className="relative z-10 text-white drop-shadow-md">{top3[0].avatar}</span>
+                 <div className="w-16 h-16 rounded-full outline outline-[4px] outline-ink flex items-center justify-center font-black text-3xl mb-2 relative bg-accent">
+                    <Sparkles className="absolute inset-0 w-full h-full text-ink-muted p-1" />
+                    <span className="relative z-10 text-ink">{top3[0].avatar}</span>
                     {['country', 'global'].includes(category) && top3[0].country && (
-                         <div className="absolute -bottom-1 -right-1 text-[9px] bg-black border border-white/20 rounded px-1.5 font-sans font-bold shadow-md">
+                         <div className="absolute -bottom-1 -right-1 text-[11px] bg-surface border border-line-strong rounded px-1.5 font-sans font-bold">
                              {top3[0].country}
                          </div>
                     )}
                  </div>
-                 <span className="text-sm font-black text-yellow-400 mb-0.5 truncate w-24 text-center drop-shadow-[0_0_5px_rgba(250,204,21,0.5)]">{top3[0].name}</span>
-                 <span className="text-[10px] text-yellow-400/90 mb-2 font-mono bg-yellow-900/40 px-2 py-0.5 rounded shadow-inner">{top3[0].score.toLocaleString()}</span>
-                 <div className="w-full max-w-[90px] bg-gradient-to-t from-black via-yellow-900 to-yellow-500 h-28 rounded-t-xl border-t-2 border-yellow-300 flex flex-col items-center pt-2 shadow-[0_-5px_40px_rgba(250,204,21,0.3)] relative overflow-hidden group">
-                    <div className="absolute inset-x-0 top-0 h-1/2 bg-gradient-to-b from-white/20 to-transparent pointer-events-none" />
-                    <span className="text-4xl font-black text-black drop-shadow-[0_2px_10px_rgba(255,255,255,0.5)] z-10">1</span>
+                 <span className="text-sm font-black text-ink mb-0.5 truncate w-24 text-center">{top3[0].name}</span>
+                 <span className="text-[11px] text-ink mb-2 tabular-nums bg-accent-soft px-2 py-0.5 rounded">{top3[0].score.toLocaleString()}</span>
+                 <div className="w-full max-w-[90px] h-28 rounded-t-xl border-t-2 border-ink flex flex-col items-center pt-2 relative overflow-hidden group bg-surface">
+                    <div className="absolute inset-x-0 top-0 h-1/2 pointer-events-none bg-surface-soft" />
+                    <span className="text-4xl font-black text-ink z-10">1</span>
                     {['daily', 'weekly', 'event'].includes(category) && (
                        <div className="mt-auto mb-3 group-hover:scale-110 transition-transform z-10" title="Legendary Chest Reward">
-                           <PackageOpen className="w-7 h-7 text-black drop-shadow-[0_0_10px_rgba(255,255,255,0.6)]" />
+                           <PackageOpen className="w-7 h-7 text-ink" />
                        </div>
                     )}
                  </div>
@@ -217,22 +217,22 @@ export default function LeaderboardSystem() {
           {/* Rank 3 */}
           {top3[2] && (
               <div className="flex-1 flex flex-col items-center relative z-10 translate-y-8 hover:-translate-y-1 transition-transform cursor-pointer">
-                 <div className="w-12 h-12 rounded-full outline outline-[3px] outline-amber-600 bg-gradient-to-br from-amber-700 to-amber-900 flex items-center justify-center font-bold text-lg mb-2 shadow-[0_0_15px_rgba(217,119,6,0.4)] relative">
+                 <div className="w-12 h-12 rounded-full outline outline-[3px] outline-ink flex items-center justify-center font-bold text-lg mb-2 relative bg-accent">
                     {top3[2].avatar}
                     {['country', 'global'].includes(category) && top3[2].country && (
-                         <div className="absolute -bottom-1 -right-1 text-[8px] bg-black border border-white/20 rounded px-1 font-sans font-bold shadow-md">
+                         <div className="absolute -bottom-1 -right-1 text-[11px] bg-surface border border-line-strong rounded px-1 font-sans font-bold">
                              {top3[2].country}
                          </div>
                     )}
                  </div>
-                 <span className="text-xs font-bold text-white mb-0.5 truncate w-20 text-center drop-shadow-md">{top3[2].name}</span>
-                 <span className="text-[10px] text-white/70 mb-2 font-mono bg-black/40 px-2 py-0.5 rounded shadow-inner">{top3[2].score.toLocaleString()}</span>
-                 <div className="w-full max-w-[80px] bg-gradient-to-t from-black via-amber-900/80 to-amber-700 h-16 rounded-t-xl border-t border-amber-600 flex flex-col items-center pt-2 relative overflow-hidden shadow-[0_-5px_15px_rgba(217,119,6,0.15)] group">
-                    <div className="absolute inset-0 bg-white/5 group-hover:bg-white/10 transition-colors pointer-events-none" />
-                    <span className="text-xl font-black text-white/90 drop-shadow-md">3</span>
+                 <span className="text-xs font-bold text-ink mb-0.5 truncate w-20 text-center">{top3[2].name}</span>
+                 <span className="text-[11px] text-ink mb-2 tabular-nums bg-surface-soft px-2 py-0.5 rounded">{top3[2].score.toLocaleString()}</span>
+                 <div className="w-full max-w-[80px] h-16 rounded-t-xl border-t border-ink flex flex-col items-center pt-2 relative overflow-hidden group bg-surface">
+                    <div className="absolute inset-0 bg-surface-soft group-hover:bg-surface-soft transition-colors pointer-events-none" />
+                    <span className="text-xl font-black text-ink">3</span>
                     {['daily', 'weekly', 'event'].includes(category) && (
                        <div className="mt-auto mb-1 opacity-80 group-hover:scale-110 transition-transform" title="Rare Reward">
-                           <Medal className="w-5 h-5 text-amber-200 drop-shadow-sm" />
+                           <Medal className="w-5 h-5 text-ink" />
                        </div>
                     )}
                  </div>
@@ -241,18 +241,18 @@ export default function LeaderboardSystem() {
       </div>
 
       {/* Info Bar */}
-      <div className="px-4 py-4 bg-gradient-to-b from-[#0a0a0f] to-black flex flex-col gap-3 shrink-0 relative z-30 border-y border-white/5">
+      <div className="px-4 py-4 flex flex-col gap-3 shrink-0 relative z-30 border-y border-line bg-surface">
           <div className="flex items-center justify-between">
-              <div className="flex items-center gap-2 bg-white/5 px-3 py-1.5 rounded-lg border border-white/10">
+              <div className="flex items-center gap-2 bg-surface-soft px-3 py-1.5 rounded-lg border border-line">
                  {['daily', 'weekly', 'event'].includes(category) ? (
                     <>
-                      <Clock className="w-4 h-4 text-nx-cyan animate-pulse" />
-                      <span className="text-xs uppercase tracking-widest text-white/70">Ends In: <span className="text-nx-cyan font-bold block sm:inline">{timeLeft}</span></span>
+                      <Clock className="w-4 h-4 text-ink" />
+                      <span className="text-xs text-ink">Ends In: <span className="text-ink font-bold block sm:inline">{timeLeft}</span></span>
                     </>
                  ) : (
                     <>
-                      <Globe2 className="w-4 h-4 text-nx-cyan" />
-                      <span className="text-xs uppercase tracking-widest text-white/70">Standings: <span className="text-white font-bold">Your Local Best vs Simulated Bracket</span></span>
+                      <Globe2 className="w-4 h-4 text-ink" />
+                      <span className="text-xs text-ink">Standings: <span className="text-ink font-bold">Your Local Best vs Simulated Bracket</span></span>
                     </>
                  )}
               </div>
@@ -264,7 +264,7 @@ export default function LeaderboardSystem() {
                   setLiveUpdate(me ? `Your Bracket Rank: #${me.rank} (${me.score.toLocaleString()} PTS)` : 'Located your position in bracket');
                   setTimeout(() => setLiveUpdate(null), 2800);
                 }}
-                className="flex items-center gap-1.5 px-4 py-2 bg-white/5 hover:bg-nx-cyan hover:text-black hover:border-nx-cyan text-white/80 rounded-lg border border-white/10 transition-all text-xs font-bold uppercase tracking-wider group"
+                className="flex items-center gap-1.5 px-4 py-2 bg-surface-soft hover:bg-ink hover:text-ink hover:border-ink text-ink rounded-lg border border-line transition-all text-xs font-bold group hover:text-ink hover:text-white"
               >
                  <LocateFixed className="w-3.5 h-3.5 group-hover:rotate-180 transition-transform duration-500" />
                  Find Me
@@ -274,13 +274,13 @@ export default function LeaderboardSystem() {
           {/* Search Bar & Filters */}
           <div className="flex items-center gap-2 relative">
               <div className="relative flex-1">
-                  <Search className="w-4 h-4 text-white/40 absolute left-3 top-1/2 -translate-y-1/2" />
+                  <Search className="w-4 h-4 text-ink-muted absolute left-3 top-1/2 -translate-y-1/2" />
                   <input 
                      type="text" 
                      placeholder="Search Global Player..." 
                      value={search}
                      onChange={(e) => setSearch(e.target.value)}
-                     className="w-full bg-white/[0.03] border border-white/10 rounded-xl py-2.5 pl-10 pr-4 text-sm text-white placeholder:text-white/30 focus:outline-none focus:border-nx-cyan/50 focus:bg-white/10 focus:shadow-[0_0_15px_rgba(0,240,255,0.15)] transition-all font-medium"
+                     className="w-full bg-surface-soft border border-line rounded-xl py-2.5 pl-10 pr-4 text-sm text-ink placeholder:text-ink-muted focus:outline-none focus:border-ink focus:bg-surface-soft transition-all font-medium"
                   />
               </div>
               <button
@@ -294,9 +294,9 @@ export default function LeaderboardSystem() {
                   }}
                   aria-label="Cycle Grid Filter"
                   title="Cycle Grid Size Filter"
-                  className="h-10 px-3 shrink-0 bg-white/[0.03] hover:bg-white/10 border border-white/10 rounded-xl flex items-center justify-center gap-1.5 transition-colors text-[10px] font-bold uppercase text-white/70"
+                  className="h-10 px-3 shrink-0 bg-surface-soft hover:bg-surface-soft border border-line rounded-xl flex items-center justify-center gap-1.5 transition-colors text-[11px] font-bold text-ink"
               >
-                  <LayoutDashboard className="w-4 h-4 text-white/70" />
+                  <LayoutDashboard className="w-4 h-4 text-ink" />
                   <span>{selectedGridFilter === 'all' ? 'All' : `${selectedGridFilter}×${selectedGridFilter}`}</span>
               </button>
           </div>
@@ -310,26 +310,26 @@ export default function LeaderboardSystem() {
                  className={cn(
                     "flex items-center gap-3 p-3 rounded-2xl border transition-all cursor-pointer hover:-translate-y-0.5",
                     player.isMe 
-                       ? "bg-nx-cyan/10 border-nx-cyan/50 shadow-[0_0_15px_rgba(0,240,255,0.15)]" 
-                       : "bg-white/[0.04] border-white/5 hover:bg-white/[0.08]"
+                       ? "bg-surface-soft border-ink" 
+                       : "bg-surface-soft border-line hover:bg-surface-soft"
                  )}
               >
-                  <div className="w-8 text-center font-black text-white/50 text-base flex flex-col justify-center items-center">
+                  <div className="w-8 text-center font-black text-ink-muted text-base flex flex-col justify-center items-center">
                      {player.rank}
                   </div>
                   
                   <div className={cn(
-                     "w-12 h-12 rounded-xl flex items-center justify-center font-bold text-xl relative shadow-inner overflow-hidden",
-                     player.tier === 'legend' ? "bg-gradient-to-br from-fuchsia-600 to-red-600 outline outline-2 outline-fuchsia-400" :
-                     player.tier === 'master' ? "bg-gradient-to-br from-red-600 to-orange-600 outline outline-2 outline-red-400" :
-                     player.tier === 'diamond' ? "bg-gradient-to-br from-blue-400 to-indigo-600 outline outline-2 outline-blue-400" :
-                     player.isMe ? "bg-nx-cyan text-black" : "bg-white/10 text-white"
+                     "w-12 h-12 rounded-xl flex items-center justify-center font-bold text-xl relative overflow-hidden",
+                     player.tier === 'legend' ? "outline outline-2 outline-ink bg-ink" :
+                     player.tier === 'master' ? "outline outline-2 outline-danger bg-danger" :
+                     player.tier === 'diamond' ? "outline outline-2 outline-ink bg-ink" :
+                     player.isMe ? "bg-ink text-white" : "bg-surface-soft text-ink"
                   )}>
-                     {player.tier === 'legend' && <Sparkles className="absolute opacity-30 animate-pulse w-full h-full p-2" />}
+                     {player.tier === 'legend' && <Sparkles className="absolute opacity-30 w-full h-full p-2" />}
                      <span className="relative z-10">{player.avatar}</span>
                      
                      {['country', 'global'].includes(category) && player.country && (
-                         <div className="absolute -bottom-1 -right-1 text-[9px] bg-black border border-white/20 rounded-sm px-1 py-0.5 z-20 font-bold shadow-md">
+                         <div className="absolute -bottom-1 -right-1 text-[11px] bg-surface border border-line-strong rounded-sm px-1 py-0.5 z-20 font-bold">
                              {player.country}
                          </div>
                      )}
@@ -337,20 +337,20 @@ export default function LeaderboardSystem() {
                   
                   <div className="flex-1 min-w-0">
                      <div className="flex items-center gap-2 mb-1">
-                         <span className={cn("font-bold truncate text-sm sm:text-base", player.isMe ? "text-nx-cyan" : "text-white")}>{player.name}</span>
-                         {player.isMe && <span className="px-1.5 py-0.5 bg-nx-cyan text-black text-[9px] uppercase tracking-widest font-black rounded shadow-[0_0_5px_rgba(0,240,255,0.5)]">YOU</span>}
-                         {player.tier === 'legend' && <Crown className="w-3.5 h-3.5 text-yellow-400" />}
+                         <span className={cn("font-bold truncate text-sm sm:text-base", player.isMe ? "text-ink" : "text-ink")}>{player.name}</span>
+                         {player.isMe && <span className="px-1.5 py-0.5 bg-ink text-white text-[11px] font-black rounded">You</span>}
+                         {player.tier === 'legend' && <Crown className="w-3.5 h-3.5 text-ink" />}
                      </div>
                      <div className="flex items-center gap-3 text-xs">
-                        <span className="font-mono text-white/80 font-bold bg-black/40 px-2 py-0.5 rounded text-[10px] sm:text-xs tracking-wider">{player.score.toLocaleString()} PTS</span>
+                        <span className="tabular-nums text-ink font-bold bg-surface-soft px-2 py-0.5 rounded text-[11px] sm:text-xs">{player.score.toLocaleString()} PTS</span>
                         <span className={cn(
-                           "text-[9px] uppercase tracking-widest font-black px-1.5 py-0.5 rounded",
-                           player.tier === 'legend' ? "bg-fuchsia-500/20 text-fuchsia-400" :
-                           player.tier === 'master' ? "bg-red-500/20 text-red-400" :
-                           player.tier === 'diamond' ? "bg-blue-500/20 text-blue-400" :
-                           player.tier === 'gold' ? "bg-yellow-500/20 text-yellow-500" :
-                           player.tier === 'silver' ? "bg-slate-400/20 text-slate-400" :
-                           "bg-orange-800/20 text-orange-700"
+                           "text-[11px] font-black px-1.5 py-0.5 rounded",
+                           player.tier === 'legend' ? "bg-surface-soft text-ink" :
+                           player.tier === 'master' ? "bg-danger/10 text-danger" :
+                           player.tier === 'diamond' ? "bg-surface-soft text-ink" :
+                           player.tier === 'gold' ? "bg-accent-soft text-ink" :
+                           player.tier === 'silver' ? "bg-surface-soft text-ink-muted" :
+                           "bg-accent-soft text-ink"
                         )}>{player.tier}</span>
                      </div>
                   </div>
@@ -363,16 +363,16 @@ export default function LeaderboardSystem() {
                             setLiveUpdate(`${player.name} marked as your active Rival target!`);
                             setTimeout(() => setLiveUpdate(null), 2800);
                          }}
-                         className="px-4 py-2 bg-gradient-to-r from-fuchsia-600 to-purple-600 hover:from-fuchsia-500 hover:to-purple-500 text-white font-black text-[10px] sm:text-xs uppercase tracking-widest rounded-lg transition-all shadow-[0_0_15px_rgba(217,70,239,0.4)] shrink-0"
+                         className="px-4 py-2 text-white font-black text-[11px] sm:text-xs rounded-lg transition-all shrink-0 bg-ink"
                      >
                          Rival
                      </button>
                   ) : (
                      <div className="flex flex-col items-end gap-1">
-                        <div className="flex items-center justify-end w-12 shrink-0 bg-black/20 py-1.5 rounded-lg">
-                           {player.trend === 'up' && <div className="text-nx-green font-black text-sm flex items-center pr-2">▲</div>}
-                           {player.trend === 'down' && <div className="text-red-500 font-black text-sm flex items-center pr-2">▼</div>}
-                           {player.trend === 'same' && <div className="text-white/20 font-black text-sm flex items-center pr-2">—</div>}
+                        <div className="flex items-center justify-end w-12 shrink-0 bg-surface-soft py-1.5 rounded-lg">
+                           {player.trend === 'up' && <div className="text-success font-black text-sm flex items-center pr-2">▲</div>}
+                           {player.trend === 'down' && <div className="text-danger font-black text-sm flex items-center pr-2">▼</div>}
+                           {player.trend === 'same' && <div className="text-ink-muted font-black text-sm flex items-center pr-2">—</div>}
                         </div>
                         {category === 'daily' && (
                            <button 
@@ -382,11 +382,11 @@ export default function LeaderboardSystem() {
                                  setLiveUpdate(`Replay preview for ${player.name} is simulated locally`);
                                  setTimeout(() => setLiveUpdate(null), 2800);
                               }}
-                              className="px-2 py-1 bg-white/5 hover:bg-white/10 rounded border border-white/10 transition-colors flex items-center gap-1 group"
+                              className="px-2 py-1 bg-surface-soft hover:bg-surface-soft rounded border border-line transition-colors flex items-center gap-1 group"
                               title="Watch Replay"
                            >
-                              <Play className="w-3 h-3 fill-white/50 group-hover:fill-nx-cyan transition-colors" />
-                              <span className="text-[8px] uppercase font-bold text-white/50 group-hover:text-nx-cyan">Watch</span>
+                              <Play className="w-3 h-3 fill-ink-muted group-hover:fill-ink transition-colors" />
+                              <span className="text-[11px] font-bold text-ink-muted group-hover:text-ink">Watch</span>
                            </button>
                         )}
                      </div>
@@ -401,7 +401,7 @@ export default function LeaderboardSystem() {
                 setLiveUpdate(`All ${players.length} bracket contenders are currently displayed.`);
                 setTimeout(() => setLiveUpdate(null), 2600);
               }}
-              className="w-full py-6 text-xs font-bold text-white/30 uppercase tracking-widest hover:text-white/70 transition-colors bg-white/[0.02] rounded-xl hover:bg-white/[0.05] mt-2 border border-dashed border-white/10 hover:border-white/30"
+              className="w-full py-6 text-xs font-bold text-ink-muted hover:text-ink transition-colors bg-surface-soft rounded-xl hover:bg-surface-soft mt-2 border border-dashed border-line hover:border-line-strong"
           >
               Load More Players
           </button>
@@ -423,10 +423,10 @@ export default function LeaderboardSystem() {
                setTimeout(() => setLiveUpdate(null), 2800);
              }}
              aria-label="Share Rank"
-             className="pointer-events-auto w-12 h-12 bg-indigo-600 hover:bg-indigo-500 text-white rounded-full shadow-[0_0_20px_rgba(79,70,229,0.5)] flex items-center justify-center transition-all hover:scale-110 active:scale-95 group relative"
+             className="pointer-events-auto w-12 h-12 bg-ink hover:bg-ink text-white rounded-full flex items-center justify-center transition-all hover:scale-110 active:scale-95 group relative hover:text-ink hover:text-white"
            >
                <Share2 className="w-5 h-5 group-hover:-translate-y-0.5 transition-transform" />
-               <span className="absolute right-14 bg-black/80 text-white text-[10px] uppercase font-bold px-2 py-1 rounded opacity-0 group-hover:opacity-100 transition-opacity whitespace-nowrap">Share Rank</span>
+               <span className="absolute right-14 bg-surface text-ink text-[11px] font-bold px-2 py-1 rounded opacity-0 group-hover:opacity-100 transition-opacity whitespace-nowrap">Share Rank</span>
            </button>
        </div>
     </div>

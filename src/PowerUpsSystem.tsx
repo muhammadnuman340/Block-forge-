@@ -50,8 +50,8 @@ export const POWER_UPS: PowerUp[] = [
         category: 'core',
         rarity: 'Common',
         icon: Hammer,
-        color: 'text-amber-500',
-        bgGradient: 'from-amber-600/30 to-amber-900/40 border-amber-500/30',
+        color: 'text-ink',
+        bgGradient: 'border-line',
         inventory: 15,
         usage: 'Drag to Target'
     },
@@ -62,8 +62,8 @@ export const POWER_UPS: PowerUp[] = [
         category: 'core',
         rarity: 'Common',
         icon: Undo2,
-        color: 'text-blue-400',
-        bgGradient: 'from-blue-600/30 to-blue-900/40 border-blue-500/30',
+        color: 'text-ink',
+        bgGradient: 'border-line',
         inventory: 24,
         usage: 'Instant Tap Use'
     },
@@ -74,8 +74,8 @@ export const POWER_UPS: PowerUp[] = [
         category: 'core',
         rarity: 'Rare',
         icon: Maximize,
-        color: 'text-cyan-400',
-        bgGradient: 'from-cyan-600/30 to-cyan-900/40 border-cyan-500/30',
+        color: 'text-ink',
+        bgGradient: 'border-line',
         inventory: 8,
         usage: 'Drag to Target'
     },
@@ -86,8 +86,8 @@ export const POWER_UPS: PowerUp[] = [
         category: 'core',
         rarity: 'Rare',
         icon: Shuffle,
-        color: 'text-indigo-400',
-        bgGradient: 'from-indigo-600/30 to-indigo-900/40 border-indigo-500/30',
+        color: 'text-ink',
+        bgGradient: 'border-line',
         inventory: 5,
         usage: 'Instant Tap Use'
     },
@@ -98,8 +98,8 @@ export const POWER_UPS: PowerUp[] = [
         category: 'core',
         rarity: 'Epic',
         icon: Bomb,
-        color: 'text-red-500',
-        bgGradient: 'from-red-600/30 to-red-900/40 border-red-500/30',
+        color: 'text-danger',
+        bgGradient: 'border-line',
         inventory: 3,
         usage: 'Drag to Target'
     },
@@ -110,8 +110,8 @@ export const POWER_UPS: PowerUp[] = [
         category: 'core',
         rarity: 'Epic',
         icon: Timer,
-        color: 'text-sky-300',
-        bgGradient: 'from-sky-600/30 to-sky-900/40 border-sky-500/30',
+        color: 'text-ink',
+        bgGradient: 'border-line',
         inventory: 2,
         usage: 'Instant Tap Use'
     },
@@ -122,8 +122,8 @@ export const POWER_UPS: PowerUp[] = [
         category: 'core',
         rarity: 'Epic',
         icon: Sparkles,
-        color: 'text-fuchsia-400',
-        bgGradient: 'from-fuchsia-600/30 to-fuchsia-900/40 border-fuchsia-500/30',
+        color: 'text-ink',
+        bgGradient: 'border-line',
         inventory: 4,
         usage: 'Instant Tap Use'
     },
@@ -134,8 +134,8 @@ export const POWER_UPS: PowerUp[] = [
         category: 'core',
         rarity: 'Legendary',
         icon: Magnet,
-        color: 'text-rose-400',
-        bgGradient: 'from-rose-600/30 to-rose-900/40 border-rose-500/30',
+        color: 'text-danger',
+        bgGradient: 'border-line',
         inventory: 1,
         usage: 'Instant Tap Use'
     },
@@ -148,8 +148,8 @@ export const POWER_UPS: PowerUp[] = [
         category: 'advanced',
         rarity: 'Epic',
         icon: Dna,
-        color: 'text-lime-400',
-        bgGradient: 'from-lime-600/30 to-lime-900/40 border-lime-500/30',
+        color: 'text-success',
+        bgGradient: 'border-line',
         inventory: 2,
         usage: 'Instant Tap Use'
     },
@@ -160,8 +160,8 @@ export const POWER_UPS: PowerUp[] = [
         category: 'advanced',
         rarity: 'Rare',
         icon: Zap,
-        color: 'text-yellow-400',
-        bgGradient: 'from-yellow-600/30 to-yellow-900/40 border-yellow-500/30',
+        color: 'text-ink',
+        bgGradient: 'border-line',
         inventory: 12,
         usage: 'Instant Tap Use'
     },
@@ -172,8 +172,8 @@ export const POWER_UPS: PowerUp[] = [
         category: 'advanced',
         rarity: 'Legendary',
         icon: CloudRain,
-        color: 'text-yellow-300',
-        bgGradient: 'from-yellow-600/30 to-yellow-900/40 border-yellow-500/30',
+        color: 'text-ink',
+        bgGradient: 'border-line',
         inventory: 0,
         usage: 'Instant Tap Use'
     },
@@ -184,8 +184,8 @@ export const POWER_UPS: PowerUp[] = [
         category: 'advanced',
         rarity: 'Legendary',
         icon: Flame,
-        color: 'text-orange-500',
-        bgGradient: 'from-orange-600/30 to-orange-900/40 border-orange-500/30',
+        color: 'text-ink',
+        bgGradient: 'border-line',
         inventory: 1,
         usage: 'Auto Trigger'
     },
@@ -196,8 +196,8 @@ export const POWER_UPS: PowerUp[] = [
         category: 'advanced',
         rarity: 'Epic',
         icon: Copy,
-        color: 'text-teal-400',
-        bgGradient: 'from-teal-600/30 to-teal-900/40 border-teal-500/30',
+        color: 'text-ink',
+        bgGradient: 'border-line',
         inventory: 5,
         usage: 'Instant Tap Use'
     },
@@ -208,8 +208,8 @@ export const POWER_UPS: PowerUp[] = [
         category: 'advanced',
         rarity: 'Mythic',
         icon: Skull,
-        color: 'text-purple-500',
-        bgGradient: 'from-purple-600/30 to-purple-900/40 border-purple-500/30',
+        color: 'text-ink',
+        bgGradient: 'border-line',
         inventory: 0,
         usage: 'Instant Tap Use'
     },
@@ -222,8 +222,8 @@ export const POWER_UPS: PowerUp[] = [
         category: 'passive',
         rarity: 'Rare',
         icon: Gem,
-        color: 'text-emerald-400',
-        bgGradient: 'from-emerald-600/30 to-emerald-900/40 border-emerald-500/30',
+        color: 'text-success',
+        bgGradient: 'border-line',
         inventory: 50,
         usage: 'Pre-Match Equip'
     },
@@ -234,8 +234,8 @@ export const POWER_UPS: PowerUp[] = [
         category: 'passive',
         rarity: 'Legendary',
         icon: Shield,
-        color: 'text-blue-500',
-        bgGradient: 'from-blue-600/30 to-blue-900/40 border-blue-500/30',
+        color: 'text-ink',
+        bgGradient: 'border-line',
         inventory: 3,
         usage: 'Pre-Match Equip'
     },
@@ -246,8 +246,8 @@ export const POWER_UPS: PowerUp[] = [
         category: 'passive',
         rarity: 'Epic',
         icon: ArrowUpCircle,
-        color: 'text-orange-400',
-        bgGradient: 'from-orange-600/30 to-orange-900/40 border-orange-500/30',
+        color: 'text-ink',
+        bgGradient: 'border-line',
         inventory: 15,
         usage: 'Pre-Match Equip'
     }
@@ -357,12 +357,12 @@ export default function PowerUpsSystem() {
 
     const getRarityColor = (rarity: string) => {
         switch(rarity) {
-            case 'Common': return 'text-slate-400 bg-slate-400/10 border-slate-400/20';
-            case 'Rare': return 'text-blue-400 bg-blue-400/10 border-blue-400/20';
-            case 'Epic': return 'text-purple-400 bg-purple-400/10 border-purple-400/20';
-            case 'Legendary': return 'text-yellow-400 bg-yellow-400/10 border-yellow-400/20';
-            case 'Mythic': return 'text-rose-400 bg-rose-400/10 border-rose-400/20';
-            default: return 'text-white/50 bg-white/5 border-white/10';
+            case 'Common': return 'text-ink-muted bg-surface-soft border-line-strong';
+            case 'Rare': return 'text-ink bg-surface-soft border-line';
+            case 'Epic': return 'text-ink bg-surface-soft border-line';
+            case 'Legendary': return 'text-ink bg-accent-soft border-line';
+            case 'Mythic': return 'text-danger bg-danger/10 border-line';
+            default: return 'text-ink-muted bg-surface-soft border-line';
         }
     };
 
@@ -372,33 +372,33 @@ export default function PowerUpsSystem() {
         const cost = POWERUP_COIN_COST[detailItem.id] ?? 150;
 
         return (
-            <div className="flex flex-col h-full w-full bg-[#0a0a0f]">
+            <div className="flex flex-col h-full w-full bg-surface">
                 {/* Detail Header */}
-                <div className={cn("px-6 py-8 sm:py-12 relative border-b border-white/5 shrink-0 bg-gradient-to-br transition-colors", detailItem.bgGradient)}>
-                    <div className="absolute inset-0 bg-black/40 backdrop-blur-sm" />
+                <div className={cn("px-6 py-8 sm:py-12 relative border-b border-line shrink-0 transition-colors", detailItem.bgGradient)}>
+                    <div className="absolute inset-0 bg-surface-soft" />
                     
                     <div className="relative z-10 flex flex-col items-center text-center max-w-sm mx-auto gap-3">
                         <button 
                             onClick={() => { audio.playTap(); setDetailItem(null); }}
-                            className="absolute -top-2 sm:top-0 left-0 flex items-center gap-2 text-white/70 hover:text-white uppercase tracking-widest text-[10px] font-bold px-3 py-1.5 rounded-lg bg-black/40 border border-white/10"
+                            className="absolute -top-2 sm:top-0 left-0 flex items-center gap-2 text-ink hover:text-ink text-[11px] font-bold px-3 py-1.5 rounded-lg bg-surface-soft border border-line"
                         >
                             <ChevronLeft className="w-4 h-4" /> Back
                         </button>
 
-                        <div className={cn("px-3 py-1 rounded border text-[10px] uppercase font-black tracking-widest self-center", getRarityColor(detailItem.rarity))}>
+                        <div className={cn("px-3 py-1 rounded border text-[11px] font-black self-center", getRarityColor(detailItem.rarity))}>
                             {detailItem.rarity} Power-Up
                         </div>
 
-                        <div className={cn("w-20 h-20 sm:w-28 sm:h-28 rounded-3xl flex items-center justify-center border shadow-[0_0_40px_rgba(0,0,0,0.5)] bg-black/60 backdrop-blur-md relative", getInventory(detailItem.id) > 0 ? "border-white/20" : "border-red-500/30")}>
-                             {getInventory(detailItem.id) === 0 && <Lock className="absolute top-2 right-2 w-4 h-4 text-red-500" />}
-                             <detailItem.icon className={cn("w-10 h-10 sm:w-14 sm:h-14", detailItem.color, "drop-shadow-[0_0_15px_currentColor]")} />
+                        <div className={cn("w-20 h-20 sm:w-28 sm:h-28 rounded-3xl flex items-center justify-center border bg-surface relative", getInventory(detailItem.id) > 0 ? "border-line-strong" : "border-line")}>
+                             {getInventory(detailItem.id) === 0 && <Lock className="absolute top-2 right-2 w-4 h-4 text-danger" />}
+                             <detailItem.icon className={cn("w-10 h-10 sm:w-14 sm:h-14", detailItem.color, "")} />
                         </div>
                         
                         <div>
-                            <h2 className="text-2xl sm:text-3xl font-black italic tracking-widest uppercase drop-shadow-md text-white mb-2">
+                            <h2 className="text-2xl sm:text-3xl font-black text-ink mb-2">
                                 {detailItem.title}
                             </h2>
-                            <p className="text-white/70 text-xs sm:text-sm font-medium leading-relaxed bg-black/40 p-3.5 rounded-xl border border-white/5">
+                            <p className="text-ink text-xs sm:text-sm font-medium leading-relaxed bg-surface-soft p-3.5 rounded-xl border border-line">
                                 {detailItem.description}
                             </p>
                         </div>
@@ -407,25 +407,25 @@ export default function PowerUpsSystem() {
 
                 <div className="p-6 flex-1 overflow-y-auto w-full max-w-lg mx-auto space-y-5">
                     {statusBanner && (
-                        <div className="p-3 rounded-xl bg-fuchsia-500/15 border border-fuchsia-500/40 text-fuchsia-200 text-xs font-bold text-center">
+                        <div className="p-3 rounded-xl bg-surface-soft border border-line text-ink text-xs font-bold text-center">
                             {statusBanner}
                         </div>
                     )}
 
                     <div className="grid grid-cols-2 gap-4">
-                        <div className="bg-[#12121a] p-4 rounded-2xl border border-white/5 flex flex-col gap-1 items-center justify-center text-center">
-                            <span className="text-[10px] font-black uppercase tracking-widest text-white/30">Total Owned</span>
-                            <span className={cn("text-3xl font-black", getInventory(detailItem.id) > 0 ? "text-emerald-400" : "text-red-400")}>
+                        <div className="bg-surface p-4 rounded-2xl border border-line flex flex-col gap-1 items-center justify-center text-center">
+                            <span className="text-[11px] font-black text-ink-muted">Total Owned</span>
+                            <span className={cn("text-3xl font-black", getInventory(detailItem.id) > 0 ? "text-success" : "text-danger")}>
                                 {getInventory(detailItem.id)}
                             </span>
                         </div>
-                        <div className="bg-[#12121a] p-4 rounded-2xl border border-white/5 flex flex-col gap-1 items-center justify-center text-center">
-                            <span className="text-[10px] font-black uppercase tracking-widest text-white/30">Usage Type</span>
+                        <div className="bg-surface p-4 rounded-2xl border border-line flex flex-col gap-1 items-center justify-center text-center">
+                            <span className="text-[11px] font-black text-ink-muted">Usage Type</span>
                             <div className="flex items-center gap-1.5 mt-1">
-                                {detailItem.usage === 'Drag to Target' && <Crosshair className="w-4 h-4 text-cyan-400" />}
-                                {detailItem.usage === 'Instant Tap Use' && <Zap className="w-4 h-4 text-yellow-400" />}
-                                {detailItem.usage === 'Auto Trigger' && <Sparkles className="w-4 h-4 text-fuchsia-400" />}
-                                <span className={cn("text-[10px] sm:text-xs font-bold uppercase tracking-wide", detailItem.color)}>
+                                {detailItem.usage === 'Drag to Target' && <Crosshair className="w-4 h-4 text-ink" />}
+                                {detailItem.usage === 'Instant Tap Use' && <Zap className="w-4 h-4 text-ink" />}
+                                {detailItem.usage === 'Auto Trigger' && <Sparkles className="w-4 h-4 text-ink" />}
+                                <span className={cn("text-[11px] sm:text-xs font-bold tracking-wide", detailItem.color)}>
                                     {detailItem.usage}
                                 </span>
                             </div>
@@ -434,13 +434,13 @@ export default function PowerUpsSystem() {
 
                     {/* Equip to 3-Slot Loadout */}
                     {isEquippable && (
-                        <div className="bg-[#12121a] p-4 rounded-2xl border border-white/10 space-y-3">
+                        <div className="bg-surface p-4 rounded-2xl border border-line space-y-3">
                             <div className="flex items-center justify-between">
-                                <span className="text-[10px] font-black uppercase tracking-widest text-white/50">
+                                <span className="text-[11px] font-black text-ink-muted">
                                     Equip to Match Loadout
                                 </span>
                                 {equippedSlot !== -1 && (
-                                    <span className="text-[10px] font-black uppercase tracking-widest text-emerald-400 flex items-center gap-1">
+                                    <span className="text-[11px] font-black text-success flex items-center gap-1">
                                         <CheckCircle2 className="w-3.5 h-3.5" /> Active in Slot {equippedSlot + 1}
                                     </span>
                                 )}
@@ -457,10 +457,10 @@ export default function PowerUpsSystem() {
                                                     : handleEquipToSlot(detailItem.id, slotIdx)
                                             }
                                             className={cn(
-                                                "py-2.5 px-3 rounded-xl border text-xs font-black uppercase tracking-wider transition-all",
+                                                "py-2.5 px-3 rounded-xl border text-xs font-black transition-all",
                                                 isThisSlot
-                                                    ? "bg-emerald-500/20 border-emerald-400 text-emerald-300 shadow-[0_0_15px_rgba(16,185,129,0.3)]"
-                                                    : "bg-black/50 border-white/10 text-white/70 hover:bg-white/10 hover:text-white"
+                                                    ? "bg-success/10 border-success text-success"
+                                                    : "bg-surface-soft border-line text-ink hover:bg-surface-soft hover:text-ink"
                                             )}
                                         >
                                             {isThisSlot ? `Unequip #${slotIdx + 1}` : `Equip Slot ${slotIdx + 1}`}
@@ -473,13 +473,13 @@ export default function PowerUpsSystem() {
 
                     {/* Passive Perk Status */}
                     {detailItem.category === 'passive' && (
-                        <div className="bg-[#12121a] p-4 rounded-2xl border border-emerald-500/20 flex items-center justify-between gap-4">
+                        <div className="bg-surface p-4 rounded-2xl border border-line flex items-center justify-between gap-4">
                             <div>
-                                <div className="text-xs font-black uppercase tracking-wider text-emerald-400 flex items-center gap-1.5">
+                                <div className="text-xs font-black text-success flex items-center gap-1.5">
                                     <CheckCircle2 className="w-4 h-4" />
                                     {getInventory(detailItem.id) > 0 ? 'Passive Perk Active' : 'Passive Perk Inactive'}
                                 </div>
-                                <div className="text-[10px] text-white/50 mt-0.5">
+                                <div className="text-[11px] text-ink-muted mt-0.5">
                                     Applies automatically during matches while owned without using a 3-slot tactical slot.
                                 </div>
                             </div>
@@ -488,14 +488,14 @@ export default function PowerUpsSystem() {
 
                     {/* Restock with Coins */}
                     {detailItem.category !== 'passive' && (
-                        <div className="bg-[#12121a] p-4 rounded-2xl border border-white/10 flex items-center justify-between gap-4">
+                        <div className="bg-surface p-4 rounded-2xl border border-line flex items-center justify-between gap-4">
                             <div>
-                                <div className="text-xs font-black uppercase tracking-wider text-white">Forge +1 Charge</div>
-                                <div className="text-[10px] text-white/40">Instant Armory synthesis</div>
+                                <div className="text-xs font-black text-ink">Forge +1 Charge</div>
+                                <div className="text-[11px] text-ink-muted">Instant Armory synthesis</div>
                             </div>
                             <button
                                 onClick={() => handleBuyCharge(detailItem)}
-                                className="px-4 py-2.5 rounded-xl bg-gradient-to-r from-amber-500 to-yellow-500 hover:from-amber-400 hover:to-yellow-400 text-black font-black text-xs uppercase tracking-widest flex items-center gap-1.5 shadow-[0_0_15px_rgba(245,158,11,0.3)] active:scale-95 transition-all"
+                                className="px-4 py-2.5 rounded-xl text-ink font-black text-xs flex items-center gap-1.5 active:scale-95 transition-all bg-accent"
                             >
                                 <Coins className="w-4 h-4" />
                                 {cost} Coins
@@ -508,34 +508,34 @@ export default function PowerUpsSystem() {
     }
 
     return (
-        <div className="flex flex-col h-full w-full bg-[#0a0a0f] pb-8 sm:pb-0">
+        <div className="flex flex-col h-full w-full bg-surface pb-8 sm:pb-0">
              {/* Header */}
-             <div className="px-6 py-4 bg-gradient-to-b from-[#1a1a24] to-[#0a0a0f] border-b border-white/5 shrink-0">
+             <div className="px-6 py-4 border-b border-line shrink-0 bg-surface">
                 <div className="flex justify-between items-center z-10">
                     <div>
-                        <h1 className="text-2xl sm:text-3xl font-black italic tracking-widest uppercase flex items-center gap-2 drop-shadow-md text-white">
-                            <Zap className="w-6 h-6 sm:w-8 sm:h-8 text-fuchsia-500" />
+                        <h1 className="text-2xl sm:text-3xl font-black flex items-center gap-2 text-ink">
+                            <Zap className="w-6 h-6 sm:w-8 sm:h-8 text-ink" />
                             Armory & Loadout
                         </h1>
-                        <p className="text-[10px] sm:text-xs text-white/40 mt-0.5 uppercase tracking-widest font-bold">
+                        <p className="text-[11px] sm:text-xs text-ink-muted mt-0.5 font-bold">
                             Equip up to 3 active power-ups for in-match tactical deployment
                         </p>
                     </div>
                 </div>
 
                 {statusBanner && (
-                    <div className="mt-3 px-3 py-2 rounded-xl bg-fuchsia-500/15 border border-fuchsia-500/40 text-fuchsia-200 text-xs font-bold text-center">
+                    <div className="mt-3 px-3 py-2 rounded-xl bg-surface-soft border border-line text-ink text-xs font-bold text-center">
                         {statusBanner}
                     </div>
                 )}
 
                 {/* 3-Slot Equipped Loadout Bar (Step 3) */}
-                <div className="mt-4 bg-[#12121a] border border-white/10 rounded-2xl p-3 sm:p-4">
+                <div className="mt-4 bg-surface border border-line rounded-2xl p-3 sm:p-4">
                     <div className="flex items-center justify-between mb-2.5">
-                        <span className="text-[10px] font-black uppercase tracking-widest text-fuchsia-400 flex items-center gap-1.5">
+                        <span className="text-[11px] font-black text-ink flex items-center gap-1.5">
                             <Crosshair className="w-3.5 h-3.5" /> Active 3-Slot Match Loadout
                         </span>
-                        <span className="text-[10px] text-white/40 font-bold uppercase tracking-wider">
+                        <span className="text-[11px] text-ink-muted font-bold">
                             Target Slot: #{selectedSlotIdx + 1}
                         </span>
                     </div>
@@ -556,26 +556,26 @@ export default function PowerUpsSystem() {
                                     className={cn(
                                         "relative rounded-xl border p-2.5 sm:p-3 flex items-center gap-2.5 cursor-pointer transition-all",
                                         isSelected
-                                            ? "bg-fuchsia-500/15 border-fuchsia-400 shadow-[0_0_15px_rgba(217,70,239,0.25)]"
-                                            : "bg-black/50 border-white/10 hover:border-white/25"
+                                            ? "bg-surface-soft border-ink"
+                                            : "bg-surface-soft border-line hover:border-line-strong"
                                     )}
                                 >
-                                    <div className="w-9 h-9 sm:w-10 sm:h-10 rounded-xl bg-black/60 border border-white/10 flex items-center justify-center shrink-0">
+                                    <div className="w-9 h-9 sm:w-10 sm:h-10 rounded-xl bg-surface border border-line flex items-center justify-center shrink-0">
                                         {itemMeta ? (
                                             <itemMeta.icon className={cn("w-5 h-5", itemMeta.color)} />
                                         ) : (
-                                            <Plus className="w-4 h-4 text-white/30" />
+                                            <Plus className="w-4 h-4 text-ink-muted" />
                                         )}
                                     </div>
                                     <div className="min-w-0 flex-1">
-                                        <div className="text-[9px] font-black uppercase tracking-widest text-white/40">
+                                        <div className="text-[11px] font-black text-ink-muted">
                                             Slot {slotIdx + 1}
                                         </div>
-                                        <div className="text-xs font-bold text-white truncate">
+                                        <div className="text-xs font-bold text-ink truncate">
                                             {itemMeta ? itemMeta.title : 'Empty Slot'}
                                         </div>
                                         {itemMeta && (
-                                            <div className="text-[9px] font-bold text-emerald-400">
+                                            <div className="text-[11px] font-bold text-success">
                                                 x{count} Owned
                                             </div>
                                         )}
@@ -587,7 +587,7 @@ export default function PowerUpsSystem() {
                                                 handleUnequipSlot(slotIdx);
                                             }}
                                             title="Unequip slot"
-                                            className="text-[9px] font-black uppercase tracking-wider px-1.5 py-1 rounded bg-white/5 hover:bg-red-500/20 text-white/50 hover:text-red-300 border border-white/10"
+                                            className="text-[11px] font-black px-1.5 py-1 rounded bg-surface-soft hover:bg-danger/10 text-ink-muted hover:text-danger border border-line"
                                         >
                                             Clear
                                         </button>
@@ -600,17 +600,17 @@ export default function PowerUpsSystem() {
             </div>
 
             {/* Category Tabs */}
-            <div className="px-4 py-3 border-b border-white/5 overflow-x-auto no-scrollbar flex shrink-0">
+            <div className="px-4 py-3 border-b border-line overflow-x-auto no-scrollbar flex shrink-0">
                 <div className="flex gap-2">
                     {categories.map((cat) => (
                         <button
                             key={cat.id}
                             onClick={() => { audio.playMenuHover(); setActiveTab(cat.id); }}
                             className={cn(
-                                "px-4 py-1.5 rounded-lg text-[10px] sm:text-xs font-bold uppercase tracking-widest transition-all whitespace-nowrap",
+                                "px-4 py-1.5 rounded-lg text-[11px] sm:text-xs font-bold transition-all whitespace-nowrap",
                                 activeTab === cat.id 
-                                    ? "bg-fuchsia-500 text-white shadow-[0_0_15px_rgba(217,70,239,0.4)] border border-fuchsia-400" 
-                                    : "bg-black/40 text-white/50 hover:bg-white/10 hover:text-white border border-white/5"
+                                    ? "bg-ink text-white border border-ink" 
+                                    : "bg-surface-soft text-ink-muted hover:bg-surface-soft hover:text-ink border border-line"
                             )}
                         >
                             {cat.label}
@@ -640,34 +640,34 @@ export default function PowerUpsSystem() {
                                     className={cn(
                                         "relative overflow-hidden rounded-2xl border p-4 flex flex-col gap-3 cursor-pointer group transition-all duration-300",
                                         equippedSlot !== -1
-                                            ? "bg-[#161426] border-emerald-400/50 shadow-[0_0_20px_rgba(16,185,129,0.15)]"
-                                            : "bg-[#12121a] border-white/5 hover:bg-[#1a1a24] hover:border-white/20",
+                                            ? "bg-surface border-success"
+                                            : "bg-surface border-line hover:bg-surface hover:border-line-strong",
                                         owned === 0 && "opacity-60 grayscale-[50%]"
                                     )}
                                 >
                                     {/* Rarity Tag */}
-                                    <div className={cn("absolute top-2 left-2 px-1.5 py-0.5 rounded text-[8px] font-black uppercase tracking-widest border", getRarityColor(item.rarity))}>
+                                    <div className={cn("absolute top-2 left-2 px-1.5 py-0.5 rounded text-[11px] font-black border", getRarityColor(item.rarity))}>
                                         {item.rarity}
                                     </div>
 
                                     {/* Count Badge */}
                                     <div className={cn(
-                                        "absolute top-2 right-2 px-2 py-0.5 rounded text-[10px] font-black",
-                                        owned > 0 ? "bg-white/10 text-white" : "bg-red-500/20 text-red-500 border border-red-500/30"
+                                        "absolute top-2 right-2 px-2 py-0.5 rounded text-[11px] font-black",
+                                        owned > 0 ? "bg-surface-soft text-ink" : "bg-danger/10 text-danger border border-line"
                                     )}>
                                         x{owned}
                                     </div>
 
                                     {/* Icon Display */}
-                                    <div className={cn("w-14 h-14 sm:w-16 sm:h-16 mx-auto mt-6 rounded-2xl flex items-center justify-center border shadow-lg transition-transform duration-500 group-hover:scale-110", item.bgGradient)}>
-                                         <div className="absolute inset-0 bg-black/20 rounded-2xl" />
-                                         <item.icon className={cn("relative z-10 w-7 h-7 sm:w-8 sm:h-8", item.color, "drop-shadow-lg")} />
+                                    <div className={cn("w-14 h-14 sm:w-16 sm:h-16 mx-auto mt-6 rounded-2xl flex items-center justify-center border transition-transform duration-500 group-hover:scale-110", item.bgGradient)}>
+                                         <div className="absolute inset-0 bg-surface-soft rounded-2xl" />
+                                         <item.icon className={cn("relative z-10 w-7 h-7 sm:w-8 sm:h-8", item.color, "")} />
                                     </div>
 
                                     {/* Details */}
                                     <div className="text-center mt-auto">
-                                        <h3 className="font-bold text-white text-xs sm:text-sm uppercase tracking-wide truncate mb-1">{item.title}</h3>
-                                        <p className="text-[9px] text-white/40 uppercase tracking-widest truncate mb-2">{item.usage}</p>
+                                        <h3 className="font-bold text-ink text-xs sm:text-sm tracking-wide truncate mb-1">{item.title}</h3>
+                                        <p className="text-[11px] text-ink-muted truncate mb-2">{item.usage}</p>
 
                                         {canEquip && (
                                             <button
@@ -680,12 +680,12 @@ export default function PowerUpsSystem() {
                                                     }
                                                 }}
                                                 className={cn(
-                                                    "w-full py-1.5 rounded-lg text-[10px] font-black uppercase tracking-widest border transition-all",
+                                                    "w-full py-1.5 rounded-lg text-[11px] font-black border transition-all",
                                                     equippedSlot !== -1
-                                                        ? "bg-emerald-500/20 border-emerald-400 text-emerald-300"
+                                                        ? "bg-success/10 border-success text-success"
                                                         : owned > 0
-                                                        ? "bg-fuchsia-500/20 border-fuchsia-400/40 text-fuchsia-300 hover:bg-fuchsia-500/30"
-                                                        : "bg-white/5 border-white/10 text-white/30"
+                                                        ? "bg-surface-soft border-line text-ink hover:bg-surface-soft"
+                                                        : "bg-surface-soft border-line text-ink-muted"
                                                 )}
                                             >
                                                 {equippedSlot !== -1

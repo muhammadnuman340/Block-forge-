@@ -60,7 +60,7 @@ export const LineClearParticles = React.memo(
     r,
     c,
     gridSize,
-    colorClass = 'bg-white',
+    colorClass = 'bg-surface',
   }: {
     r?: number;
     c?: number;
@@ -106,7 +106,7 @@ export const LineClearParticles = React.memo(
               opacity: [1, 1, 0],
             }}
             transition={{ duration: p.life, ease: 'easeOut' }}
-            className={cn('absolute rounded-full shadow-[0_0_8px_currentColor]', colorClass)}
+            className={cn('absolute rounded-full', colorClass)}
             style={{ width: 6, height: 6 }}
           />
         ))}
@@ -163,7 +163,7 @@ export const FloatingCalloutsLayer = React.memo(
           transition={{ duration: 0.9, ease: 'circOut' }}
           onAnimationComplete={() => onRemove(t.id)}
           className={cn(
-            'fixed pointer-events-none z-[200] font-black italic tracking-wider drop-shadow-[0_10px_20px_rgba(0,0,0,0.8)] text-lg sm:text-3xl text-center floating-text whitespace-pre-line',
+            'fixed pointer-events-none z-[200] font-black  text-lg sm:text-3xl text-center floating-text whitespace-pre-line',
             t.color
           )}
           style={{ translateX: '-50%', translateY: '-50%' }}
@@ -190,33 +190,33 @@ export const OverdriveMeterBar = React.memo(
     return (
       <div
         className={cn(
-          'w-full rounded-xl border transition-all backdrop-blur-md',
+          'w-full rounded-xl border transition-all',
           compact ? 'px-2.5 py-1.5' : 'px-3 py-2.5',
           isActive
-            ? 'bg-gradient-to-r from-amber-500/20 via-fuchsia-500/20 to-nx-cyan/20 border-amber-300/60 shadow-[0_0_18px_rgba(251,191,36,0.3)]'
-            : 'bg-black/45 border-white/10'
+            ? 'border-ink bg-accent-soft'
+            : 'bg-surface-soft border-line'
         )}
       >
-        <div className="flex items-center justify-between text-[10px] font-mono font-bold uppercase tracking-wider mb-1">
-          <span className={cn('flex items-center gap-1', isActive ? 'text-amber-300' : 'text-slate-300')}>
-            {isActive ? <Flame className="w-3.5 h-3.5 text-amber-300" /> : <Zap className="w-3 h-3 text-nx-cyan" />}
+        <div className="flex items-center justify-between text-[11px] tabular-nums font-bold mb-1">
+          <span className={cn('flex items-center gap-1', isActive ? 'text-ink' : 'text-ink')}>
+            {isActive ? <Flame className="w-3.5 h-3.5 text-ink" /> : <Zap className="w-3 h-3 text-ink" />}
             {isActive
               ? boostAllowed
                 ? 'OVERDRIVE 1.5×'
-                : 'FLOW SURGE'
-              : 'FORGE OVERDRIVE'}
+                : 'Flow surge'
+              : 'Forge overdrive'}
           </span>
-          <span className={cn('tabular-nums', isActive ? 'text-white' : 'text-nx-cyan')}>
+          <span className={cn('tabular-nums', isActive ? 'text-ink' : 'text-ink')}>
             {isActive ? `${overdrive.activeMovesLeft} MOVES` : `${Math.round(overdrive.charge)}%`}
           </span>
         </div>
-        <div className="w-full h-1.5 bg-white/10 rounded-full overflow-hidden">
+        <div className="w-full h-1.5 bg-surface-soft rounded-full overflow-hidden">
           <div
             className={cn(
               'h-full rounded-full transition-all duration-200',
               isActive
-                ? 'bg-gradient-to-r from-amber-400 via-fuchsia-400 to-nx-cyan'
-                : 'bg-gradient-to-r from-nx-cyan to-indigo-400'
+                ? 'bg-accent'
+                : 'bg-ink'
             )}
             style={{ width: `${isActive ? 100 : Math.min(100, Math.max(0, overdrive.charge))}%` }}
           />
@@ -249,13 +249,13 @@ export const HoldSlotWidget = React.memo(
       return (
         <div
           className={cn(
-            'rounded-2xl border border-white/10 bg-white/[0.03] flex items-center justify-center gap-1.5 text-slate-500',
+            'rounded-2xl border border-line bg-surface-soft flex items-center justify-center gap-1.5 text-ink-muted',
             compact ? 'w-12 h-12 flex-col' : 'w-full py-3 px-3'
           )}
           title="Hold pocket disabled in competitive/hardcore modes"
         >
           <Lock className="w-3.5 h-3.5" />
-          <span className="text-[8px] font-mono font-bold uppercase tracking-wider">LOCKED</span>
+          <span className="text-[11px] tabular-nums font-bold">Locked</span>
         </div>
       );
     }
@@ -275,14 +275,14 @@ export const HoldSlotWidget = React.memo(
           'relative rounded-2xl border transition-all flex items-center justify-center group active:scale-95',
           compact ? 'w-12 h-12' : 'w-full min-h-[76px] px-3 py-2 flex-col gap-1.5',
           !canSwapNow
-            ? 'bg-white/5 border-white/10 opacity-50 cursor-not-allowed'
+            ? 'bg-surface-soft border-line opacity-50 cursor-not-allowed'
             : heldBlock
-              ? 'bg-indigo-950/70 border-nx-cyan/50 hover:border-nx-cyan shadow-[0_0_14px_rgba(0,240,255,0.2)] cursor-pointer'
-              : 'bg-slate-900/80 border-white/20 hover:border-nx-cyan/60 cursor-pointer'
+              ? 'bg-ink border-ink hover:border-ink cursor-pointer'
+              : 'bg-surface border-line-strong hover:border-ink cursor-pointer'
         )}
       >
-        <div className="absolute -top-1.5 -left-1.5 bg-slate-900 border border-white/25 text-slate-200 text-[7px] font-mono font-black px-1 h-4 flex items-center justify-center rounded uppercase tracking-tighter">
-          HOLD
+        <div className="absolute -top-1.5 -left-1.5 bg-surface border border-line-strong text-ink text-[11px] tabular-nums font-black px-1 h-4 flex items-center justify-center rounded tracking-tighter">
+          Hold
         </div>
         {heldBlock ? (
           <div
@@ -294,7 +294,7 @@ export const HoldSlotWidget = React.memo(
                 cell === 0 ? null : (
                   <div
                     key={`${r}-${c}`}
-                    className={cn('rounded-[2px] border border-white/40', getBlockColor(heldBlock.color))}
+                    className={cn('rounded-[2px]', getBlockColor(heldBlock.color))}
                     style={{
                       gridColumn: c + 1,
                       gridRow: r + 1,
@@ -307,10 +307,10 @@ export const HoldSlotWidget = React.memo(
             )}
           </div>
         ) : (
-          <div className="flex flex-col items-center justify-center text-slate-300 group-hover:text-nx-cyan transition-colors">
+          <div className="flex flex-col items-center justify-center text-ink group-hover:text-ink transition-colors">
             <ArrowLeftRight className={cn(compact ? 'w-4 h-4' : 'w-5 h-5')} />
             {!compact && (
-              <span className="text-[9px] font-mono font-bold uppercase tracking-wider mt-1">
+              <span className="text-[11px] tabular-nums font-bold mt-1">
                 Press H or Tap
               </span>
             )}

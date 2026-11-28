@@ -59,25 +59,25 @@ export const ALL_THEMES: ThemeProps[] = [
     // CLASSIC
     {
         id: 'theme_default',
-        title: 'Original Mix (Default)',
-        description: 'The iconic default experience. Bright shapes, deep pink surfaces, and clean borders.',
+        title: 'NumanX (Default)',
+        description: 'White board, NumanX yellow and ink blocks with a clean outline.',
         category: 'classic',
         rarity: 'Common',
-        designer: 'NumanX Studios',
-        coverGradient: 'from-[#ff9bb3] to-[#ff7e9e]',
-        coverBorder: 'border-pink-500/30',
+        designer: 'NumanX Studio',
+        coverGradient: 'from-[#ffd447] to-[#ffbf00]',
+        coverBorder: 'border-[#111111]',
         icon: Palette,
-        iconColor: 'text-pink-400',
-        boardBg: 'bg-[#D1768F]/90 backdrop-blur-md',
-        gridLine: 'border-[#ad576f]',
+        iconColor: 'text-[#111111]',
+        boardBg: 'bg-white',
+        gridLine: 'border-[#ececea]',
         blockColors: [
-    'bg-[#ff1b7a] shadow-[inset_3px_3px_rgba(255,255,255,0.5),inset_-3px_-3px_rgba(0,0,0,0.2),1px_1px_2px_rgba(0,0,0,0.3)] border border-[#ff1b7a]/80',
-    'bg-[#ff559f] shadow-[inset_3px_3px_rgba(255,255,255,0.5),inset_-3px_-3px_rgba(0,0,0,0.2),1px_1px_2px_rgba(0,0,0,0.3)] border border-[#ff559f]/80',
-    'bg-[#ff2d87] shadow-[inset_3px_3px_rgba(255,255,255,0.5),inset_-3px_-3px_rgba(0,0,0,0.2),1px_1px_2px_rgba(0,0,0,0.3)] border border-[#ff2d87]/80',
-    'bg-[#ff4da6] shadow-[inset_3px_3px_rgba(255,255,255,0.5),inset_-3px_-3px_rgba(0,0,0,0.2),1px_1px_2px_rgba(0,0,0,0.3)] border border-[#ff4da6]/80',
-    'bg-[#ff7eb3] shadow-[inset_3px_3px_rgba(255,255,255,0.5),inset_-3px_-3px_rgba(0,0,0,0.2),1px_1px_2px_rgba(0,0,0,0.3)] border border-[#ff7eb3]/80',
-    'bg-[#ffa6c9] shadow-[inset_3px_3px_rgba(255,255,255,0.5),inset_-3px_-3px_rgba(0,0,0,0.2),1px_1px_2px_rgba(0,0,0,0.3)] border border-[#ffa6c9]/80',
-  ], globalBgColor: '#ff9bb3', globalBgImage: 'linear-gradient(135deg, rgba(255, 255, 255, 0.2) 0%, rgba(255, 155, 179, 0.8) 100%)',
+    'bg-[#ffc414] border-2 border-[#111111]',
+    'bg-[#111111] border-2 border-[#111111]',
+    'bg-[#ffd447] border-2 border-[#111111]',
+    'bg-[#fff8df] border-2 border-[#111111]',
+    'bg-[#ffbf00] border-2 border-[#111111]',
+    'bg-[#ffc414] border-2 border-[#111111]',
+  ], globalBgColor: '#ffffff',
         isOwned: true,
         isEquipped: true,
     },
@@ -439,12 +439,12 @@ export default function ThemesSystem() {
 
     const getRarityColor = (rarity: string) => {
         switch(rarity) {
-            case 'Common': return 'text-slate-400 bg-slate-400/10 border-slate-400/20';
-            case 'Rare': return 'text-blue-400 bg-blue-400/10 border-blue-400/20';
-            case 'Epic': return 'text-purple-400 bg-purple-400/10 border-purple-400/20';
-            case 'Legendary': return 'text-yellow-400 bg-yellow-400/10 border-yellow-400/20';
-            case 'Mythic': return 'text-rose-400 bg-rose-400/10 border-rose-400/20';
-            default: return 'text-white/50 bg-white/5 border-white/10';
+            case 'Common': return 'text-ink-muted bg-surface-soft border-line-strong';
+            case 'Rare': return 'text-ink bg-surface-soft border-line';
+            case 'Epic': return 'text-ink bg-surface-soft border-line';
+            case 'Legendary': return 'text-ink bg-accent-soft border-line';
+            case 'Mythic': return 'text-danger bg-danger/10 border-line';
+            default: return 'text-ink-muted bg-surface-soft border-line';
         }
     };
 
@@ -486,33 +486,33 @@ export default function ThemesSystem() {
         return (
             <div className="flex flex-col h-full w-full">
                 {/* Back Button & Header Area */}
-                <div className={cn("px-6 py-6 pb-20 sm:pb-32 relative border-b border-white/5 shrink-0 transition-colors duration-500 bg-gradient-to-br", detailTheme.coverGradient)}>
-                    <div className="absolute inset-0 bg-black/40 backdrop-blur-sm" />
+                <div className={cn("px-6 py-6 pb-20 sm:pb-32 relative border-b border-line shrink-0 transition-colors duration-500", detailTheme.coverGradient)}>
+                    <div className="absolute inset-0 bg-surface-soft" />
                     
                     <div className="relative z-10 flex items-center justify-between mb-8">
                         <button 
                             onClick={() => { audio.playTap(); setDetailTheme(null); }}
-                            className="flex items-center gap-2 text-white/50 hover:text-white uppercase tracking-widest text-[10px] font-bold px-3 py-1.5 rounded-lg bg-black/40 border border-white/10"
+                            className="flex items-center gap-2 text-ink-muted hover:text-ink text-[11px] font-bold px-3 py-1.5 rounded-lg bg-surface-soft border border-line"
                         >
                             Back To Collection
                         </button>
                         
-                        <div className={cn("px-3 py-1 rounded border text-[10px] uppercase font-black tracking-widest", getRarityColor(detailTheme.rarity))}>
+                        <div className={cn("px-3 py-1 rounded border text-[11px] font-black", getRarityColor(detailTheme.rarity))}>
                             {detailTheme.rarity}
                         </div>
                     </div>
 
                     <div className="relative z-10 flex flex-col sm:flex-row gap-6 items-start sm:items-end">
-                        <div className={cn("w-20 h-20 sm:w-28 sm:h-28 rounded-2xl flex items-center justify-center shrink-0 border bg-black/50 shadow-2xl backdrop-blur-md", detailTheme.coverBorder)}>
-                             <detailTheme.icon className={cn("w-10 h-10 sm:w-12 sm:h-12", detailTheme.iconColor, "drop-shadow-lg")} />
+                        <div className={cn("w-20 h-20 sm:w-28 sm:h-28 rounded-2xl flex items-center justify-center shrink-0 border bg-surface-soft", detailTheme.coverBorder)}>
+                             <detailTheme.icon className={cn("w-10 h-10 sm:w-12 sm:h-12", detailTheme.iconColor, "")} />
                         </div>
                         <div>
-                            <h2 className="text-3xl sm:text-4xl font-black italic tracking-widest uppercase drop-shadow-md text-white mb-2">
+                            <h2 className="text-3xl sm:text-4xl font-black text-ink mb-2">
                                 {detailTheme.title}
                             </h2>
-                            <p className="text-white/40 uppercase tracking-widest text-[10px] font-bold flex items-center gap-2">
-                                Designed by <span className="text-white">{detailTheme.designer}</span>
-                                {detailTheme.animated && <span className="bg-rose-500/20 text-rose-400 border border-rose-500/30 px-1.5 py-0.5 rounded text-[8px]">ANIMATED</span>}
+                            <p className="text-ink-muted text-[11px] font-bold flex items-center gap-2">
+                                Designed by <span className="text-ink">{detailTheme.designer}</span>
+                                {detailTheme.animated && <span className="bg-danger/10 text-danger border border-line px-1.5 py-0.5 rounded text-[11px]">Animated</span>}
                             </p>
                         </div>
                     </div>
@@ -521,7 +521,7 @@ export default function ThemesSystem() {
                 {/* Content Area */}
                 <div className="flex-1 p-6 relative overflow-y-auto">
                     {/* The Board Preview Preview (Overlaps header) */}
-                    <div className="absolute top-[-50px] sm:top-[-80px] right-6 w-32 sm:w-64 aspect-square rounded-xl shadow-2xl border flex flex-col overflow-hidden transform rotate-2 sm:rotate-3 transition-transform hover:rotate-0 duration-500"
+                    <div className="absolute top-[-50px] sm:top-[-80px] right-6 w-32 sm:w-64 aspect-square rounded-xl border flex flex-col overflow-hidden transform rotate-2 sm:rotate-3 transition-transform hover:rotate-0 duration-500"
                          style={{ backgroundColor: '#000', borderColor: 'rgba(255,255,255,0.1)' }}
                     >
                         <div className={cn("absolute inset-0", detailTheme.boardBg)} />
@@ -535,28 +535,28 @@ export default function ThemesSystem() {
                         <div className="absolute inset-0 p-4 sm:p-8 flex items-center justify-center">
                             <div className="grid grid-cols-3 gap-1">
                                 {detailTheme.blockColors.map((color, i) => (
-                                    <div key={i} className={cn("w-6 h-6 sm:w-10 sm:h-10 rounded shadow-md border border-white/20", color)} />
+                                    <div key={i} className={cn("w-6 h-6 sm:w-10 sm:h-10 rounded border border-line-strong", color)} />
                                 ))}
                             </div>
                         </div>
                     </div>
 
                     <div className="max-w-md sm:max-w-xl pr-36 sm:pr-0 mt-4 sm:mt-12">
-                        <p className="text-sm sm:text-base text-white/80 leading-relaxed font-medium mb-8">
+                        <p className="text-sm sm:text-base text-ink leading-relaxed font-medium mb-8">
                             {detailTheme.description}
                         </p>
 
-                        <div className="bg-[#12121a] border border-white/5 rounded-2xl p-6">
+                        <div className="bg-surface border border-line rounded-2xl p-6">
                             {isThemeOwned(detailTheme) ? (
                                 <div className="flex flex-col gap-4">
-                                    <div className="flex items-center gap-3 bg-white/5 p-3 rounded-lg border border-white/5">
-                                        <CheckCircle2 className="w-5 h-5 text-nx-cyan" />
-                                        <span className="text-sm font-bold text-white uppercase tracking-wider">Already Owned</span>
+                                    <div className="flex items-center gap-3 bg-surface-soft p-3 rounded-lg border border-line">
+                                        <CheckCircle2 className="w-5 h-5 text-ink" />
+                                        <span className="text-sm font-bold text-ink">Already Owned</span>
                                     </div>
                                     
                                     {detailTheme.id === 'theme_custom' && (
-                                        <div className="flex flex-col gap-3 my-2 p-4 bg-black/40 border border-white/10 rounded-xl">
-                                            <h4 className="text-xs font-bold text-white uppercase tracking-widest mb-1">Asset URLs</h4>
+                                        <div className="flex flex-col gap-3 my-2 p-4 bg-surface-soft border border-line rounded-xl">
+                                            <h4 className="text-xs font-bold text-ink mb-1">Asset URLs</h4>
                                             
                                             <input 
                                                 type="text" 
@@ -570,7 +570,7 @@ export default function ThemesSystem() {
                                                         window.dispatchEvent(new Event('theme_changed'));
                                                     }
                                                 }}
-                                                className="w-full bg-white/5 border border-white/10 text-white text-xs p-2 rounded focus:outline-none focus:border-nx-cyan"
+                                                className="w-full bg-surface-soft border border-line text-ink text-xs p-2 rounded focus:outline-none focus:border-ink"
                                             />
                                             
                                             <input 
@@ -585,20 +585,20 @@ export default function ThemesSystem() {
                                                         window.dispatchEvent(new Event('theme_changed'));
                                                     }
                                                 }}
-                                                className="w-full bg-white/5 border border-white/10 text-white text-xs p-2 rounded focus:outline-none focus:border-nx-cyan"
+                                                className="w-full bg-surface-soft border border-line text-ink text-xs p-2 rounded focus:outline-none focus:border-ink"
                                             />
                                             
-                                            <p className="text-[9px] text-white/50 leading-tight mt-1">Provide direct image URLs (.png, .jpg) to customize your board and blocks.</p>
+                                            <p className="text-[11px] text-ink-muted leading-tight mt-1">Provide direct image URLs (.png, .jpg) to customize your board and blocks.</p>
                                         </div>
                                     )}
 
                                     <button 
                                         onClick={handleEquip}
                                         className={cn(
-                                            "w-full py-4 rounded-xl font-black uppercase tracking-widest transition-all",
+                                            "w-full py-4 rounded-xl font-black transition-all",
                                             detailTheme.isEquipped 
-                                                ? "bg-white/10 text-white/50 cursor-default border border-white/5" 
-                                                : "bg-nx-cyan text-black hover:bg-[#00d0e0] border border-nx-cyan/50 shadow-[0_0_20px_rgba(0,240,255,0.3)]"
+                                                ? "bg-surface-soft text-ink-muted cursor-default border border-line" 
+                                                : "bg-ink text-white hover:bg-ink border border-ink hover:text-ink hover:text-white"
                                         )}
                                         disabled={detailTheme.isEquipped}
                                     >
@@ -607,37 +607,37 @@ export default function ThemesSystem() {
                                 </div>
                             ) : detailTheme.lockedReason ? (
                                 <div className="flex flex-col gap-4">
-                                    <div className="flex items-center gap-3 bg-red-500/10 p-3 rounded-lg border border-red-500/20">
-                                        <Lock className="w-5 h-5 text-red-400" />
-                                        <span className="text-sm font-bold text-red-400 uppercase tracking-wider">Locked</span>
+                                    <div className="flex items-center gap-3 bg-danger/10 p-3 rounded-lg border border-line">
+                                        <Lock className="w-5 h-5 text-danger" />
+                                        <span className="text-sm font-bold text-danger">Locked</span>
                                     </div>
-                                    <p className="text-xs text-white/50 text-center uppercase tracking-widest font-bold">
+                                    <p className="text-xs text-ink-muted text-center font-bold">
                                         {detailTheme.lockedReason}
                                     </p>
                                 </div>
                             ) : (
                                 <div className="flex flex-col gap-6">
                                     <div className="flex items-center justify-between px-2">
-                                        <span className="text-[10px] font-bold uppercase tracking-widest text-white/50">Unlock Price</span>
+                                        <span className="text-[11px] font-bold text-ink-muted">Unlock Price</span>
                                         <div className="flex items-center gap-2">
                                             {detailTheme.currencyType === 'gems' ? (
-                                                <Gem className="w-5 h-5 text-fuchsia-400" />
+                                                <Gem className="w-5 h-5 text-ink" />
                                             ) : (
-                                                <div className="w-5 h-5 bg-yellow-400 rounded-full flex items-center justify-center border border-yellow-200">
-                                                    <span className="text-black text-[10px] font-black">C</span>
+                                                <div className="w-5 h-5 bg-accent rounded-full flex items-center justify-center border border-ink">
+                                                    <span className="text-ink text-[11px] font-black">C</span>
                                                 </div>
                                             )}
-                                            <span className="text-2xl font-black text-white">{detailTheme.price?.toLocaleString()}</span>
+                                            <span className="text-2xl font-black text-ink">{detailTheme.price?.toLocaleString()}</span>
                                         </div>
                                     </div>
                                     {purchaseError && (
-                                        <div role="alert" className="p-3 rounded-xl bg-red-500/15 border border-red-500/30 text-red-300 text-xs font-bold text-center">
+                                        <div role="alert" className="p-3 rounded-xl bg-danger/10 border border-line text-danger text-xs font-bold text-center">
                                             {purchaseError}
                                         </div>
                                     )}
                                     <button 
                                         onClick={handlePurchase}
-                                        className="w-full py-4 rounded-xl bg-white text-black font-black uppercase tracking-widest hover:bg-gray-200 transition-colors shadow-[0_0_20px_rgba(255,255,255,0.2)]"
+                                        className="w-full py-4 rounded-xl bg-surface text-ink font-black hover:bg-surface transition-colors"
                                     >
                                         Purchase Theme
                                     </button>
@@ -653,17 +653,17 @@ export default function ThemesSystem() {
     return (
         <div className="flex flex-col h-full w-full pb-8 sm:pb-0">
              {/* Category Tabs */}
-             <div className="px-4 py-4 border-b border-white/5 overflow-x-auto no-scrollbar scroll-smooth flex shrink-0">
+             <div className="px-4 py-4 border-b border-line overflow-x-auto no-scrollbar scroll-smooth flex shrink-0">
                 <div className="flex gap-2 min-w-max mx-auto sm:mx-0">
                     {categories.map((cat) => (
                         <button
                             key={cat.id}
                             onClick={() => { audio.playTap(); setActiveCategory(cat.id); }}
                             className={cn(
-                                "px-4 py-2 rounded-full text-[10px] sm:text-xs font-bold uppercase tracking-widest transition-all duration-300",
+                                "px-4 py-2 rounded-full text-[11px] sm:text-xs font-bold transition-all duration-300",
                                 activeCategory === cat.id 
-                                    ? "bg-white text-black shadow-[0_0_15px_rgba(255,255,255,0.4)]" 
-                                    : "bg-black/40 text-white/50 hover:bg-white/10 hover:text-white border border-white/5"
+                                    ? "bg-surface text-ink" 
+                                    : "bg-surface-soft text-ink-muted hover:bg-surface-soft hover:text-ink border border-line"
                             )}
                         >
                             {cat.label}
@@ -687,19 +687,19 @@ export default function ThemesSystem() {
                                 onClick={() => handleThemeClick(theme)}
                                 className={cn(
                                     "relative overflow-hidden rounded-2xl border p-4 flex flex-col gap-4 cursor-pointer group transition-all duration-300",
-                                    "bg-black/40 hover:bg-black/60",
-                                    theme.isEquipped ? "border-nx-cyan/50 shadow-[0_0_15px_rgba(0,240,255,0.15)]" : "border-white/5 hover:border-white/20",
+                                    "bg-surface-soft hover:bg-surface",
+                                    theme.isEquipped ? "border-ink" : "border-line hover:border-line-strong",
                                     !isThemeOwned(theme) && "opacity-80 grayscale-[30%]"
                                 )}
                             >
                                 {/* Header / Cover */}
-                                <div className={cn("h-24 sm:h-28 rounded-xl relative overflow-hidden flex items-center justify-center border transition-all duration-500 bg-gradient-to-br group-hover:scale-[1.02]", theme.coverGradient, theme.coverBorder)}>
-                                     <div className="absolute inset-0 bg-black/20" />
+                                <div className={cn("h-24 sm:h-28 rounded-xl relative overflow-hidden flex items-center justify-center border transition-all duration-500 group-hover:scale-[1.02]", theme.coverGradient, theme.coverBorder)}>
+                                     <div className="absolute inset-0 bg-surface-soft" />
                                      <theme.icon className={cn("relative z-10 w-10 h-10 opacity-80", theme.iconColor)} />
                                      
                                      {/* Mini Blocks Preview in Background */}
-                                     {theme.animated && <div className="absolute inset-0 animate-pulse bg-white/5" />}
-                                     <div className="absolute right-0 bottom-0 opacity-40 translate-x-1/4 translate-y-1/4 rotate-12 flex gap-1 p-2 border border-white/10 rounded-lg backdrop-blur-sm bg-black/50">
+                                     {theme.animated && <div className="absolute inset-0 bg-surface-soft" />}
+                                     <div className="absolute right-0 bottom-0 opacity-40 translate-x-1/4 translate-y-1/4 rotate-12 flex gap-1 p-2 border border-line rounded-lg bg-surface-soft">
                                          {theme.blockColors.slice(0, 2).map((c, i) => <div key={i} className={cn("w-6 h-6 rounded-sm", c)} />)}
                                      </div>
                                 </div>
@@ -707,38 +707,38 @@ export default function ThemesSystem() {
                                 {/* Details */}
                                 <div>
                                     <div className="flex justify-between items-start mb-1">
-                                        <h3 className="font-bold text-white uppercase tracking-wide truncate pr-2">{theme.title}</h3>
+                                        <h3 className="font-bold text-ink tracking-wide truncate pr-2">{theme.title}</h3>
                                         {theme.isEquipped && (
-                                            <span className="bg-nx-cyan text-black px-1.5 py-0.5 rounded text-[8px] font-black uppercase shrink-0">
+                                            <span className="bg-ink text-white px-1.5 py-0.5 rounded text-[11px] font-black shrink-0">
                                                 Active
                                             </span>
                                         )}
                                     </div>
-                                    <p className="text-[10px] text-white/50 uppercase tracking-widest">{theme.category} • {theme.rarity}</p>
+                                    <p className="text-[11px] text-ink-muted">{theme.category} • {theme.rarity}</p>
                                 </div>
 
                                 {/* Status Footer */}
-                                <div className="mt-auto pt-3 border-t border-white/5 flex items-center justify-between">
+                                <div className="mt-auto pt-3 border-t border-line flex items-center justify-between">
                                     {isThemeOwned(theme) ? (
-                                        <div className="flex items-center gap-1.5 text-[10px] text-emerald-400 font-bold uppercase tracking-widest">
+                                        <div className="flex items-center gap-1.5 text-[11px] text-success font-bold">
                                             <CheckCircle2 className="w-3.5 h-3.5" /> Owned
                                         </div>
                                     ) : theme.lockedReason ? (
-                                        <div className="flex items-center gap-1.5 text-[10px] text-red-400 font-bold uppercase tracking-widest">
+                                        <div className="flex items-center gap-1.5 text-[11px] text-danger font-bold">
                                             <Lock className="w-3.5 h-3.5" /> Locked
                                         </div>
                                     ) : (
-                                        <div className="flex items-center gap-1 text-white font-bold">
+                                        <div className="flex items-center gap-1 text-ink font-bold">
                                             {theme.currencyType === 'gems' ? (
-                                                <Gem className="w-3 h-3 text-fuchsia-400" />
+                                                <Gem className="w-3 h-3 text-ink" />
                                             ) : (
-                                                <div className="w-3 h-3 bg-yellow-400 rounded-full border border-yellow-200" />
+                                                <div className="w-3 h-3 bg-accent rounded-full border border-ink" />
                                             )}
                                             <span className="text-[12px]">{theme.price?.toLocaleString()}</span>
                                         </div>
                                     )}
 
-                                    <div className="text-[9px] uppercase tracking-widest font-bold text-white/30 group-hover:text-white/70 transition-colors">
+                                    <div className="text-[11px] font-bold text-ink-muted group-hover:text-ink transition-colors">
                                         View Detail
                                     </div>
                                 </div>

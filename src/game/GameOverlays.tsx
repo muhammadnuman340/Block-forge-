@@ -82,7 +82,7 @@ export const GameOverModal = React.memo((props: GameOverModalProps) => {
           animate={{ opacity: 1 }}
           exit={{ opacity: 0 }}
           transition={{ duration: 0.22 }}
-          className="absolute inset-0 z-50 flex flex-col items-center justify-center p-4 sm:p-6 bg-black/70 backdrop-blur-md"
+          className="absolute inset-0 z-50 flex flex-col items-center justify-center p-4 sm:p-6 bg-ink/40"
         >
           <motion.div
             ref={dialogRef}
@@ -93,19 +93,19 @@ export const GameOverModal = React.memo((props: GameOverModalProps) => {
             initial={{ scale: 0.94, y: 24 }}
             animate={{ scale: 1, y: 0 }}
             transition={{ type: 'spring', stiffness: 420, damping: 28 }}
-            className="w-full max-w-sm bg-slate-900 border border-slate-700/60 rounded-3xl p-6 shadow-2xl relative overflow-hidden focus:outline-none max-h-[92vh] overflow-y-auto thin-scrollbar"
+            className="w-full max-w-sm bg-surface border border-line rounded-3xl p-6 relative overflow-hidden focus:outline-none max-h-[92vh] overflow-y-auto thin-scrollbar"
           >
-            <div className="absolute inset-0 bg-gradient-to-b from-nx-cyan/10 to-transparent pointer-events-none" />
+            <div className="absolute inset-0 pointer-events-none bg-surface-soft" />
             {stats.isNewBest && (
-              <div className="absolute inset-0 bg-gradient-to-b from-amber-500/20 to-transparent pointer-events-none" />
+              <div className="absolute inset-0 pointer-events-none bg-accent-soft" />
             )}
 
             <div className="relative z-10 flex flex-col items-center">
-              <h2 className="text-3xl font-black font-display tracking-tight text-white mb-1.5 text-center">
+              <h2 className="text-3xl font-black font-display tracking-tight text-ink mb-1.5 text-center">
                 {gameMode === 'daily'
-                  ? 'DAILY COMPLETE'
+                  ? 'Daily complete'
                   : gameMode === 'time_attack' && sessionTime === 0
-                    ? "TIME'S UP! BLITZ COMPLETE"
+                    ? "Time's up blitz complete"
                     : gameMode === 'level' || gameMode === 'campaign'
                       ? campaignWon
                         ? `STAGE ${campaignStage} CLEARED!`
@@ -113,12 +113,12 @@ export const GameOverModal = React.memo((props: GameOverModalProps) => {
                       : gameMode === 'puzzle'
                         ? puzzleStatus === 'solved'
                           ? `PUZZLE #${puzzleStage} SOLVED!`
-                          : 'PUZZLE FAILED'
+                          : 'Puzzle failed'
                         : stats.isNewBest
-                          ? 'NEW RECORD!'
-                          : 'GAME OVER'}
+                          ? 'New record'
+                          : 'Game over'}
               </h2>
-              <p className="text-slate-400 text-xs sm:text-sm font-medium mb-5 text-center">
+              <p className="text-ink-muted text-xs sm:text-sm font-medium mb-5 text-center">
                 {gameMode === 'puzzle'
                   ? puzzleStatus === 'solved'
                     ? 'Brilliant tactical execution within the 3-move budget!'
@@ -133,25 +133,25 @@ export const GameOverModal = React.memo((props: GameOverModalProps) => {
               </p>
 
               {/* Main Score Summary */}
-              <div className="w-full bg-slate-950/60 rounded-2xl border border-slate-800 p-4 mb-4 relative overflow-hidden flex flex-col items-center">
+              <div className="w-full bg-surface rounded-2xl border border-line p-4 mb-4 relative overflow-hidden flex flex-col items-center">
                 {stats.isNewBest && (
-                  <div className="absolute inset-0 border-2 border-amber-400/50 rounded-2xl opacity-50 pointer-events-none" />
+                  <div className="absolute inset-0 border-2 border-ink rounded-2xl opacity-50 pointer-events-none" />
                 )}
-                <span className="text-slate-500 text-[10px] font-bold uppercase tracking-widest mb-1">
+                <span className="text-ink-muted text-[11px] font-bold mb-1">
                   Final Score
                 </span>
                 <div className="flex items-center gap-3">
                   <span
                     className={cn(
-                      'text-5xl font-black font-display tracking-tighter drop-shadow-lg tabular-nums',
-                      stats.isNewBest ? 'text-amber-400' : 'text-white'
+                      'text-5xl font-black font-display tracking-tighter tabular-nums',
+                      stats.isNewBest ? 'text-ink' : 'text-ink'
                     )}
                   >
                     <AnimatedCounter value={score} />
                   </span>
                   <div
                     className={cn(
-                      'px-2 py-1 rounded text-[10px] font-black uppercase tracking-widest flex items-center shadow-lg',
+                      'px-2 py-1 rounded text-[11px] font-black flex items-center',
                       rankTier.bg,
                       rankTier.color,
                       rankTier.glow
@@ -160,52 +160,52 @@ export const GameOverModal = React.memo((props: GameOverModalProps) => {
                     {rankTier.name}
                   </div>
                 </div>
-                <div className="flex items-center justify-between w-full px-3 text-xs font-bold text-slate-400 mt-3 pt-2.5 border-t border-slate-800 tabular-nums">
-                  <span>Best Score</span>
-                  <span className="text-white">{bestScore.toLocaleString()}</span>
+                <div className="flex items-center justify-between w-full px-3 text-xs font-bold text-ink-muted mt-3 pt-2.5 border-t border-line tabular-nums">
+                  <span>Best score</span>
+                  <span className="text-ink">{bestScore.toLocaleString()}</span>
                 </div>
               </div>
 
               {/* Match Telemetry Grid */}
               <div className="grid grid-cols-2 gap-2.5 w-full mb-4">
-                <div className="bg-slate-800/45 rounded-xl p-2.5 flex flex-col items-center">
-                  <Flame className="w-4 h-4 text-orange-400 mb-1" />
-                  <span className="text-base font-bold text-white tabular-nums">
+                <div className="bg-surface-soft rounded-xl p-2.5 flex flex-col items-center">
+                  <Flame className="w-4 h-4 text-ink mb-1" />
+                  <span className="text-base font-bold text-ink tabular-nums">
                     <AnimatedCounter value={stats.maxCombo} />
                   </span>
-                  <span className="text-[10px] font-medium text-slate-400 uppercase">Max Combo</span>
+                  <span className="text-[11px] font-medium text-ink-muted">Max Combo</span>
                 </div>
-                <div className="bg-slate-800/45 rounded-xl p-2.5 flex flex-col items-center">
-                  <Zap className="w-4 h-4 text-blue-400 mb-1" />
-                  <span className="text-base font-bold text-white tabular-nums">
+                <div className="bg-surface-soft rounded-xl p-2.5 flex flex-col items-center">
+                  <Zap className="w-4 h-4 text-ink mb-1" />
+                  <span className="text-base font-bold text-ink tabular-nums">
                     <AnimatedCounter value={stats.linesCleared} />
                   </span>
-                  <span className="text-[10px] font-medium text-slate-400 uppercase">Lines Cleared</span>
+                  <span className="text-[11px] font-medium text-ink-muted">Lines Cleared</span>
                 </div>
-                <div className="bg-slate-800/45 rounded-xl p-2.5 flex flex-col items-center">
-                  <Target className="w-4 h-4 text-emerald-400 mb-1" />
-                  <span className="text-base font-bold text-white tabular-nums">
+                <div className="bg-surface-soft rounded-xl p-2.5 flex flex-col items-center">
+                  <Target className="w-4 h-4 text-success mb-1" />
+                  <span className="text-base font-bold text-ink tabular-nums">
                     <AnimatedCounter value={stats.megaClears} />
                   </span>
-                  <span className="text-[10px] font-medium text-slate-400 uppercase">Mega Clears</span>
+                  <span className="text-[11px] font-medium text-ink-muted">Mega Clears</span>
                 </div>
-                <div className="bg-slate-800/45 rounded-xl p-2.5 flex flex-col items-center">
-                  <Award className="w-4 h-4 text-purple-400 mb-1" />
-                  <span className="text-base font-bold text-white tabular-nums">{efficiency}%</span>
-                  <span className="text-[10px] font-medium text-slate-400 uppercase">Efficiency</span>
+                <div className="bg-surface-soft rounded-xl p-2.5 flex flex-col items-center">
+                  <Award className="w-4 h-4 text-ink mb-1" />
+                  <span className="text-base font-bold text-ink tabular-nums">{efficiency}%</span>
+                  <span className="text-[11px] font-medium text-ink-muted">Efficiency</span>
                 </div>
               </div>
 
               {/* Data-Driven Tactical Coach */}
-              <div className="w-full bg-indigo-950/45 border border-indigo-500/30 rounded-xl p-3 mb-5 flex items-start gap-2.5">
-                <div className="bg-indigo-500/20 p-1.5 rounded-lg shrink-0">
-                  <Sparkles className="w-4 h-4 text-indigo-300" />
+              <div className="w-full bg-surface-soft border border-line rounded-xl p-3 mb-5 flex items-start gap-2.5">
+                <div className="bg-surface-soft p-1.5 rounded-lg shrink-0">
+                  <Sparkles className="w-4 h-4 text-ink" />
                 </div>
                 <div className="flex flex-col">
-                  <span className="text-white/50 text-[9px] uppercase font-bold tracking-widest mb-0.5">
+                  <span className="text-ink-muted text-[11px] font-bold mb-0.5">
                     Tactical Coach
                   </span>
-                  <p className="text-indigo-200 text-xs leading-relaxed">
+                  <p className="text-ink text-xs leading-relaxed">
                     {getTacticalCoachFeedback(stats, overdriveActivations)}
                   </p>
                 </div>
@@ -219,56 +219,56 @@ export const GameOverModal = React.memo((props: GameOverModalProps) => {
                   !campaignWon && (
                     <button
                       onClick={onRevive}
-                      className="w-full py-3 rounded-xl bg-gradient-to-r from-emerald-600 to-teal-500 hover:from-emerald-500 hover:to-teal-400 font-black text-white tracking-wide shadow-[0_0_15px_rgba(16,185,129,0.4)] transition-all flex items-center justify-center gap-2 border border-emerald-400/50"
+                      className="w-full py-3 rounded-xl font-black text-white tracking-wide transition-all flex items-center justify-center gap-2 border border-success bg-success"
                     >
-                      <Zap className="w-4 h-4 fill-white" />
-                      SECOND WIND (CLEAR CENTER)
+                      <Zap className="w-4 h-4 fill-ink" />
+                      Second wind (clear center)
                     </button>
                   )}
                 {(gameMode === 'level' || gameMode === 'campaign') && campaignWon && (
                   <button
                     onClick={onNextCampaignStage}
-                    className="w-full py-3.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 font-black text-white text-base tracking-wide transition-all flex items-center justify-center gap-2"
+                    className="w-full py-3.5 rounded-xl bg-success hover:bg-success font-black text-white text-base tracking-wide transition-all flex items-center justify-center gap-2 hover:text-ink hover:text-white"
                   >
                     <CheckCircle2 className="w-5 h-5" />
-                    PLAY NEXT STAGE
+                    Play next stage
                   </button>
                 )}
                 {gameMode === 'puzzle' && puzzleStatus === 'solved' && (
                   <button
                     onClick={onNextPuzzleStage}
-                    className="w-full py-3.5 rounded-xl bg-teal-600 hover:bg-teal-500 font-black text-white text-base tracking-wide transition-all flex items-center justify-center gap-2"
+                    className="w-full py-3.5 rounded-xl bg-ink hover:bg-ink font-black text-white text-base tracking-wide transition-all flex items-center justify-center gap-2 hover:text-ink hover:text-white"
                   >
                     <CheckCircle2 className="w-5 h-5" />
-                    NEXT PUZZLE
+                    Next puzzle
                   </button>
                 )}
                 {gameMode !== 'daily' ? (
                   <button
                     onClick={onRetry}
                     className={cn(
-                      'w-full rounded-xl font-black text-white text-base tracking-wide transition-all flex items-center justify-center gap-2',
+                      'w-full rounded-xl font-black text-ink text-base tracking-wide transition-all flex items-center justify-center gap-2',
                       continuesUsed < 1 && gameMode !== 'weekly'
-                        ? 'py-3 bg-blue-600/85 hover:bg-blue-500 border border-blue-500/50'
-                        : 'py-3.5 bg-blue-600 hover:bg-blue-500 shadow-[0_0_20px_rgba(37,99,235,0.4)]'
+                        ? 'py-3 bg-ink hover:bg-ink border border-ink hover:text-ink hover:text-white'
+                        : 'py-3.5 bg-ink hover:bg-ink hover:text-ink hover:text-white'
                     )}
                   >
                     <Repeat className="w-5 h-5" />
                     {gameMode === 'weekly'
                       ? 'RETRY (1 TICKET)'
                       : gameMode === 'puzzle'
-                        ? 'RESET PUZZLE'
-                        : 'PLAY AGAIN'}
+                        ? 'Reset puzzle'
+                        : 'Play again'}
                   </button>
                 ) : (
-                  <div className="w-full py-3.5 bg-yellow-500/10 border border-yellow-500/30 rounded-xl flex items-center justify-center gap-2 text-yellow-400 font-bold text-sm">
-                    DAILY ATTEMPT COMPLETED
+                  <div className="w-full py-3.5 bg-accent-soft border border-line rounded-xl flex items-center justify-center gap-2 text-ink font-bold text-sm">
+                    Daily attempt completed
                   </div>
                 )}
 
                 <button
                   onClick={onGoBack}
-                  className="w-full py-3 rounded-xl bg-slate-800 hover:bg-slate-700 font-bold text-white text-sm transition-all flex items-center justify-center gap-2 border border-slate-700"
+                  className="w-full py-3 rounded-xl bg-surface hover:bg-surface font-bold text-ink text-sm transition-all flex items-center justify-center gap-2 border border-line"
                 >
                   <Home className="w-4 h-4" />
                   Return to Main Menu
@@ -327,7 +327,7 @@ export const PauseOverlayModal = React.memo((props: PauseOverlayModalProps) => {
           animate={{ opacity: 1 }}
           exit={{ opacity: 0 }}
           transition={{ duration: 0.2 }}
-          className="absolute inset-0 z-50 flex flex-col items-center justify-center p-6 bg-black/70 backdrop-blur-md"
+          className="absolute inset-0 z-50 flex flex-col items-center justify-center p-6 bg-ink/40"
         >
           {showRestartConfirm ? (
             <motion.div
@@ -339,13 +339,13 @@ export const PauseOverlayModal = React.memo((props: PauseOverlayModalProps) => {
               initial={{ scale: 0.94, opacity: 0 }}
               animate={{ scale: 1, opacity: 1 }}
               transition={{ duration: 0.16 }}
-              className="w-full max-w-sm bg-slate-900 border border-slate-700/60 rounded-3xl p-6 shadow-2xl relative flex flex-col items-center text-center focus:outline-none"
+              className="w-full max-w-sm bg-surface border border-line rounded-3xl p-6 relative flex flex-col items-center text-center focus:outline-none"
             >
-              <ShieldAlert className="w-12 h-12 text-red-500 mb-4" />
-              <h2 className="text-2xl font-black text-white mb-2">
+              <ShieldAlert className="w-12 h-12 text-danger mb-4" />
+              <h2 className="text-2xl font-black text-ink mb-2">
                 {gameMode === 'daily' ? 'FORFEIT DAILY?' : 'RESTART RUN?'}
               </h2>
-              <p className="text-slate-400 text-sm mb-6">
+              <p className="text-ink-muted text-sm mb-6">
                 {gameMode === 'zen' ? (
                   'Are you sure you want to end your current session?'
                 ) : gameMode === 'daily' ? (
@@ -353,7 +353,7 @@ export const PauseOverlayModal = React.memo((props: PauseOverlayModalProps) => {
                 ) : (
                   <>
                     You will lose your current score of{' '}
-                    <span className="text-white font-bold tabular-nums">{score.toLocaleString()}</span> and all
+                    <span className="text-ink font-bold tabular-nums">{score.toLocaleString()}</span> and all
                     progress. Are you sure?
                   </>
                 )}
@@ -361,13 +361,13 @@ export const PauseOverlayModal = React.memo((props: PauseOverlayModalProps) => {
               <div className="flex gap-3 w-full">
                 <button
                   onClick={onCancelRestart}
-                  className="flex-1 py-3 rounded-xl bg-slate-800 hover:bg-slate-700 font-bold text-white transition-all border border-slate-700"
+                  className="flex-1 py-3 rounded-xl bg-surface hover:bg-surface font-bold text-ink transition-all border border-line"
                 >
                   Cancel
                 </button>
                 <button
                   onClick={onConfirmRestart}
-                  className="flex-1 py-3 rounded-xl bg-red-600 hover:bg-red-500 font-bold text-white transition-all shadow-[0_0_15px_rgba(220,38,38,0.4)]"
+                  className="flex-1 py-3 rounded-xl bg-danger hover:bg-danger font-bold text-white transition-all hover:text-ink hover:text-white"
                 >
                   Yes, Restart
                 </button>
@@ -383,61 +383,61 @@ export const PauseOverlayModal = React.memo((props: PauseOverlayModalProps) => {
               initial={{ scale: 0.94, y: 16 }}
               animate={{ scale: 1, y: 0 }}
               transition={{ type: 'spring', stiffness: 420, damping: 28 }}
-              className="w-full max-w-sm bg-slate-900/95 border border-slate-700/60 rounded-3xl p-6 pb-7 shadow-2xl relative overflow-hidden focus:outline-none"
+              className="w-full max-w-sm bg-surface border border-line rounded-3xl p-6 pb-7 relative overflow-hidden focus:outline-none"
             >
               <div className="flex justify-between items-center mb-5">
-                <h2 className="text-2xl font-black tracking-widest text-slate-100">
-                  {gameMode === 'zen' ? 'BREATHE' : 'PAUSED'}
+                <h2 className="text-2xl font-black text-ink">
+                  {gameMode === 'zen' ? 'Breathe' : 'Paused'}
                 </h2>
-                <span className="text-nx-cyan font-mono text-sm tracking-wider bg-nx-cyan/10 px-3 py-1 rounded-lg border border-nx-cyan/25 tabular-nums">
+                <span className="text-ink tabular-nums text-sm bg-surface-soft px-3 py-1 rounded-lg border border-line tabular-nums">
                   {formattedTime}
                 </span>
               </div>
 
               <div
                 className={cn(
-                  'bg-slate-950/60 rounded-2xl p-4 mb-5 flex flex-col items-center border border-slate-800',
+                  'bg-surface rounded-2xl p-4 mb-5 flex flex-col items-center border border-line',
                   gameMode === 'zen' && 'opacity-60'
                 )}
               >
-                <span className="text-slate-500 text-[10px] font-bold uppercase tracking-widest mb-1">
-                  Current Score
+                <span className="text-ink-muted text-[11px] font-bold mb-1">
+                  Current score
                 </span>
-                <span className="text-4xl font-black font-display text-white mb-2 tabular-nums">
+                <span className="text-4xl font-black font-display text-ink mb-2 tabular-nums">
                   {score.toLocaleString()}
                 </span>
-                <div className="w-full h-px bg-slate-800 my-2" />
+                <div className="w-full h-px bg-surface my-2" />
                 <div className="flex justify-between w-full text-xs font-bold px-2 tabular-nums">
-                  <span className="text-slate-500">Best Score</span>
-                  <span className="text-amber-400">{bestScore.toLocaleString()}</span>
+                  <span className="text-ink-muted">Best score</span>
+                  <span className="text-ink">{bestScore.toLocaleString()}</span>
                 </div>
               </div>
 
               <div className="flex flex-col gap-2.5">
                 <button
                   onClick={onResume}
-                  className="w-full py-3.5 rounded-xl bg-blue-600 hover:bg-blue-500 font-black text-white text-base tracking-wide shadow-[0_0_20px_rgba(37,99,235,0.4)] transition-all flex items-center justify-center gap-2"
+                  className="w-full py-3.5 rounded-xl bg-ink hover:bg-ink font-black text-white text-base tracking-wide transition-all flex items-center justify-center gap-2 hover:text-ink hover:text-white"
                 >
-                  <Play className="w-5 h-5 fill-white" />
-                  RESUME
+                  <Play className="w-5 h-5 fill-ink" />
+                  Resume
                 </button>
                 <button
                   onClick={onRestartIntent}
-                  className="w-full py-3 rounded-xl bg-slate-800 hover:bg-slate-700 font-bold text-white transition-all flex items-center justify-center gap-2 border border-slate-700"
+                  className="w-full py-3 rounded-xl bg-surface hover:bg-surface font-bold text-ink transition-all flex items-center justify-center gap-2 border border-line"
                 >
-                  <Repeat className="w-4 h-4 text-slate-300" />
-                  Restart Run
+                  <Repeat className="w-4 h-4 text-ink" />
+                  Restart run
                 </button>
                 <button
                   onClick={onSaveAndExit}
-                  className="w-full py-3 rounded-xl bg-slate-800 hover:bg-slate-700 font-bold text-white transition-all flex items-center justify-center gap-2 border border-slate-700"
+                  className="w-full py-3 rounded-xl bg-surface hover:bg-surface font-bold text-ink transition-all flex items-center justify-center gap-2 border border-line"
                 >
-                  <Home className="w-4 h-4 text-slate-300" />
-                  Save & Quit
+                  <Home className="w-4 h-4 text-ink" />
+                  Save and quit
                 </button>
               </div>
 
-              <div className="mt-6 flex justify-center gap-5 border-t border-slate-800 pt-5">
+              <div className="mt-6 flex justify-center gap-5 border-t border-line pt-5">
                 <button
                   type="button"
                   onClick={onToggleMute}
@@ -446,8 +446,8 @@ export const PauseOverlayModal = React.memo((props: PauseOverlayModalProps) => {
                   className={cn(
                     'min-w-[44px] min-h-[44px] p-3 rounded-full transition flex items-center justify-center',
                     isAudioMuted
-                      ? 'bg-red-500/20 text-red-400 border border-red-500/40'
-                      : 'bg-slate-800 text-white hover:bg-slate-700'
+                      ? 'bg-danger/10 text-danger border border-line'
+                      : 'bg-surface text-ink hover:bg-surface'
                   )}
                 >
                   {isAudioMuted ? <VolumeX className="w-5 h-5" /> : <Volume2 className="w-5 h-5" />}
@@ -457,7 +457,7 @@ export const PauseOverlayModal = React.memo((props: PauseOverlayModalProps) => {
                     type="button"
                     onClick={onOpenSettings}
                     aria-label="Open Settings"
-                    className="min-w-[44px] min-h-[44px] p-3 rounded-full bg-slate-800 text-white hover:bg-slate-700 transition flex items-center justify-center"
+                    className="min-w-[44px] min-h-[44px] p-3 rounded-full bg-surface text-ink hover:bg-surface transition flex items-center justify-center"
                   >
                     <Settings className="w-5 h-5" />
                   </button>

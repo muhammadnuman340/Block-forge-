@@ -28,19 +28,19 @@ const Toggle = ({
   ariaLabel?: string;
 }) => {
   const bgColors: any = {
-    'nx-cyan': 'bg-nx-cyan',
-    'nx-magenta': 'bg-nx-magenta',
-    'nx-green': 'bg-nx-green',
-    'blue-500': 'bg-blue-500',
-    'orange-500': 'bg-orange-500',
+    'nx-cyan': 'bg-ink',
+    'nx-magenta': 'bg-ink',
+    'nx-green': 'bg-success',
+    'blue-500': 'bg-ink',
+    'orange-500': 'bg-accent',
   };
 
   const shadowColors: any = {
-    'nx-cyan': 'shadow-[0_0_15px_rgba(0,240,255,0.5)]',
-    'nx-magenta': 'shadow-[0_0_15px_rgba(255,0,255,0.5)]',
-    'nx-green': 'shadow-[0_0_15px_rgba(0,255,127,0.5)]',
-    'blue-500': 'shadow-[0_0_15px_rgba(59,130,246,0.5)]',
-    'orange-500': 'shadow-[0_0_15px_rgba(249,115,22,0.5)]',
+    'nx-cyan': '',
+    'nx-magenta': '',
+    'nx-green': '',
+    'blue-500': '',
+    'orange-500': '',
   };
 
   return (
@@ -51,13 +51,13 @@ const Toggle = ({
       aria-label={ariaLabel || 'Toggle setting'}
       className={cn(
         "relative inline-flex h-7 w-12 flex-shrink-0 cursor-pointer rounded-full border-2 border-transparent transition-colors duration-300 ease-in-out focus:outline-none",
-        enabled ? bgColors[color] : "bg-white/10"
+        enabled ? bgColors[color] : "bg-surface-soft"
       )}
       onClick={() => { audio.playTap(); onChange(!enabled); }}
     >
       <span
         className={cn(
-          "pointer-events-none inline-block h-6 w-6 transform rounded-full bg-white transition duration-300 ease-in-out",
+          "pointer-events-none inline-block h-6 w-6 transform rounded-full bg-surface transition duration-300 ease-in-out",
           enabled ? `translate-x-5 ${shadowColors[color]}` : "translate-x-0"
         )}
       />
@@ -73,8 +73,8 @@ const Slider = ({ value, onChange, icon: Icon, ariaLabel }: {
 }) => {
   return (
     <div className="flex items-center gap-4 w-full">
-      {Icon && <Icon className={cn("w-5 h-5", value === 0 ? "text-white/40" : "text-white/80")} />}
-      <div className="relative flex-1 h-3 bg-white/5 rounded-full overflow-hidden flex items-center group cursor-pointer">
+      {Icon && <Icon className={cn("w-5 h-5", value === 0 ? "text-ink-muted" : "text-ink")} />}
+      <div className="relative flex-1 h-3 bg-surface-soft rounded-full overflow-hidden flex items-center group cursor-pointer">
         <input 
           type="range" 
           min="0" 
@@ -85,22 +85,22 @@ const Slider = ({ value, onChange, icon: Icon, ariaLabel }: {
           className="absolute inset-0 w-full h-full opacity-0 cursor-pointer z-10"
         />
         <div 
-          className="absolute h-full bg-gradient-to-r from-nx-cyan to-blue-500 rounded-full group-hover:from-nx-cyan group-hover:to-nx-cyan transition-all"
+          className="absolute h-full rounded-full transition-all bg-ink"
           style={{ width: `${value}%` }}
         />
         <div 
-          className="absolute h-full bg-nx-cyan/50 blur-[8px] rounded-full transition-all"
+          className="absolute h-full bg-surface-soft hidden rounded-full transition-all"
           style={{ width: `${value}%` }}
         />
       </div>
-      <span className="w-10 text-right text-sm font-mono text-white/50">{value}%</span>
+      <span className="w-10 text-right text-sm tabular-nums text-ink-muted">{value}%</span>
     </div>
   );
 };
 
 const SegmentedControl = ({ options, selected, onChange, ariaLabel }: any) => {
   return (
-    <div className="flex p-1 bg-white/5 rounded-xl w-full" role="group" aria-label={ariaLabel || 'Select option'}>
+    <div className="flex p-1 bg-surface-soft rounded-xl w-full" role="group" aria-label={ariaLabel || 'Select option'}>
       {options.map((opt: string) => (
         <button
           key={opt}
@@ -109,13 +109,13 @@ const SegmentedControl = ({ options, selected, onChange, ariaLabel }: any) => {
           onClick={() => { audio.playTap(); onChange(opt); }}
           className={cn(
             "flex-1 py-1.5 px-3 rounded-lg text-sm font-medium transition-all relative",
-            selected === opt ? "text-white" : "text-white/40 hover:text-white/70"
+            selected === opt ? "text-ink" : "text-ink-muted hover:text-ink"
           )}
         >
           {selected === opt && (
             <motion.div 
               layoutId="seg-bg"
-              className="absolute inset-0 bg-white/15 rounded-lg border border-white/10"
+              className="absolute inset-0 bg-surface-soft rounded-lg border border-line"
               transition={{ type: "spring", stiffness: 500, damping: 30 }}
             />
           )}
@@ -145,19 +145,19 @@ const SettingRow = ({ icon: Icon, title, desc, children, danger, highlight, aria
   });
 
   return (
-    <div className={cn("flex flex-col sm:flex-row sm:items-center justify-between py-4 border-b border-nx-border last:border-0 group gap-4", highlight && "bg-white/5 -mx-2 px-2 rounded-xl")}>
+    <div className={cn("flex flex-col sm:flex-row sm:items-center justify-between py-4 border-b border-line last:border-0 group gap-4", highlight && "bg-surface-soft -mx-2 px-2 rounded-xl")}>
       <div className="flex items-center gap-4">
         <div className={cn(
           "p-2 rounded-xl border transition-colors shrink-0",
-          danger ? "bg-red-500/10 border-red-500/20 text-red-400 group-hover:border-red-500/40 group-hover:bg-red-500/20" 
-                 : highlight ? "bg-nx-cyan/10 border-nx-cyan/20 text-nx-cyan" 
-                 : "bg-white/5 border-white/5 text-white/70 group-hover:bg-white/10 group-hover:text-white"
+          danger ? "bg-danger/10 border-line text-danger group-hover:border-line group-hover:bg-danger/10" 
+                 : highlight ? "bg-surface-soft border-line text-ink" 
+                 : "bg-surface-soft border-line text-ink group-hover:bg-surface-soft group-hover:text-ink"
         )}>
           <Icon className="w-5 h-5" />
         </div>
         <div>
-          <h4 className={cn("font-medium", danger ? "text-red-400" : highlight ? "text-nx-cyan" : "text-white/90")}>{title}</h4>
-          {desc && <p className="text-sm text-white/40 mt-0.5 max-w-[280px]">{desc}</p>}
+          <h4 className={cn("font-medium", danger ? "text-danger" : highlight ? "text-ink" : "text-ink")}>{title}</h4>
+          {desc && <p className="text-sm text-ink-muted mt-0.5 max-w-[280px]">{desc}</p>}
         </div>
       </div>
       <div className="flex justify-end min-w-[120px]">
@@ -436,11 +436,11 @@ export default function SettingsSystem({ onClose }: { onClose?: () => void }) {
   };
 
   const tabs = [
-    { id: 'audio', label: 'Audio & Controls', icon: Volume2, color: 'text-nx-cyan' },
-    { id: 'display', label: 'Display & Access', icon: Eye, color: 'text-nx-magenta' },
-    { id: 'gameplay', label: 'Gameplay', icon: Gamepad2, color: 'text-orange-400' },
-    { id: 'account', label: 'Account & Privacy', icon: Shield, color: 'text-nx-green' },
-    { id: 'support', label: 'Support & About', icon: HelpCircle, color: 'text-blue-400' },
+    { id: 'audio', label: 'Audio & Controls', icon: Volume2, color: 'text-ink' },
+    { id: 'display', label: 'Display & Access', icon: Eye, color: 'text-ink' },
+    { id: 'gameplay', label: 'Gameplay', icon: Gamepad2, color: 'text-ink' },
+    { id: 'account', label: 'Account & Privacy', icon: Shield, color: 'text-success' },
+    { id: 'support', label: 'Support & About', icon: HelpCircle, color: 'text-ink' },
   ];
 
   const renderContent = () => {
@@ -448,8 +448,8 @@ export default function SettingsSystem({ onClose }: { onClose?: () => void }) {
           case 'audio': return (
               <div className="space-y-8 animate-in fade-in slide-in-from-right-4 duration-300">
                 <section>
-                  <h3 className="text-xs font-mono text-nx-cyan tracking-widest uppercase mb-2 ml-2">Audio Dynamics</h3>
-                  <div className="bg-black/20 rounded-2xl p-2 sm:p-4 border border-white/5 space-y-1">
+                  <h3 className="text-xs tabular-nums text-ink mb-2 ml-2">Audio Dynamics</h3>
+                  <div className="bg-surface-soft rounded-2xl p-2 sm:p-4 border border-line space-y-1">
                     <SettingRow icon={Volume2} title="Master Volume" desc="Overall game volume">
                       <Slider value={muteAll ? 0 : masterVol} onChange={(v) => { setMasterVol(v); audio.setVolumes(v/100, sfx/100, music/100, voiceVol/100, ambienceVol/100); audio.playTap(); }} />
                     </SettingRow>
@@ -466,7 +466,7 @@ export default function SettingsSystem({ onClose }: { onClose?: () => void }) {
                       <Slider value={muteAll ? 0 : ambienceVol} onChange={(v) => { setAmbienceVol(v); audio.setVolumes(masterVol/100, sfx/100, music/100, voiceVol/100, v/100); }} />
                     </SettingRow>
                     
-                    <div className="h-px bg-white/10 my-4" />
+                    <div className="h-px bg-surface-soft my-4" />
 
                     <SettingRow icon={Volume2} title="Music Enabled" desc="Toggle all background music">
                         <Toggle enabled={!muteAll && music > 0} onChange={(v) => { if (v) { setMusic(60); audio.setVolumes(masterVol/100, sfx/100, 0.6, voiceVol/100, ambienceVol/100); } else { setMusic(0); audio.setVolumes(masterVol/100, sfx/100, 0, voiceVol/100, ambienceVol/100); } audio.playTap(); }} color="nx-cyan" />
@@ -481,7 +481,7 @@ export default function SettingsSystem({ onClose }: { onClose?: () => void }) {
                             audio.setMusicTheme(e.target.value); 
                             audio.playTap(); 
                         }}
-                        className="bg-black/50 border border-white/10 text-white text-sm rounded-lg py-1.5 px-3 focus:outline-none focus:border-nx-cyan"
+                        className="bg-surface-soft border border-line text-ink text-sm rounded-lg py-1.5 px-3 focus:outline-none focus:border-ink"
                       >
                          <option>Block Forge Anthem</option>
                          <option>Cyber Neon Pack</option>
@@ -495,7 +495,7 @@ export default function SettingsSystem({ onClose }: { onClose?: () => void }) {
                       </select>
                     </SettingRow>
 
-                    <div className="h-px bg-white/10 my-4" />
+                    <div className="h-px bg-surface-soft my-4" />
 
                     <SettingRow icon={Settings} title="Dynamic Adaptive Music" desc="Music changes in real-time based on gameplay">
                       <Toggle enabled={dynamicMusic} onChange={(v) => { setDynamicMusic(v); audio.setDynamicMusic(v); audio.playTap(); }} color="nx-cyan" />
@@ -516,7 +516,7 @@ export default function SettingsSystem({ onClose }: { onClose?: () => void }) {
                       <Toggle enabled={shuffleSoundtrack} onChange={(v) => { setShuffleSoundtrack(v); audio.setShuffleSoundtrack(v); audio.playTap(); }} color="nx-cyan" />
                     </SettingRow>
 
-                    <div className="h-px bg-white/10 my-4" />
+                    <div className="h-px bg-surface-soft my-4" />
 
                     <SettingRow icon={VolumeX} title="Mute All" desc="Instantly silence game">
                       <Toggle enabled={muteAll} onChange={(v) => { setMuteAll(v); audio.setVolumes(v ? 0 : masterVol/100, sfx/100, music/100, voiceVol/100, ambienceVol/100); if (!v) audio.playClear(2); }} color="nx-cyan" />
@@ -543,8 +543,8 @@ export default function SettingsSystem({ onClose }: { onClose?: () => void }) {
                 </section>
 
                 <section>
-                  <h3 className="text-xs font-mono text-nx-cyan tracking-widest uppercase mb-2 ml-2">Controls & Feedback</h3>
-                  <div className="bg-black/20 rounded-2xl p-2 sm:p-4 border border-white/5">
+                  <h3 className="text-xs tabular-nums text-ink mb-2 ml-2">Controls & Feedback</h3>
+                  <div className="bg-surface-soft rounded-2xl p-2 sm:p-4 border border-line">
                     <SettingRow icon={Vibrate} title="Haptic Intensity" desc="Physical feedback strength">
                       <Slider value={hapticIntensity} onChange={wrapWithRecent(setHapticIntensity, { title: 'Haptic Intensity', desc: 'Physical feedback strength', icon: Vibrate, tab: 'audio' })} />
                     </SettingRow>
@@ -573,8 +573,8 @@ export default function SettingsSystem({ onClose }: { onClose?: () => void }) {
           case 'display': return (
                <div className="space-y-8 animate-in fade-in slide-in-from-right-4 duration-300">
                 <section>
-                  <h3 className="text-xs font-mono text-nx-magenta tracking-widest uppercase mb-2 ml-2">Display & Theme</h3>
-                  <div className="bg-black/20 rounded-2xl p-2 sm:p-4 border border-white/5">
+                  <h3 className="text-xs tabular-nums text-ink mb-2 ml-2">Display & Theme</h3>
+                  <div className="bg-surface-soft rounded-2xl p-2 sm:p-4 border border-line">
                     <SettingRow icon={Moon} title="Theme Mode" desc="Base visual style">
                       <SegmentedControl options={['Dark', 'Light', 'Neon', 'Classic']} selected={themeMode} onChange={setThemeMode} />
                     </SettingRow>
@@ -614,8 +614,8 @@ export default function SettingsSystem({ onClose }: { onClose?: () => void }) {
                 </section>
 
                 <section>
-                  <h3 className="text-xs font-mono text-fuchsia-400 tracking-widest uppercase mb-2 ml-2">Accessibility First</h3>
-                  <div className="bg-black/20 rounded-2xl p-2 sm:p-4 border border-white/5">
+                  <h3 className="text-xs tabular-nums text-ink mb-2 ml-2">Accessibility First</h3>
+                  <div className="bg-surface-soft rounded-2xl p-2 sm:p-4 border border-line">
                     <SettingRow icon={Accessibility} title="Large Text Mode" desc="Increase UI font size">
                       <Toggle enabled={largeText} onChange={setLargeText} color="nx-magenta" />
                     </SettingRow>
@@ -638,9 +638,9 @@ export default function SettingsSystem({ onClose }: { onClose?: () => void }) {
                       <Toggle enabled={simpleUI} onChange={setSimpleUI} color="nx-magenta" />
                     </SettingRow>
                     
-                    <div className="h-px bg-white/10 my-4" />
+                    <div className="h-px bg-surface-soft my-4" />
                     
-                    <h4 className="text-[10px] font-bold text-white/40 uppercase tracking-widest pl-2 pb-2">Audio Accessibility</h4>
+                    <h4 className="text-[11px] font-bold text-ink-muted pl-2 pb-2">Audio Accessibility</h4>
                     
                     <SettingRow icon={Activity} title="Reduce Intense Frequencies" desc="Softer treble and high notes">
                       <Toggle enabled={reduceIntenseFreq} onChange={(v) => { setReduceIntenseFreq(v); audio.setReduceIntenseFreq(v); audio.playTap(); }} color="nx-magenta" />
@@ -664,8 +664,8 @@ export default function SettingsSystem({ onClose }: { onClose?: () => void }) {
           case 'gameplay': return (
               <div className="space-y-8 animate-in fade-in slide-in-from-right-4 duration-300">
                 <section>
-                  <h3 className="text-xs font-mono text-orange-400 tracking-widest uppercase mb-2 ml-2">Gameplay Config</h3>
-                  <div className="bg-black/20 rounded-2xl p-2 sm:p-4 border border-white/5">
+                  <h3 className="text-xs tabular-nums text-ink mb-2 ml-2">Gameplay Config</h3>
+                  <div className="bg-surface-soft rounded-2xl p-2 sm:p-4 border border-line">
                     <SettingRow icon={Target} title="Left-Handed Layout" desc="Mirror quick actions">
                       <Toggle enabled={leftHanded} onChange={setLeftHanded} color="orange-500" />
                     </SettingRow>
@@ -694,36 +694,36 @@ export default function SettingsSystem({ onClose }: { onClose?: () => void }) {
           case 'account': return (
               <div className="space-y-8 animate-in fade-in slide-in-from-right-4 duration-300">
                  <section>
-                  <h3 className="text-xs font-mono text-nx-green tracking-widest uppercase mb-2 ml-2">Account & Save</h3>
-                  <div className="bg-black/20 rounded-2xl p-2 sm:p-4 border border-white/5 space-y-2">
+                  <h3 className="text-xs tabular-nums text-success mb-2 ml-2">Account & Save</h3>
+                  <div className="bg-surface-soft rounded-2xl p-2 sm:p-4 border border-line space-y-2">
                     <SettingRow icon={User} title="Player Name" desc="Edit your display name">
                        <input 
                          type="text"
                          aria-label="Player Name"
                          value={username}
                          onChange={(e) => setUsername(e.target.value)}
-                         className="px-3 py-1.5 bg-black/40 border border-white/10 rounded-xl text-sm font-bold text-white max-w-[120px] text-right focus:outline-none focus:border-nx-green transition-colors"
+                         className="px-3 py-1.5 bg-surface-soft border border-line rounded-xl text-sm font-bold text-ink max-w-[120px] text-right focus:outline-none focus:border-success transition-colors"
                          maxLength={14}
                        />
                     </SettingRow>
                     <SettingRow icon={Shield} title="Account Status" desc="Currently Logged In">
-                       <span className="text-nx-green text-xs font-bold uppercase tracking-wider bg-nx-green/10 px-2 py-1 rounded border border-nx-green/20">Verified</span>
+                       <span className="text-success text-xs font-bold bg-success/10 px-2 py-1 rounded border border-line">Verified</span>
                     </SettingRow>
                     <SettingRow icon={Cloud} title="Cloud Auto-Sync" desc="Securely backup to servers">
                       <Toggle enabled={cloudSync} onChange={setCloudSync} color="nx-green" />
                     </SettingRow>
                     <SettingRow icon={Save} title="Force Backup" desc="Last sync: Just now" highlight>
-                       <button className="px-4 py-1.5 bg-nx-cyan/20 text-nx-cyan border border-nx-cyan/30 rounded-xl text-sm font-bold shadow-[0_0_15px_rgba(0,240,255,0.2)] hover:bg-nx-cyan/30 transition-colors whitespace-nowrap">
+                       <button className="px-4 py-1.5 bg-surface-soft text-ink border border-line rounded-xl text-sm font-bold hover:bg-surface-soft transition-colors whitespace-nowrap">
                         Sync Now
                        </button>
                     </SettingRow>
                     <SettingRow icon={RefreshCw} title="Restore Purchases" desc="Recover past transactions">
-                       <button className="px-4 py-1.5 bg-white/5 text-white border border-white/10 rounded-xl text-sm font-bold hover:bg-white/10 transition-colors whitespace-nowrap">
+                       <button className="px-4 py-1.5 bg-surface-soft text-ink border border-line rounded-xl text-sm font-bold hover:bg-surface-soft transition-colors whitespace-nowrap">
                         Restore
                        </button>
                     </SettingRow>
                     <SettingRow icon={LogOut} title="Log Out" desc="Sign out of current account" danger>
-                       <button className="px-4 py-2 bg-red-500/10 text-red-400 border border-red-500/20 rounded-xl text-sm font-bold hover:bg-red-500/20 transition-colors whitespace-nowrap">
+                       <button className="px-4 py-2 bg-danger/10 text-danger border border-line rounded-xl text-sm font-bold hover:bg-danger/10 transition-colors whitespace-nowrap">
                         Log Out
                        </button>
                     </SettingRow>
@@ -731,8 +731,8 @@ export default function SettingsSystem({ onClose }: { onClose?: () => void }) {
                 </section>
 
                 <section>
-                  <h3 className="text-xs font-mono text-nx-green tracking-widest uppercase mb-2 ml-2">Notifications</h3>
-                  <div className="bg-black/20 rounded-2xl p-2 sm:p-4 border border-white/5">
+                  <h3 className="text-xs tabular-nums text-success mb-2 ml-2">Notifications</h3>
+                  <div className="bg-surface-soft rounded-2xl p-2 sm:p-4 border border-line">
                     <SettingRow icon={Bell} title="Daily Rewards" desc="Reminders to claim daily loot">
                       <Toggle enabled={dailyReminders} onChange={setDailyReminders} color="nx-green" />
                     </SettingRow>
@@ -752,21 +752,21 @@ export default function SettingsSystem({ onClose }: { onClose?: () => void }) {
                 </section>
 
                 <section>
-                  <h3 className="text-xs font-mono text-nx-green tracking-widest uppercase mb-2 ml-2">Privacy & Data</h3>
-                  <div className="bg-black/20 rounded-2xl p-2 sm:p-4 border border-white/5 space-y-2">
+                  <h3 className="text-xs tabular-nums text-success mb-2 ml-2">Privacy & Data</h3>
+                  <div className="bg-surface-soft rounded-2xl p-2 sm:p-4 border border-line space-y-2">
                     <SettingRow icon={Globe2} title="Analytics Data" desc="Help us improve Block Forge">
                       <Toggle enabled={analytics} onChange={setAnalytics} color="nx-green" />
                     </SettingRow>
                     <SettingRow icon={Shield} title="Ad-Free Guarantee" desc="Zero ads, trackers, or forced interrupts">
-                       <span className="text-nx-green text-xs font-bold uppercase tracking-wider bg-nx-green/10 px-2 py-1 rounded border border-nx-green/20">100% Ad-Free</span>
+                       <span className="text-success text-xs font-bold bg-success/10 px-2 py-1 rounded border border-line">100% Ad-Free</span>
                     </SettingRow>
                     <SettingRow icon={Download} title="Export Data" desc="Download your gameplay history">
-                       <button className="px-4 py-1.5 bg-white/5 text-white border border-white/10 rounded-xl text-sm font-bold hover:bg-white/10 transition-colors whitespace-nowrap">
+                       <button className="px-4 py-1.5 bg-surface-soft text-ink border border-line rounded-xl text-sm font-bold hover:bg-surface-soft transition-colors whitespace-nowrap">
                         Request
                        </button>
                     </SettingRow>
                     <SettingRow icon={AlertTriangle} title="Delete Account" desc="Irreversible deletion" danger>
-                       <button className="px-4 py-2 bg-red-500/10 hover:bg-red-500 hover:text-white text-red-500 border border-red-500/20 rounded-xl text-sm font-bold transition-all uppercase tracking-wider whitespace-nowrap">
+                       <button className="px-4 py-2 bg-danger/10 hover:bg-danger hover:text-ink text-danger border border-line rounded-xl text-sm font-bold transition-all whitespace-nowrap hover:text-ink hover:text-white">
                          Delete
                        </button>
                     </SettingRow>
@@ -777,47 +777,47 @@ export default function SettingsSystem({ onClose }: { onClose?: () => void }) {
           case 'support': return (
                <div className="space-y-8 animate-in fade-in slide-in-from-right-4 duration-300">
                 <section>
-                  <h3 className="text-xs font-mono text-blue-400 tracking-widest uppercase mb-2 ml-2">Support & Links</h3>
-                  <div className="bg-black/20 rounded-2xl p-2 sm:p-4 border border-white/5">
+                  <h3 className="text-xs tabular-nums text-ink mb-2 ml-2">Support & Links</h3>
+                  <div className="bg-surface-soft rounded-2xl p-2 sm:p-4 border border-line">
                     <SettingRow icon={HelpCircle} title="FAQ & Help Center" desc="Common questions">
-                      <ChevronRight className="w-5 h-5 text-white/30" />
+                      <ChevronRight className="w-5 h-5 text-ink-muted" />
                     </SettingRow>
                     <SettingRow icon={Bug} title="Report a Bug" desc="Found an issue? Let us know">
-                      <ChevronRight className="w-5 h-5 text-white/30" />
+                      <ChevronRight className="w-5 h-5 text-ink-muted" />
                     </SettingRow>
                     <SettingRow icon={MessageCircle} title="Contact Support" desc="Direct help from the dev team">
-                      <ChevronRight className="w-5 h-5 text-white/30" />
+                      <ChevronRight className="w-5 h-5 text-ink-muted" />
                     </SettingRow>
                     <SettingRow icon={Star} title="Rate Active Forge" desc="Support us on the App Store">
-                      <ChevronRight className="w-5 h-5 text-white/30" />
+                      <ChevronRight className="w-5 h-5 text-ink-muted" />
                     </SettingRow>
                     <SettingRow icon={Globe2} title="Community Discord" desc="Join the champions">
-                      <ChevronRight className="w-5 h-5 text-white/30" />
+                      <ChevronRight className="w-5 h-5 text-ink-muted" />
                     </SettingRow>
                   </div>
                 </section>
 
                 <section>
-                  <h3 className="text-xs font-mono text-white/30 tracking-widest uppercase mb-2 ml-2 flex items-center gap-2">
+                  <h3 className="text-xs tabular-nums text-ink-muted mb-2 ml-2 flex items-center gap-2">
                      <Cloud className="w-3.5 h-3.5" /> Future Expansions
                   </h3>
-                  <div className="bg-black/10 rounded-2xl p-2 sm:p-4 border border-white/5 opacity-50 select-none">
+                  <div className="bg-surface-soft rounded-2xl p-2 sm:p-4 border border-line opacity-50 select-none">
                      <SettingRow icon={User} title="Profile Presets" desc="Save multiple control maps">
-                       <span className="text-[9px] font-mono uppercase bg-white/5 px-2 py-1 rounded text-white/50">Soon</span>
+                       <span className="text-[11px] tabular-nums bg-surface-soft px-2 py-1 rounded text-ink-muted">Soon</span>
                      </SettingRow>
                      <SettingRow icon={Shield} title="Child Mode" desc="Simplified family-friendly interface">
-                       <span className="text-[9px] font-mono uppercase bg-white/5 px-2 py-1 rounded text-white/50">Soon</span>
+                       <span className="text-[11px] tabular-nums bg-surface-soft px-2 py-1 rounded text-ink-muted">Soon</span>
                      </SettingRow>
                      <SettingRow icon={MonitorPlay} title="Creator Mode Visuals" desc="Optimized for streaming">
-                       <span className="text-[9px] font-mono uppercase bg-white/5 px-2 py-1 rounded text-white/50">Soon</span>
+                       <span className="text-[11px] tabular-nums bg-surface-soft px-2 py-1 rounded text-ink-muted">Soon</span>
                      </SettingRow>
                   </div>
                 </section>
 
                 <div className="flex flex-col items-center justify-center p-8 opacity-40">
-                    <div className="text-nx-cyan font-display font-black text-2xl tracking-tighter mb-1">BLOCK FORGE</div>
-                    <div className="text-xs font-mono tracking-widest uppercase mb-4">Version 1.0.0</div>
-                    <div className="text-[10px] uppercase tracking-widest text-center">
+                    <div className="text-ink font-display font-black text-2xl tracking-tighter mb-1">Block forge</div>
+                    <div className="text-xs tabular-nums mb-4">Version 1.0.0</div>
+                    <div className="text-[11px] text-center">
                         Developed by NumanX Studios<br/>
                         © 2026 All Rights Reserved
                     </div>
@@ -829,14 +829,14 @@ export default function SettingsSystem({ onClose }: { onClose?: () => void }) {
   };
 
   return (
-    <div className="w-full h-full relative overflow-hidden flex items-center justify-center bg-black">
+    <div className="w-full h-full relative overflow-hidden flex items-center justify-center bg-surface">
       {/* Background Context */}
       {!onClose && (
           <div className="absolute inset-0 opacity-40">
-            <div className="absolute inset-0 bg-[#0a0a0f]" />
+            <div className="absolute inset-0 bg-surface" />
             <div className="absolute inset-0 opacity-20" 
                  style={{ backgroundImage: 'linear-gradient(rgba(0, 240, 255, 0.2) 1px, transparent 1px), linear-gradient(90deg, rgba(0, 240, 255, 0.2) 1px, transparent 1px)', backgroundSize: '40px 40px' }} />
-            <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-64 h-64 bg-nx-cyan/20 blur-[100px] rounded-full" />
+            <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-64 h-64 bg-surface-soft hidden rounded-full" />
           </div>
       )}
 
@@ -846,10 +846,10 @@ export default function SettingsSystem({ onClose }: { onClose?: () => void }) {
           whileHover={{ scale: 1.05 }}
           whileTap={{ scale: 0.95 }}
           onClick={() => setIsStandaloneOpen(true)}
-          className="relative z-10 px-8 py-4 bg-nx-panel border border-nx-border rounded-xl font-display font-medium text-lg text-white shadow-[0_0_30px_rgba(0,240,255,0.1)] hover:shadow-[0_0_40px_rgba(0,240,255,0.2)] hover:border-nx-cyan/50 transition-all flex items-center gap-3 group"
+          className="relative z-10 px-8 py-4 bg-surface border border-line rounded-xl font-display font-medium text-lg text-ink hover:border-ink transition-all flex items-center gap-3 group"
         >
-          <Settings className="w-6 h-6 text-nx-cyan group-hover:rotate-45 transition-transform duration-500" />
-          OPEN SETTINGS FLAGSHIP
+          <Settings className="w-6 h-6 text-ink group-hover:rotate-45 transition-transform duration-500" />
+          Open settings flagship
         </motion.button>
       )}
 
@@ -866,26 +866,26 @@ export default function SettingsSystem({ onClose }: { onClose?: () => void }) {
             animate={{ opacity: 1, scale: 1, y: 0 }}
             exit={{ opacity: 0, scale: 0.95, y: 20 }}
             transition={{ type: "spring", stiffness: 400, damping: 30 }}
-            className="absolute inset-0 sm:inset-6 md:inset-10 z-50 bg-nx-panel/90 backdrop-blur-3xl border border-nx-border sm:rounded-3xl overflow-hidden shadow-[0_0_100px_rgba(0,0,0,0.8)] flex flex-col md:flex-row focus:outline-none"
+            className="absolute inset-0 sm:inset-6 md:inset-10 z-50 bg-surface border border-line sm:rounded-3xl overflow-hidden flex flex-col md:flex-row focus:outline-none"
           >
              {/* LEFT SIDEBAR (Tabs) */}
-             <div className="w-full md:w-64 shrink-0 bg-black/40 border-b md:border-b-0 md:border-r border-white/10 flex flex-col z-30">
-                 <div className="p-4 sm:p-6 border-b border-white/5 flex justify-between items-center md:block">
+             <div className="w-full md:w-64 shrink-0 bg-surface-soft border-b md:border-b-0 md:border-r border-line flex flex-col z-30">
+                 <div className="p-4 sm:p-6 border-b border-line flex justify-between items-center md:block">
                      <div>
-                         <h2 className="text-xl sm:text-2xl font-display font-bold text-white tracking-tight flex items-center gap-2">
+                         <h2 className="text-xl sm:text-2xl font-display font-bold text-ink tracking-tight flex items-center gap-2">
                             SETTINGS
                             {showSaving && (
                                 <motion.span 
                                 initial={{ opacity: 0, scale: 0.5 }} animate={{ opacity: 1, scale: 1 }} exit={{ opacity: 0 }}
-                                className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded border border-emerald-500/30 bg-emerald-500/10 text-emerald-400 text-[9px] font-mono font-medium tracking-widest uppercase"
+                                className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded border border-line bg-success/10 text-success text-[11px] tabular-nums font-medium"
                                 >
                                 <Check className="w-2.5 h-2.5" /> Saved
                                 </motion.span>
                             )}
                          </h2>
-                         <p className="text-[10px] text-white/40 font-mono mt-0.5 uppercase tracking-widest hidden md:block">Active Profile: NumanX</p>
+                         <p className="text-[11px] text-ink-muted tabular-nums mt-0.5 hidden md:block">Active Profile: NumanX</p>
                      </div>
-                     <button onClick={handleClose} aria-label="Close Settings" className="md:hidden min-w-[44px] min-h-[44px] flex items-center justify-center p-2 bg-white/5 hover:bg-white/10 rounded-full text-white/70 hover:text-white transition-colors shrink-0 ml-4">
+                     <button onClick={handleClose} aria-label="Close Settings" className="md:hidden min-w-[44px] min-h-[44px] flex items-center justify-center p-2 bg-surface-soft hover:bg-surface-soft rounded-full text-ink hover:text-ink transition-colors shrink-0 ml-4">
                         <X className="w-5 h-5" />
                      </button>
                  </div>
@@ -903,27 +903,27 @@ export default function SettingsSystem({ onClose }: { onClose?: () => void }) {
                             className={cn(
                                 "flex items-center gap-3 px-4 py-3 rounded-xl transition-all whitespace-nowrap md:whitespace-normal text-left shrink-0",
                                 activeTab === tab.id 
-                                ? "bg-white/10 shadow-[inset_0_1px_rgba(255,255,255,0.1)] border border-white/5 text-white" 
-                                : "hover:bg-white/5 text-white/50 hover:text-white border border-transparent"
+                                ? "bg-surface-soft border border-line text-ink" 
+                                : "hover:bg-surface-soft text-ink-muted hover:text-ink border border-transparent"
                             )}
                          >
-                            <tab.icon className={cn("w-5 h-5 shrink-0 transition-colors", activeTab === tab.id ? tab.color : "text-white/40")} />
+                            <tab.icon className={cn("w-5 h-5 shrink-0 transition-colors", activeTab === tab.id ? tab.color : "text-ink-muted")} />
                             <span className="text-sm font-bold tracking-wide">{tab.label}</span>
                          </button>
                      ))}
                  </div>
                  
-                 <div className="hidden md:block p-6 mt-auto border-t border-white/5">
-                     <button onClick={handleClose} className="w-full px-4 py-3 bg-nx-cyan text-black font-bold uppercase tracking-widest rounded-xl hover:bg-nx-cyan/90 transition-colors shadow-[0_0_20px_rgba(0,240,255,0.3)]">
+                 <div className="hidden md:block p-6 mt-auto border-t border-line">
+                     <button onClick={handleClose} className="w-full px-4 py-3 bg-ink text-white font-bold rounded-xl hover:bg-ink transition-colors hover:text-ink hover:text-white">
                          Return
                      </button>
                  </div>
              </div>
 
              {/* RIGHT CONTENT AREA */}
-             <div className="flex-1 flex flex-col relative overflow-hidden bg-gradient-to-br from-white/[0.02] to-transparent">
+             <div className="flex-1 flex flex-col relative overflow-hidden bg-surface-soft">
                  {/* Top gradient blur */}
-                 <div className="absolute top-0 left-0 w-full h-8 bg-gradient-to-b from-nx-panel to-transparent pointer-events-none z-20 hidden md:block" />
+                 <div className="absolute top-0 left-0 w-full h-8 pointer-events-none z-20 hidden md:block bg-surface" />
                  
                  <div className="flex-1 overflow-y-auto p-4 sm:p-8 md:p-10 pb-24 scroll-smooth no-scrollbar">
                      
@@ -931,12 +931,12 @@ export default function SettingsSystem({ onClose }: { onClose?: () => void }) {
                      <div className="mb-6 space-y-4">
                          <div className="relative w-full max-w-md">
                              <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
-                                 <Search className="h-4 w-4 text-white/40" />
+                                 <Search className="h-4 w-4 text-ink-muted" />
                              </div>
                              <input
                                  type="text"
                                  aria-label="Search settings"
-                                 className="block w-full pl-10 pr-3 py-2 border border-white/10 rounded-xl leading-5 bg-black/40 text-white placeholder-white/30 focus:outline-none focus:bg-white/5 focus:border-nx-cyan transition-colors sm:text-sm"
+                                 className="block w-full pl-10 pr-3 py-2 border border-line rounded-xl leading-5 bg-surface-soft text-ink placeholder-ink-muted focus:outline-none focus:bg-surface-soft focus:border-ink transition-colors sm:text-sm"
                                  placeholder="Search settings (e.g., 'volume', 'theme')"
                                  value={searchQuery}
                                  onChange={(e) => setSearchQuery(e.target.value)}
@@ -946,7 +946,7 @@ export default function SettingsSystem({ onClose }: { onClose?: () => void }) {
                          {/* Recently Changed Section */}
                          {recentChanges.length > 0 && (
                              <motion.div initial={{ opacity: 0, height: 0 }} animate={{ opacity: 1, height: 'auto' }} className="space-y-2">
-                                <h4 className="text-[10px] font-mono text-white/40 tracking-widest uppercase">Recently Changed</h4>
+                                <h4 className="text-[11px] tabular-nums text-ink-muted">Recently Changed</h4>
                                 <div className="flex flex-wrap gap-2">
                                     <AnimatePresence>
                                     {recentChanges.map((change) => {
@@ -956,10 +956,10 @@ export default function SettingsSystem({ onClose }: { onClose?: () => void }) {
                                               key={change.title}
                                               initial={{ scale: 0.8, opacity: 0 }} animate={{ scale: 1, opacity: 1 }} exit={{ scale: 0.8, opacity: 0 }}
                                               onClick={() => handleRecentClick(change.tab)}
-                                              className="flex items-center gap-2 bg-white/5 hover:bg-white/10 border border-white/10 rounded-lg px-3 py-1.5 transition-colors group"
+                                              className="flex items-center gap-2 bg-surface-soft hover:bg-surface-soft border border-line rounded-lg px-3 py-1.5 transition-colors group"
                                             >
-                                                <Icon className="w-3.5 h-3.5 text-white/50 group-hover:text-white transition-colors" />
-                                                <span className="text-xs text-white/70 group-hover:text-white font-medium">{change.title}</span>
+                                                <Icon className="w-3.5 h-3.5 text-ink-muted group-hover:text-ink transition-colors" />
+                                                <span className="text-xs text-ink group-hover:text-ink font-medium">{change.title}</span>
                                             </motion.button>
                                         )
                                     })}
@@ -972,18 +972,18 @@ export default function SettingsSystem({ onClose }: { onClose?: () => void }) {
                          {batterySaver === false && (
                              <motion.div 
                                initial={{ opacity: 0, y: -10 }} animate={{ opacity: 1, y: 0 }}
-                               className="w-full max-w-2xl bg-gradient-to-r from-orange-500/10 to-transparent border border-orange-500/20 rounded-xl p-3 flex items-center gap-4"
+                               className="w-full max-w-2xl border border-line rounded-xl p-3 flex items-center gap-4 bg-accent-soft"
                              >
-                               <div className="p-2 bg-orange-500/20 rounded-full text-orange-400 shrink-0">
+                               <div className="p-2 bg-accent-soft rounded-full text-ink shrink-0">
                                  <Zap className="w-5 h-5" />
                                </div>
                                <div className="flex-1">
-                                 <h4 className="text-sm font-bold text-orange-400">Low Battery Detected</h4>
-                                 <p className="text-xs text-white/60">Turn on Battery Saver mode to reduce visual effects and extend your playtime.</p>
+                                 <h4 className="text-sm font-bold text-ink">Low Battery Detected</h4>
+                                 <p className="text-xs text-ink-muted">Turn on Battery Saver mode to reduce visual effects and extend your playtime.</p>
                                </div>
                                <button 
                                  onClick={() => { setBatterySaver(true); setActiveTab('display'); }}
-                                 className="px-4 py-1.5 bg-orange-500/20 text-orange-400 text-xs font-bold rounded hover:bg-orange-500/30 transition-colors whitespace-nowrap shrink-0"
+                                 className="px-4 py-1.5 bg-accent-soft text-ink text-xs font-bold rounded hover:bg-accent-soft transition-colors whitespace-nowrap shrink-0"
                                >
                                  Enable Now
                                </button>
@@ -1005,11 +1005,11 @@ export default function SettingsSystem({ onClose }: { onClose?: () => void }) {
                  </div>
 
                  {/* Bottom gradient fade for scrolling */}
-                 <div className="absolute bottom-0 left-0 w-full h-24 bg-gradient-to-t from-nx-panel to-transparent pointer-events-none z-20" />
+                 <div className="absolute bottom-0 left-0 w-full h-24 pointer-events-none z-20 bg-surface" />
                  
                  {/* Mobile floating close button */}
                  <div className="md:hidden absolute bottom-4 left-4 right-4 z-30">
-                     <button onClick={handleClose} className="w-full px-4 py-3.5 bg-nx-cyan text-black font-bold uppercase tracking-widest rounded-xl hover:bg-nx-cyan/90 transition-colors shadow-[0_0_20px_rgba(0,240,255,0.3)]">
+                     <button onClick={handleClose} className="w-full px-4 py-3.5 bg-ink text-white font-bold rounded-xl hover:bg-ink transition-colors hover:text-ink hover:text-white">
                          Save & Return
                      </button>
                  </div>

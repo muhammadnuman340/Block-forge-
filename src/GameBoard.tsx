@@ -271,7 +271,7 @@ export default function GameBoard({ onGoBack, onOpenSettings, gridSize = 8, game
                 text: `${currentRank} PROMOTED!`, 
                 x: window.innerWidth / 2, 
                 y: window.innerHeight / 2, 
-                color: `${getRankTier(score).color} font-black text-4xl sm:text-6xl drop-shadow-[0_0_40px_currentColor]` 
+                color: `${getRankTier(score).color} font-black text-4xl sm:text-6xl` 
             }]);
             
             audio.playReward(); // Huge audio and haptic fanfare
@@ -286,7 +286,7 @@ export default function GameBoard({ onGoBack, onOpenSettings, gridSize = 8, game
                     text: `${m.toLocaleString()} PTS!`, 
                     x: window.innerWidth / 2, 
                     y: window.innerHeight / 2 + 50, 
-                    color: "text-amber-300 font-black text-3xl drop-shadow-[0_0_20px_rgba(251,191,36,1)]"
+                    color: "text-ink font-black text-3xl"
                 }]);
                 break; // Only trigger one at a time
             }
@@ -337,7 +337,7 @@ export default function GameBoard({ onGoBack, onOpenSettings, gridSize = 8, game
                              }
                          }
                          if (cleared > 0) {
-                              setFloatingTexts(ft => [...ft, { id: Date.now(), text: `• BREATHE •` , x: window.innerWidth / 2, y: window.innerHeight / 2 - 100, color: "text-emerald-300 opacity-60 font-serif tracking-widest" }]);
+                              setFloatingTexts(ft => [...ft, { id: Date.now(), text: `• BREATHE •` , x: window.innerWidth / 2, y: window.innerHeight / 2 - 100, color: "text-success opacity-60 font-serif" }]);
                          }
                          return newG;
                 }
@@ -374,7 +374,7 @@ export default function GameBoard({ onGoBack, onOpenSettings, gridSize = 8, game
                         if (adj.length > 0) {
                             const pick = adj[Math.floor(Math.random() * adj.length)];
                             newG[pick.r][pick.c] = 99;
-                            setFloatingTexts(ft => [...ft, { id: Date.now(), text: "VIRUS SPREAD!", x: window.innerWidth / 2, y: window.innerHeight / 2 - 80, color: "text-red-500 font-bold text-xs" }]);
+                            setFloatingTexts(ft => [...ft, { id: Date.now(), text: "Virus spread", x: window.innerWidth / 2, y: window.innerHeight / 2 - 80, color: "text-danger font-bold text-xs" }]);
                             audio.playTargetNearFail();
                         }
                     }
@@ -431,14 +431,14 @@ export default function GameBoard({ onGoBack, onOpenSettings, gridSize = 8, game
                          setBlocksInTray(prev => {
                              const activeBlocks = prev.filter(b => b !== null);
                              if (activeBlocks.length >= 2) {
-                                 setFloatingTexts(ft => [...ft, { id: Date.now(), text: "TRAY GLITCH!", x: window.innerWidth / 2, y: window.innerHeight - 150, color: "text-fuchsia-500 font-bold animate-pulse" }]);
+                                 setFloatingTexts(ft => [...ft, { id: Date.now(), text: "Tray glitch", x: window.innerWidth / 2, y: window.innerHeight - 150, color: "text-ink font-bold" }]);
                                  return [prev[1], prev[2], prev[0]];
                              }
                              return prev;
                          });
                      } else {
                          // Event 3: Grid Rotation (Rotates tray blocks)
-                         setFloatingTexts(ft => [...ft, { id: Date.now(), text: "GRAVITY SHIFT!", x: window.innerWidth / 2, y: window.innerHeight / 2, color: "text-purple-500 font-bold" }]);
+                         setFloatingTexts(ft => [...ft, { id: Date.now(), text: "Gravity shift", x: window.innerWidth / 2, y: window.innerHeight / 2, color: "text-ink font-bold" }]);
                          setBlocksInTray(prev => prev.map(b => {
                              if (!b) return null;
                              const rotGrid = b.grid[0].map((_, i) => b.grid.map(row => row[i]).reverse());
@@ -618,10 +618,10 @@ export default function GameBoard({ onGoBack, onOpenSettings, gridSize = 8, game
                     ...prev,
                     {
                         id: Date.now() + 1,
-                        text: "NEW BEST!",
+                        text: "New best",
                         x: window.innerWidth / 2,
                         y: 110,
-                        color: "text-amber-300 font-black text-xl drop-shadow-[0_0_20px_rgba(251,191,36,0.9)]"
+                        color: "text-ink font-black text-xl"
                     }
                 ]);
             }
@@ -744,7 +744,7 @@ export default function GameBoard({ onGoBack, onOpenSettings, gridSize = 8, game
 
                     const id = Date.now();
                     let popText = "";
-                    let popColor = "text-white";
+                    let popColor = "text-ink";
 
                     // Evaluate deterministic placement move (shared with ReplayValidator - F-01 + Phase 2 Modes)
                     const evalResult = evaluatePlacementMove({
@@ -804,30 +804,30 @@ export default function GameBoard({ onGoBack, onOpenSettings, gridSize = 8, game
                     // Special Block Visuals & State
                     if (draggingBlock.block.type === 'bomb') {
                         setPotentialClears({ rows: [], cols: [] });
-                        popText = "BOOM!";
-                        popColor = "text-red-500";
+                        popText = "Boom";
+                        popColor = "text-danger";
                         setBoardScale(1.1);
                         audio.playClear(4);
                         setGrid(finalGrid);
                         scheduleGameplayTimeout(() => setBoardScale(1), 300);
                     } else if (draggingBlock.block.type === 'gold') {
                         popText = "+500 COINS";
-                        popColor = "text-yellow-400 font-extrabold text-2xl drop-shadow-[0_0_15px_rgba(250,204,21,1)]";
+                        popColor = "text-ink font-extrabold text-2xl";
                         if (gameMode === 'survival') {
                             setPressure(newPressure);
-                            popText = "SURVIVE! -30 PRESSURE";
-                            popColor = "text-green-400 font-extrabold text-2xl shadow-green-500 animate-pulse";
+                            popText = "Survive -30 pressure";
+                            popColor = "text-success font-extrabold text-2xl";
                         } else if (gameMode === 'classic') {
                             setMomentum(newMomentum);
                             popText = "ENERGY REFILL +30";
-                            popColor = "text-emerald-400 font-extrabold text-2xl shadow-[0_0_15px_rgba(16,185,129,0.8)] animate-bounce";
+                            popColor = "text-success font-extrabold text-2xl";
                         }
                         audio.playReward();
                         setBoardScale(1.02);
                         scheduleGameplayTimeout(() => setBoardScale(1), 150);
                     } else if (draggingBlock.block.type === 'multiplier') {
-                        popText = "MULTI 2X!";
-                        popColor = "text-blue-400 font-extrabold text-2xl";
+                        popText = "Multi 2x";
+                        popColor = "text-ink font-extrabold text-2xl";
                         audio.playReward();
                         setBoardScale(1.02);
                         scheduleGameplayTimeout(() => setBoardScale(1), 150);
@@ -885,11 +885,11 @@ export default function GameBoard({ onGoBack, onOpenSettings, gridSize = 8, game
 
                             if (gameMode === 'survival') {
                                 if (virusesCleared > 0) {
-                                    setFloatingTexts(ft => [...ft, { id: Date.now() + 5, text: `VIRUS KILLED x${virusesCleared}`, x: window.innerWidth / 2, y: window.innerHeight / 2 - 100, color: "text-emerald-400 font-bold" }]);
+                                    setFloatingTexts(ft => [...ft, { id: Date.now() + 5, text: `VIRUS KILLED x${virusesCleared}`, x: window.innerWidth / 2, y: window.innerHeight / 2 - 100, color: "text-success font-bold" }]);
                                 }
                                 setPressure(newPressure);
                                 if (pressureReduction > 0) {
-                                    setFloatingTexts(prev => [...prev, { id: Date.now() + 2, text: `PRESSURE -${pressureReduction}`, x: window.innerWidth / 2, y: window.innerHeight / 2 - 50, color: "text-blue-400 font-bold" }]);
+                                    setFloatingTexts(prev => [...prev, { id: Date.now() + 2, text: `PRESSURE -${pressureReduction}`, x: window.innerWidth / 2, y: window.innerHeight / 2 - 50, color: "text-ink font-bold" }]);
                                 }
                             }
 
@@ -913,13 +913,13 @@ export default function GameBoard({ onGoBack, onOpenSettings, gridSize = 8, game
                             }
 
                             let msg = "CLEAR";
-                            let clr = "text-white";
+                            let clr = "text-ink";
                             let voiceMsg = "";
 
                             if (linesCleared === 1) { voiceMsg = "Good move!"; }
-                            if (linesCleared === 2) { msg = "DOUBLE CLEAR!"; clr = "text-blue-400"; voiceMsg = "Great!"; }
-                            else if (linesCleared === 3) { msg = "TRIPLE CLEAR!!"; clr = "text-yellow-400"; voiceMsg = "Excellent!"; }
-                            else if (linesCleared >= 4) { msg = "MEGA CLEAR!!!"; clr = "text-fuchsia-400"; voiceMsg = "Brilliant!"; }
+                            if (linesCleared === 2) { msg = "Double clear"; clr = "text-ink"; voiceMsg = "Great!"; }
+                            else if (linesCleared === 3) { msg = "Triple clear"; clr = "text-ink"; voiceMsg = "Excellent!"; }
+                            else if (linesCleared >= 4) { msg = "Mega clear"; clr = "text-ink"; voiceMsg = "Brilliant!"; }
                             
                             if (isCross) { 
                                 msg = "CROSS " + msg;
@@ -927,19 +927,19 @@ export default function GameBoard({ onGoBack, onOpenSettings, gridSize = 8, game
                             }
                             if (newCombo > 1) { 
                                 msg = `COMBO x${newCombo}\n` + msg;
-                                clr = "text-orange-400";
+                                clr = "text-ink";
                                 if (newCombo > 3) voiceMsg = "Unbelievable combo!";
                                 else voiceMsg = "Nice combo!";
                             }
                             if (multiplier.active) msg += "\n2x MULTI!";
                             if (isPerfect) {
                                 msg = "PERFECT CLEAR!\n" + msg;
-                                clr = "text-yellow-300 font-extrabold drop-shadow-[0_0_20px_rgba(250,204,21,1)]";
+                                clr = "text-ink font-extrabold";
                                 voiceMsg = "Perfect!";
                             }
                             if (isRisk) {
                                 msg += "\nCOMEBACK BONUS!";
-                                clr = "text-red-400";
+                                clr = "text-danger";
                                 voiceMsg += " Nice comeback!";
                             }
                             if (precisionBonus > 0 && !isPerfect) {
@@ -947,7 +947,7 @@ export default function GameBoard({ onGoBack, onOpenSettings, gridSize = 8, game
                             }
                             if (momentum >= 80) {
                                 msg += "\nMOMENTUM BONUS!";
-                                clr = "text-emerald-400";
+                                clr = "text-success";
                             }
                             if (awardedCoins > 0) {
                                 msg += `\n+${awardedCoins} COINS!`;
@@ -979,9 +979,9 @@ export default function GameBoard({ onGoBack, onOpenSettings, gridSize = 8, game
                                 if (precisionBonus > 0) popText += "\nPRECISION";
                                 if (momentum >= 80) {
                                     popText += "\nMOMENTUM!";
-                                    popColor = "text-emerald-400";
+                                    popColor = "text-success";
                                 } else {
-                                    popColor = "text-slate-300";
+                                    popColor = "text-ink";
                                 }
                             } else {
                                 popText = "";
@@ -1017,10 +1017,10 @@ export default function GameBoard({ onGoBack, onOpenSettings, gridSize = 8, game
                             ...prev,
                             {
                                 id: Date.now() + 77,
-                                text: overdriveBoostAllowed ? 'FORGE OVERDRIVE! 1.5×' : 'FLOW SURGE!',
+                                text: overdriveBoostAllowed ? 'FORGE OVERDRIVE! 1.5×' : 'Flow surge',
                                 x: window.innerWidth / 2,
                                 y: window.innerHeight / 2 - 120,
-                                color: 'text-amber-300 font-black text-2xl sm:text-3xl drop-shadow-[0_0_24px_rgba(251,191,36,0.95)]',
+                                color: 'text-ink font-black text-2xl sm:text-3xl',
                             },
                         ]);
                     }
@@ -1045,7 +1045,7 @@ export default function GameBoard({ onGoBack, onOpenSettings, gridSize = 8, game
                             text: `NEON ZONE CLEARED! +${tokensToGrant} TOKENS`,
                             x: window.innerWidth / 2,
                             y: window.innerHeight / 2 - 90,
-                            color: "text-pink-400 font-black text-base drop-shadow-[0_0_15px_rgba(236,72,153,0.9)]"
+                            color: "text-ink font-black text-base"
                         }]);
                     }
 
@@ -1057,7 +1057,7 @@ export default function GameBoard({ onGoBack, onOpenSettings, gridSize = 8, game
                                 text: `OBSTACLE CRUSHED x${obstaclesCleared}!`,
                                 x: window.innerWidth / 2,
                                 y: window.innerHeight / 2 - 70,
-                                color: "text-cyan-300 font-black text-sm"
+                                color: "text-ink font-black text-sm"
                             }]);
                         }
                         if (updatedTotalScore >= campaignConfig.targetScore && !campaignWon) {
@@ -1072,7 +1072,7 @@ export default function GameBoard({ onGoBack, onOpenSettings, gridSize = 8, game
                                     : `STAGE ${campaignConfig.stage} CLEARED!`,
                                 x: window.innerWidth / 2,
                                 y: window.innerHeight / 2 - 40,
-                                color: "text-emerald-400 font-black text-2xl drop-shadow-[0_0_25px_rgba(16,185,129,1)]"
+                                color: "text-success font-black text-2xl"
                             }]);
                             scheduleGameplayTimeout(() => {
                                 audio.stopMusic();
@@ -1116,7 +1116,7 @@ export default function GameBoard({ onGoBack, onOpenSettings, gridSize = 8, game
                                 text: res.firstSolve ? `PUZZLE SOLVED! +${res.coinsAwarded} COINS` : `PUZZLE SOLVED!`,
                                 x: window.innerWidth / 2,
                                 y: window.innerHeight / 2 - 40,
-                                color: "text-teal-300 font-black text-2xl drop-shadow-[0_0_20px_rgba(20,184,166,1)]"
+                                color: "text-ink font-black text-2xl"
                             }]);
                             scheduleGameplayTimeout(() => {
                                 audio.stopMusic();
@@ -1233,7 +1233,7 @@ export default function GameBoard({ onGoBack, onOpenSettings, gridSize = 8, game
                 audio.playReward();
                 setGrid(createEmptyGrid(gridSize));
                 setBlocksInTray(getRandomBlocks(3, createEmptyGrid(gridSize), true, 0));
-                setFloatingTexts(prev => [...prev, { id: Date.now(), text: "ZEN RENEWAL", x: window.innerWidth / 2, y: window.innerHeight / 2, color: "text-emerald-400 font-bold drop-shadow-[0_0_15px_rgba(52,211,153,1)] text-3xl" }]);
+                setFloatingTexts(prev => [...prev, { id: Date.now(), text: "Zen renewal", x: window.innerWidth / 2, y: window.innerHeight / 2, color: "text-success font-bold text-3xl" }]);
                 setAlmostFullLines({ rows: [], cols: [] });
                 audio.setIntensity(0);
                 return;
@@ -1303,10 +1303,10 @@ export default function GameBoard({ onGoBack, onOpenSettings, gridSize = 8, game
                         ...prev,
                         {
                             id: Date.now(),
-                            text: 'PHOENIX SAVE! AUTO-REVIVED',
+                            text: 'Phoenix save auto-revived',
                             x: window.innerWidth / 2,
                             y: window.innerHeight / 2,
-                            color: 'text-orange-400 font-black drop-shadow-[0_0_20px_rgba(249,115,22,1)] text-2xl',
+                            color: 'text-ink font-black text-2xl',
                         },
                     ]);
                     return;
@@ -1351,10 +1351,10 @@ export default function GameBoard({ onGoBack, onOpenSettings, gridSize = 8, game
                     localStorage.setItem('nx_daily_played_' + seed, score.toString());
                     setFloatingTexts(prev => [...prev, {
                         id: Date.now(),
-                        text: "REPLAY SYNC NOTICE",
+                        text: "Replay sync notice",
                         x: window.innerWidth / 2,
                         y: 120,
-                        color: "text-amber-400 font-bold text-xs"
+                        color: "text-ink font-bold text-xs"
                     }]);
                 }
             }
@@ -1569,7 +1569,7 @@ export default function GameBoard({ onGoBack, onOpenSettings, gridSize = 8, game
                     if (gameMode === 'zen' && newTime > 0 && newTime % 60 === 0) {
                         addCoins(50);
                         setScore(s => s + 50);
-                        setFloatingTexts(ft => [...ft, { id: Date.now(), text: "+50 ZEN COINS", x: window.innerWidth / 2, y: window.innerHeight / 2 - 50, color: "text-purple-300 font-bold opacity-80" }]);
+                        setFloatingTexts(ft => [...ft, { id: Date.now(), text: "+50 ZEN COINS", x: window.innerWidth / 2, y: window.innerHeight / 2 - 50, color: "text-ink font-bold opacity-80" }]);
                     }
                     return newTime;
                 });
@@ -1727,10 +1727,10 @@ export default function GameBoard({ onGoBack, onOpenSettings, gridSize = 8, game
                  audio.playInvalid();
                  setFloatingTexts(prev => [...prev, {
                      id: Date.now(),
-                     text: "NO TICKETS LEFT!",
+                     text: "No tickets left",
                      x: window.innerWidth / 2,
                      y: window.innerHeight / 2,
-                     color: "text-red-400 font-bold text-sm"
+                     color: "text-danger font-bold text-sm"
                  }]);
                  return;
              }
@@ -1876,10 +1876,10 @@ export default function GameBoard({ onGoBack, onOpenSettings, gridSize = 8, game
                 ...prev,
                 {
                     id: Date.now(),
-                    text: (res.reason || 'HOLD UNAVAILABLE').toUpperCase(),
+                    text: (res.reason || 'Hold unavailable').toUpperCase(),
                     x: window.innerWidth / 2,
                     y: window.innerHeight / 2 - 40,
-                    color: 'text-amber-300 font-bold text-xs',
+                    color: 'text-ink font-bold text-xs',
                 },
             ]);
             return;
@@ -1898,10 +1898,10 @@ export default function GameBoard({ onGoBack, onOpenSettings, gridSize = 8, game
             ...prev,
             {
                 id: Date.now(),
-                text: hadHeld ? 'SWAPPED!' : 'PIECE HELD',
+                text: hadHeld ? 'Swapped' : 'piece held',
                 x: window.innerWidth / 2,
                 y: window.innerHeight / 2 - 40,
-                color: 'text-nx-cyan font-black text-base drop-shadow-[0_0_16px_rgba(0,240,255,0.8)]',
+                color: 'text-ink font-black text-base',
             },
         ]);
     };
@@ -1973,10 +1973,10 @@ export default function GameBoard({ onGoBack, onOpenSettings, gridSize = 8, game
             audio.playPlace();
             setFloatingTexts(prev => [...prev, {
                 id: Date.now(),
-                text: "MOVE UNDONE",
+                text: "Move undone",
                 x: window.innerWidth / 2,
                 y: window.innerHeight / 2,
-                color: "text-blue-300 font-bold text-sm"
+                color: "text-ink font-bold text-sm"
             }]);
             return;
         }
@@ -2002,10 +2002,10 @@ export default function GameBoard({ onGoBack, onOpenSettings, gridSize = 8, game
             audio.playInvalid();
             setFloatingTexts(prev => [...prev, {
                 id: Date.now(),
-                text: res.reason || 'CANNOT USE NOW',
+                text: res.reason || 'Cannot use now',
                 x: window.innerWidth / 2,
                 y: window.innerHeight / 2,
-                color: "text-red-400 font-bold text-xs"
+                color: "text-danger font-bold text-xs"
             }]);
             return;
         }
@@ -2079,7 +2079,7 @@ export default function GameBoard({ onGoBack, onOpenSettings, gridSize = 8, game
                         : `STAGE ${campaignConfig.stage} CLEARED!`,
                     x: window.innerWidth / 2,
                     y: window.innerHeight / 2 - 40,
-                    color: 'text-emerald-400 font-black text-2xl drop-shadow-[0_0_25px_rgba(16,185,129,1)]',
+                    color: 'text-success font-black text-2xl',
                 },
             ]);
             scheduleGameplayTimeout(() => {
@@ -2106,10 +2106,10 @@ export default function GameBoard({ onGoBack, onOpenSettings, gridSize = 8, game
                         id: Date.now() + 15,
                         text: pRes.firstSolve
                             ? `PUZZLE SOLVED! +${pRes.coinsAwarded} COINS`
-                            : 'PUZZLE SOLVED!',
+                            : 'Puzzle solved',
                         x: window.innerWidth / 2,
                         y: window.innerHeight / 2 - 40,
-                        color: 'text-teal-300 font-black text-2xl drop-shadow-[0_0_20px_rgba(20,184,166,1)]',
+                        color: 'text-ink font-black text-2xl',
                     },
                 ]);
                 scheduleGameplayTimeout(() => {
@@ -2126,7 +2126,7 @@ export default function GameBoard({ onGoBack, onOpenSettings, gridSize = 8, game
             text: res.bannerText,
             x: window.innerWidth / 2,
             y: window.innerHeight / 2 - 40,
-            color: "text-cyan-300 font-black text-base"
+            color: "text-ink font-black text-base"
         }]);
     };
 
@@ -2159,10 +2159,10 @@ export default function GameBoard({ onGoBack, onOpenSettings, gridSize = 8, game
                 setScore(s => s - 1000);
                 setPressure(p => Math.max(0, p - 50));
                 audio.playReward();
-                setFloatingTexts(prev => [...prev, { id: Date.now(), text: "PRESSURE PURGED (-1000 PTS)", x: window.innerWidth / 2, y: window.innerHeight / 2, color: "text-blue-400 font-bold" }]);
+                setFloatingTexts(prev => [...prev, { id: Date.now(), text: "PRESSURE PURGED (-1000 PTS)", x: window.innerWidth / 2, y: window.innerHeight / 2, color: "text-ink font-bold" }]);
             } else {
                 audio.playTap();
-                setFloatingTexts(prev => [...prev, { id: Date.now(), text: "NOT ENOUGH SCORE! (1000 REQ)", x: window.innerWidth / 2, y: window.innerHeight / 2, color: "text-red-400 font-bold text-xs" }]);
+                setFloatingTexts(prev => [...prev, { id: Date.now(), text: "NOT ENOUGH SCORE! (1000 REQ)", x: window.innerWidth / 2, y: window.innerHeight / 2, color: "text-danger font-bold text-xs" }]);
             }
             return;
         }
@@ -2172,7 +2172,7 @@ export default function GameBoard({ onGoBack, onOpenSettings, gridSize = 8, game
         if (!bestMove) {
             audio.playInvalid();
             setSrAnnouncement('No valid moves available on the current board.');
-            setFloatingTexts(prev => [...prev, { id: Date.now(), text: "NO LEGAL MOVE FOUND", x: window.innerWidth / 2, y: window.innerHeight / 2 - 40, color: "text-red-400 font-bold text-xs" }]);
+            setFloatingTexts(prev => [...prev, { id: Date.now(), text: "No legal move found", x: window.innerWidth / 2, y: window.innerHeight / 2 - 40, color: "text-danger font-bold text-xs" }]);
             return;
         }
         clearTacticalHint();
@@ -2272,33 +2272,33 @@ export default function GameBoard({ onGoBack, onOpenSettings, gridSize = 8, game
                     `relative w-full h-full rounded-[5px] sm:rounded-md border ${activeTheme.gridLine} block-pop`,
                     value === 0 
                       ? (isNeonTarget
-                          ? "bg-pink-500/20 border-pink-400/70 shadow-[inset_0_0_12px_rgba(236,72,153,0.45)]"
+                          ? "bg-surface-soft border-ink"
                           : isAlmostFull 
-                              ? "bg-white/20 shadow-[inset_0_0_15px_rgba(255,255,255,0.3)] animate-pulse border-white/30" 
-                              : "cell-well border-white/10") 
+                              ? "bg-surface-soft border-line-strong" 
+                              : "cell-well border-line") 
                       : value === 99 
-                          ? "bg-red-950/80 border-red-500 shadow-[inset_0_0_15px_rgba(239,68,68,0.8),0_0_10px_rgba(239,68,68,0.5)] animate-pulse" 
+                          ? "bg-danger border-danger" 
                           : value === STONE_CELL_VALUE
-                              ? "bg-slate-700 border-slate-400 shadow-[inset_0_2px_6px_rgba(255,255,255,0.3),0_4px_10px_rgba(0,0,0,0.8)]"
+                              ? "bg-surface border-line-strong"
                               : value === ICE_CELL_VALUE
-                                  ? "bg-cyan-300/70 border-cyan-100 shadow-[inset_0_0_15px_rgba(255,255,255,0.9),0_0_12px_rgba(34,211,238,0.6)]"
-                                  : cn(!activeTheme.blockTextureUrl && getBlockColor(value), "block-tactile bg-cover bg-center ring-1 ring-white/25 border-white/25"),
-                    isNeonTarget && value !== 0 && "ring-2 ring-pink-400 shadow-[0_0_15px_rgba(236,72,153,0.7)]",
+                                  ? "bg-ink border-ink"
+                                  : cn(!activeTheme.blockTextureUrl && getBlockColor(value), "block-tactile bg-cover bg-center"),
+                    isNeonTarget && value !== 0 && "ring-2 ring-ink",
                     // Custom hover states
-                    isHoverFill && !isInvalidHover && value === 0 && "bg-white/35 border-white/85 shadow-[inset_0_2px_10px_rgba(255,255,255,0.45)] z-10",
-                    isComboHover && isHoverFill && !isInvalidHover && value === 0 && "bg-nx-cyan/45 border-nx-cyan shadow-[inset_0_2px_10px_rgba(0,240,255,0.6)] z-10",
-                    isInvalidHover && isHoverFill && "bg-red-500/55 border-red-400 z-10",
-                    isPotentialClear && "bg-yellow-400/55 border-yellow-200 line-clear-lock z-10",
-                    isHintCell && value === 0 && "bg-nx-cyan/25 border-nx-cyan ring-1 ring-nx-cyan/80 hint-cell-glow z-20",
-                    isClearing && "scale-0 opacity-0 bg-white", 
-                    isRecent && "brightness-125 saturate-150 ring-2 ring-white/40 drop-shadow-[0_0_10px_rgba(255,255,255,0.8)] z-10",
+                    isHoverFill && !isInvalidHover && value === 0 && "bg-surface-soft border-line-strong z-10",
+                    isComboHover && isHoverFill && !isInvalidHover && value === 0 && "bg-surface-soft border-ink z-10",
+                    isInvalidHover && isHoverFill && "bg-danger/10 border-danger z-10",
+                    isPotentialClear && "bg-accent-soft border-ink line-clear-lock z-10",
+                    isHintCell && value === 0 && "bg-surface-soft border-ink ring-1 ring-ink hint-cell-glow z-20",
+                    isClearing && "scale-0 opacity-0 bg-surface", 
+                    isRecent && "ring-2 ring-ink z-10",
                     
                     // Spell modifiers
-                    draggingBlock?.block.type === 'bomb' && isHoverFill && "bg-red-500/80 border-red-400 animate-pulse shadow-[0_0_20px_rgba(239,68,68,0.8)] transform scale-110 z-20",
-                    draggingBlock?.block.type === 'multiplier' && isHoverFill && "bg-blue-400 border-indigo-300 shadow-[0_0_20px_rgba(59,130,246,0.8)] transform scale-110 z-20",
-                    draggingBlock?.block.type === 'gold' && isHoverFill && "bg-yellow-400 border-yellow-200 shadow-[0_0_20px_rgba(251,191,36,0.8)] transform scale-110 z-20",
-                    isTargetableCell && "ring-2 ring-amber-400 cursor-crosshair animate-pulse",
-                    isKbCursorCell && "ring-2 ring-cyan-300 z-30 shadow-[0_0_12px_rgba(0,240,255,0.9)]"
+                    draggingBlock?.block.type === 'bomb' && isHoverFill && "bg-danger border-danger transform scale-110 z-20",
+                    draggingBlock?.block.type === 'multiplier' && isHoverFill && "bg-ink border-ink transform scale-110 z-20",
+                    draggingBlock?.block.type === 'gold' && isHoverFill && "bg-accent border-ink transform scale-110 z-20",
+                    isTargetableCell && "ring-2 ring-ink cursor-crosshair",
+                    isKbCursorCell && "ring-2 ring-ink z-30"
                 )}
                 onClick={() => {
                     if (!activeTargetPowerUp || isPaused || isGameOver) return;
@@ -2322,10 +2322,10 @@ export default function GameBoard({ onGoBack, onOpenSettings, gridSize = 8, game
                         setSrAnnouncement(res.reason || 'Invalid target cell for power-up.');
                         setFloatingTexts(prev => [...prev, {
                             id: Date.now(),
-                            text: powerId === 'hammer' ? 'TAP A FILLED BLOCK!' : (res.reason || 'INVALID TARGET'),
+                            text: powerId === 'hammer' ? 'Tap a filled block' : (res.reason || 'Invalid target'),
                             x: window.innerWidth / 2,
                             y: window.innerHeight / 2 - 40,
-                            color: 'text-red-400 font-bold text-xs'
+                            color: 'text-danger font-bold text-xs'
                         }]);
                         return;
                     }
@@ -2397,7 +2397,7 @@ export default function GameBoard({ onGoBack, onOpenSettings, gridSize = 8, game
                                     : `STAGE ${campaignConfig.stage} CLEARED!`,
                                 x: window.innerWidth / 2,
                                 y: window.innerHeight / 2 - 40,
-                                color: 'text-emerald-400 font-black text-2xl drop-shadow-[0_0_25px_rgba(16,185,129,1)]',
+                                color: 'text-success font-black text-2xl',
                             },
                         ]);
                         scheduleGameplayTimeout(() => {
@@ -2424,10 +2424,10 @@ export default function GameBoard({ onGoBack, onOpenSettings, gridSize = 8, game
                                     id: Date.now() + 15,
                                     text: pRes.firstSolve
                                         ? `PUZZLE SOLVED! +${pRes.coinsAwarded} COINS`
-                                        : 'PUZZLE SOLVED!',
+                                        : 'Puzzle solved',
                                     x: window.innerWidth / 2,
                                     y: window.innerHeight / 2 - 40,
-                                    color: 'text-teal-300 font-black text-2xl drop-shadow-[0_0_20px_rgba(20,184,166,1)]',
+                                    color: 'text-ink font-black text-2xl',
                                 },
                             ]);
                             scheduleGameplayTimeout(() => {
@@ -2443,55 +2443,52 @@ export default function GameBoard({ onGoBack, onOpenSettings, gridSize = 8, game
                         text: res.bannerText,
                         x: window.innerWidth / 2,
                         y: window.innerHeight / 2 - 40,
-                        color: "text-amber-300 font-black text-lg"
+                        color: "text-ink font-black text-lg"
                     }]);
                 }}
                 style={value !== 0 && value < 90 && activeTheme.blockTextureUrl ? { backgroundImage: `url(${activeTheme.blockTextureUrl})` } : undefined}
             >
-                {/* Glossy overlay for placed blocks to give premium feel */}
-                {value !== 0 && value < 90 && !isClearing && (
+                {/* Theme-provided overlay texture only; NumanX blocks stay flat */}
+                {value !== 0 && value < 90 && !isClearing && activeTheme.overlayTextureUrl && (
                     <div 
                         className="absolute inset-0 rounded-[4px] sm:rounded-md pointer-events-none"
-                        style={activeTheme.overlayTextureUrl 
-                            ? { backgroundImage: `url(${activeTheme.overlayTextureUrl})`, backgroundSize: 'cover' } 
-                            : { backgroundImage: 'linear-gradient(to bottom right, rgba(255,255,255,0.3), transparent, rgba(0,0,0,0.3))' }
-                        }
+                        style={{ backgroundImage: `url(${activeTheme.overlayTextureUrl})`, backgroundSize: 'cover' }}
                     />
                 )}
                 
                 {value === 7 && (
                     <div className="absolute inset-0 flex items-center justify-center pointer-events-none z-10">
-                        <span className="text-[8px] sm:text-[9px] font-black text-white bg-red-950/80 px-1 rounded border border-red-300/60 leading-none">BOMB</span>
+                        <span className="text-[11px] sm:text-[11px] font-black text-white bg-danger px-1 rounded border border-danger leading-none">BOMB</span>
                     </div>
                 )}
                 {value === 8 && (
                     <div className="absolute inset-0 flex items-center justify-center pointer-events-none z-10">
-                        <span className="text-[8px] sm:text-[9px] font-black text-black bg-yellow-300/90 px-1 rounded border border-white/60 leading-none">GOLD</span>
+                        <span className="text-[11px] sm:text-[11px] font-black text-ink bg-accent px-1 rounded border border-line-strong leading-none">GOLD</span>
                     </div>
                 )}
                 {value === 9 && (
                     <div className="absolute inset-0 flex items-center justify-center pointer-events-none z-10">
-                        <span className="text-[9px] sm:text-[10px] font-black text-white bg-indigo-950/80 px-1 rounded border border-cyan-300/60 leading-none">2×</span>
+                        <span className="text-[11px] sm:text-[11px] font-black text-white bg-ink px-1 rounded border border-ink leading-none">2×</span>
                     </div>
                 )}
                 {value === 99 && (
                     <div className="absolute inset-0 flex items-center justify-center opacity-90 pointer-events-none z-10">
-                         <ShieldAlert className="w-3/5 h-3/5 text-red-400 drop-shadow-[0_0_8px_rgba(239,68,68,1)]" />
+                         <ShieldAlert className="w-3/5 h-3/5 text-danger" />
                     </div>
                 )}
                 {value === STONE_CELL_VALUE && (
                     <div className="absolute inset-0 flex items-center justify-center opacity-95 pointer-events-none z-10">
-                        <Shield className="w-3/5 h-3/5 text-slate-200 drop-shadow-[0_2px_4px_rgba(0,0,0,0.9)]" />
+                        <Shield className="w-3/5 h-3/5 text-ink" />
                     </div>
                 )}
                 {value === ICE_CELL_VALUE && (
                     <div className="absolute inset-0 flex items-center justify-center opacity-95 pointer-events-none z-10">
-                        <Sparkles className="w-3/5 h-3/5 text-white drop-shadow-[0_0_6px_rgba(34,211,238,1)]" />
+                        <Sparkles className="w-3/5 h-3/5 text-ink" />
                     </div>
                 )}
                 {isNeonTarget && value === 0 && (
                     <div className="absolute inset-0 flex items-center justify-center opacity-75 pointer-events-none">
-                        <Crosshair className="w-3/5 h-3/5 text-pink-400 animate-spin" style={{ animationDuration: '8s' }} />
+                        <Crosshair className="w-3/5 h-3/5 text-ink animate-spin" style={{ animationDuration: '8s' }} />
                     </div>
                 )}
             </motion.div>
@@ -2500,7 +2497,7 @@ export default function GameBoard({ onGoBack, onOpenSettings, gridSize = 8, game
 
     return (
         <div 
-            className="w-full h-full flex flex-col relative overflow-hidden text-white disable-scroll select-none touch-none bg-transparent"
+            className="w-full h-full flex flex-col relative overflow-hidden text-ink disable-scroll select-none touch-none bg-transparent"
         >
             {/* Screen-reader polite announcer for key game events */}
             <div className="sr-only" aria-live="polite" aria-atomic="true">
@@ -2508,17 +2505,17 @@ export default function GameBoard({ onGoBack, onOpenSettings, gridSize = 8, game
             </div>
             {/* Theme Background Layer with opacity to show global LivingBackground */}
             <div 
-                className={cn("absolute inset-0 -z-10 opacity-60 pointer-events-none mix-blend-overlay", !activeTheme.backgroundImageUrl && activeTheme.boardBg)}
+                className={cn("absolute inset-0 -z-10 opacity-60 pointer-events-none", !activeTheme.backgroundImageUrl && activeTheme.boardBg)}
                 style={activeTheme.backgroundImageUrl ? { backgroundImage: `url(${activeTheme.backgroundImageUrl})`, backgroundSize: 'cover', backgroundPosition: 'center' } : undefined}
             />
 
             {/* Background elements */}
-            <div className="absolute inset-0 bg-black/70 pointer-events-none" />
+            <div className="absolute inset-0 bg-surface pointer-events-none" />
             
             {gameMode === 'zen' && (
                 <div className="absolute inset-0 flex flex-col items-center justify-center pointer-events-none opacity-20 transition-opacity duration-1000">
-                     <div className="absolute w-[80vmin] h-[80vmin] rounded-full bg-gradient-to-tr from-cyan-400 via-purple-500 to-emerald-400 blur-[80px] animate-[pulse_10s_ease-in-out_infinite] scale-150" />
-                     <div className="absolute w-[60vmin] h-[60vmin] rounded-full border border-white/20 blur-[2px] animate-[ping_12s_ease-in-out_infinite]" />
+                     <div className="absolute w-[80vmin] h-[80vmin] rounded-full hidden animate-[pulse_10s_ease-in-out_infinite] scale-150 bg-ink" />
+                     <div className="absolute w-[60vmin] h-[60vmin] rounded-full border border-line-strong hidden animate-[ping_12s_ease-in-out_infinite]" />
                 </div>
             )}
 
@@ -2531,7 +2528,7 @@ export default function GameBoard({ onGoBack, onOpenSettings, gridSize = 8, game
                     <div className="absolute inset-0 bg-[url('data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 24 24%22 fill=%22none%22 stroke=%22rgba(74,222,128,0.2)%22 stroke-width=%221%22%3E%3Cpath d=%22M11 20A7 7 0 0 1 9.8 6.1C15.5 5 17 4.48 19 2c1 2 2 4.18 2 8 0 5.5-4.78 10-10 10Z%22/%3E%3Cpath d=%22M2 21c0-3 1.85-5.36 5.08-6C9.5 14.52 12 13 13 12%22/%3E%3C/svg%3E')] bg-[length:40px_40px] animate-[pulse_10s_ease-in-out_infinite] opacity-30 mix-blend-screen" />
                 )}
                 {activeTheme.category === 'scifi' && (
-                    <div className="absolute inset-0 bg-[linear-gradient(to_bottom,transparent_50%,rgba(0,255,0,0.02)_50%)] bg-[length:100%_4px]" />
+                    <div className="absolute inset-0 bg-[length:100%_4px]" />
                 )}
             </div>
 
@@ -2551,14 +2548,14 @@ export default function GameBoard({ onGoBack, onOpenSettings, gridSize = 8, game
             />
 
             {/* Combo/Energy Glow */}
-            <div className={cn("absolute inset-0 transition-opacity duration-1000", comboCount >= 6 ? "bg-[radial-gradient(ellipse_at_center,rgba(232,121,249,0.05)_0%,rgba(0,0,0,0)_80%)] opacity-100" : comboCount >= 3 ? "bg-[radial-gradient(ellipse_at_center,rgba(0,240,255,0.05)_0%,rgba(0,0,0,0)_80%)] opacity-100" : "bg-[radial-gradient(ellipse_at_center,rgba(0,120,255,0.03)_0%,rgba(0,0,0,0)_80%)] opacity-50")} />
+            <div className={cn("absolute inset-0 transition-opacity duration-1000", comboCount >= 6 ? "opacity-100" : comboCount >= 3 ? "opacity-100" : "opacity-50")} />
             
             {/* Danger overlay (almost full) */}
             {gameMode !== 'zen' && (
             <div className={cn(
                 "absolute inset-0 pointer-events-none z-0 transition-all duration-300",
                 (almostFullLines.rows.length > 0 || almostFullLines.cols.length > 0) && !isGameOver 
-                ? "border-[4px] border-red-500/30 shadow-[inset_0_0_50px_rgba(239,68,68,0.2)] bg-red-500/5 animate-pulse" 
+                ? "border-[4px] border-line bg-danger/10" 
                 : "border-[0px] border-transparent"
             )} />
             )}
@@ -2569,13 +2566,13 @@ export default function GameBoard({ onGoBack, onOpenSettings, gridSize = 8, game
                 <div className="w-full max-w-[360px] sm:max-w-[420px] aspect-square relative">
                     {lastClearData.rows.map(r => (
                         <React.Fragment key={`row-group-${r}`}>
-                            <LineClearParticles r={r} gridSize={gridSize} colorClass="bg-nx-cyan" />
+                            <LineClearParticles r={r} gridSize={gridSize} colorClass="bg-ink" />
                             <ClearShine r={r} gridSize={gridSize} />
                         </React.Fragment>
                     ))}
                     {lastClearData.cols.map(c => (
                         <React.Fragment key={`col-group-${c}`}>
-                            <LineClearParticles c={c} gridSize={gridSize} colorClass="bg-fuchsia-400" />
+                            <LineClearParticles c={c} gridSize={gridSize} colorClass="bg-ink" />
                             <ClearShine c={c} gridSize={gridSize} />
                         </React.Fragment>
                     ))}
@@ -2585,18 +2582,18 @@ export default function GameBoard({ onGoBack, onOpenSettings, gridSize = 8, game
 
             {/* Classic Mode Overlays */}
             {gameMode === 'classic' && momentum >= 90 && !isGameOver && (
-               <div className="absolute inset-0 border-[3px] border-emerald-400/60 shadow-[inset_0_0_80px_rgba(16,185,129,0.4)] pointer-events-none z-50 rounded-[inherit] mix-blend-screen transition-all duration-500 animate-[pulse_2s_ease-in-out_infinite]" />
+               <div className="absolute inset-0 border-[3px] border-success pointer-events-none z-50 rounded-[inherit] transition-all duration-500 animate-[pulse_2s_ease-in-out_infinite]" />
             )}
             {gameMode === 'classic' && momentum <= 20 && momentum > 0 && score > 0 && !isGameOver && (
-               <div className="absolute inset-0 border-[3px] border-red-500/50 shadow-[inset_0_0_80px_rgba(239,68,68,0.4)] pointer-events-none z-50 rounded-[inherit] transition-all duration-300 animate-[pulse_0.4s_ease-in-out_infinite]" />
+               <div className="absolute inset-0 border-[3px] border-danger pointer-events-none z-50 rounded-[inherit] transition-all duration-300 animate-[pulse_0.4s_ease-in-out_infinite]" />
             )}
             
             {/* Survival Intense Overlay */}
             {gameMode === 'survival' && pressure > 70 && !isGameOver && (
-               <div className={cn("absolute inset-0 pointer-events-none z-0 mix-blend-overlay transition-opacity duration-300", pressure > 90 ? "bg-red-500/30 animate-pulse" : "bg-red-500/10")} />
+               <div className={cn("absolute inset-0 pointer-events-none z-0 transition-opacity duration-300", pressure > 90 ? "bg-danger/10" : "bg-danger/10")} />
             )}
             {gameMode === 'survival' && pressure > 90 && !isGameOver && (
-                <div className="absolute inset-0 animate-shake border-[4px] border-red-500/50 shadow-[inset_0_0_100px_rgba(239,68,68,0.5)] pointer-events-none z-50 rounded-[inherit]" />
+                <div className="absolute inset-0 animate-shake border-[4px] border-danger pointer-events-none z-50 rounded-[inherit]" />
             )}
             
             {/* Survival Dark Fog Overlay */}
@@ -2620,7 +2617,7 @@ export default function GameBoard({ onGoBack, onOpenSettings, gridSize = 8, game
                                 animate={{ scaleX: 1, scaleY: [0.5, 1.8, 0.5], opacity: [1, 1, 0] }}
                                 exit={{ opacity: 0 }}
                                 transition={{ duration: 0.22, ease: "easeOut" }}
-                                className="absolute left-0 right-0 bg-white shadow-[0_0_32px_rgba(255,255,255,1),inset_0_0_10px_currentColor] mix-blend-screen" 
+                                className="absolute left-0 right-0 bg-surface" 
                                 style={{ 
                                     top: `${(r / gridSize) * 100}%`, 
                                     height: `${100 / gridSize}%`,
@@ -2635,7 +2632,7 @@ export default function GameBoard({ onGoBack, onOpenSettings, gridSize = 8, game
                                 animate={{ scaleY: 1, scaleX: [0.5, 1.8, 0.5], opacity: [1, 1, 0] }}
                                 exit={{ opacity: 0 }}
                                 transition={{ duration: 0.22, ease: "easeOut" }}
-                                className="absolute top-0 bottom-0 bg-white shadow-[0_0_32px_rgba(255,255,255,1),inset_0_0_10px_currentColor] mix-blend-screen" 
+                                className="absolute top-0 bottom-0 bg-surface" 
                                 style={{ 
                                     left: `${(c / gridSize) * 100}%`, 
                                     width: `${100 / gridSize}%`,
@@ -2660,8 +2657,8 @@ export default function GameBoard({ onGoBack, onOpenSettings, gridSize = 8, game
                 {/* Left: Controls & Context */}
                 <div className="flex flex-col gap-2">
                     <div className="flex gap-2">
-                        <button onClick={() => setIsPaused(true)} aria-label="Pause Game" className="min-w-[44px] min-h-[44px] w-11 h-11 sm:w-12 sm:h-12 rounded-[1.2rem] bg-white/10 border border-white/15 flex items-center justify-center hover:bg-white/15 transition-all shadow-[0_4px_12px_rgba(0,0,0,0.5),inset_0_1px_2px_rgba(255,255,255,0.1)] active:scale-95 group backdrop-blur-md">
-                            <Pause className="w-5 h-5 sm:w-6 sm:h-6 text-white/90 group-hover:text-white transition-colors" />
+                        <button onClick={() => setIsPaused(true)} aria-label="Pause Game" className="min-w-[44px] min-h-[44px] w-11 h-11 sm:w-12 sm:h-12 rounded-[1.2rem] bg-surface-soft border border-line flex items-center justify-center hover:bg-surface-soft transition-all active:scale-95 group">
+                            <Pause className="w-5 h-5 sm:w-6 sm:h-6 text-ink group-hover:text-ink transition-colors" />
                         </button>
                         <button
                             type="button"
@@ -2673,29 +2670,29 @@ export default function GameBoard({ onGoBack, onOpenSettings, gridSize = 8, game
                             aria-label={isAudioMuted ? 'Unmute Audio' : 'Mute Audio'}
                             aria-pressed={isAudioMuted}
                             className={cn(
-                                "min-w-[44px] min-h-[44px] w-11 h-11 sm:w-12 sm:h-12 rounded-[1.2rem] border flex items-center justify-center transition-all shadow-[0_4px_12px_rgba(0,0,0,0.5),inset_0_1px_2px_rgba(255,255,255,0.1)] active:scale-95 group backdrop-blur-md",
+                                "min-w-[44px] min-h-[44px] w-11 h-11 sm:w-12 sm:h-12 rounded-[1.2rem] border flex items-center justify-center transition-all active:scale-95 group",
                                 isAudioMuted
-                                    ? "bg-red-500/20 border-red-400/50 text-red-300 hover:bg-red-500/30"
-                                    : "bg-white/10 border-white/15 text-white/90 hover:bg-white/15 hover:text-white"
+                                    ? "bg-danger/10 border-danger text-danger hover:bg-danger/10"
+                                    : "bg-surface-soft border-line text-ink hover:bg-surface-soft hover:text-ink"
                             )}
                         >
                             {isAudioMuted ? <VolumeX className="w-5 h-5" /> : <Volume2 className="w-5 h-5" />}
                         </button>
                         {onOpenSettings && (
-                            <button onClick={onOpenSettings} aria-label="Open Settings" className="min-w-[44px] min-h-[44px] w-11 h-11 sm:w-12 sm:h-12 rounded-[1.2rem] bg-white/10 border border-white/15 flex items-center justify-center hover:bg-white/15 transition-all shadow-[0_4px_12px_rgba(0,0,0,0.5),inset_0_1px_2px_rgba(255,255,255,0.1)] active:scale-95 hidden sm:flex group backdrop-blur-md">
-                                <Settings className="w-5 h-5 sm:w-6 sm:h-6 text-white/90 group-hover:text-white transition-transform group-hover:rotate-45" />
+                            <button onClick={onOpenSettings} aria-label="Open Settings" className="min-w-[44px] min-h-[44px] w-11 h-11 sm:w-12 sm:h-12 rounded-[1.2rem] bg-surface-soft border border-line flex items-center justify-center hover:bg-surface-soft transition-all active:scale-95 hidden sm:flex group">
+                                <Settings className="w-5 h-5 sm:w-6 sm:h-6 text-ink group-hover:text-ink transition-transform group-hover:rotate-45" />
                             </button>
                         )}
                     </div>
                     {/* Level Tracker (Hidden in Zen) */}
                     {gameMode !== 'zen' && (
-                        <div className="flex items-center gap-1.5 bg-black/40 border border-white/10 rounded-full px-2.5 py-1 w-max backdrop-blur-md shadow-[0_0_10px_rgba(0,0,0,0.5)]">
-                        <Flame className="w-3 h-3 text-orange-400 drop-shadow-[0_0_5px_rgba(249,115,22,0.8)]" />
+                        <div className="flex items-center gap-1.5 bg-surface-soft border border-line rounded-full px-2.5 py-1 w-max">
+                        <Flame className="w-3 h-3 text-ink" />
                         <div className="flex flex-col ml-1">
-                             <span className="text-[8px] font-black uppercase tracking-widest text-white/50 leading-none">Level {Math.floor(score / 2000) + 1}</span>
-                             <div className="w-16 h-1 mt-0.5 bg-white/10 rounded-full overflow-hidden">
+                             <span className="text-[11px] font-black text-ink-muted leading-none">Level {Math.floor(score / 2000) + 1}</span>
+                             <div className="w-16 h-1 mt-0.5 bg-surface-soft rounded-full overflow-hidden">
                                  <div 
-                                      className="h-full bg-gradient-to-r from-orange-500 to-yellow-400 transition-all duration-500" 
+                                      className="h-full transition-all duration-500 bg-accent" 
                                       style={{ width: `${(score % 2000) / 20}%` }}
                                  />
                              </div>
@@ -2706,14 +2703,14 @@ export default function GameBoard({ onGoBack, onOpenSettings, gridSize = 8, game
                 
                 {/* Center: Score Area */}
                 <div className={cn("flex flex-col items-center transition-all duration-1000", gameMode === 'zen' && "opacity-30 hover:opacity-100")}>
-                    <div className="bg-black/40 backdrop-blur-md border border-white/10 px-6 py-2 rounded-[2rem] flex flex-col items-center shadow-[0_10px_30px_rgba(0,0,0,0.8)] relative group overflow-hidden">
-                        <div className="absolute inset-0 bg-gradient-to-b from-white/5 to-transparent pointer-events-none" />
+                    <div className="bg-surface-soft border border-line px-6 py-2 rounded-[2rem] flex flex-col items-center relative group overflow-hidden">
+                        <div className="absolute inset-0 pointer-events-none bg-surface-soft" />
                         
                         {/* Dynamic glow under score when combo is high */}
                         <motion.div 
                            className={cn(
-                             "absolute inset-0 blur-xl z-0 pointer-events-none transition-colors duration-500",
-                             isScoreGlowing ? "bg-white/40" : "bg-nx-cyan/20"
+                             "absolute inset-0 hidden z-0 pointer-events-none transition-colors duration-500",
+                             isScoreGlowing ? "bg-surface-soft" : "bg-surface-soft"
                            )}
                            animate={isScoreGlowing ? { 
                              opacity: [0.6, 1, 0.6],
@@ -2728,13 +2725,13 @@ export default function GameBoard({ onGoBack, onOpenSettings, gridSize = 8, game
                         <div className="relative z-10 flex flex-col items-center">
                             {gameMode !== 'zen' ? (
                             <div className="flex items-center gap-2 mb-0.5 opacity-80">
-                                <Trophy className="w-3 h-3 text-yellow-400 drop-shadow-[0_0_2px_rgba(250,204,21,0.5)]" />
-                                <span className="text-white/60 text-[9px] font-bold tracking-widest uppercase">Best <AnimatedCounter value={bestScore} /></span>
+                                <Trophy className="w-3 h-3 text-ink" />
+                                <span className="text-ink-muted text-[11px] font-bold">Best <AnimatedCounter value={bestScore} /></span>
                             </div>
                             ) : (
                                 <div className="flex items-center gap-2 mb-0.5 opacity-80">
-                                    <Sparkles className="w-3 h-3 text-emerald-400" />
-                                    <span className="text-emerald-400/80 text-[9px] font-bold tracking-widest uppercase">{Math.floor(sessionTime / 60)}m {(sessionTime % 60).toString().padStart(2, '0')}s</span>
+                                    <Sparkles className="w-3 h-3 text-success" />
+                                    <span className="text-success text-[11px] font-bold">{Math.floor(sessionTime / 60)}m {(sessionTime % 60).toString().padStart(2, '0')}s</span>
                                 </div>
                             )}
 
@@ -2750,15 +2747,15 @@ export default function GameBoard({ onGoBack, onOpenSettings, gridSize = 8, game
                                             className="absolute -top-16 left-1/2 -translate-x-1/2 z-[200]"
                                         >
                                             <div className={cn(
-                                                "flex items-center gap-2 px-6 py-2 rounded-full border-2 text-white font-display font-black tracking-tighter uppercase whitespace-nowrap shadow-[0_10px_30px_rgba(0,0,0,0.5)]",
-                                                comboCount >= 8 ? "bg-fuchsia-600 border-fuchsia-300 text-3xl italic animate-shake-intense" :
-                                                comboCount >= 4 ? "bg-orange-600 border-orange-300 text-2xl" :
-                                                "bg-[#00f0ff]/80 backdrop-blur-md border-[#00f0ff] text-black text-xl"
+                                                "flex items-center gap-2 px-6 py-2 rounded-full border-2 text-ink font-display font-black tracking-tighter whitespace-nowrap",
+                                                comboCount >= 8 ? "bg-ink border-ink text-white text-3xl  animate-shake-intense" :
+                                                comboCount >= 4 ? "bg-accent border-ink text-2xl" :
+                                                "bg-ink border-ink text-white text-xl"
                                             )}>
                                                 {comboCount >= 8 ? (
-                                                    <>UNSTOPPABLE!</>
+                                                    <>Unstoppable</>
                                                 ) : comboCount >= 5 ? (
-                                                    <>MASTER COMBO!</>
+                                                    <>Master combo</>
                                                 ) : (
                                                     <><Flame className="w-5 h-5 fill-current" /> {comboCount}X STREAK</>
                                                 )}
@@ -2780,10 +2777,10 @@ export default function GameBoard({ onGoBack, onOpenSettings, gridSize = 8, game
                                     }}
                                     transition={{ duration: 0.4, type: "spring", stiffness: 300 }}
                                     className={cn(
-                                        "text-4xl sm:text-5xl font-display font-black tracking-tighter drop-shadow-[0_2px_5px_rgba(0,0,0,0.8)] transition-all duration-300 block",
-                                        isScoreGlowing ? "text-white" :
-                                        comboCount >= 5 ? "text-transparent bg-clip-text bg-gradient-to-b from-white to-fuchsia-300" :
-                                        comboCount >= 3 ? "text-transparent bg-clip-text bg-gradient-to-b from-white to-nx-cyan" : "text-white"
+                                        "text-4xl sm:text-5xl font-display font-black tracking-tighter transition-all duration-300 block",
+                                        isScoreGlowing ? "text-ink" :
+                                        comboCount >= 5 ? "text-ink" :
+                                        comboCount >= 3 ? "text-ink" : "text-ink"
                                     )}
                                 >
                                     <AnimatedCounter value={score} />
@@ -2791,10 +2788,7 @@ export default function GameBoard({ onGoBack, onOpenSettings, gridSize = 8, game
                                 
                                 {/* Rank Badge */}
                                 {gameMode !== 'zen' && (
-                                <div className={cn(
-                                    "absolute -right-6 -top-2 sm:-right-8 sm:-top-1 px-2 py-0.5 rounded border text-[8px] sm:text-[9px] font-black uppercase tracking-widest flex items-center shadow-sm cursor-default backdrop-blur-md", 
-                                    rank.bg, rank.color, rank.glow, `border-current`
-                                )}>
+                                <div className="mt-1 mx-auto w-fit px-2.5 min-h-[22px] rounded-full border border-line bg-surface text-ink text-[12px] font-semibold flex items-center cursor-default">
                                     {rank.name}
                                 </div>
                                 )}
@@ -2803,11 +2797,11 @@ export default function GameBoard({ onGoBack, onOpenSettings, gridSize = 8, game
                             {/* Blitz 3:00 / Weekly Countdown Timer */}
                             {isCountdownMode(gameMode) && (
                             <div className="w-[120%] flex flex-col gap-1 mt-2 relative mb-1">
-                                <div className={cn("flex justify-between w-full items-center", sessionTime <= 15 && "animate-pulse")}>
-                                    <span className={cn("text-[10px] font-black uppercase tracking-widest flex items-center gap-1", sessionTime <= 15 ? "text-red-400" : "text-amber-400")}>
-                                        <Timer className="w-3 h-3" /> {gameMode === 'time_attack' ? 'BLITZ CLOCK' : 'TOURNAMENT'}
+                                <div className={cn("flex justify-between w-full items-center", sessionTime <= 15 && "")}>
+                                    <span className={cn("text-[11px] font-black flex items-center gap-1", sessionTime <= 15 ? "text-danger" : "text-ink")}>
+                                        <Timer className="w-3 h-3" /> {gameMode === 'time_attack' ? 'Blitz clock' : 'tournament'}
                                     </span>
-                                    <span className={cn("text-xs font-mono font-black tracking-widest", sessionTime <= 15 ? "text-red-400" : "text-white")}>
+                                    <span className={cn("text-xs tabular-nums font-black", sessionTime <= 15 ? "text-danger" : "text-ink")}>
                                         {formatTime(sessionTime)}
                                     </span>
                                 </div>
@@ -2817,13 +2811,13 @@ export default function GameBoard({ onGoBack, onOpenSettings, gridSize = 8, game
                             {/* Campaign Target Progress */}
                             {(gameMode === 'level' || gameMode === 'campaign') && (
                             <div className="w-[125%] flex flex-col gap-1 mt-2 relative mb-1">
-                                <div className="flex justify-between w-full items-center text-[9px] font-black uppercase tracking-widest">
-                                    <span className="text-blue-400 flex items-center gap-1"><Target className="w-3 h-3" /> STAGE {campaignConfig.stage}</span>
-                                    <span className="text-white font-mono">{Math.min(score, campaignConfig.targetScore).toLocaleString()} / {campaignConfig.targetScore.toLocaleString()}</span>
+                                <div className="flex justify-between w-full items-center text-[11px] font-black">
+                                    <span className="text-ink flex items-center gap-1"><Target className="w-3 h-3" /> STAGE {campaignConfig.stage}</span>
+                                    <span className="text-ink tabular-nums">{Math.min(score, campaignConfig.targetScore).toLocaleString()} / {campaignConfig.targetScore.toLocaleString()}</span>
                                 </div>
-                                <div className="w-full h-1.5 bg-black/50 rounded-full overflow-hidden border border-blue-500/30">
+                                <div className="w-full h-1.5 bg-surface-soft rounded-full overflow-hidden border border-line">
                                     <div
-                                        className="h-full bg-gradient-to-r from-blue-500 to-emerald-400 transition-all duration-300"
+                                        className="h-full transition-all duration-300 bg-ink"
                                         style={{ width: `${Math.min(100, (score / Math.max(1, campaignConfig.targetScore)) * 100)}%` }}
                                     />
                                 </div>
@@ -2833,11 +2827,11 @@ export default function GameBoard({ onGoBack, onOpenSettings, gridSize = 8, game
                             {/* Puzzle Lab Move Budget */}
                             {gameMode === 'puzzle' && (
                             <div className="w-[125%] flex flex-col gap-1 mt-2 relative mb-1">
-                                <div className="flex justify-between w-full items-center text-[9px] font-black uppercase tracking-widest">
-                                    <span className="text-teal-400">PUZZLE #{puzzleDef.stage}</span>
-                                    <span className="text-white font-mono">{puzzleMovesLeft} MOVES LEFT</span>
+                                <div className="flex justify-between w-full items-center text-[11px] font-black">
+                                    <span className="text-ink">PUZZLE #{puzzleDef.stage}</span>
+                                    <span className="text-ink tabular-nums">{puzzleMovesLeft} MOVES LEFT</span>
                                 </div>
-                                <div className="text-[8px] text-teal-200/80 font-bold uppercase tracking-wider text-center">
+                                <div className="text-[11px] text-ink font-bold text-center">
                                     Goal: Clear {puzzleDef.targetLines}+ Line (Cleared: {stats.linesCleared})
                                 </div>
                             </div>
@@ -2847,8 +2841,8 @@ export default function GameBoard({ onGoBack, onOpenSettings, gridSize = 8, game
                             {gameMode === 'survival' && (
                             <div className="w-[120%] flex flex-col gap-1 mt-2 relative mb-2">
                                 <div className="flex justify-between w-full opacity-80 items-center">
-                                    <span className="text-[10px] font-black uppercase tracking-widest text-red-400 flex flex-row items-center gap-1">SURVIVED</span>
-                                    <span className="text-xs font-mono font-bold text-white tracking-widest">{Math.floor(sessionTime / 60).toString().padStart(2, '0')}:{(sessionTime % 60).toString().padStart(2, '0')}</span>
+                                    <span className="text-[11px] font-black text-danger flex flex-row items-center gap-1">Survived</span>
+                                    <span className="text-xs tabular-nums font-bold text-ink">{Math.floor(sessionTime / 60).toString().padStart(2, '0')}:{(sessionTime % 60).toString().padStart(2, '0')}</span>
                                 </div>
                             </div>
                             )}
@@ -2857,11 +2851,11 @@ export default function GameBoard({ onGoBack, onOpenSettings, gridSize = 8, game
                             {gameMode === 'survival' && (
                             <div className="w-[120%] flex flex-col gap-1 mt-0 relative mb-2">
                                 <div className="flex justify-between w-full opacity-80">
-                                    <span className="text-[10px] font-black uppercase tracking-widest text-red-500 flex flex-row items-center gap-1"><Flame className="w-3 h-3" /> PRESSURE</span>
-                                    <span className="text-[10px] font-bold text-white">{pressure}%</span>
+                                    <span className="text-[11px] font-black text-danger flex flex-row items-center gap-1"><Flame className="w-3 h-3" /> Pressure</span>
+                                    <span className="text-[11px] font-bold text-ink">{pressure}%</span>
                                 </div>
-                                <div className="w-full h-2 bg-black/40 rounded-full overflow-hidden relative shadow-[inset_0_2px_4px_rgba(0,0,0,0.5)] border border-red-900/30">
-                                    <div className={cn("absolute inset-y-0 left-0 rounded-full transition-all duration-300", pressure >= 80 ? 'bg-gradient-to-r from-red-600 to-red-400 animate-pulse' : 'bg-gradient-to-r from-orange-600 to-red-500')} style={{ width: `${pressure}%` }} />
+                                <div className="w-full h-2 bg-surface-soft rounded-full overflow-hidden relative border border-line">
+                                    <div className={cn("absolute inset-y-0 left-0 rounded-full transition-all duration-300", pressure >= 80 ? 'bg-danger' : 'bg-accent')} style={{ width: `${pressure}%` }} />
                                 </div>
                             </div>
                             )}
@@ -2869,12 +2863,12 @@ export default function GameBoard({ onGoBack, onOpenSettings, gridSize = 8, game
                             {/* Fatal Draining Momentum Bar (Hardcore Only) */}
                             {doesModeDrainMomentumFatal(gameMode) && (
                             <div className="w-[120%] flex flex-col gap-1 mt-2 relative mb-2">
-                                <div className={cn("flex justify-between w-full opacity-80", momentum < 30 && "animate-pulse")}>
-                                    <span className={cn("text-[10px] font-black uppercase tracking-widest flex flex-row items-center gap-1", momentum < 30 ? "text-red-400" : "text-rose-400")}><Skull className="w-3 h-3" /> {momentum < 30 ? "CRITICAL" : "MOMENTUM"}</span>
-                                    <span className="text-[10px] font-bold text-white">{Math.ceil(momentum)}%</span>
+                                <div className={cn("flex justify-between w-full opacity-80", momentum < 30 && "")}>
+                                    <span className={cn("text-[11px] font-black flex flex-row items-center gap-1", momentum < 30 ? "text-danger" : "text-danger")}><Skull className="w-3 h-3" /> {momentum < 30 ? "CRITICAL" : "MOMENTUM"}</span>
+                                    <span className="text-[11px] font-bold text-ink">{Math.ceil(momentum)}%</span>
                                 </div>
-                                <div className="w-full h-2 bg-black/40 rounded-full overflow-hidden relative shadow-[inset_0_2px_4px_rgba(0,0,0,0.5)] border border-rose-900/30">
-                                    <div className={cn("absolute inset-y-0 left-0 rounded-full transition-all duration-500", momentum < 30 ? 'bg-gradient-to-r from-red-600 to-red-400' : 'bg-gradient-to-r from-rose-600 to-orange-400')} style={{ width: `${momentum}%` }} />
+                                <div className="w-full h-2 bg-surface-soft rounded-full overflow-hidden relative border border-line">
+                                    <div className={cn("absolute inset-y-0 left-0 rounded-full transition-all duration-500", momentum < 30 ? 'bg-danger' : 'bg-danger')} style={{ width: `${momentum}%` }} />
                                 </div>
                             </div>
                             )}
@@ -2889,7 +2883,7 @@ export default function GameBoard({ onGoBack, onOpenSettings, gridSize = 8, game
                                     initial={{ scale: 0, opacity: 0 }}
                                     animate={{ scale: 1, opacity: 1 }}
                                     exit={{ scale: 0, opacity: 0 }}
-                                    className="bg-blue-500/20 text-blue-400 border border-blue-500/50 rounded-full px-2.5 py-0.5 text-[9px] font-bold shadow-[0_0_10px_rgba(59,130,246,0.5)] flex items-center gap-1"
+                                    className="bg-surface-soft text-ink border border-ink rounded-full px-2.5 py-0.5 text-[11px] font-bold flex items-center gap-1"
                                 >
                                     <Zap className="w-2.5 h-2.5" /> 2X MULTI ({multiplier.duration})
                                 </motion.span>
@@ -2899,7 +2893,7 @@ export default function GameBoard({ onGoBack, onOpenSettings, gridSize = 8, game
                                     initial={{ scale: 0, opacity: 0 }}
                                     animate={{ scale: 1, opacity: 1 }}
                                     exit={{ scale: 0, opacity: 0 }}
-                                    className="bg-cyan-500/20 text-cyan-300 border border-cyan-400/50 rounded-full px-2.5 py-0.5 text-[9px] font-bold flex items-center gap-1"
+                                    className="bg-surface-soft text-ink border border-ink rounded-full px-2.5 py-0.5 text-[11px] font-bold flex items-center gap-1"
                                 >
                                     FROZEN ({freezeTimeRemaining}s)
                                 </motion.span>
@@ -2909,7 +2903,7 @@ export default function GameBoard({ onGoBack, onOpenSettings, gridSize = 8, game
                                     initial={{ scale: 0.9, opacity: 0 }}
                                     animate={{ scale: 1, opacity: 1 }}
                                     exit={{ scale: 0.9, opacity: 0 }}
-                                    className="bg-amber-500/25 text-amber-200 border border-amber-400/80 rounded-full pl-3 pr-1.5 py-0.5 text-[10px] font-black uppercase tracking-wider flex items-center gap-2 shadow-[0_0_15px_rgba(245,158,11,0.4)]"
+                                    className="bg-accent-soft text-ink border border-ink rounded-full pl-3 pr-1.5 py-0.5 text-[11px] font-black flex items-center gap-2"
                                 >
                                     <span>TARGET: {activeTargetPowerUp.replace('_', ' ')}</span>
                                     <button
@@ -2921,9 +2915,9 @@ export default function GameBoard({ onGoBack, onOpenSettings, gridSize = 8, game
                                             setSrAnnouncement('Cancelled power-up targeting.');
                                         }}
                                         aria-label="Cancel power-up targeting"
-                                        className="min-h-[36px] sm:min-h-[44px] px-3 py-1 rounded-full bg-black/60 hover:bg-black/80 text-white text-[10px] font-bold border border-white/25 transition-colors flex items-center justify-center"
+                                        className="min-h-[36px] sm:min-h-[44px] px-3 py-1 rounded-full bg-surface hover:bg-surface text-ink text-[11px] font-bold border border-line-strong transition-colors flex items-center justify-center"
                                     >
-                                        CANCEL
+                                        Cancel
                                     </button>
                                 </motion.div>
                             )}
@@ -2934,24 +2928,24 @@ export default function GameBoard({ onGoBack, onOpenSettings, gridSize = 8, game
                 {/* Right: Live Meta & Sync */}
                 <div className="flex flex-col items-end gap-2">
                     {gameMode === 'zen' ? (
-                        <div className="flex items-center gap-1.5 bg-white/5 backdrop-blur-md border border-white/10 rounded-xl px-3 py-1.5 shadow-[0_4px_12px_rgba(0,0,0,0.5)] transition-all">
-                            <Sparkles className="w-4 h-4 animate-pulse text-purple-400 drop-shadow-[0_0_5px_rgba(192,132,252,0.8)]" />
-                            <span className="text-[10px] font-black uppercase text-purple-300 tracking-widest">
-                                ZEN STATE
+                        <div className="flex items-center gap-1.5 bg-surface-soft border border-line rounded-xl px-3 py-1.5 transition-all">
+                            <Sparkles className="w-4 h-4 text-ink" />
+                            <span className="text-[11px] font-black text-ink">
+                                Zen state
                             </span>
                         </div>
                     ) : gameMode === 'daily' ? (
-                        <div className="flex items-center gap-1.5 bg-white/5 backdrop-blur-md border border-white/10 rounded-xl px-3 py-1.5 shadow-[0_0_15px_rgba(234,179,8,0.4)] transition-all">
-                            <Crown className="w-4 h-4 animate-pulse text-yellow-400 drop-shadow-[0_0_5px_rgba(234,179,8,0.8)]" />
-                            <span className="text-[10px] font-black uppercase text-yellow-400 tracking-widest">
-                                DAILY SEED
+                        <div className="flex items-center gap-1.5 bg-surface-soft border border-line rounded-xl px-3 py-1.5 transition-all">
+                            <Crown className="w-4 h-4 text-ink" />
+                            <span className="text-[11px] font-black text-ink">
+                                Daily seed
                             </span>
                         </div>
                     ) : gameMode === 'weekly' ? (
-                        <div className="flex items-center gap-1.5 bg-white/5 backdrop-blur-md border border-white/10 rounded-xl px-3 py-1.5 shadow-[0_0_15px_rgba(37,99,235,0.4)] transition-all">
-                            <Trophy className="w-4 h-4 animate-pulse text-blue-400 drop-shadow-[0_0_5px_rgba(37,99,235,0.8)]" />
-                            <span className="text-[10px] font-black uppercase text-blue-400 tracking-widest">
-                                TOURNAMENT
+                        <div className="flex items-center gap-1.5 bg-surface-soft border border-line rounded-xl px-3 py-1.5 transition-all">
+                            <Trophy className="w-4 h-4 text-ink" />
+                            <span className="text-[11px] font-black text-ink">
+                                Tournament
                             </span>
                         </div>
                     ) : gameMode === 'ghost' ? (
@@ -2959,42 +2953,42 @@ export default function GameBoard({ onGoBack, onOpenSettings, gridSize = 8, game
                             const ghostScore = computeSimulatedGhostScore(sessionTime, turnsPlayed, gridSize);
                             const diff = score - ghostScore;
                             return (
-                                <div className="flex flex-col items-end bg-purple-950/60 backdrop-blur-md border border-purple-500/40 rounded-xl px-3 py-1.5 shadow-[0_0_15px_rgba(168,85,247,0.3)]">
+                                <div className="flex flex-col items-end bg-surface-soft border border-line rounded-xl px-3 py-1.5">
                                     <div className="flex items-center gap-1">
-                                        <Ghost className="w-3.5 h-3.5 text-purple-300" />
-                                        <span className="text-[9px] font-black uppercase text-purple-300 tracking-widest">SIMULATED GHOST</span>
+                                        <Ghost className="w-3.5 h-3.5 text-ink" />
+                                        <span className="text-[11px] font-black text-ink">Simulated ghost</span>
                                     </div>
-                                    <div className="text-xs font-mono font-black text-white">
-                                        {ghostScore.toLocaleString()} <span className={cn("text-[10px]", diff >= 0 ? "text-emerald-400" : "text-red-400")}>({diff >= 0 ? `+${diff}` : diff})</span>
+                                    <div className="text-xs tabular-nums font-black text-ink">
+                                        {ghostScore.toLocaleString()} <span className={cn("text-[11px]", diff >= 0 ? "text-success" : "text-danger")}>({diff >= 0 ? `+${diff}` : diff})</span>
                                     </div>
                                 </div>
                             );
                         })()
                     ) : gameMode === 'dna' ? (
-                        <div className="flex items-center gap-1.5 bg-lime-950/60 backdrop-blur-md border border-lime-500/40 rounded-xl px-3 py-1.5 shadow-[0_0_15px_rgba(132,204,22,0.3)]">
-                            <Dna className="w-4 h-4 text-lime-400" />
-                            <span className="text-[9px] font-black uppercase text-lime-300 tracking-widest">
-                                {DNA_MUTATIONS[dnaMutation]?.name || 'DNA LAB'}
+                        <div className="flex items-center gap-1.5 bg-success/10 border border-line rounded-xl px-3 py-1.5">
+                            <Dna className="w-4 h-4 text-success" />
+                            <span className="text-[11px] font-black text-success">
+                                {DNA_MUTATIONS[dnaMutation]?.name || 'DNA lab'}
                             </span>
                         </div>
                     ) : gameMode === 'event' ? (
-                        <div className="flex flex-col items-end bg-pink-950/60 backdrop-blur-md border border-pink-500/40 rounded-xl px-3 py-1.5 shadow-[0_0_15px_rgba(236,72,153,0.3)]">
-                            <span className="text-[9px] font-black uppercase text-pink-300 tracking-widest">NEON CLASH</span>
-                            <span className="text-[10px] font-mono font-bold text-white">+{matchEventTokens}/{MAX_EVENT_TOKENS_PER_MATCH} TOKENS</span>
+                        <div className="flex flex-col items-end bg-surface-soft border border-line rounded-xl px-3 py-1.5">
+                            <span className="text-[11px] font-black text-ink">Neon clash</span>
+                            <span className="text-[11px] tabular-nums font-bold text-ink">+{matchEventTokens}/{MAX_EVENT_TOKENS_PER_MATCH} TOKENS</span>
                         </div>
                     ) : gameMode === 'hardcore' ? (
-                        <div className="flex items-center gap-1.5 bg-rose-950/60 backdrop-blur-md border border-rose-500/50 rounded-xl px-3 py-1.5 shadow-[0_0_15px_rgba(244,63,94,0.4)]">
-                            <Skull className="w-4 h-4 text-rose-400 animate-pulse" />
-                            <span className="text-[9px] font-black uppercase text-rose-300 tracking-widest">HARDCORE 2X</span>
+                        <div className="flex items-center gap-1.5 bg-danger/10 border border-danger rounded-xl px-3 py-1.5">
+                            <Skull className="w-4 h-4 text-danger" />
+                            <span className="text-[11px] font-black text-danger">Hardcore 2x</span>
                         </div>
                     ) : (
                     <div className={cn(
-                        "flex items-center gap-1.5 bg-black/40 backdrop-blur-md border border-white/10 rounded-xl px-3 py-1.5 shadow-[0_4px_12px_rgba(0,0,0,0.5)] transition-all",
-                        gameMode === 'survival' && pressure > 80 ? "border-red-500 shadow-[0_0_15px_rgba(239,68,68,0.6)] animate-pulse" : ""
+                        "flex items-center gap-1.5 bg-surface-soft border border-line rounded-xl px-3 py-1.5 transition-all",
+                        gameMode === 'survival' && pressure > 80 ? "border-danger" : ""
                     )}>
-                        <Flame className={cn("w-4 h-4 animate-pulse drop-shadow-[0_0_5px_rgba(249,115,22,0.8)]", 
-                            gameMode === 'survival' && pressure > 80 ? "text-red-500" : "text-orange-500")} />
-                        <span className="text-[10px] font-black uppercase text-white tracking-widest">
+                        <Flame className={cn("w-4 h-4", 
+                            gameMode === 'survival' && pressure > 80 ? "text-danger" : "text-ink")} />
+                        <span className="text-[11px] font-black text-ink">
                             {gameMode === 'survival' && pressure > 80 ? 'DANGER x1.5' : 'x1.2 XP'}
                         </span>
                     </div>
@@ -3006,10 +3000,10 @@ export default function GameBoard({ onGoBack, onOpenSettings, gridSize = 8, game
                                 animate={{ opacity: 1, x: 0, scale: 1 }}
                                 exit={{ opacity: 0, scale: 0.5 }}
                                 transition={{ duration: 0.3 }}
-                                className="flex items-center gap-1.5 bg-emerald-500/10 backdrop-blur-md rounded-full px-2 py-1 border border-emerald-500/30 shadow-[0_0_15px_rgba(16,185,129,0.2)]"
+                                className="flex items-center gap-1.5 bg-success/10 rounded-full px-2 py-1 border border-line"
                             >
-                                <Cloud className="w-3 h-3 text-emerald-400" />
-                                <span className="text-[8px] font-bold uppercase text-emerald-400 tracking-widest">Sync</span>
+                                <Cloud className="w-3 h-3 text-success" />
+                                <span className="text-[11px] font-bold text-success">Sync</span>
                             </motion.div>
                         )}
                     </AnimatePresence>
@@ -3024,9 +3018,9 @@ export default function GameBoard({ onGoBack, onOpenSettings, gridSize = 8, game
                 {/* DESKTOP LEFT TACTICAL PANEL: Overdrive, Mode Intel & Shortcuts */}
                 <aside aria-label="Tactical Status" className={cn("hidden lg:flex flex-col gap-3 transition-opacity duration-300", (isPaused || isGameOver) && "opacity-25 pointer-events-none")}>
                     {gameMode !== 'zen' && (
-                        <div className="rounded-2xl bg-black/45 border border-white/10 p-3.5 backdrop-blur-md">
+                        <div className="rounded-2xl bg-surface-soft border border-line p-3.5">
                             <OverdriveMeterBar overdrive={overdrive} boostAllowed={overdriveBoostAllowed} />
-                            <p className="text-[10px] text-slate-400 mt-2 leading-relaxed">
+                            <p className="text-[11px] text-ink-muted mt-2 leading-relaxed">
                                 {overdriveBoostAllowed
                                     ? 'Clear lines to charge Forge Overdrive. At 100%, earn 1.5× score for 3 moves (multi-clears extend).'
                                     : 'Clear lines to enter Flow Surge. Competitive rules keep scoring normalized.'}
@@ -3034,36 +3028,36 @@ export default function GameBoard({ onGoBack, onOpenSettings, gridSize = 8, game
                         </div>
                     )}
 
-                    <div className="rounded-2xl bg-black/45 border border-white/10 p-3.5 backdrop-blur-md space-y-2.5">
+                    <div className="rounded-2xl bg-surface-soft border border-line p-3.5 space-y-2.5">
                         <div className="flex items-center justify-between">
-                            <span className="text-[10px] font-mono font-bold uppercase tracking-widest text-slate-400">Arena Config</span>
-                            <span className="text-[10px] font-mono font-black uppercase text-nx-cyan">{gridSize}×{gridSize}</span>
+                            <span className="text-[11px] tabular-nums font-bold text-ink-muted">Arena Config</span>
+                            <span className="text-[11px] tabular-nums font-black text-ink">{gridSize}×{gridSize}</span>
                         </div>
                         <div className="flex items-center justify-between text-xs">
-                            <span className="text-slate-400">Mode</span>
-                            <span className="font-bold text-white uppercase">{gameMode.replace('_', ' ')}</span>
+                            <span className="text-ink-muted">Mode</span>
+                            <span className="font-bold text-ink">{gameMode.replace('_', ' ')}</span>
                         </div>
                         <div className="flex items-center justify-between text-xs">
-                            <span className="text-slate-400">Magnetic Snap</span>
-                            <span className={cn("font-mono text-[10px] font-bold flex items-center gap-1", canShowGhostPreview(gameMode) ? "text-emerald-400" : "text-rose-400")}>
-                                <Magnet className="w-3 h-3" /> {canShowGhostPreview(gameMode) ? 'ACTIVE' : 'OFF'}
+                            <span className="text-ink-muted">Magnetic Snap</span>
+                            <span className={cn("tabular-nums text-[11px] font-bold flex items-center gap-1", canShowGhostPreview(gameMode) ? "text-success" : "text-danger")}>
+                                <Magnet className="w-3 h-3" /> {canShowGhostPreview(gameMode) ? 'Active' : 'off'}
                             </span>
                         </div>
                         <div className="flex items-center justify-between text-xs">
-                            <span className="text-slate-400">Turns Played</span>
-                            <span className="font-mono font-bold text-white tabular-nums">{turnsPlayed}</span>
+                            <span className="text-ink-muted">Turns Played</span>
+                            <span className="tabular-nums font-bold text-ink tabular-nums">{turnsPlayed}</span>
                         </div>
                     </div>
 
-                    <div className="rounded-2xl bg-black/40 border border-white/10 p-3.5 backdrop-blur-md">
-                        <div className="flex items-center gap-1.5 text-[10px] font-mono font-bold uppercase tracking-widest text-slate-400 mb-2">
-                            <Keyboard className="w-3.5 h-3.5 text-nx-cyan" /> Pro Controls
+                    <div className="rounded-2xl bg-surface-soft border border-line p-3.5">
+                        <div className="flex items-center gap-1.5 text-[11px] tabular-nums font-bold text-ink-muted mb-2">
+                            <Keyboard className="w-3.5 h-3.5 text-ink" /> Pro Controls
                         </div>
-                        <div className="grid grid-cols-2 gap-y-1.5 gap-x-2 text-[10px] font-mono text-slate-300">
-                            <span><kbd className="px-1 py-0.5 rounded bg-white/10 text-white">1-3</kbd> Pick</span>
-                            <span><kbd className="px-1 py-0.5 rounded bg-white/10 text-white">H</kbd> Hold</span>
-                            <span><kbd className="px-1 py-0.5 rounded bg-white/10 text-white">←↑↓→</kbd> Aim</span>
-                            <span><kbd className="px-1 py-0.5 rounded bg-white/10 text-white">↵</kbd> Place</span>
+                        <div className="grid grid-cols-2 gap-y-1.5 gap-x-2 text-[11px] tabular-nums text-ink">
+                            <span><kbd className="px-1 py-0.5 rounded bg-surface-soft text-ink">1-3</kbd> Pick</span>
+                            <span><kbd className="px-1 py-0.5 rounded bg-surface-soft text-ink">H</kbd> Hold</span>
+                            <span><kbd className="px-1 py-0.5 rounded bg-surface-soft text-ink">←↑↓→</kbd> Aim</span>
+                            <span><kbd className="px-1 py-0.5 rounded bg-surface-soft text-ink">↵</kbd> Place</span>
                         </div>
                     </div>
                 </aside>
@@ -3085,7 +3079,7 @@ export default function GameBoard({ onGoBack, onOpenSettings, gridSize = 8, game
                                 initial={{ opacity: 0, scale: 0 }}
                                 animate={{ opacity: [0, 1, 0], scale: [1, 2, 3] }}
                                 transition={{ duration: 1, ease: "easeOut" }}
-                                className="absolute inset-0 bg-red-500/20 mix-blend-screen pointer-events-none z-50 rounded-full blur-3xl"
+                                className="absolute inset-0 bg-danger/10 pointer-events-none z-50 rounded-full hidden"
                             />
                         )}
                         <motion.div 
@@ -3123,17 +3117,17 @@ export default function GameBoard({ onGoBack, onOpenSettings, gridSize = 8, game
                             }}
                             transition={isGameOver ? { duration: 0.6, ease: "easeInOut" } : (clearingLines.rows.length > 0 || clearingLines.cols.length > 0) ? { duration: 0.35, ease: "circOut" } : { type: "spring", stiffness: 420, damping: 22 }}
                             className={cn(
-                                "w-full max-w-[360px] sm:max-w-[420px] lg:max-w-[464px] aspect-square rounded-xl sm:rounded-2xl p-2 sm:p-3 relative group transition-all duration-500 board-container shadow-[0_20px_50px_rgba(0,0,0,0.9)]",
-                                overdrive.activeMovesLeft > 0 ? "bg-[#09070f]/95 border-2 border-amber-300/85 shadow-[0_0_55px_rgba(251,191,36,0.45)] saturate-125" :
-                                comboCount >= 6 ? "bg-[#050508]/95 border-2 border-fuchsia-500 shadow-[0_0_60px_rgba(232,121,249,0.5)] saturate-150" :
-                                comboCount >= 3 ? "bg-[#0a0a0f]/95 border border-nx-cyan shadow-[0_0_40px_rgba(0,240,255,0.4)] saturate-125" : 
-                                `${activeTheme.boardBg} ${settings.gridContrast ? 'bg-black/95' : 'bg-black/80'} border border-white/20`
+                                "w-full max-w-[360px] sm:max-w-[420px] lg:max-w-[464px] aspect-square rounded-xl sm:rounded-2xl p-2 sm:p-3 relative group transition-all duration-500 board-container",
+                                overdrive.activeMovesLeft > 0 ? "bg-surface border-2 border-ink " :
+                                comboCount >= 6 ? "bg-surface border-2 border-ink " :
+                                comboCount >= 3 ? "bg-surface border border-ink " : 
+                                `${activeTheme.boardBg} ${settings.gridContrast ? 'bg-surface' : 'bg-surface'} border border-line-strong`
                             )}
                         >
-                            <div className="absolute inset-0 rounded-xl sm:rounded-2xl backdrop-blur-md pointer-events-none -z-10" />
+                            <div className="absolute inset-0 rounded-xl sm:rounded-2xl pointer-events-none -z-10" />
                             {!settings.batterySaver && (
                                 <motion.div 
-                                    className="absolute inset-x-0 -top-px h-px bg-gradient-to-r from-transparent via-white/50 to-transparent pointer-events-none"
+                                    className="absolute inset-x-0 -top-px h-px pointer-events-none"
                                     animate={{ opacity: [0.3, 0.8, 0.3], scaleX: [0.8, 1, 0.8] }}
                                     transition={{ duration: 3, repeat: Infinity, ease: 'easeInOut' }}
                                 />
@@ -3172,7 +3166,7 @@ export default function GameBoard({ onGoBack, onOpenSettings, gridSize = 8, game
                                      return (
                                          <div
                                              key={`empty-slot-${slotIdx}`}
-                                             className="w-12 h-12 rounded-2xl border border-dashed border-white/10 bg-white/5 flex items-center justify-center text-[9px] font-bold text-white/30 uppercase"
+                                             className="w-12 h-12 rounded-2xl border border-dashed border-line bg-surface-soft flex items-center justify-center text-[11px] font-bold text-ink-muted"
                                              title="Empty Loadout Slot (Configure in Armory)"
                                          >
                                              S{slotIdx + 1}
@@ -3195,14 +3189,14 @@ export default function GameBoard({ onGoBack, onOpenSettings, gridSize = 8, game
                                          className={cn(
                                              "relative w-12 h-12 rounded-2xl transition-all flex items-center justify-center group active:scale-95",
                                              isTargeting
-                                                 ? "bg-amber-500/40 border-2 border-amber-300 text-amber-300 shadow-[0_0_20px_rgba(245,158,11,0.8)] animate-pulse"
+                                                 ? "bg-accent-soft border-2 border-ink text-ink"
                                                  : isAvailable
-                                                     ? "bg-slate-900/80 border border-white/20 hover:border-cyan-400/50 text-white shadow-[0_8px_16px_rgba(0,0,0,0.5)]"
-                                                     : "bg-white/5 border border-white/5 text-white/40 opacity-50 cursor-not-allowed grayscale"
+                                                     ? "bg-surface border border-line-strong hover:border-ink text-ink"
+                                                     : "bg-surface-soft border border-line text-ink-muted opacity-50 cursor-not-allowed grayscale"
                                          )}
                                          title={`${pMeta?.title || slotId}: ${pMeta?.description || ''}`}
                                      >
-                                         <div className="absolute -top-1.5 -right-1.5 bg-gradient-to-br from-cyan-400 to-blue-600 text-black text-[9px] font-black px-1.5 h-4 flex items-center justify-center rounded-full z-10 shadow">
+                                         <div className="absolute -top-1.5 -right-1.5 text-white text-[11px] font-black px-1.5 h-4 flex items-center justify-center rounded-full z-10 shadow bg-ink">
                                              {gameMode === 'zen' ? '∞' : count}
                                          </div>
                                          <IconComp className="w-5 h-5 group-hover:scale-110 transition-transform" />
@@ -3217,31 +3211,31 @@ export default function GameBoard({ onGoBack, onOpenSettings, gridSize = 8, game
                              title={gameMode === 'survival' ? 'Purge Pressure (-1,000 Score)' : 'Tactical Hint: Spotlight best placement'}
                              onClick={handleTacticalHintOrPurge}
                              className={cn(
-                                 "w-12 h-12 rounded-2xl flex items-center justify-center transition-all active:scale-95 shadow-[0_8px_16px_rgba(0,0,0,0.5)] group relative border",
+                                 "w-12 h-12 rounded-2xl flex items-center justify-center transition-all active:scale-95 group relative border",
                                  tacticalHint && gameMode !== 'survival'
-                                     ? "bg-nx-cyan/25 border-nx-cyan text-nx-cyan shadow-[0_0_18px_rgba(0,240,255,0.45)]"
-                                     : "border-white/15 bg-white/5 hover:bg-white/10"
+                                     ? "bg-surface-soft border-ink text-ink"
+                                     : "border-line bg-surface-soft hover:bg-surface-soft"
                              )}
                          >
                              {gameMode === 'survival' ? (
-                                 <Zap className="w-5 h-5 text-red-400 opacity-90 group-hover:opacity-100 group-hover:scale-110 transition-all drop-shadow-[0_0_8px_rgba(239,68,68,0.6)]" />
+                                 <Zap className="w-5 h-5 text-danger opacity-90 group-hover:opacity-100 group-hover:scale-110 transition-all" />
                              ) : (
-                                 <Lightbulb className="w-5 h-5 text-nx-cyan opacity-90 group-hover:opacity-100 group-hover:scale-110 transition-all drop-shadow-[0_0_8px_rgba(0,240,255,0.6)]" />
+                                 <Lightbulb className="w-5 h-5 text-ink opacity-90 group-hover:opacity-100 group-hover:scale-110 transition-all" />
                              )}
                              {gameMode === 'survival' ? (
-                                 <div className="absolute -top-1.5 -right-1.5 bg-gradient-to-br from-red-600 to-red-400 text-white text-[8px] font-black px-1.5 h-4 flex items-center justify-center rounded z-10 shadow-[0_0_10px_rgba(239,68,68,0.8)] leading-none pt-0.5">-1k</div>
+                                 <div className="absolute -top-1.5 -right-1.5 text-white text-[11px] font-black px-1.5 h-4 flex items-center justify-center rounded z-10 leading-none pt-0.5 bg-danger">-1k</div>
                              ) : (
-                                 <div className="absolute -top-1.5 -right-1.5 bg-slate-900 border border-nx-cyan/60 text-nx-cyan text-[7px] font-black px-1 h-4 flex items-center justify-center rounded z-10 uppercase tracking-tighter">HINT</div>
+                                 <div className="absolute -top-1.5 -right-1.5 bg-surface border border-ink text-ink text-[11px] font-black px-1 h-4 flex items-center justify-center rounded z-10 tracking-tighter">Hint</div>
                              )}
-                             <div className="absolute inset-0 bg-gradient-to-t from-transparent to-white/5 rounded-2xl pointer-events-none" />
+                             <div className="absolute inset-0 rounded-2xl pointer-events-none" />
                          </button>
                          )}
                     </div>
                     ) : (
                     <div className="lg:hidden w-full max-w-[360px] sm:max-w-[420px] mx-auto flex items-center justify-center px-4 mt-2 mb-1">
-                        <div className="px-3 py-1 rounded-full bg-white/5 border border-white/10 text-[9px] font-black uppercase tracking-widest text-slate-400 flex items-center gap-1.5">
-                            <Lock className="w-3 h-3 text-rose-400" />
-                            {gameMode === 'hardcore' ? 'HARDCORE MODE: POWER-UPS & PREVIEWS DISABLED' : 'COMPETITIVE MODE: POWER-UPS LOCKED'}
+                        <div className="px-3 py-1 rounded-full bg-surface-soft border border-line text-[11px] font-black text-ink-muted flex items-center gap-1.5">
+                            <Lock className="w-3 h-3 text-danger" />
+                            {gameMode === 'hardcore' ? 'Hardcore mode: power-ups & previews disabled' : 'competitive mode: power-ups locked'}
                         </div>
                     </div>
                     )}
@@ -3255,17 +3249,17 @@ export default function GameBoard({ onGoBack, onOpenSettings, gridSize = 8, game
                               const pendingClearCount = potentialClears.rows.length + potentialClears.cols.length;
                               if (canShowGhostPreview(gameMode) && draggingBlock && pendingClearCount > 0) {
                                   return (
-                                      <div className="flex items-center gap-1.5 text-amber-300 font-display font-black text-[10px] uppercase tracking-widest">
-                                          <Sparkles className="w-3.5 h-3.5 text-amber-300" />
+                                      <div className="flex items-center gap-1.5 text-ink font-display font-black text-[11px]">
+                                          <Sparkles className="w-3.5 h-3.5 text-ink" />
                                           <span>
                                               {pendingClearCount >= 3
                                                   ? `MEGA CLEAR! (${pendingClearCount} LINES)`
                                                   : pendingClearCount === 2
-                                                      ? 'DOUBLE LINE CLEAR READY!'
+                                                      ? 'Double line clear ready'
                                                       : '+1 LINE CLEAR READY'}
                                           </span>
                                           {hoverPreviewPoints !== null && (
-                                              <span className="ml-1 px-1.5 py-0.5 rounded bg-amber-400/20 border border-amber-300/50 text-white font-mono text-[9px] tabular-nums">
+                                              <span className="ml-1 px-1.5 py-0.5 rounded bg-accent-soft border border-ink text-ink tabular-nums text-[11px] tabular-nums">
                                                   +{hoverPreviewPoints}
                                               </span>
                                           )}
@@ -3274,16 +3268,16 @@ export default function GameBoard({ onGoBack, onOpenSettings, gridSize = 8, game
                               }
                               if (canShowGhostPreview(gameMode) && draggingBlock && hoverPreviewPoints !== null) {
                                   return (
-                                      <div className="flex items-center gap-1.5 text-nx-cyan font-mono font-bold text-[10px] uppercase tracking-wider tabular-nums">
-                                          <Zap className="w-3.5 h-3.5 text-nx-cyan" />
+                                      <div className="flex items-center gap-1.5 text-ink tabular-nums font-bold text-[11px] tabular-nums">
+                                          <Zap className="w-3.5 h-3.5 text-ink" />
                                           <span>PROJECTED +{hoverPreviewPoints} PTS</span>
                                       </div>
                                   );
                               }
                               if (tacticalHint) {
                                   return (
-                                      <div className="flex items-center gap-1.5 text-nx-cyan font-mono font-bold text-[10px] uppercase tracking-wider">
-                                          <Lightbulb className="w-3.5 h-3.5 text-nx-cyan" />
+                                      <div className="flex items-center gap-1.5 text-ink tabular-nums font-bold text-[11px]">
+                                          <Lightbulb className="w-3.5 h-3.5 text-ink" />
                                           <span>
                                               HINT: PIECE #{tacticalHint.trayIndex + 1}
                                               {tacticalHint.linesCleared > 0 ? ` (+${tacticalHint.linesCleared} LINE${tacticalHint.linesCleared > 1 ? 'S' : ''})` : ''}
@@ -3293,30 +3287,30 @@ export default function GameBoard({ onGoBack, onOpenSettings, gridSize = 8, game
                               }
                               return (
                                   <div className="flex items-center gap-1.5">
-                                      <Sparkles className="w-3 h-3 text-fuchsia-400 drop-shadow-[0_0_5px_rgba(232,121,249,0.8)]" />
-                                      <span className="text-[9px] text-white/60 uppercase tracking-[0.18em] font-bold">
+                                      <Sparkles className="w-3 h-3 text-ink" />
+                                      <span className="text-[11px] text-ink-muted font-bold">
                                           {boardTelemetry.playableCount > 0
-                                              ? `${boardTelemetry.playableCount} Playable Piece${boardTelemetry.playableCount === 1 ? '' : 's'}`
+                                              ? `${boardTelemetry.playableCount} playable piece${boardTelemetry.playableCount === 1 ? '' : 's'}`
                                               : 'No Direct Fit'}
                                       </span>
                                   </div>
                               );
                           })()}
                           <div className={cn(
-                              "flex items-center gap-1.5 px-2 py-0.5 rounded border text-[9px] font-mono font-bold uppercase tracking-wider tabular-nums shadow-[0_2px_8px_rgba(0,0,0,0.45)]",
+                              "flex items-center gap-1.5 px-2 py-0.5 rounded border text-[11px] tabular-nums font-bold tabular-nums",
                               boardTelemetry.occupancyPct >= 85
-                                  ? "bg-red-500/15 border-red-400/40 text-red-300"
+                                  ? "bg-danger/10 border-line text-danger"
                                   : boardTelemetry.occupancyPct >= 68
-                                      ? "bg-amber-500/15 border-amber-400/35 text-amber-300"
-                                      : "bg-white/5 border-white/10 text-slate-300"
+                                      ? "bg-accent-soft border-line text-ink"
+                                      : "bg-surface-soft border-line text-ink"
                           )}>
-                              <span>{boardTelemetry.occupancyPct}% FULL</span>
-                              <span className="text-white/25">•</span>
-                              <span>{boardTelemetry.emptyCells} OPEN</span>
+                              <span>{boardTelemetry.occupancyPct}% full</span>
+                              <span className="text-ink-muted">•</span>
+                              <span>{boardTelemetry.emptyCells} open</span>
                           </div>
                        </div>
                
-               <div className="h-24 sm:h-32 flex items-center justify-center gap-4 sm:gap-8 bg-zinc-950/90 backdrop-blur-xl rounded-2xl border border-white/30 shadow-[0_15px_40px_rgba(0,0,0,0.9),inset_0_0_20px_rgba(255,255,255,0.05)] p-2 ring-1 ring-white/10">
+               <div className="h-24 sm:h-32 flex items-center justify-center gap-4 sm:gap-8 bg-surface rounded-2xl border border-line-strong p-2 ring-1 ring-line">
                 {blocksInTray.map((block, idx) => {
                     if (!block) return <div key={idx} className="w-20 h-20 sm:w-24 sm:h-24" />;
 
@@ -3326,26 +3320,26 @@ export default function GameBoard({ onGoBack, onOpenSettings, gridSize = 8, game
                     return (
                         <div key={idx} className={cn(
                             "w-20 h-20 sm:w-24 sm:h-24 flex flex-col items-center justify-center relative touch-none group rounded-xl transition-all",
-                            isHintedPiece && "ring-2 ring-nx-cyan bg-nx-cyan/10 shadow-[0_0_20px_rgba(0,240,255,0.4)]",
+                            isHintedPiece && "ring-2 ring-ink bg-surface-soft",
                             !isPlayable && "opacity-45 grayscale-[35%]",
                             // Rarity backdrop glow
-                            block.rarity === 'rare' && "after:absolute after:inset-0 after:bg-nx-cyan/10 after:blur-xl after:-z-10",
-                            block.rarity === 'epic' && "after:absolute after:inset-0 after:bg-purple-500/20 after:blur-2xl after:animate-pulse after:-z-10",
-                            block.rarity === 'legendary' && "after:absolute after:inset-0 after:bg-yellow-500/20 after:blur-3xl after:-z-10"
+                            block.rarity === 'rare' && "after:absolute after:inset-0 after:bg-surface-soft after:blur-xl after:-z-10",
+                            block.rarity === 'epic' && "after:absolute after:inset-0 after:bg-surface-soft after:blur-2xl after:-z-10",
+                            block.rarity === 'legendary' && "after:absolute after:inset-0 after:bg-accent-soft after:blur-3xl after:-z-10"
                         )}>
                             {/* Unplaceable indicator */}
                             {!isPlayable && (
-                                <span className="absolute -top-2.5 right-0 z-20 px-1.5 py-0.5 rounded bg-red-950/90 border border-red-400/60 text-red-300 text-[7px] font-mono font-black uppercase tracking-wider">
+                                <span className="absolute -top-2.5 right-0 z-20 px-1.5 py-0.5 rounded bg-danger border border-danger text-danger text-[11px] tabular-nums font-black">
                                     NO FIT
                                 </span>
                             )}
                             {/* Rarity Label */}
                             {block.rarity !== 'common' && (
                                 <span className={cn(
-                                    "absolute -bottom-4 text-[8px] font-black uppercase tracking-widest px-2 py-[1px] rounded-full sm:-bottom-6",
-                                    block.rarity === 'rare' && "text-nx-cyan border border-nx-cyan/30",
-                                    block.rarity === 'epic' && "text-purple-400 border border-purple-400/50 drop-shadow-[0_0_8px_rgba(168,85,247,0.8)]",
-                                    block.rarity === 'legendary' && "bg-gradient-to-r from-yellow-500 to-amber-500 text-black border border-yellow-200 shadow-lg scale-110 drop-shadow-[0_0_15px_rgba(250,204,21,1)]"
+                                    "absolute -bottom-4 text-[11px] font-black px-2 py-[1px] rounded-full sm:-bottom-6",
+                                    block.rarity === 'rare' && "text-ink border border-line",
+                                    block.rarity === 'epic' && "text-ink border border-ink",
+                                    block.rarity === 'legendary' && "text-ink border border-ink scale-110 bg-accent"
                                 )}>
                                     {block.rarity}
                                 </span>
@@ -3394,10 +3388,10 @@ export default function GameBoard({ onGoBack, onOpenSettings, gridSize = 8, game
                                 >
                                     {block.type !== 'standard' && (
                                         <span className={cn(
-                                            "absolute -top-3 left-1/2 -translate-x-1/2 z-20 px-1.5 py-0.5 rounded text-[8px] font-black uppercase tracking-wider border shadow",
-                                            block.type === 'bomb' ? "bg-red-600 text-white border-red-300" :
-                                            block.type === 'gold' ? "bg-yellow-400 text-black border-white" :
-                                            "bg-indigo-600 text-white border-cyan-300"
+                                            "absolute -top-3 left-1/2 -translate-x-1/2 z-20 px-1.5 py-0.5 rounded text-[11px] font-black border shadow",
+                                            block.type === 'bomb' ? "bg-danger text-white border-danger" :
+                                            block.type === 'gold' ? "bg-accent text-ink border-line-strong" :
+                                            "bg-ink text-white border-ink"
                                         )}>
                                             {block.type === 'bomb' ? 'BOMB' : block.type === 'gold' ? 'GOLD' : '2×'}
                                         </span>
@@ -3405,7 +3399,7 @@ export default function GameBoard({ onGoBack, onOpenSettings, gridSize = 8, game
                                     <div 
                                        className={cn(
                                            "grid gap-[2px]",
-                                           block.type !== 'standard' && "animate-pulse drop-shadow-2xl"
+                                           block.type !== 'standard' && ""
                                        )} 
                                        style={{ 
                                            gridTemplateColumns: `repeat(${block.grid[0].length}, 1fr)`
@@ -3419,8 +3413,8 @@ export default function GameBoard({ onGoBack, onOpenSettings, gridSize = 8, game
                                                     key={`${r}-${c}`} 
                                                     
                                                     className={cn(
-                                                        "sm:rounded-sm transition-all block-pop brightness-125 saturate-125", 
-                                                        getBlockColor(block.color) + " border border-white/40 shadow-[0_4px_15px_rgba(0,0,0,0.7),inset_0_2px_4px_rgba(255,255,255,0.5)]"
+                                                        "sm:rounded-sm transition-all block-pop  ", 
+                                                        getBlockColor(block.color)
                                                    )}
    style={{ 
         gridColumn: c + 1, 
@@ -3444,11 +3438,11 @@ export default function GameBoard({ onGoBack, onOpenSettings, gridSize = 8, game
 
                 {/* DESKTOP RIGHT TACTICAL PANEL: Hold Pocket + Power-Up Loadout + Board Telemetry */}
                 <aside aria-label="Hold Pocket and Power-Ups" className={cn("hidden lg:flex flex-col gap-3 transition-opacity duration-300", (isPaused || isGameOver) && "opacity-25 pointer-events-none")}>
-                    <div className="rounded-2xl bg-black/45 border border-white/10 p-3.5 backdrop-blur-md">
+                    <div className="rounded-2xl bg-surface-soft border border-line p-3.5">
                         <div className="flex items-center justify-between mb-2">
-                            <span className="text-[10px] font-mono font-bold uppercase tracking-widest text-slate-400">Hold Pocket</span>
-                            <span className="text-[9px] font-mono font-bold uppercase text-nx-cyan">
-                                {!holdAllowed ? 'LOCKED' : holdUsedThisTurn ? 'USED' : 'READY'}
+                            <span className="text-[11px] tabular-nums font-bold text-ink-muted">Hold Pocket</span>
+                            <span className="text-[11px] tabular-nums font-bold text-ink">
+                                {!holdAllowed ? 'LOCKED' : holdUsedThisTurn ? 'Used' : 'ready'}
                             </span>
                         </div>
                         <HoldSlotWidget
@@ -3461,10 +3455,10 @@ export default function GameBoard({ onGoBack, onOpenSettings, gridSize = 8, game
                         />
                     </div>
 
-                    <div className="rounded-2xl bg-black/45 border border-white/10 p-3.5 backdrop-blur-md">
+                    <div className="rounded-2xl bg-surface-soft border border-line p-3.5">
                         <div className="flex items-center justify-between mb-2.5">
-                            <span className="text-[10px] font-mono font-bold uppercase tracking-widest text-slate-400">Tactical Armory</span>
-                            <span className="text-[9px] font-mono font-bold text-slate-400 uppercase">
+                            <span className="text-[11px] tabular-nums font-bold text-ink-muted">Tactical Armory</span>
+                            <span className="text-[11px] tabular-nums font-bold text-ink-muted">
                                 {arePowerUpsAllowedInMode(gameMode) ? '3 SLOTS' : 'LOCKED'}
                             </span>
                         </div>
@@ -3476,7 +3470,7 @@ export default function GameBoard({ onGoBack, onOpenSettings, gridSize = 8, game
                                             return (
                                                 <div
                                                     key={`desk-empty-${slotIdx}`}
-                                                    className="w-12 h-12 rounded-xl border border-dashed border-white/10 bg-white/5 flex items-center justify-center text-[9px] font-bold text-white/30 uppercase"
+                                                    className="w-12 h-12 rounded-xl border border-dashed border-line bg-surface-soft flex items-center justify-center text-[11px] font-bold text-ink-muted"
                                                 >
                                                     S{slotIdx + 1}
                                                 </div>
@@ -3498,13 +3492,13 @@ export default function GameBoard({ onGoBack, onOpenSettings, gridSize = 8, game
                                                 className={cn(
                                                     "relative flex-1 h-12 rounded-xl transition-all flex items-center justify-center group active:scale-95",
                                                     isTargeting
-                                                        ? "bg-amber-500/40 border-2 border-amber-300 text-amber-300 animate-pulse"
+                                                        ? "bg-accent-soft border-2 border-ink text-ink"
                                                         : isAvailable
-                                                            ? "bg-slate-900/90 border border-white/20 hover:border-nx-cyan/60 text-white"
-                                                            : "bg-white/5 border border-white/5 text-white/40 opacity-50 cursor-not-allowed grayscale"
+                                                            ? "bg-surface border border-line-strong hover:border-ink text-ink"
+                                                            : "bg-surface-soft border border-line text-ink-muted opacity-50 cursor-not-allowed grayscale"
                                                 )}
                                             >
-                                                <div className="absolute -top-1.5 -right-1.5 bg-gradient-to-br from-cyan-400 to-blue-600 text-black text-[9px] font-black px-1.5 h-4 flex items-center justify-center rounded-full z-10 shadow">
+                                                <div className="absolute -top-1.5 -right-1.5 text-white text-[11px] font-black px-1.5 h-4 flex items-center justify-center rounded-full z-10 shadow bg-ink">
                                                     {gameMode === 'zen' ? '∞' : count}
                                                 </div>
                                                 <IconComp className="w-5 h-5 group-hover:scale-110 transition-transform" />
@@ -3517,22 +3511,22 @@ export default function GameBoard({ onGoBack, onOpenSettings, gridSize = 8, game
                                         type="button"
                                         onClick={handleTacticalHintOrPurge}
                                         className={cn(
-                                            "w-full min-h-[44px] px-3 py-2 rounded-xl border text-xs font-mono font-bold uppercase tracking-wider flex items-center justify-center gap-2 transition-all active:scale-95",
+                                            "w-full min-h-[44px] px-3 py-2 rounded-xl border text-xs tabular-nums font-bold flex items-center justify-center gap-2 transition-all active:scale-95",
                                             gameMode === 'survival'
-                                                ? "bg-red-500/15 border-red-400/40 text-red-300 hover:bg-red-500/25"
+                                                ? "bg-danger/10 border-line text-danger hover:bg-danger/10"
                                                 : tacticalHint
-                                                    ? "bg-nx-cyan/25 border-nx-cyan text-nx-cyan"
-                                                    : "bg-white/5 border-white/15 text-slate-200 hover:border-nx-cyan/50 hover:text-nx-cyan"
+                                                    ? "bg-surface-soft border-ink text-ink"
+                                                    : "bg-surface-soft border-line text-ink hover:border-ink hover:text-ink"
                                         )}
                                     >
                                         {gameMode === 'survival' ? (
                                             <>
-                                                <Zap className="w-4 h-4 text-red-400" />
+                                                <Zap className="w-4 h-4 text-danger" />
                                                 Purge Pressure (-1k)
                                             </>
                                         ) : (
                                             <>
-                                                <Lightbulb className="w-4 h-4 text-nx-cyan" />
+                                                <Lightbulb className="w-4 h-4 text-ink" />
                                                 Tactical Hint
                                             </>
                                         )}
@@ -3540,27 +3534,27 @@ export default function GameBoard({ onGoBack, onOpenSettings, gridSize = 8, game
                                 )}
                             </div>
                         ) : (
-                            <div className="text-[11px] text-slate-400 flex items-center gap-2 py-2">
-                                <Lock className="w-4 h-4 text-rose-400 shrink-0" />
+                            <div className="text-[11px] text-ink-muted flex items-center gap-2 py-2">
+                                <Lock className="w-4 h-4 text-danger shrink-0" />
                                 <span>{gameMode === 'hardcore' ? 'Disabled in Hardcore' : 'Locked in Competitive'}</span>
                             </div>
                         )}
                     </div>
 
-                    <div className="rounded-2xl bg-black/45 border border-white/10 p-3.5 backdrop-blur-md space-y-2">
-                        <div className="flex items-center justify-between text-[10px] font-mono font-bold uppercase tracking-wider">
-                            <span className="text-slate-400">Board Density</span>
-                            <span className={cn("tabular-nums", boardTelemetry.occupancyPct >= 85 ? "text-red-400" : boardTelemetry.occupancyPct >= 68 ? "text-amber-300" : "text-nx-cyan")}>
+                    <div className="rounded-2xl bg-surface-soft border border-line p-3.5 space-y-2">
+                        <div className="flex items-center justify-between text-[11px] tabular-nums font-bold">
+                            <span className="text-ink-muted">Board Density</span>
+                            <span className={cn("tabular-nums", boardTelemetry.occupancyPct >= 85 ? "text-danger" : boardTelemetry.occupancyPct >= 68 ? "text-ink" : "text-ink")}>
                                 {boardTelemetry.occupancyPct}%
                             </span>
                         </div>
-                        <div className="w-full h-1.5 bg-white/10 rounded-full overflow-hidden">
+                        <div className="w-full h-1.5 bg-surface-soft rounded-full overflow-hidden">
                             <div
-                                className={cn("h-full rounded-full transition-all duration-200", boardTelemetry.occupancyPct >= 85 ? "bg-red-500" : boardTelemetry.occupancyPct >= 68 ? "bg-amber-400" : "bg-nx-cyan")}
+                                className={cn("h-full rounded-full transition-all duration-200", boardTelemetry.occupancyPct >= 85 ? "bg-danger" : boardTelemetry.occupancyPct >= 68 ? "bg-accent" : "bg-ink")}
                                 style={{ width: `${boardTelemetry.occupancyPct}%` }}
                             />
                         </div>
-                        <div className="flex justify-between text-[10px] font-mono text-slate-400 tabular-nums pt-0.5">
+                        <div className="flex justify-between text-[11px] tabular-nums text-ink-muted tabular-nums pt-0.5">
                             <span>{boardTelemetry.emptyCells} open cells</span>
                             <span>{boardTelemetry.playableCount}/3 fit</span>
                         </div>
@@ -3606,7 +3600,7 @@ export default function GameBoard({ onGoBack, onOpenSettings, gridSize = 8, game
                            
                            return (
                                <div 
-                                  className="grid gap-[3px] filter drop-shadow-[0_20px_20px_rgba(0,0,0,0.8)]" 
+                                  className="grid gap-[3px] filter" 
                                   style={{ 
                                       gridTemplateColumns: `repeat(${draggingBlock.block.grid[0].length}, 1fr)`
                                   }}
@@ -3619,12 +3613,12 @@ export default function GameBoard({ onGoBack, onOpenSettings, gridSize = 8, game
                                                key={`${r}-${c}`} 
                                                className={cn(
                                                    "rounded-[4px] border", 
-                                                   getBlockColor(draggingBlock.block.color) + " shadow-[inset_0_2px_8px_rgba(255,255,255,0.4)]" + (draggingBlock.block.rarity === 'legendary' ? " border-yellow-200" : " border-white/40"),
-                                                   draggingBlock.block.type !== 'standard' && "animate-pulse"
+                                                   getBlockColor(draggingBlock.block.color),
+                                                   draggingBlock.block.type !== 'standard' && ""
                                                )}
                                                style={{ width: pSize, height: pSize, gridColumn: c + 1, gridRow: r + 1 }}
                                            >
-                                               <div className="absolute inset-0 bg-gradient-to-br from-white/30 to-transparent rounded-[4px] pointer-events-none" />
+                                               <div className="absolute inset-0 rounded-[4px] pointer-events-none bg-surface-soft" />
                                            </div>
                                            );
                                        })

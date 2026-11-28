@@ -1,0 +1,52 @@
+# Block Forge design (NumanX system)
+
+Block Forge uses the NumanX design system: white, calm, black type, one yellow.
+The full system lives in the NumanX Experiments repo (`DESIGN.md`, `design/numanx-tokens.css`).
+This file only records how it applies to this game.
+
+## Tokens
+
+All colours, fonts and shadows are Tailwind theme tokens in `src/index.css`:
+
+| Token | Value | Use |
+| --- | --- | --- |
+| `surface` | #ffffff | page, cards, board |
+| `surface-soft` | #fafaf8 | empty cells, icon tiles, quiet panels |
+| `ink` | #111111 | all text, primary buttons, selected states, block outlines |
+| `ink-muted` | #5c5c5c | secondary text |
+| `line` / `line-strong` | #ececea / #8c8c86 | hairlines / control borders |
+| `accent` | #ffc414 | the hero stage, featured fills, rows about to clear. Never text on white |
+| `accent-soft` | #fff8df | soft highlight fields |
+| `success` / `danger` | #157a3f / #cc2f24 | status only, always with text or an icon |
+
+Older names (`nx-cyan`, `nx-bg`, `nx-panel`, ...) still exist and resolve to these values.
+Use the new names in new code. Never hard-code another colour in UI code.
+
+Fonts: Archivo 700–900 for display (`font-display`), Inter 400–700 for everything else.
+Both are self-hosted in `public/fonts/` (SIL OFL) because the game runs offline.
+
+## Game screen
+
+- Board: white with a 1px `line` border. Empty cells are `surface-soft` with a hairline.
+- Blocks (default "NumanX" theme): flat yellow, ink, soft yellow and white fills, each with a
+  2px ink outline. No bevels, gloss or glow.
+- A row or column about to clear gets a 3px `accent` inset ring; hint cells pulse between
+  ink and accent rings (static when motion is reduced).
+- Overlays (pause, game over) sit on an `ink/40` scrim over the board.
+
+## Menu
+
+One yellow stage per screen (`.nx-stage`), in the hero: title, one line of what the game is,
+and a white floating card (`.nx-float`) with the board size and the single primary action.
+
+## Rules
+
+- Sentence case for headings, buttons and labels. No exclamation marks.
+- Exception: the tiny non-colour block badges (`BOMB`, `GOLD`, `NO FIT`) stay in capitals for
+  legibility at 11px; tests check them.
+- Flat by default. Only floating things get `shadow-float`. No glows, gradients (except the stage),
+  particles, blurred blobs or pulsing.
+- Motion: 150ms hover and focus transitions; gameplay feedback (placing, clearing, combos) may
+  animate transform and opacity only. Respect reduced motion and the in-game battery saver.
+- Purchasable themes in `ThemesSystem.tsx` (`ALL_THEMES`) keep their own block colours: they are
+  game content the player chooses. The UI around them stays NumanX.

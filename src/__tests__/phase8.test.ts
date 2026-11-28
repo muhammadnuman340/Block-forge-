@@ -484,7 +484,7 @@ test('Phase 8.6: Full matrix verification across 6x6/8x8/10x10 grids, all 12 mod
   // Verify Service Worker cache version & Promise-safe navigation fallback
   const swPath = path.join(process.cwd(), 'public', 'sw.js');
   const swContent = fs.readFileSync(swPath, 'utf8');
-  assert.equal(swContent.includes('block-forge-v1.0.1'), true, 'SW should use updated cache version v1.0.1');
+  assert.equal(swContent.includes('block-forge-v1.1.0'), true, 'SW should use updated cache version v1.1.0');
   assert.equal(swContent.includes('Promise.allSettled'), true, 'SW install should use Promise.allSettled');
   assert.equal(
     swContent.includes("return caches.match('./index.html') || caches.match('./');"),
