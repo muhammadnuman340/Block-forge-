@@ -55,6 +55,9 @@ export const AnimatedCounter = React.memo(({ value }: { value: number }) => {
 });
 
 // Compositor-only particle bursts for cleared lines
+// Flat confetti in the block colours, each square outlined in ink
+const CONFETTI = ['#ffc414', '#ff5a4e', '#3b82f6', '#22c55e', '#8b5cf6', '#ff9f1c', '#111111'];
+
 export const LineClearParticles = React.memo(
   ({
     r,
@@ -77,7 +80,7 @@ export const LineClearParticles = React.memo(
           driftY: -50 - (i % 4) * 26,
           life: 0.36 + (i % 3) * 0.07,
           spin: ((i % 2) ? 1 : -1) * (90 + (i % 4) * 45),
-          ink: i % 3 === 0,
+          fill: CONFETTI[i % CONFETTI.length],
         })),
       []
     );
@@ -110,8 +113,8 @@ export const LineClearParticles = React.memo(
             }}
             transition={{ duration: p.life, ease: [0.2, 0.8, 0.2, 1] }}
             // Flat NumanX confetti: yellow squares with an ink outline, and solid ink squares
-            className={cn('absolute rounded-[2px]', p.ink ? 'bg-ink' : 'bg-accent border border-ink', colorClass === 'bg-surface' ? '' : '')}
-            style={{ width: 8, height: 8 }}
+            className={cn('absolute rounded-[2px] border border-ink', colorClass === 'bg-surface' ? '' : '')}
+            style={{ width: 8, height: 8, backgroundColor: p.fill }}
           />
         ))}
       </div>

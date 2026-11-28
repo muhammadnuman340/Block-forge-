@@ -48,6 +48,8 @@ import {
   HoldSlotWidget,
 } from './game/GameVfx';
 import { GameOverModal, PauseOverlayModal } from './game/GameOverlays';
+import { LeftStatusPanel, RightToolsPanel } from './game/GameSidePanels';
+import { TopHud } from './game/TopHud';
 
 function cn(...inputs: ClassValue[]) {
   return twMerge(clsx(inputs));
@@ -2284,7 +2286,10 @@ export default function GameBoard({ onGoBack, onOpenSettings, gridSize = 8, game
                     scale: isClearing ? 0 : isPotentialClear ? 1.05 : isHoverFill && !isInvalidHover ? 1.12 : isRecent ? [1.26, 1] : 1,
                     rotate: isClearing ? 15 : isRecent ? [8, 0] : 0,
                     opacity: isClearing ? 0 : 1,
-                    zIndex: (isHoverFill || isRecent || isPotentialClear || isHintCell) ? 40 : 1
+                }}
+                style={{
+                    zIndex: (isHoverFill || isRecent || isPotentialClear || isHintCell) ? 40 : 1,
+                    ...(value !== 0 && value < 90 && activeTheme.blockTextureUrl ? { backgroundImage: `url(${activeTheme.blockTextureUrl})` } : {}),
                 }}
                 transition={{
                     type: isRecent ? "spring" : "tween",
@@ -2314,7 +2319,7 @@ export default function GameBoard({ onGoBack, onOpenSettings, gridSize = 8, game
                     isPotentialClear && "bg-accent-soft border-ink line-clear-lock z-10",
                     isHintCell && value === 0 && "bg-surface-soft border-ink ring-1 ring-ink hint-cell-glow z-20",
                     isClearing && "scale-0 opacity-0 bg-surface", 
-                    isRecent && "nx-stamp z-10",
+                    isRecent && "z-10",
                     
                     // Spell modifiers
                     draggingBlock?.block.type === 'bomb' && isHoverFill && "bg-danger border-danger transform scale-110 z-20",
@@ -2469,7 +2474,6 @@ export default function GameBoard({ onGoBack, onOpenSettings, gridSize = 8, game
                         color: "text-ink font-black text-lg"
                     }]);
                 }}
-                style={value !== 0 && value < 90 && activeTheme.blockTextureUrl ? { backgroundImage: `url(${activeTheme.blockTextureUrl})` } : undefined}
             >
                 {/* Theme-provided overlay texture only; NumanX blocks stay flat */}
                 {value !== 0 && value < 90 && !isClearing && activeTheme.overlayTextureUrl && (
@@ -2660,422 +2664,54 @@ export default function GameBoard({ onGoBack, onOpenSettings, gridSize = 8, game
             </div>
 
             {/* TOP HUD */}
-            <motion.div 
-               initial={{ y: -50, opacity: 0 }}
-               animate={{ y: 0, opacity: 1 }}
-               className={cn(
-                   "w-full max-w-lg mx-auto flex items-start justify-between px-3 pt-2 pb-1 sm:p-4 pointer-events-auto relative z-20 transition-opacity duration-300 shrink-0", 
-                   draggingBlock ? "opacity-30" : "opacity-100",
-                   settings.leftHanded && "flex-row-reverse"
-               )}
-            >
-                {/* Left: Controls & Context */}
-                <div className="flex flex-col gap-2">
-                    <div className="flex gap-2">
-                        <button onClick={() => setIsPaused(true)} aria-label="Pause Game" className="min-w-[44px] min-h-[44px] w-11 h-11 sm:w-12 sm:h-12 rounded-[1.2rem] bg-surface-soft border border-line flex items-center justify-center hover:bg-surface-soft transition-all active:scale-95 group">
-                            <Pause className="w-5 h-5 sm:w-6 sm:h-6 text-ink group-hover:text-ink transition-colors" />
-                        </button>
-                        <button
-                            type="button"
-                            onClick={() => {
-                                const muted = audio.toggleMute();
-                                setIsAudioMuted(muted);
-                                setSrAnnouncement(muted ? 'Audio muted.' : 'Audio unmuted.');
-                            }}
-                            aria-label={isAudioMuted ? 'Unmute Audio' : 'Mute Audio'}
-                            aria-pressed={isAudioMuted}
-                            className={cn(
-                                "min-w-[44px] min-h-[44px] w-11 h-11 sm:w-12 sm:h-12 rounded-[1.2rem] border flex items-center justify-center transition-all active:scale-95 group",
-                                isAudioMuted
-                                    ? "bg-danger/10 border-danger text-danger hover:bg-danger/10"
-                                    : "bg-surface-soft border-line text-ink hover:bg-surface-soft hover:text-ink"
-                            )}
-                        >
-                            {isAudioMuted ? <VolumeX className="w-5 h-5" /> : <Volume2 className="w-5 h-5" />}
-                        </button>
-                        {onOpenSettings && (
-                            <button onClick={onOpenSettings} aria-label="Open Settings" className="min-w-[44px] min-h-[44px] w-11 h-11 sm:w-12 sm:h-12 rounded-[1.2rem] bg-surface-soft border border-line flex items-center justify-center hover:bg-surface-soft transition-all active:scale-95 hidden sm:flex group">
-                                <Settings className="w-5 h-5 sm:w-6 sm:h-6 text-ink group-hover:text-ink transition-transform group-hover:rotate-45" />
-                            </button>
-                        )}
-                    </div>
-                    {/* Level Tracker (Hidden in Zen) */}
-                    {gameMode !== 'zen' && (
-                        <div className="flex items-center gap-1.5 bg-surface-soft border border-line rounded-full px-2.5 py-1 w-max [@media(max-height:700px)]:hidden">
-                        <Flame className="w-3 h-3 text-ink" />
-                        <div className="flex flex-col ml-1">
-                             <span className="text-[13px] font-black text-ink-muted leading-none">Level {Math.floor(score / 2000) + 1}</span>
-                             <div className="w-16 h-1 mt-0.5 bg-surface-soft rounded-full overflow-hidden">
-                                 <div 
-                                      className="h-full transition-all duration-500 bg-accent" 
-                                      style={{ width: `${(score % 2000) / 20}%` }}
-                                 />
-                             </div>
-                        </div>
-                    </div>
-                    )}
-                </div>
-                
-                {/* Center: Score Area */}
-                <div className={cn("flex flex-col items-center transition-all duration-1000", gameMode === 'zen' && "opacity-30 hover:opacity-100")}>
-                    <div className="bg-surface-soft border border-line px-5 py-1.5 [@media(max-height:700px)]:py-1 rounded-[1.5rem] flex flex-col items-center relative group overflow-hidden">
-                        <div className="absolute inset-0 pointer-events-none bg-surface-soft" />
-                        
-                        {/* Dynamic glow under score when combo is high */}
-                        <motion.div 
-                           className={cn(
-                             "absolute inset-0 hidden z-0 pointer-events-none transition-colors duration-500",
-                             isScoreGlowing ? "bg-surface-soft" : "bg-surface-soft"
-                           )}
-                           animate={isScoreGlowing ? { 
-                             opacity: [0.6, 1, 0.6],
-                             scale: [1, 1.3, 1]
-                           } : { 
-                             opacity: comboCount > 1 ? [0.4, 0.8, 0.4] : 0,
-                             scale: 1
-                           }}
-                           transition={{ duration: isScoreGlowing ? 0.4 : 1.5, repeat: isScoreGlowing ? 1 : Infinity }}
-                        />
-                        
-                        <div className="relative z-10 flex flex-col items-center">
-                            {gameMode !== 'zen' ? (
-                            <div className="flex items-center gap-2 mb-0.5 opacity-80">
-                                <Trophy className="w-3 h-3 text-ink" />
-                                <span className="text-ink-muted text-[13px] font-bold">Best <AnimatedCounter value={bestScore} /></span>
-                            </div>
-                            ) : (
-                                <div className="flex items-center gap-2 mb-0.5 opacity-80">
-                                    <Sparkles className="w-3 h-3 text-success" />
-                                    <span className="text-success text-[13px] font-bold">{Math.floor(sessionTime / 60)}m {(sessionTime % 60).toString().padStart(2, '0')}s</span>
-                                </div>
-                            )}
-
-                            <div className="relative">
-                                {/* Combo Popup */}
-                                <AnimatePresence>
-                                    {comboCount > 1 && (
-                                        <motion.div 
-                                            key={`combo-${comboCount}`}
-                                            initial={{ opacity: 0, scale: 0, y: 10, filter: "blur(10px)" }}
-                                            animate={{ opacity: 1, scale: 1, y: 0, filter: "blur(0px)" }}
-                                            exit={{ opacity: 0, scale: 1.5, y: -20, filter: "blur(5px)" }}
-                                            className="absolute -top-16 left-1/2 -translate-x-1/2 z-[200]"
-                                        >
-                                            <div className={cn(
-                                                "flex items-center gap-2 px-6 py-2 rounded-full border-2 text-ink font-display font-black tracking-tighter whitespace-nowrap",
-                                                comboCount >= 8 ? "bg-ink border-ink text-white text-3xl  animate-shake-intense" :
-                                                comboCount >= 4 ? "bg-accent border-ink text-2xl" :
-                                                "bg-ink border-ink text-white text-xl"
-                                            )}>
-                                                {comboCount >= 8 ? (
-                                                    <>Unstoppable</>
-                                                ) : comboCount >= 5 ? (
-                                                    <>Master combo</>
-                                                ) : (
-                                                    <><Flame className="w-5 h-5 fill-current" /> {comboCount}X STREAK</>
-                                                )}
-                                            </div>
-                                        </motion.div>
-                                    )}
-                                </AnimatePresence>
-                                <motion.span 
-                                    key={score}
-                                    initial={{ scale: 1.1, filter: "brightness(2)" }}
-                                    animate={isScoreGlowing ? { 
-                                        scale: [1, 1.3, 0.95, 1], 
-                                        filter: ["brightness(1)", "brightness(2)", "brightness(1)"],
-                                        y: [0, -10, 2, 0]
-                                    } : { 
-                                        scale: 1, 
-                                        filter: "brightness(1)",
-                                        y: 0 
-                                    }}
-                                    transition={{ duration: 0.4, type: "spring", stiffness: 300 }}
-                                    className={cn(
-                                        "text-4xl sm:text-5xl font-display font-black tracking-tighter transition-all duration-300 block",
-                                        isScoreGlowing ? "text-ink" :
-                                        comboCount >= 5 ? "text-ink" :
-                                        comboCount >= 3 ? "text-ink" : "text-ink"
-                                    )}
-                                >
-                                    <AnimatedCounter value={score} />
-                                </motion.span>
-                                
-                                {/* Rank Badge */}
-                                {gameMode !== 'zen' && (
-                                <div className="mt-1 mx-auto w-fit px-2.5 min-h-[22px] rounded-full border border-line bg-surface text-ink text-[12px] font-semibold flex items-center cursor-default">
-                                    {rank.name}
-                                </div>
-                                )}
-                            </div>
-                            
-                            {/* Blitz 3:00 / Weekly Countdown Timer */}
-                            {isCountdownMode(gameMode) && (
-                            <div className="w-[120%] flex flex-col gap-1 mt-2 relative mb-1">
-                                <div className={cn("flex justify-between w-full items-center", sessionTime <= 15 && "")}>
-                                    <span className={cn("text-[13px] font-black flex items-center gap-1", sessionTime <= 15 ? "text-danger" : "text-ink")}>
-                                        <Timer className="w-3 h-3" /> {gameMode === 'time_attack' ? 'Blitz clock' : 'tournament'}
-                                    </span>
-                                    <span className={cn("text-xs tabular-nums font-black", sessionTime <= 15 ? "text-danger" : "text-ink")}>
-                                        {formatTime(sessionTime)}
-                                    </span>
-                                </div>
-                            </div>
-                            )}
-
-                            {/* Campaign Target Progress */}
-                            {(gameMode === 'level' || gameMode === 'campaign') && (
-                            <div className="w-[125%] flex flex-col gap-1 mt-2 relative mb-1">
-                                <div className="flex justify-between w-full items-center text-[13px] font-black">
-                                    <span className="text-ink flex items-center gap-1"><Target className="w-3 h-3" /> STAGE {campaignConfig.stage}</span>
-                                    <span className="text-ink tabular-nums">{Math.min(score, campaignConfig.targetScore).toLocaleString()} / {campaignConfig.targetScore.toLocaleString()}</span>
-                                </div>
-                                <div className="w-full h-1.5 bg-surface-soft rounded-full overflow-hidden border border-line">
-                                    <div
-                                        className="h-full transition-all duration-300 bg-ink"
-                                        style={{ width: `${Math.min(100, (score / Math.max(1, campaignConfig.targetScore)) * 100)}%` }}
-                                    />
-                                </div>
-                            </div>
-                            )}
-
-                            {/* Puzzle Lab Move Budget */}
-                            {gameMode === 'puzzle' && (
-                            <div className="w-[125%] flex flex-col gap-1 mt-2 relative mb-1">
-                                <div className="flex justify-between w-full items-center text-[13px] font-black">
-                                    <span className="text-ink">PUZZLE #{puzzleDef.stage}</span>
-                                    <span className="text-ink tabular-nums">{puzzleMovesLeft} MOVES LEFT</span>
-                                </div>
-                                <div className="text-[13px] text-ink font-bold text-center">
-                                    Goal: Clear {puzzleDef.targetLines}+ Line (Cleared: {stats.linesCleared})
-                                </div>
-                            </div>
-                            )}
-
-                            {/* Survival UI Stats */}
-                            {gameMode === 'survival' && (
-                            <div className="w-[120%] flex flex-col gap-1 mt-2 relative mb-2">
-                                <div className="flex justify-between w-full opacity-80 items-center">
-                                    <span className="text-[13px] font-black text-danger flex flex-row items-center gap-1">Survived</span>
-                                    <span className="text-xs tabular-nums font-bold text-ink">{Math.floor(sessionTime / 60).toString().padStart(2, '0')}:{(sessionTime % 60).toString().padStart(2, '0')}</span>
-                                </div>
-                            </div>
-                            )}
-
-                            {/* Pressure Progress Bar (Survival Only) */}
-                            {gameMode === 'survival' && (
-                            <div className="w-[120%] flex flex-col gap-1 mt-0 relative mb-2">
-                                <div className="flex justify-between w-full opacity-80">
-                                    <span className="text-[13px] font-black text-danger flex flex-row items-center gap-1"><Flame className="w-3 h-3" /> Pressure</span>
-                                    <span className="text-[13px] font-bold text-ink">{pressure}%</span>
-                                </div>
-                                <div className="w-full h-2 bg-surface-soft rounded-full overflow-hidden relative border border-line">
-                                    <div className={cn("absolute inset-y-0 left-0 rounded-full transition-all duration-300", pressure >= 80 ? 'bg-danger' : 'bg-accent')} style={{ width: `${pressure}%` }} />
-                                </div>
-                            </div>
-                            )}
-                            
-                            {/* Fatal Draining Momentum Bar (Hardcore Only) */}
-                            {doesModeDrainMomentumFatal(gameMode) && (
-                            <div className="w-[120%] flex flex-col gap-1 mt-2 relative mb-2">
-                                <div className={cn("flex justify-between w-full opacity-80", momentum < 30 && "")}>
-                                    <span className={cn("text-[13px] font-black flex flex-row items-center gap-1", momentum < 30 ? "text-danger" : "text-danger")}><Skull className="w-3 h-3" /> {momentum < 30 ? "CRITICAL" : "MOMENTUM"}</span>
-                                    <span className="text-[13px] font-bold text-ink">{Math.ceil(momentum)}%</span>
-                                </div>
-                                <div className="w-full h-2 bg-surface-soft rounded-full overflow-hidden relative border border-line">
-                                    <div className={cn("absolute inset-y-0 left-0 rounded-full transition-all duration-500", momentum < 30 ? 'bg-danger' : 'bg-danger')} style={{ width: `${momentum}%` }} />
-                                </div>
-                            </div>
-                            )}
-                        </div>
-                    </div>
-
-                    {/* Active Combos/Multipliers & Freeze / Targeting Status */}
-                    <div className="flex items-center gap-2 mt-1 empty:hidden">
-                        <AnimatePresence>
-                            {multiplier.active && (
-                                <motion.span 
-                                    initial={{ scale: 0, opacity: 0 }}
-                                    animate={{ scale: 1, opacity: 1 }}
-                                    exit={{ scale: 0, opacity: 0 }}
-                                    className="bg-surface-soft text-ink border border-ink rounded-full px-2.5 py-0.5 text-[13px] font-bold flex items-center gap-1"
-                                >
-                                    <Zap className="w-2.5 h-2.5" /> 2X MULTI ({multiplier.duration})
-                                </motion.span>
-                            )}
-                            {freezeTimeRemaining > 0 && (
-                                <motion.span
-                                    initial={{ scale: 0, opacity: 0 }}
-                                    animate={{ scale: 1, opacity: 1 }}
-                                    exit={{ scale: 0, opacity: 0 }}
-                                    className="bg-surface-soft text-ink border border-ink rounded-full px-2.5 py-0.5 text-[13px] font-bold flex items-center gap-1"
-                                >
-                                    FROZEN ({freezeTimeRemaining}s)
-                                </motion.span>
-                            )}
-                            {activeTargetPowerUp && (
-                                <motion.div
-                                    initial={{ scale: 0.9, opacity: 0 }}
-                                    animate={{ scale: 1, opacity: 1 }}
-                                    exit={{ scale: 0.9, opacity: 0 }}
-                                    className="bg-accent-soft text-ink border border-ink rounded-full pl-3 pr-1.5 py-0.5 text-[13px] font-black flex items-center gap-2"
-                                >
-                                    <span>TARGET: {activeTargetPowerUp.replace('_', ' ')}</span>
-                                    <button
-                                        type="button"
-                                        onClick={() => {
-                                            audio.playTap();
-                                            setActiveTargetPowerUp(null);
-                                            setKbCursor(null);
-                                            setSrAnnouncement('Cancelled power-up targeting.');
-                                        }}
-                                        aria-label="Cancel power-up targeting"
-                                        className="min-h-[36px] sm:min-h-[44px] px-3 py-1 rounded-full bg-surface hover:bg-surface text-ink text-[13px] font-bold border border-line-strong transition-colors flex items-center justify-center"
-                                    >
-                                        Cancel
-                                    </button>
-                                </motion.div>
-                            )}
-                        </AnimatePresence>
-                    </div>
-                </div>
-
-                {/* Right: XP and local save indicator */}
-                <div className="flex flex-col items-end gap-2">
-                    {gameMode === 'zen' ? (
-                        <div className="flex items-center gap-1.5 bg-surface-soft border border-line rounded-xl px-3 py-1.5 transition-all">
-                            <Sparkles className="w-4 h-4 text-ink" />
-                            <span className="text-[13px] font-black text-ink">
-                                Zen state
-                            </span>
-                        </div>
-                    ) : gameMode === 'daily' ? (
-                        <div className="flex items-center gap-1.5 bg-surface-soft border border-line rounded-xl px-3 py-1.5 transition-all">
-                            <Crown className="w-4 h-4 text-ink" />
-                            <span className="text-[13px] font-black text-ink">
-                                Daily seed
-                            </span>
-                        </div>
-                    ) : gameMode === 'weekly' ? (
-                        <div className="flex items-center gap-1.5 bg-surface-soft border border-line rounded-xl px-3 py-1.5 transition-all">
-                            <Trophy className="w-4 h-4 text-ink" />
-                            <span className="text-[13px] font-black text-ink">
-                                Tournament
-                            </span>
-                        </div>
-                    ) : gameMode === 'ghost' ? (
-                        (() => {
-                            const ghostScore = computeSimulatedGhostScore(sessionTime, turnsPlayed, gridSize);
-                            const diff = score - ghostScore;
-                            return (
-                                <div className="flex flex-col items-end bg-surface-soft border border-line rounded-xl px-3 py-1.5">
-                                    <div className="flex items-center gap-1">
-                                        <Ghost className="w-3.5 h-3.5 text-ink" />
-                                        <span className="text-[13px] font-black text-ink">Simulated ghost</span>
-                                    </div>
-                                    <div className="text-xs tabular-nums font-black text-ink">
-                                        {ghostScore.toLocaleString()} <span className={cn("text-[13px]", diff >= 0 ? "text-success" : "text-danger")}>({diff >= 0 ? `+${diff}` : diff})</span>
-                                    </div>
-                                </div>
-                            );
-                        })()
-                    ) : gameMode === 'dna' ? (
-                        <div className="flex items-center gap-1.5 bg-success/10 border border-line rounded-xl px-3 py-1.5">
-                            <Dna className="w-4 h-4 text-success" />
-                            <span className="text-[13px] font-black text-success">
-                                {DNA_MUTATIONS[dnaMutation]?.name || 'DNA lab'}
-                            </span>
-                        </div>
-                    ) : gameMode === 'event' ? (
-                        <div className="flex flex-col items-end bg-surface-soft border border-line rounded-xl px-3 py-1.5">
-                            <span className="text-[13px] font-black text-ink">Neon clash</span>
-                            <span className="text-[13px] tabular-nums font-bold text-ink">+{matchEventTokens}/{MAX_EVENT_TOKENS_PER_MATCH} TOKENS</span>
-                        </div>
-                    ) : gameMode === 'hardcore' ? (
-                        <div className="flex items-center gap-1.5 bg-danger/10 border border-danger rounded-xl px-3 py-1.5">
-                            <Skull className="w-4 h-4 text-danger" />
-                            <span className="text-[13px] font-black text-danger">Hardcore 2x</span>
-                        </div>
-                    ) : (
-                    <div className={cn(
-                        "flex items-center gap-1.5 bg-surface-soft border border-line rounded-xl px-3 py-1.5 transition-all",
-                        gameMode === 'survival' && pressure > 80 ? "border-danger" : ""
-                    )}>
-                        <Flame className={cn("w-4 h-4", 
-                            gameMode === 'survival' && pressure > 80 ? "text-danger" : "text-ink")} />
-                        <span className="text-[13px] font-black text-ink">
-                            {gameMode === 'survival' && pressure > 80 ? 'DANGER x1.5' : 'x1.2 XP'}
-                        </span>
-                    </div>
-                    )}
-                    <AnimatePresence>
-                        {showSaveIndicator && (
-                            <motion.div 
-                                initial={{ opacity: 0, x: 10, scale: 0.5 }}
-                                animate={{ opacity: 1, x: 0, scale: 1 }}
-                                exit={{ opacity: 0, scale: 0.5 }}
-                                transition={{ duration: 0.3 }}
-                                className="flex items-center gap-1.5 bg-success/10 rounded-full px-2 py-1 border border-line"
-                            >
-                                <Check className="w-3 h-3 text-success" aria-hidden="true" />
-                                <span className="text-[13px] font-bold text-success">Saved</span>
-                            </motion.div>
-                        )}
-                    </AnimatePresence>
-                </div>
-            </motion.div>
+            <TopHud
+                gameMode={gameMode}
+                gridSize={gridSize}
+                onOpenSettings={onOpenSettings}
+                activeTargetPowerUp={activeTargetPowerUp}
+                setActiveTargetPowerUp={setActiveTargetPowerUp}
+                bestScore={bestScore}
+                campaignConfig={campaignConfig}
+                comboCount={comboCount}
+                dnaMutation={dnaMutation}
+                draggingBlock={draggingBlock}
+                formatTime={formatTime}
+                freezeTimeRemaining={freezeTimeRemaining}
+                isAudioMuted={isAudioMuted}
+                setIsAudioMuted={setIsAudioMuted}
+                isScoreGlowing={isScoreGlowing}
+                matchEventTokens={matchEventTokens}
+                momentum={momentum}
+                multiplier={multiplier}
+                pressure={pressure}
+                puzzleDef={puzzleDef}
+                puzzleMovesLeft={puzzleMovesLeft}
+                rank={rank}
+                score={score}
+                sessionTime={sessionTime}
+                setIsPaused={setIsPaused}
+                setKbCursor={setKbCursor}
+                setSrAnnouncement={setSrAnnouncement}
+                settings={settings}
+                showSaveIndicator={showSaveIndicator}
+                stats={stats}
+                turnsPlayed={turnsPlayed}
+            />
 
             {/* COMBO CINEMATIC TEXT OVERLAYS REMOVED FOR CLEANER UX */}
 
             {/* PRO ARCADE ARENA (Mobile: Compact Vertical Stack | Desktop lg+: 3-Zone Tactical Layout) */}
             <div className="flex-1 min-h-0 w-full max-w-[1060px] mx-auto flex flex-col lg:grid lg:grid-cols-[240px_minmax(0,480px)_240px] lg:items-center lg:gap-6 px-3 sm:px-4 relative z-10">
 
-                {/* DESKTOP LEFT TACTICAL PANEL: Overdrive, Mode Intel & Shortcuts */}
-                <aside aria-label="Game status" className={cn("hidden lg:flex flex-col gap-3 transition-opacity duration-300", (isPaused || isGameOver) && "opacity-25 pointer-events-none")}>
-                    {gameMode !== 'zen' && (
-                        <div className="rounded-2xl bg-surface-soft border border-line p-3.5">
-                            <OverdriveMeterBar overdrive={overdrive} boostAllowed={overdriveBoostAllowed} />
-                            <p className="text-[13px] text-ink-muted mt-2 leading-relaxed">
-                                {overdriveBoostAllowed
-                                    ? 'Clear lines to fill the power meter. When it’s full, you score ×1.5 for 3 moves. Clearing several lines adds moves.'
-                                    : 'Clear lines to fill the power meter. In competitive modes it doesn’t change your score.'}
-                            </p>
-                        </div>
-                    )}
-
-                    <div className="rounded-2xl bg-surface-soft border border-line p-3.5 space-y-2.5">
-                        <div className="flex items-center justify-between">
-                            <span className="text-[13px] tabular-nums font-bold text-ink-muted">This game</span>
-                            <span className="text-[13px] tabular-nums font-black text-ink">{gridSize}×{gridSize}</span>
-                        </div>
-                        <div className="flex items-center justify-between text-xs">
-                            <span className="text-ink-muted">Mode</span>
-                            <span className="font-bold text-ink">{gameMode.replace('_', ' ')}</span>
-                        </div>
-                        <div className="flex items-center justify-between text-xs">
-                            <span className="text-ink-muted">Magnetic Snap</span>
-                            <span className={cn("tabular-nums text-[13px] font-bold flex items-center gap-1", canShowGhostPreview(gameMode) ? "text-success" : "text-danger")}>
-                                <Magnet className="w-3 h-3" /> {canShowGhostPreview(gameMode) ? 'Active' : 'off'}
-                            </span>
-                        </div>
-                        <div className="flex items-center justify-between text-xs">
-                            <span className="text-ink-muted">Turns Played</span>
-                            <span className="tabular-nums font-bold text-ink tabular-nums">{turnsPlayed}</span>
-                        </div>
-                    </div>
-
-                    <div className="rounded-2xl bg-surface-soft border border-line p-3.5">
-                        <div className="flex items-center gap-1.5 text-[13px] tabular-nums font-bold text-ink-muted mb-2">
-                            <Keyboard className="w-3.5 h-3.5 text-ink" /> Keyboard
-                        </div>
-                        <div className="grid grid-cols-2 gap-y-1.5 gap-x-2 text-[13px] tabular-nums text-ink">
-                            <span><kbd className="px-1 py-0.5 rounded bg-surface-soft text-ink">1-3</kbd> Pick</span>
-                            <span><kbd className="px-1 py-0.5 rounded bg-surface-soft text-ink">H</kbd> Hold</span>
-                            <span><kbd className="px-1 py-0.5 rounded bg-surface-soft text-ink">←↑↓→</kbd> Aim</span>
-                            <span><kbd className="px-1 py-0.5 rounded bg-surface-soft text-ink">↵</kbd> Place</span>
-                        </div>
-                    </div>
-                </aside>
+                {/* DESKTOP LEFT PANEL: power meter, this game, keyboard guide */}
+                <LeftStatusPanel
+                    dimmed={isPaused || isGameOver}
+                    gameMode={gameMode}
+                    gridSize={gridSize}
+                    overdrive={overdrive}
+                    overdriveBoostAllowed={overdriveBoostAllowed}
+                    turnsPlayed={turnsPlayed}
+                />
 
                 {/* CENTER ARENA: Board + Mobile Overdrive/Loadout + Tray */}
                 <div className="flex-1 min-h-0 flex flex-col items-center w-full lg:self-stretch">
@@ -3132,7 +2768,7 @@ export default function GameBoard({ onGoBack, onOpenSettings, gridSize = 8, game
                             }}
                             transition={isGameOver ? { duration: 0.6, ease: "easeInOut" } : (clearingLines.rows.length > 0 || clearingLines.cols.length > 0) ? { duration: 0.35, ease: "circOut" } : { type: "spring", stiffness: 420, damping: 22 }}
                             className={cn(
-                                "w-[min(100cqw,100cqh,420px)] lg:w-[min(100cqw,100cqh,464px)] shrink-0 aspect-square rounded-xl sm:rounded-2xl p-1.5 sm:p-3 relative group transition-all duration-500 board-container",
+                                "w-[min(100cqw,100cqh,420px)] lg:w-[min(100cqw,100cqh,464px)] shrink-0 aspect-square rounded-xl sm:rounded-2xl p-1.5 sm:p-3 relative group transition-[border-color,background-color] duration-200 board-container",
                                 overdrive.activeMovesLeft > 0 ? "bg-surface border-2 border-ink " :
                                 comboCount >= 6 ? "bg-surface border-2 border-ink " :
                                 comboCount >= 3 ? "bg-surface border border-ink " : 
@@ -3455,130 +3091,25 @@ export default function GameBoard({ onGoBack, onOpenSettings, gridSize = 8, game
                     </div>
                 </div>
 
-                {/* DESKTOP RIGHT TACTICAL PANEL: Hold + Power-Up Loadout + Board Telemetry */}
-                <aside aria-label="Hold and Power-Ups" className={cn("hidden lg:flex flex-col gap-3 transition-opacity duration-300", (isPaused || isGameOver) && "opacity-25 pointer-events-none")}>
-                    <div className="rounded-2xl bg-surface-soft border border-line p-3.5">
-                        <div className="flex items-center justify-between mb-2">
-                            <span className="text-[13px] tabular-nums font-bold text-ink-muted">Hold</span>
-                            <span className="text-[13px] tabular-nums font-bold text-ink">
-                                {!holdAllowed ? 'LOCKED' : holdUsedThisTurn ? 'Used' : 'ready'}
-                            </span>
-                        </div>
-                        <HoldSlotWidget
-                            heldBlock={heldBlock}
-                            allowed={holdAllowed}
-                            usedThisTurn={holdUsedThisTurn}
-                            canSwapNow={canSwapHoldNow}
-                            getBlockColor={getBlockColor}
-                            onSwapClick={handleHoldSwap}
-                        />
-                    </div>
-
-                    <div className="rounded-2xl bg-surface-soft border border-line p-3.5">
-                        <div className="flex items-center justify-between mb-2.5">
-                            <span className="text-[13px] tabular-nums font-bold text-ink-muted">Power-ups</span>
-                            <span className="text-[13px] tabular-nums font-bold text-ink-muted">
-                                {arePowerUpsAllowedInMode(gameMode) ? '3 SLOTS' : 'LOCKED'}
-                            </span>
-                        </div>
-                        {arePowerUpsAllowedInMode(gameMode) ? (
-                            <div className="space-y-2.5">
-                                <div className="flex items-center justify-between gap-2">
-                                    {equippedLoadout.map((slotId, slotIdx) => {
-                                        if (!slotId) {
-                                            return (
-                                                <div
-                                                    key={`desk-empty-${slotIdx}`}
-                                                    className="w-12 h-12 rounded-xl border border-dashed border-line bg-surface-soft flex items-center justify-center text-[13px] font-bold text-ink-muted"
-                                                >
-                                                    S{slotIdx + 1}
-                                                </div>
-                                            );
-                                        }
-                                        const pMeta = POWER_UPS.find(p => p.id === slotId);
-                                        const IconComp = pMeta?.icon || Zap;
-                                        const count = powerUpCounts[slotId] ?? 0;
-                                        const isTargeting = activeTargetPowerUp === slotId;
-                                        const isUndoDisabled = slotId === 'undo' && !history;
-                                        const isAvailable = (gameMode === 'zen' || count > 0) && !isUndoDisabled;
-                                        return (
-                                            <button
-                                                key={`desk-slot-${slotIdx}-${slotId}`}
-                                                onClick={() => handleActivatePowerUpSlot(slotId)}
-                                                aria-label={`${pMeta?.title || slotId} power-up (${gameMode === 'zen' ? 'unlimited' : `${count} remaining`})`}
-                                                aria-pressed={isTargeting}
-                                                title={`${pMeta?.title || slotId}: ${pMeta?.description || ''}`}
-                                                className={cn(
-                                                    "relative flex-1 h-12 rounded-xl transition-all flex items-center justify-center group active:scale-95",
-                                                    isTargeting
-                                                        ? "bg-accent-soft border-2 border-ink text-ink"
-                                                        : isAvailable
-                                                            ? "bg-surface border border-line-strong hover:border-ink text-ink"
-                                                            : "bg-surface-soft border border-line text-ink-muted opacity-50 cursor-not-allowed grayscale"
-                                                )}
-                                            >
-                                                <div className="absolute -top-1.5 -right-1.5 text-white text-[13px] font-black px-1.5 h-4 flex items-center justify-center rounded-full z-10 shadow bg-ink">
-                                                    {gameMode === 'zen' ? '∞' : count}
-                                                </div>
-                                                <IconComp className="w-5 h-5 group-hover:scale-110 transition-transform" />
-                                            </button>
-                                        );
-                                    })}
-                                </div>
-                                {gameMode !== 'zen' && (
-                                    <button
-                                        type="button"
-                                        onClick={handleTacticalHintOrPurge}
-                                        className={cn(
-                                            "w-full min-h-[44px] px-3 py-2 rounded-xl border text-xs tabular-nums font-bold flex items-center justify-center gap-2 transition-all active:scale-95",
-                                            gameMode === 'survival'
-                                                ? "bg-danger/10 border-line text-danger hover:bg-danger/10"
-                                                : tacticalHint
-                                                    ? "bg-surface-soft border-ink text-ink"
-                                                    : "bg-surface-soft border-line text-ink hover:border-ink hover:text-ink"
-                                        )}
-                                    >
-                                        {gameMode === 'survival' ? (
-                                            <>
-                                                <Zap className="w-4 h-4 text-danger" />
-                                                Purge Pressure (-1k)
-                                            </>
-                                        ) : (
-                                            <>
-                                                <Lightbulb className="w-4 h-4 text-ink" />
-                                                Hint
-                                            </>
-                                        )}
-                                    </button>
-                                )}
-                            </div>
-                        ) : (
-                            <div className="text-[13px] text-ink-muted flex items-center gap-2 py-2">
-                                <Lock className="w-4 h-4 text-danger shrink-0" />
-                                <span>{gameMode === 'hardcore' ? 'Disabled in Hardcore' : 'Locked in Competitive'}</span>
-                            </div>
-                        )}
-                    </div>
-
-                    <div className="rounded-2xl bg-surface-soft border border-line p-3.5 space-y-2">
-                        <div className="flex items-center justify-between text-[13px] tabular-nums font-bold">
-                            <span className="text-ink-muted">Board space</span>
-                            <span className={cn("tabular-nums", boardTelemetry.occupancyPct >= 85 ? "text-danger" : boardTelemetry.occupancyPct >= 68 ? "text-ink" : "text-ink")}>
-                                {boardTelemetry.occupancyPct}%
-                            </span>
-                        </div>
-                        <div className="w-full h-1.5 bg-surface-soft rounded-full overflow-hidden">
-                            <div
-                                className={cn("h-full rounded-full transition-all duration-200", boardTelemetry.occupancyPct >= 85 ? "bg-danger" : boardTelemetry.occupancyPct >= 68 ? "bg-accent" : "bg-ink")}
-                                style={{ width: `${boardTelemetry.occupancyPct}%` }}
-                            />
-                        </div>
-                        <div className="flex justify-between text-[13px] tabular-nums text-ink-muted tabular-nums pt-0.5">
-                            <span>{boardTelemetry.emptyCells} open cells</span>
-                            <span>{boardTelemetry.playableCount}/3 fit</span>
-                        </div>
-                    </div>
-                </aside>
+                {/* DESKTOP RIGHT PANEL: Hold, power-ups, hint, board space */}
+                <RightToolsPanel
+                    dimmed={isPaused || isGameOver}
+                    gameMode={gameMode}
+                    holdAllowed={holdAllowed}
+                    holdUsedThisTurn={holdUsedThisTurn}
+                    heldBlock={heldBlock}
+                    canSwapHoldNow={canSwapHoldNow}
+                    getBlockColor={getBlockColor}
+                    handleHoldSwap={handleHoldSwap}
+                    equippedLoadout={equippedLoadout}
+                    powerUpCounts={powerUpCounts}
+                    activeTargetPowerUp={activeTargetPowerUp}
+                    hasUndoHistory={Boolean(history)}
+                    handleActivatePowerUpSlot={handleActivatePowerUpSlot}
+                    handleTacticalHintOrPurge={handleTacticalHintOrPurge}
+                    tacticalHint={tacticalHint}
+                    boardTelemetry={boardTelemetry}
+                />
 
             </div>
 

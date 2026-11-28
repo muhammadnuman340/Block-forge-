@@ -751,14 +751,18 @@ export class AudioEngine {
     }
 
     osc.type = type;
-    osc.frequency.setValueAtTime(freq, this.ctx.currentTime);
-    
+    const t0 = this.ctx.currentTime;
+    osc.frequency.setValueAtTime(freq, t0);
+
     if (sweepFreq) {
-      osc.frequency.exponentialRampToValueAtTime(sweepFreq, this.ctx.currentTime + duration);
+      osc.frequency.exponentialRampToValueAtTime(Math.max(1, sweepFreq), t0 + duration);
     }
 
-    gain.gain.setValueAtTime(vol, this.ctx.currentTime);
-    gain.gain.exponentialRampToValueAtTime(0.01, this.ctx.currentTime + duration);
+    // Click-free envelope: 5ms fade-in, then decay to silence before the oscillator stops
+    const peak = Math.max(0.0002, vol);
+    gain.gain.setValueAtTime(0.0001, t0);
+    gain.gain.linearRampToValueAtTime(peak, t0 + 0.005);
+    gain.gain.exponentialRampToValueAtTime(0.0001, t0 + duration);
 
     osc.connect(gain);
     targetGain.connect(this.sfxGain);
@@ -771,8 +775,8 @@ export class AudioEngine {
       } catch {}
     };
 
-    osc.start();
-    osc.stop(this.ctx.currentTime + duration);
+    osc.start(t0);
+    osc.stop(t0 + duration + 0.02);
   }
 
   public playTap() {
@@ -807,8 +811,9 @@ export class AudioEngine {
         break;
       case 'wood':
       default:
-        this.playTone(150, 'triangle', 0.1, 0.4, 50); // Warm knock
-        this.playTone(100, 'sine', 0.1, 0.5, 20);
+        // Warm knock that phone speakers can play (they drop most sound below ~200 Hz)
+        this.playTone(220, 'triangle', 0.09, 0.35, 110);
+        this.playTone(1600, 'sine', 0.03, 0.12, 900); // short bright tick on contact
         if (this.touchVibrationEnabled) this.triggerHaptic('medium');
         break;
     }
@@ -879,7 +884,7 @@ export class AudioEngine {
     if (lines >= 3) this.scheduleSfx(() => this.playTone(baseFreq * 1.5, 'sine', 0.4, 0.3 * volMod), 100);
 
     if (lines >= 4) {
-      this.scheduleSfx(() => this.playTone(100, 'triangle', 0.5, 0.5 * volMod, 20), 130);
+      this.scheduleSfx(() => this.playTone(180, 'triangle', 0.45, 0.45 * volMod, 70), 130);
       this.scheduleSfx(() => this.playTone(800, 'sine', 0.3, 0.2 * volMod, 1200), 100);
       this.triggerHaptic('success');
       this.announce("Legendary Clear!");

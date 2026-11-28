@@ -1,7 +1,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { claimDailyLoginReward, getDailyStreakState, STREAK_GRACE_MS } from '../EconomyManager';
-import { createCampaignStageConfig } from '../GameEngine';
+import { createCampaignStageConfig, getRandomBlocks, createEmptyGrid, BASE_SHAPES, EXTRA_SHAPES } from '../GameEngine';
+import { setUsePRNG } from '../PRNG';
 import { getLifetimeStats, recordFinishedGame, formatPlayTime } from '../lifetimeStats';
 import { getPlayerName, setPlayerName, playerInitials, DEFAULT_PLAYER_NAME, PLAYER_NAME_MAX } from '../playerName';
 import { campaignTargetScore } from '../game/CampaignMap';
@@ -67,4 +68,27 @@ test('Phase 11: campaign map shows the same target score the engine plays', () =
 
 test('Phase 11: real-money store stays off until billing is connected', () => {
   assert.equal(REAL_MONEY_STORE_ENABLED, false);
+});
+
+test('Phase 11: seeded runs use only classic shapes; normal play can deal the new ones', () => {
+  const key = (g: number[][]) => JSON.stringify(g);
+  const base = new Set(BASE_SHAPES.map(s => key(s.grid)));
+  const extra = new Set(EXTRA_SHAPES.map(s => key(s.grid)));
+  assert.equal(EXTRA_SHAPES.length, 10);
+  for (const g of extra) assert.equal(base.has(g), false, 'extra shapes are new, not duplicates');
+
+  const grid = createEmptyGrid(8);
+  setUsePRNG(true, 20261128);
+  try {
+    for (let i = 0; i < 200; i++) {
+      for (const b of getRandomBlocks(3, grid, true)) assert.equal(extra.has(key(b.grid)), false, 'seeded run dealt a new shape');
+    }
+  } finally {
+    setUsePRNG(false);
+  }
+  let sawExtra = false;
+  for (let i = 0; i < 400 && !sawExtra; i++) {
+    sawExtra = getRandomBlocks(3, grid, true).some(b => extra.has(key(b.grid)));
+  }
+  assert.equal(sawExtra, true, 'normal play should deal the new shapes');
 });

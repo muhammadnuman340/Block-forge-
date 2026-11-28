@@ -84,13 +84,30 @@ export const BASE_SHAPES: Omit<BlockShape, 'id'>[] = [
   { grid: [[1], [1], [1], [1], [1], [1]], color: 3, rarity: 'legendary', type: 'standard', minGridSize: 10 },
 ];
 
+// Shapes added after launch. Seeded runs (Daily, weekly, replays) keep using BASE_SHAPES only,
+// so a seed always produces the same pieces and old replays stay valid.
+export const EXTRA_SHAPES: Omit<BlockShape, 'id'>[] = [
+  // 4-block L and J (all 8 orientations)
+  { grid: [[1, 0], [1, 0], [1, 1]], color: 6, rarity: 'common', type: 'standard' },
+  { grid: [[0, 1], [0, 1], [1, 1]], color: 1, rarity: 'common', type: 'standard' },
+  { grid: [[1, 1], [1, 0], [1, 0]], color: 2, rarity: 'common', type: 'standard' },
+  { grid: [[1, 1], [0, 1], [0, 1]], color: 3, rarity: 'common', type: 'standard' },
+  { grid: [[1, 1, 1], [1, 0, 0]], color: 4, rarity: 'common', type: 'standard' },
+  { grid: [[1, 1, 1], [0, 0, 1]], color: 5, rarity: 'common', type: 'standard' },
+  { grid: [[1, 0, 0], [1, 1, 1]], color: 6, rarity: 'common', type: 'standard' },
+  { grid: [[0, 0, 1], [1, 1, 1]], color: 1, rarity: 'common', type: 'standard' },
+  // Rectangles
+  { grid: [[1, 1, 1], [1, 1, 1]], color: 4, rarity: 'rare', type: 'standard' },
+  { grid: [[1, 1], [1, 1], [1, 1]], color: 5, rarity: 'rare', type: 'standard' },
+];
+
 export const SPECIAL_BLOCKS: Omit<BlockShape, 'id'>[] = [
   { grid: [[1]], color: 7, rarity: 'epic', type: 'bomb' }, // Bomb
   { grid: [[1]], color: 8, rarity: 'legendary', type: 'gold' }, // Gold
   { grid: [[1]], color: 9, rarity: 'epic', type: 'multiplier' }, // Multiplier
 ];
 
-import { gameRandom } from './PRNG';
+import { gameRandom, getPRNGState } from './PRNG';
 
 export function createEmptyGrid(size: number = 10): number[][] {
   const safeSize =
@@ -157,7 +174,8 @@ export function getRandomBlocks(count: number, grid?: number[][], isEndless: boo
   }
 
   // Filter shapes based on grid size constraints once
-  const sizeFilteredShapes = BASE_SHAPES.filter(s => {
+  const shapePool = getPRNGState().usePRNG ? BASE_SHAPES : [...BASE_SHAPES, ...EXTRA_SHAPES];
+  const sizeFilteredShapes = shapePool.filter(s => {
       if (s.minGridSize && currentGridSize < s.minGridSize) return false;
       if (s.maxGridSize && currentGridSize > s.maxGridSize) return false;
       return true;

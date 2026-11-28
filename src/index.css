@@ -187,8 +187,7 @@ html.battery-saver .blur-3xl {
    display: none !important;
 }
 
-html.simple-ui [class*="backdrop-blur"],
-html.battery-saver [class*="backdrop-blur"],
+html.simple-ui .board-container,
 html.battery-saver .board-container {
   background: var(--color-surface);
   border: 1px solid var(--color-line);
@@ -229,9 +228,10 @@ html.extra-large-btns button {
     animation: shake-intense 0.4s cubic-bezier(.36,.07,.19,.97) both;
 }
 
+/* Cells are animated by motion (inline transform). No CSS transform transition here:
+   the two fight on every frame and force extra style work during drags. */
 .block-pop {
   position: relative;
-  transition: transform 0.2s cubic-bezier(0.175, 0.885, 0.32, 1.275);
 }
 
 .block-pop::after {
@@ -253,9 +253,9 @@ html.extra-large-btns button {
   border-color: var(--color-line) !important;
 }
 
-/* Placed block: flat fill with a crisp ink outline (NumanX illustration style) */
+/* Placed block: flat fill, crisp ink outline and a light top edge so it reads as a solid tile */
 .block-tactile {
-  box-shadow: inset 0 0 0 2px var(--color-ink);
+  box-shadow: inset 0 0 0 2px var(--color-ink), inset 0 6px 0 0 rgba(255, 255, 255, 0.28);
 }
 
 /* Default NumanX block patterns: tell pieces apart without relying on colour */
@@ -266,6 +266,9 @@ html.extra-large-btns button {
 }
 .nx-block-stripes {
   background-image: repeating-linear-gradient(135deg, #111111 0 1.5px, transparent 1.5px 6px);
+}
+.nx-block-stripes-light {
+  background-image: repeating-linear-gradient(135deg, rgba(255, 255, 255, 0.45) 0 2px, transparent 2px 7px);
 }
 
 /* A piece landing: quick stamp (squash and settle), 180ms */

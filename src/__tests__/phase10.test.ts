@@ -275,7 +275,10 @@ test('Phase 10.2: All 17 power-ups & passives (8 Core, 6 Advanced, 3 Passive; 14
 });
 
 test('Phase 10.3: GameBoard includes non-color block badges, pointercancel guard, RAF cleanup, reduceMotion particle suppression, and power-up cancel button', () => {
-  const boardSource = fs.readFileSync(path.join(ROOT_DIR, 'src', 'GameBoard.tsx'), 'utf8');
+  // The game screen is GameBoard.tsx plus the components extracted from it (top bar, side panels)
+  const boardSource = ['GameBoard.tsx', 'game/TopHud.tsx', 'game/GameSidePanels.tsx']
+    .map(f => fs.readFileSync(path.join(ROOT_DIR, 'src', f), 'utf8'))
+    .join('\n');
 
   // Pointer cancellation and window blur guards prevent stuck drags on mobile
   assert.equal(
