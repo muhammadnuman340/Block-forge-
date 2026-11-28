@@ -1,7 +1,7 @@
 import { setUsePRNG, getDailySeed, getWeeklySeed } from './PRNG';
 import React, { useState, useEffect, useRef, useCallback } from 'react';
 import { motion, AnimatePresence } from 'motion/react';
-import { Pause, Settings, Trophy, ShieldAlert, Shield, Crosshair, Zap, Flame, Crown, Cloud, Target, Sparkles, Timer, Ghost, Skull, Dna, Lock, Volume2, VolumeX, Lightbulb, Keyboard, Magnet } from 'lucide-react';
+import { Check, Pause, Settings, Trophy, ShieldAlert, Shield, Crosshair, Zap, Flame, Crown, Cloud, Target, Sparkles, Timer, Ghost, Skull, Dna, Lock, Volume2, VolumeX, Lightbulb, Keyboard, Magnet } from 'lucide-react';
 import { clsx, type ClassValue } from 'clsx';
 import { twMerge } from 'tailwind-merge';
 import { 
@@ -2940,7 +2940,7 @@ export default function GameBoard({ onGoBack, onOpenSettings, gridSize = 8, game
                     </div>
                 </div>
 
-                {/* Right: Live Meta & Sync */}
+                {/* Right: XP and local save indicator */}
                 <div className="flex flex-col items-end gap-2">
                     {gameMode === 'zen' ? (
                         <div className="flex items-center gap-1.5 bg-surface-soft border border-line rounded-xl px-3 py-1.5 transition-all">
@@ -3017,8 +3017,8 @@ export default function GameBoard({ onGoBack, onOpenSettings, gridSize = 8, game
                                 transition={{ duration: 0.3 }}
                                 className="flex items-center gap-1.5 bg-success/10 rounded-full px-2 py-1 border border-line"
                             >
-                                <Cloud className="w-3 h-3 text-success" />
-                                <span className="text-[13px] font-bold text-success">Sync</span>
+                                <Check className="w-3 h-3 text-success" aria-hidden="true" />
+                                <span className="text-[13px] font-bold text-success">Saved</span>
                             </motion.div>
                         )}
                     </AnimatePresence>
