@@ -2550,15 +2550,7 @@ export default function GameBoard({ onGoBack, onOpenSettings, gridSize = 8, game
             {/* Combo/Energy Glow */}
             <div className={cn("absolute inset-0 transition-opacity duration-1000", comboCount >= 6 ? "opacity-100" : comboCount >= 3 ? "opacity-100" : "opacity-50")} />
             
-            {/* Danger overlay (almost full) */}
-            {gameMode !== 'zen' && (
-            <div className={cn(
-                "absolute inset-0 pointer-events-none z-0 transition-all duration-300",
-                (almostFullLines.rows.length > 0 || almostFullLines.cols.length > 0) && !isGameOver 
-                ? "border-[4px] border-line bg-danger/10" 
-                : "border-[0px] border-transparent"
-            )} />
-            )}
+            {/* Rows/columns close to clearing are marked on the board itself (yellow ring), not with a screen tint */}
 
             {/* Line Clear Particle Bursts & Shine (Suppressed in Battery Saver / Reduced Flashing / Reduce Motion) */}
             {!settings.batterySaver && !settings.reducedFlashing && !settings.reduceMotion && (

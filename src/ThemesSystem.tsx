@@ -60,7 +60,7 @@ export const ALL_THEMES: ThemeProps[] = [
     {
         id: 'theme_default',
         title: 'NumanX (Default)',
-        description: 'White board, NumanX yellow and ink blocks with a clean outline.',
+        description: 'White board with yellow, ink, white, dotted and striped blocks, each with a clean ink outline.',
         category: 'classic',
         rarity: 'Common',
         designer: 'NumanX Studio',
@@ -73,10 +73,10 @@ export const ALL_THEMES: ThemeProps[] = [
         blockColors: [
     'bg-[#ffc414] border-2 border-[#111111]',
     'bg-[#111111] border-2 border-[#111111]',
-    'bg-[#ffd447] border-2 border-[#111111]',
-    'bg-[#fff8df] border-2 border-[#111111]',
-    'bg-[#ffbf00] border-2 border-[#111111]',
-    'bg-[#ffc414] border-2 border-[#111111]',
+    'bg-white border-2 border-[#111111]',
+    'bg-[#ffc414] nx-block-dots border-2 border-[#111111]',
+    'bg-[#fff3c4] border-2 border-[#111111]',
+    'bg-white nx-block-stripes border-2 border-[#111111]',
   ], globalBgColor: '#ffffff',
         isOwned: true,
         isEquipped: true,

@@ -28,8 +28,11 @@ Both are self-hosted in `public/fonts/` (SIL OFL) because the game runs offline.
 ## Game screen
 
 - Board: white with a 1px `line` border. Empty cells are `surface-soft` with a hairline.
-- Blocks (default "NumanX" theme): flat yellow, ink, soft yellow and white fills, each with a
-  2px ink outline. No bevels, gloss or glow.
+- Blocks (default "NumanX" theme): six styles, each with a 2px ink outline: solid yellow, solid ink,
+  white, yellow with the stage dot grid (`.nx-block-dots`), soft yellow, and white with ink stripes
+  (`.nx-block-stripes`). Patterns let players tell pieces apart without relying on colour.
+  No bevels, gloss or glow.
+- No full-screen tints during normal play. Survival mode keeps its red pressure cue.
 - A row or column about to clear gets a 3px `accent` inset ring; hint cells pulse between
   ink and accent rings (static when motion is reduced).
 - Overlays (pause, game over) sit on an `ink/40` scrim over the board.
