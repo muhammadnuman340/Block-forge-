@@ -109,6 +109,30 @@ export const SPECIAL_BLOCKS: Omit<BlockShape, 'id'>[] = [
 
 import { gameRandom, getPRNGState } from './PRNG';
 
+/**
+ * Deals pieces for the tray. In normal play it never deals a set where nothing fits while the board
+ * still has room: it re-deals a few times, then swaps in the smallest piece that fits. Seeded runs
+ * (Daily, weekly, replays) skip this so a seed always produces the same pieces.
+ */
+export function getRandomBlocks(count: number, grid?: number[][], isEndless: boolean = false, momentum: number = 0): BlockShape[] {
+  let dealt = dealRandomBlocks(count, grid, isEndless, momentum);
+  if (getPRNGState().usePRNG || !isValidSquareGrid(grid)) return dealt;
+  const fitsSomewhere = (b: BlockShape) => {
+    for (let r = 0; r < grid.length; r++) for (let c = 0; c < grid.length; c++) if (canPlaceBlock(grid, b, r, c)) return true;
+    return false;
+  };
+  for (let attempt = 0; attempt < 6 && dealt.length > 0 && !dealt.some(fitsSomewhere); attempt++) {
+    dealt = dealRandomBlocks(count, grid, isEndless, momentum);
+  }
+  if (dealt.length > 0 && !dealt.some(fitsSomewhere)) {
+    const smallest = [...BASE_SHAPES]
+      .sort((a, b) => a.grid.flat().filter(Boolean).length - b.grid.flat().filter(Boolean).length)
+      .find(s => fitsSomewhere({ ...s, id: 'probe' } as BlockShape));
+    if (smallest) dealt[0] = { ...smallest, id: `fair-${Math.floor(Math.random() * 1e9).toString(36)}`, grid: smallest.grid.map(r => [...r]) } as BlockShape;
+  }
+  return dealt;
+}
+
 export function createEmptyGrid(size: number = 10): number[][] {
   const safeSize =
     Number.isFinite(size) && size >= 1 && size <= 20 ? Math.floor(size) : GRID_SIZE;
@@ -154,7 +178,7 @@ export function isValidSquareGrid(rawGrid: unknown, maxSize: number = 20): rawGr
   return true;
 }
 
-export function getRandomBlocks(count: number, grid?: number[][], isEndless: boolean = false, momentum: number = 0): BlockShape[] {
+function dealRandomBlocks(count: number, grid?: number[][], isEndless: boolean = false, momentum: number = 0): BlockShape[] {
   const safeCount = Number.isFinite(count) && count > 0 ? Math.min(10, Math.floor(count)) : 3;
   const safeMomentum = Number.isFinite(momentum) ? Math.max(0, Math.min(100, momentum)) : 0;
   const result: BlockShape[] = [];

@@ -1,9 +1,9 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { claimDailyLoginReward, getDailyStreakState, STREAK_GRACE_MS } from '../EconomyManager';
-import { createCampaignStageConfig, getRandomBlocks, createEmptyGrid, BASE_SHAPES, EXTRA_SHAPES } from '../GameEngine';
+import { claimDailyLoginReward, getDailyStreakState, STREAK_GRACE_MS, getModeBestScore, updateModeBestScore } from '../EconomyManager';
+import { createCampaignStageConfig, getRandomBlocks, createEmptyGrid, canPlaceBlock, BASE_SHAPES, EXTRA_SHAPES } from '../GameEngine';
 import { setUsePRNG } from '../PRNG';
-import { getLifetimeStats, recordFinishedGame, formatPlayTime } from '../lifetimeStats';
+import { getLifetimeStats, recordFinishedGame, formatPlayTime, getRecentGames, addRecentGame, HISTORY_MAX } from '../lifetimeStats';
 import { getPlayerName, setPlayerName, playerInitials, DEFAULT_PLAYER_NAME, PLAYER_NAME_MAX } from '../playerName';
 import { campaignTargetScore } from '../game/CampaignMap';
 import { REAL_MONEY_STORE_ENABLED } from '../PremiumShop';
@@ -91,4 +91,45 @@ test('Phase 11: seeded runs use only classic shapes; normal play can deal the ne
     sawExtra = getRandomBlocks(3, grid, true).some(b => extra.has(key(b.grid)));
   }
   assert.equal(sawExtra, true, 'normal play should deal the new shapes');
+});
+
+test('Phase 11: each mode keeps its own best; the old shared record moves to Endless once', () => {
+  const store = new MemoryStorage();
+  store.setItem('bestScore_8', '5000'); // record from before per-mode bests
+  assert.equal(getModeBestScore('endless', 8, store), 5000, 'old record becomes the Endless best');
+  assert.equal(getModeBestScore('zen', 8, store), 0, 'other modes start fresh');
+
+  assert.equal(updateModeBestScore('zen', 8, 90000, store), true);
+  assert.equal(getModeBestScore('endless', 8, store), 5000, 'a long Zen run does not change the Endless best');
+  assert.equal(store.getItem('bestScore_8'), '90000', 'overall best for the board still updates');
+
+  assert.equal(updateModeBestScore('time_attack', 8, 1200, store), true, 'Blitz can set its own best');
+  assert.equal(updateModeBestScore('time_attack', 8, 900, store), false, 'lower score is not a best');
+  assert.equal(getModeBestScore('campaign', 8, store), getModeBestScore('level', 8, store), 'campaign is an alias of level');
+  assert.equal(getModeBestScore('endless', 10, store), 0, 'board sizes are separate');
+});
+
+test('Phase 11: match history keeps the newest games first and caps the list', () => {
+  const store = new MemoryStorage();
+  assert.deepEqual(getRecentGames(store), []);
+  for (let i = 1; i <= HISTORY_MAX + 5; i++) {
+    addRecentGame({ mode: 'endless', gridSize: 8, score: i * 10, linesCleared: i, maxCombo: 1, seconds: 60, at: i, isNewBest: false }, store);
+  }
+  const games = getRecentGames(store);
+  assert.equal(games.length, HISTORY_MAX);
+  assert.equal(games[0].score, (HISTORY_MAX + 5) * 10, 'newest first');
+  store.setItem('nx_recent_games', '{broken');
+  assert.deepEqual(getRecentGames(store), [], 'corrupt history is ignored');
+});
+
+test('Phase 11: normal play never deals a tray where nothing fits while the board has room', () => {
+  // Board full except one empty cell: only a 1x1 piece can fit
+  const grid = createEmptyGrid(8).map(row => row.map(() => 1));
+  grid[3][4] = 0;
+  const fits = (b: any) => { for (let r = 0; r < 8; r++) for (let c = 0; c < 8; c++) if (canPlaceBlock(grid, b, r, c)) return true; return false; };
+  for (let i = 0; i < 150; i++) {
+    const tray = getRandomBlocks(3, grid, false, 0);
+    assert.equal(tray.length, 3);
+    assert.equal(tray.some(fits), true, `deal ${i} had no piece that fits`);
+  }
 });

@@ -15,6 +15,7 @@ import {
   getXp,
   getTickets,
   getBestScore,
+  getModeBestScore,
   migrateEconomyStorage,
   subscribeToEconomyUpdates,
   getDailyStreakState,
@@ -130,7 +131,7 @@ export default function MainMenuUltra({ onOpenSettings, onPlayGame }: MainMenuPr
       setXp(currentXp.toLocaleString());
       setXpNum(currentXp);
       setTickets(getTickets().toString());
-      setBestScoreVal(getBestScore(selectedGridSize));
+      setBestScoreVal(getModeBestScore('endless', selectedGridSize)); // the Play button starts Endless
       setLevel(localStorage.getItem('nx_level') || '1');
       setUsername(getPlayerName());
 

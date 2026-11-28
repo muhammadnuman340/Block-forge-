@@ -418,6 +418,53 @@ export function updateBestScore(gridSize: number, score: number): boolean {
   return cleanScore > currentGridBest && updated;
 }
 
+// --- Best score per mode ---
+// Each mode keeps its own record (a 3-minute Blitz, a no-fail Zen run and a ×2 Hardcore game
+// can't be compared). The old per-board record (bestScore_<size>) stays as the overall best for
+// that board size, and is copied once into Endless, the default mode, when a player first updates.
+
+const canonicalMode = (mode: string): string => (mode === 'campaign' ? 'level' : mode || 'endless');
+const modeBestKey = (mode: string, gridSize: number) => `nx_best_${canonicalMode(mode)}_${Math.floor(gridSize)}`;
+
+export function getModeBestScore(
+  mode: string,
+  gridSize: number = 8,
+  storage: Storage | null = getDefaultStorage()
+): number {
+  if (!storage) return 0;
+  const key = modeBestKey(mode, gridSize);
+  const saved = safeGetItem(storage, key);
+  if (saved !== null) return parseNonNegativeInt(saved, 0);
+  if (canonicalMode(mode) === 'endless') {
+    // One-time migration: the old shared record most likely came from the default mode
+    const legacy = parseNonNegativeInt(safeGetItem(storage, `bestScore_${Math.floor(gridSize)}`), 0);
+    safeSetItem(storage, key, String(legacy));
+    return legacy;
+  }
+  return 0;
+}
+
+/** Saves a finished or running score as this mode's best if it beats it. Returns true for a new best. */
+export function updateModeBestScore(
+  mode: string,
+  gridSize: number,
+  score: number,
+  storage: Storage | null = getDefaultStorage()
+): boolean {
+  if (!storage || !Number.isFinite(score) || score <= 0) return false;
+  getModeBestScore('endless', gridSize, storage); // migrate before the shared record changes
+  const clean = Math.floor(score);
+  const current = getModeBestScore(mode, gridSize, storage);
+  let isNewBest = false;
+  if (clean > current && safeSetItem(storage, modeBestKey(mode, gridSize), String(clean))) isNewBest = true;
+  // Keep the overall records (any mode) for the profile and leaderboard
+  const legacyKey = `bestScore_${Math.floor(gridSize)}`;
+  if (clean > parseNonNegativeInt(safeGetItem(storage, legacyKey), 0)) safeSetItem(storage, legacyKey, String(clean));
+  if (clean > parseNonNegativeInt(safeGetItem(storage, 'nx_best_score'), 0)) safeSetItem(storage, 'nx_best_score', String(clean));
+  if (isNewBest) emitEconomyUpdate();
+  return isNewBest;
+}
+
 // --- Forge Pass Entitlement ---
 
 export function hasForgePass(

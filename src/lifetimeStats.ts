@@ -36,6 +36,39 @@ export function recordFinishedGame(
   return next;
 }
 
+export interface RecentGame {
+  mode: string;
+  gridSize: number;
+  score: number;
+  linesCleared: number;
+  maxCombo: number;
+  seconds: number;
+  /** ms since epoch */
+  at: number;
+  isNewBest: boolean;
+}
+
+const HISTORY_KEY = 'nx_recent_games';
+export const HISTORY_MAX = 20;
+
+export function getRecentGames(storage: Storage | null = defaultStorage()): RecentGame[] {
+  try {
+    const raw = JSON.parse(storage?.getItem(HISTORY_KEY) || '[]');
+    if (!Array.isArray(raw)) return [];
+    return raw.filter((g): g is RecentGame =>
+      g && typeof g === 'object' && typeof g.mode === 'string' && Number.isFinite(g.score) && Number.isFinite(g.at)
+    ).slice(0, HISTORY_MAX);
+  } catch {
+    return [];
+  }
+}
+
+export function addRecentGame(game: RecentGame, storage: Storage | null = defaultStorage()): RecentGame[] {
+  const next = [game, ...getRecentGames(storage)].slice(0, HISTORY_MAX);
+  try { storage?.setItem(HISTORY_KEY, JSON.stringify(next)); } catch { /* storage blocked */ }
+  return next;
+}
+
 export function formatPlayTime(seconds: number): string {
   if (seconds < 60) return `${seconds}s`;
   const m = Math.floor(seconds / 60);

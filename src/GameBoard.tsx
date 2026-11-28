@@ -21,7 +21,7 @@ import { audio } from './AudioEngine';
 import { validateDailyReplayDetailed, ReplayAction } from './ReplayValidator';
 import { ALL_THEMES, type ThemeProps } from './ThemesSystem';
 import {
-  getBestScore, updateBestScore, getCoins, setCoins, addCoins, addXp,
+  getModeBestScore, updateModeBestScore, getCoins, setCoins, addCoins, addXp,
   getPowerUpCount, consumePowerUp, spendTickets,
   getEquippedLoadout, getSelectedDnaMutation, DNA_MUTATIONS,
   getCampaignStage, setCampaignStage, completeCampaignStage,
@@ -38,7 +38,7 @@ import {
   type FloatingCallout,
 } from './game/GameTypes';
 import { HowToPlayModal, hasSeenHowToPlay, markHowToPlaySeen } from './game/HowToPlay';
-import { recordFinishedGame } from './lifetimeStats';
+import { recordFinishedGame, addRecentGame } from './lifetimeStats';
 import {
   AnimatedCounter,
   LineClearParticles,
@@ -65,7 +65,7 @@ const trayCellSize = (grid: number[][]) => {
 export default function GameBoard({ onGoBack, onOpenSettings, gridSize = 8, gameMode = 'endless' }: { onGoBack: () => void, onOpenSettings?: () => void, gridSize?: number, gameMode?: 'endless' | 'classic' | 'zen' | 'survival' | 'daily' | 'weekly' | string }) {
     const [grid, setGrid] = useState(createEmptyGrid(gridSize));
     const [score, setScore] = useState(0);
-    const [bestScore, setBestScore] = useState(() => getBestScore(gridSize));
+    const [bestScore, setBestScore] = useState(() => getModeBestScore(gameMode, gridSize));
     const [blocksInTray, setBlocksInTray] = useState<(BlockShape | null)[]>([]);
     
     const [draggingBlock, setDraggingBlock] = useState<{ block: BlockShape, originalIndex: number } | null>(null);
@@ -121,7 +121,7 @@ export default function GameBoard({ onGoBack, onOpenSettings, gridSize = 8, game
     const [isAudioMuted, setIsAudioMuted] = useState<boolean>(() => audio.isMuted());
     const [tacticalHint, setTacticalHint] = useState<TacticalMoveHint | null>(null);
     const tacticalHintTimeoutRef = useRef<number | null>(null);
-    const startingBestRef = useRef<number>(getBestScore(gridSize));
+    const startingBestRef = useRef<number>(getModeBestScore(gameMode, gridSize));
     const celebratedNewBestRef = useRef<boolean>(false);
 
     // Ultra Pro Max Gameplay Mechanics: Tactical Hold, Power meter & Live Points Preview
@@ -167,7 +167,7 @@ export default function GameBoard({ onGoBack, onOpenSettings, gridSize = 8, game
             setPowerUpCounts(counts);
             setEquippedLoadoutState(getEquippedLoadout());
             setDnaMutation(getSelectedDnaMutation());
-            setBestScore(getBestScore(gridSize));
+            setBestScore(getModeBestScore(gameMode, gridSize));
         };
         syncPowerUps();
         return subscribeToEconomyUpdates(syncPowerUps);
@@ -522,7 +522,7 @@ export default function GameBoard({ onGoBack, onOpenSettings, gridSize = 8, game
         setDailyReplay([]);
         setMatchEventTokens(0);
         setNeonStep(0);
-        setBestScore(getBestScore(gridSize));
+        setBestScore(getModeBestScore(gameMode, gridSize));
         setEquippedLoadoutState(getEquippedLoadout());
         setDnaMutation(getSelectedDnaMutation());
 
@@ -640,10 +640,10 @@ export default function GameBoard({ onGoBack, onOpenSettings, gridSize = 8, game
                 ]);
             }
             setBestScore(score);
-            updateBestScore(gridSize, score);
+            updateModeBestScore(gameMode, gridSize, score);
             setStats(prev => ({ ...prev, isNewBest: true }));
         }
-    }, [score, bestScore, gridSize]);
+    }, [score, bestScore, gridSize, gameMode]);
 
     useEffect(() => {
         if (!draggingBlock || isPaused || isGameOver) return;
@@ -1406,6 +1406,7 @@ export default function GameBoard({ onGoBack, onOpenSettings, gridSize = 8, game
         if (recordedGameOverRef.current) return;
         recordedGameOverRef.current = true;
         recordFinishedGame({ linesCleared: stats.linesCleared, maxCombo: stats.maxCombo, seconds: sessionTime });
+        addRecentGame({ mode: gameMode, gridSize, score, linesCleared: stats.linesCleared, maxCombo: stats.maxCombo, seconds: sessionTime, at: Date.now(), isNewBest: Boolean(stats.isNewBest) });
     }, [isGameOver]); // eslint-disable-line react-hooks/exhaustive-deps
 
     // Announce key game over / stage clear transitions for screen readers & manage dialog focus
@@ -1824,7 +1825,7 @@ export default function GameBoard({ onGoBack, onOpenSettings, gridSize = 8, game
         });
         setContinuesUsed(0);
         clearTacticalHint();
-        startingBestRef.current = getBestScore(gridSize);
+        startingBestRef.current = getModeBestScore(gameMode, gridSize);
         celebratedNewBestRef.current = false;
         matchRewardsGrantedRef.current = false;
         setIsGameOver(false);

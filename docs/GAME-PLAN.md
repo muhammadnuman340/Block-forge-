@@ -125,6 +125,17 @@ fixed demo value. Decide whether to label these as simulated or remove them befo
 release (AAB), host the privacy policy at a public URL, and pull this version into AI Studio before
 editing there.
 
+### Fairness and records (28 Nov 2026)
+
+- Best scores are kept per mode (`nx_best_<mode>_<size>`). Before, every mode shared one record per
+  board size, so a no-fail Zen run or a ×2 Hardcore game set the "best" that Classic and Blitz were
+  measured against. The old record moves to Endless once; the overall best per board stays for the
+  profile.
+- Fair deals: in normal play a new tray always has at least one piece that fits while the board has
+  room. A simulation of 400 games with the real engine found 10 games (2.5%) ending on such a deal;
+  now 0. Seeded runs are unchanged.
+- Profile → Matches shows the last 20 real games (it showed five invented ones).
+
 ### Later
 
 - Daily streak and calendar polish, adventure map, share-your-score card (1200×630, NumanX style).

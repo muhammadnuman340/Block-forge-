@@ -8,7 +8,7 @@ import {
 import { audio } from './AudioEngine';
 import { getPlayerName, setPlayerName, playerInitials, PLAYER_NAME_MAX } from './playerName';
 import { getBestScore, getLevel } from './EconomyManager';
-import { getLifetimeStats, formatPlayTime } from './lifetimeStats';
+import { getLifetimeStats, formatPlayTime, getRecentGames, HISTORY_MAX } from './lifetimeStats';
 import { getRankTier } from './game/GameTypes';
 import { renderScoreCard } from './game/scoreCard';
 import { shareOrDownload } from './shareFile';
@@ -21,6 +21,20 @@ function cn(...inputs: ClassValue[]) {
   return twMerge(clsx(inputs));
 }
 
+const MODE_LABELS: Record<string, string> = {
+  classic: 'Classic', endless: 'Endless', zen: 'Zen', time_attack: 'Blitz', survival: 'Survival',
+  level: 'Campaign', campaign: 'Campaign', ghost: 'Ghost rival', event: 'Neon clash', weekly: 'Tournament',
+  daily: 'Daily', puzzle: 'Puzzle lab', dna: 'DNA lab', hardcore: 'Hardcore',
+};
+
+const formatWhen = (at: number) => {
+  const days = Math.floor((Date.now() - at) / 86400000);
+  if (days <= 0) return 'Today';
+  if (days === 1) return 'Yesterday';
+  if (days < 7) return `${days} days ago`;
+  return new Date(at).toLocaleDateString();
+};
+
 type ProfileTab = 'stats' | 'achievements' | 'history' | 'cosmetics' | 'social';
 
 export default function PlayerProfileSystem() {
@@ -31,6 +45,7 @@ export default function PlayerProfileSystem() {
   const [profileNotice, setProfileNotice] = useState<string | null>(null);
 
   const lifetime = getLifetimeStats();
+  const recentGames = getRecentGames();
   const highestScore = Math.max(
     getBestScore(6),
     getBestScore(8),
@@ -241,26 +256,27 @@ export default function PlayerProfileSystem() {
                     exit={{ opacity: 0, y: -10 }}
                     className="space-y-3"
                 >
-                    <h3 className="text-xs font-bold text-ink-muted px-1 mb-2">Recent Matches</h3>
-                    {[1, 2, 3, 4, 5].map((i) => (
-                        <div key={i} className="bg-surface border border-line rounded-xl p-3 sm:p-4 flex items-center justify-between hover:bg-surface-soft transition-colors cursor-default">
-                             <div className="flex items-center gap-4">
-                                  <div className="w-10 h-10 rounded-lg bg-surface-soft border border-line flex items-center justify-center shrink-0">
-                                      <span className="text-xs font-bold text-ink-muted">#{i}</span>
-                                  </div>
-                                  <div>
-                                      <div className="text-sm font-bold text-ink mb-0.5">Classic Mode</div>
-                                      <div className="text-[13px] text-ink-muted flex items-center gap-2">
-                                          <CalendarDays className="w-3 h-3" /> {i === 1 ? 'Today' : `${i} days ago`}
-                                      </div>
-                                  </div>
-                             </div>
-                             <div className="text-right">
-                                  <div className="text-sm font-black text-ink mb-0.5">{(125000 - i * 15000).toLocaleString()}</div>
-                                  <div className="text-[13px] text-ink-muted font-bold">Score</div>
-                             </div>
-                        </div>
-                    ))}
+                    <h3 className="font-display text-[17px] font-bold text-ink px-1 mb-2">Recent games</h3>
+                    {recentGames.length === 0 ? (
+                        <p className="text-[15px] text-ink-muted px-1">No finished games yet. Your last {HISTORY_MAX} games will show here.</p>
+                    ) : (
+                        <ol className="divide-y divide-line border border-line rounded-2xl bg-surface">
+                            {recentGames.map((g, i) => (
+                                <li key={`${g.at}-${i}`} className="flex items-center justify-between gap-3 px-4 py-3">
+                                    <div className="min-w-0">
+                                        <div className="text-[15px] font-semibold text-ink flex items-center gap-2">
+                                            {MODE_LABELS[g.mode] ?? g.mode} · {g.gridSize}×{g.gridSize}
+                                            {g.isNewBest && <span className="text-[12px] font-bold bg-accent text-ink px-1.5 rounded border border-ink">Best</span>}
+                                        </div>
+                                        <div className="text-[13px] text-ink-muted">
+                                            {formatWhen(g.at)} · {g.linesCleared} {g.linesCleared === 1 ? 'line' : 'lines'}{g.maxCombo > 1 ? ` · combo ×${g.maxCombo}` : ''} · {formatPlayTime(g.seconds)}
+                                        </div>
+                                    </div>
+                                    <div className="font-display text-lg font-extrabold tabular-nums text-ink shrink-0">{g.score.toLocaleString()}</div>
+                                </li>
+                            ))}
+                        </ol>
+                    )}
                 </motion.div>
             )}
 
