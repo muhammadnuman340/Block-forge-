@@ -61,7 +61,7 @@ export const TopHud = ({ gameMode, gridSize, onOpenSettings, activeTargetPowerUp
         {/* Left: Controls & Context */}
         <div className="flex flex-col gap-2">
             <div className="flex gap-2">
-                <button onClick={() => setIsPaused(true)} aria-label="Pause Game" className="min-w-[44px] min-h-[44px] w-11 h-11 sm:w-12 sm:h-12 rounded-[1.2rem] bg-surface-soft border border-line flex items-center justify-center hover:bg-surface-soft transition-all active:scale-95 group">
+                <button onClick={() => setIsPaused(true)} aria-label="Pause Game" className="min-w-[44px] min-h-[44px] w-11 h-11 sm:w-12 sm:h-12 rounded-[1.2rem] bg-accent-soft border-[1.5px] border-ink hover:bg-accent flex items-center justify-center transition-all active:scale-95 group">
                     <Pause className="w-5 h-5 sm:w-6 sm:h-6 text-ink group-hover:text-ink transition-colors" />
                 </button>
                 <button
@@ -74,23 +74,23 @@ export const TopHud = ({ gameMode, gridSize, onOpenSettings, activeTargetPowerUp
                     aria-label={isAudioMuted ? 'Unmute Audio' : 'Mute Audio'}
                     aria-pressed={isAudioMuted}
                     className={cn(
-                        "min-w-[44px] min-h-[44px] w-11 h-11 sm:w-12 sm:h-12 rounded-[1.2rem] border flex items-center justify-center transition-all active:scale-95 group",
+                        "min-w-[44px] min-h-[44px] w-11 h-11 sm:w-12 sm:h-12 rounded-[1.2rem] flex items-center justify-center transition-all active:scale-95 group",
                         isAudioMuted
-                            ? "bg-danger/10 border-danger text-danger hover:bg-danger/10"
-                            : "bg-surface-soft border-line text-ink hover:bg-surface-soft hover:text-ink"
+                            ? "bg-danger/10 border-[1.5px] border-danger text-danger"
+                            : "bg-accent-soft border-[1.5px] border-ink hover:bg-accent text-ink"
                     )}
                 >
                     {isAudioMuted ? <VolumeX className="w-5 h-5" /> : <Volume2 className="w-5 h-5" />}
                 </button>
                 {onOpenSettings && (
-                    <button onClick={onOpenSettings} aria-label="Open Settings" className="min-w-[44px] min-h-[44px] w-11 h-11 sm:w-12 sm:h-12 rounded-[1.2rem] bg-surface-soft border border-line flex items-center justify-center hover:bg-surface-soft transition-all active:scale-95 hidden sm:flex group">
+                    <button onClick={onOpenSettings} aria-label="Open Settings" className="min-w-[44px] min-h-[44px] w-11 h-11 sm:w-12 sm:h-12 rounded-[1.2rem] bg-accent-soft border-[1.5px] border-ink hover:bg-accent flex items-center justify-center transition-all active:scale-95 hidden sm:flex group">
                         <Settings className="w-5 h-5 sm:w-6 sm:h-6 text-ink group-hover:text-ink transition-transform group-hover:rotate-45" />
                     </button>
                 )}
             </div>
             {/* Level Tracker (Hidden in Zen) */}
             {gameMode !== 'zen' && (
-                <div className="flex items-center gap-1.5 bg-surface-soft border border-line rounded-full px-2.5 py-1 w-max [@media(max-height:700px)]:hidden">
+                <div className="flex items-center gap-1.5 bg-surface border border-line-strong rounded-full px-2.5 py-1 w-max [@media(max-height:700px)]:hidden">
                 <Flame className="w-3 h-3 text-ink" />
                 <div className="flex flex-col ml-1">
                      <span className="text-[13px] font-black text-ink-muted leading-none">Level {Math.floor(score / 2000) + 1}</span>
@@ -107,7 +107,7 @@ export const TopHud = ({ gameMode, gridSize, onOpenSettings, activeTargetPowerUp
     
         {/* Center: Score Area */}
         <div className={cn("flex flex-col items-center transition-all duration-1000", gameMode === 'zen' && "opacity-30 hover:opacity-100")}>
-            <div className="bg-surface-soft border border-line px-5 py-1.5 [@media(max-height:700px)]:py-1 rounded-[1.5rem] flex flex-col items-center relative group overflow-hidden">
+            <div className="bg-surface border-[1.5px] border-ink px-5 py-1.5 [@media(max-height:700px)]:py-1 rounded-[1.5rem] flex flex-col items-center relative group overflow-hidden">
                 <div className="absolute inset-0 pointer-events-none bg-surface-soft" />
             
                 {/* Dynamic glow under score when combo is high */}
@@ -387,13 +387,13 @@ export const TopHud = ({ gameMode, gridSize, onOpenSettings, activeTargetPowerUp
                 </div>
             ) : (
             <div className={cn(
-                "flex items-center gap-1.5 bg-surface-soft border border-line rounded-xl px-3 py-1.5 transition-all",
+                "flex items-center gap-1.5 bg-surface border border-line-strong rounded-xl px-3 py-1.5 transition-all",
                 gameMode === 'survival' && pressure > 80 ? "border-danger" : ""
             )}>
                 <Flame className={cn("w-4 h-4", 
                     gameMode === 'survival' && pressure > 80 ? "text-danger" : "text-ink")} />
                 <span className="text-[13px] font-black text-ink">
-                    {gameMode === 'survival' && pressure > 80 ? 'DANGER x1.5' : 'x1.2 XP'}
+                    {gameMode === 'survival' && pressure > 80 ? 'Danger ×1.5' : '×1.2 XP'}
                 </span>
             </div>
             )}

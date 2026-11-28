@@ -203,8 +203,8 @@ export const OverdriveMeterBar = React.memo(
           'w-full rounded-xl border transition-all',
           compact ? 'px-2.5 py-1.5' : 'px-3 py-2.5',
           isActive
-            ? 'border-ink bg-accent-soft'
-            : 'bg-surface-soft border-line'
+            ? 'border-[1.5px] border-ink bg-accent-soft'
+            : 'bg-surface border-line-strong'
         )}
       >
         <div className="flex items-center justify-between text-[13px] tabular-nums font-bold mb-1">
@@ -217,16 +217,14 @@ export const OverdriveMeterBar = React.memo(
               : 'Power meter'}
           </span>
           <span className={cn('tabular-nums', isActive ? 'text-ink' : 'text-ink')}>
-            {isActive ? `${overdrive.activeMovesLeft} MOVES` : `${Math.round(overdrive.charge)}%`}
+            {isActive ? `${overdrive.activeMovesLeft} moves left` : `${Math.round(overdrive.charge)}%`}
           </span>
         </div>
-        <div className="w-full h-1.5 bg-surface-soft rounded-full overflow-hidden">
+        <div className="w-full h-2 bg-line rounded-full overflow-hidden">
           <div
             className={cn(
-              'h-full rounded-full transition-all duration-200',
-              isActive
-                ? 'bg-accent'
-                : 'bg-ink'
+              'h-full rounded-full transition-all duration-200 bg-accent',
+              isActive && 'shadow-[inset_0_0_0_1.5px_#111111]'
             )}
             style={{ width: `${isActive ? 100 : Math.min(100, Math.max(0, overdrive.charge))}%` }}
           />
