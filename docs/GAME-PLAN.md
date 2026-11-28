@@ -159,6 +159,28 @@ editing there.
 Checked at 390×844, 360×640 and 1280×800: no sideways scroll or clipped text, axe-core clean on menu, game,
 modes, store, profile, events and all five settings tabs; 86 tests pass.
 
+### Real content, settings, privacy and colour (28 Nov 2026)
+
+- Settings: 9 rows that saved a value nothing used are gone (theme mode, brightness, FPS target,
+  animation level, swipe tolerance, hold-to-place time, hearing cue sync, difficulty assist, tutorial
+  reminders). Made real: drag response (Smooth / Fast / Instant), continue on launch, hint when stuck
+  (after 15 s idle, Classic/Endless/Zen, off by default), left-handed now also swaps the tool row,
+  full screen only where the browser supports it. Settings search now filters every tab.
+- Daily missions track real play (`src/dailyMissions.ts`): lines, games, power-ups and best combo are
+  counted when a game ends and reset at midnight UTC; streak counts days with all 3 claimed. They
+  used to start at 14/20 with a 4-day streak and "Skip" added free progress.
+- Achievements measure real stats (best score, combo, lines, longest game, campaign, level, themes);
+  ones the game cannot measure (friends, events, DNA, midnight) are removed. Nothing is pre-unlocked.
+- Forge pass shows your real tier from XP (it said tier 42) and says exactly what it adds.
+- Events are the real timed modes: Daily challenge, Weekly tournament (1 ticket) and Token hunt,
+  with UTC timers. The invented festivals and community goals are gone.
+- Inbox: a real 250-coin welcome gift and a privacy note; the fake "event ended" message is gone.
+- Privacy: policy updated (missions, achievements, recent games, battery level read locally only),
+  linked from the menu footer, the inbox and Settings; Play Console answers in
+  `store-assets/data-safety.md`.
+- Colour: five secondary colours from the block palette (sky, coral, violet, mint, tangerine) for
+  categories, rewards and stats; yellow still means selected or active. See DESIGN.md.
+
 ### Later
 
 - Daily streak and calendar polish, adventure map, share-your-score card (1200×630, NumanX style).

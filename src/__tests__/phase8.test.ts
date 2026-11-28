@@ -1010,7 +1010,7 @@ test('Phase 8.2 Gate: Engine boundary tests — ragged grids, malformed cells, u
 
 test('Phase 8.2 Gate: Multi-step storage write failure injection (2nd write failure & repeated failures) + Achievements/Missions reconciliation', async () => {
   const { rehydrateAchievements } = await import('../AchievementsSystem');
-  const { rehydrateMissions } = await import('../MissionsSystem');
+  const { buildMissions, utcDay } = await import('../dailyMissions');
 
   // Custom storage that allows failing on a specific write N (or all writes >= N)
   class StepFailStorage implements Storage {
@@ -1119,10 +1119,13 @@ test('Phase 8.2 Gate: Multi-step storage write failure injection (2nd write fail
   const cb1 = rehydratedAch.find(a => a.id === 'cb1');
   assert.equal(cb1?.state, 'claimed', 'rehydrateAchievements must reconcile nx_claimed_reward_achievement_cb1 marker');
 
-  stepStore.setItem('nx_claimed_reward_mission_m2', 'true');
-  const rehydratedMis = rehydrateMissions('[{"id":"m2","progress":"bad","completed":true,"claimed":false}]', stepStore);
+  // Today's claim marker is reconciled, and corrupt saved progress falls back to zero
+  stepStore.setItem(`nx_claimed_reward_mission_${utcDay()}_m2`, 'true');
+  stepStore.setItem('nx_daily_mission_progress', '{corrupt_json');
+  const rehydratedMis = buildMissions(stepStore);
   const m2 = rehydratedMis.find(m => m.id === 'm2');
-  assert.equal(m2?.claimed, true, 'rehydrateMissions must reconcile nx_claimed_reward_mission_m2 marker');
+  assert.equal(m2?.claimed, true, 'buildMissions must reconcile today\'s claim marker for m2');
+  assert.equal(m2?.progress, 0);
   assert.equal(Number.isFinite(m2?.progress), true);
 });
 

@@ -40,6 +40,7 @@ import {
 } from './game/GameTypes';
 import { HowToPlayModal, hasSeenHowToPlay, markHowToPlaySeen } from './game/HowToPlay';
 import { recordFinishedGame, addRecentGame, getLifetimeStats } from './lifetimeStats';
+import { recordDailyProgress } from './dailyMissions';
 import {
   AnimatedCounter,
   LineClearParticles,
@@ -226,6 +227,13 @@ export default function GameBoard({ onGoBack, onOpenSettings, gridSize = 8, game
     
     // Loaded Settings (modularized via ./game/GameTypes)
     const [settings, setSettings] = useState<GameSettings>(() => loadGameSettings());
+    // Power-ups used this game, for the daily "Use 2 power-ups" mission
+    const powerUpsUsedRef = useRef(0);
+    const consumePowerUpCounted = (id: string, amount: number) => {
+        const ok = consumePowerUp(id, amount);
+        if (ok) powerUpsUsedRef.current += amount;
+        return ok;
+    };
 
     useEffect(() => {
         const syncSettings = () => {
@@ -1273,7 +1281,7 @@ export default function GameBoard({ onGoBack, onOpenSettings, gridSize = 8, game
                     freezeTimeRemaining,
                     gameMode,
                 });
-                if (phoenixRes.valid && consumePowerUp('phoenix', 1)) {
+                if (phoenixRes.valid && consumePowerUpCounted('phoenix', 1)) {
                     setHistory(
                         createUndoSnapshot({
                             grid,
@@ -1410,6 +1418,8 @@ export default function GameBoard({ onGoBack, onOpenSettings, gridSize = 8, game
         if (recordedGameOverRef.current) return;
         recordedGameOverRef.current = true;
         recordFinishedGame({ linesCleared: stats.linesCleared, maxCombo: stats.maxCombo, seconds: sessionTime });
+        recordDailyProgress({ linesCleared: stats.linesCleared, maxCombo: stats.maxCombo, powerUpsUsed: powerUpsUsedRef.current });
+        powerUpsUsedRef.current = 0;
         addRecentGame({ mode: gameMode, gridSize, score, linesCleared: stats.linesCleared, maxCombo: stats.maxCombo, seconds: sessionTime, at: Date.now(), isNewBest: Boolean(stats.isNewBest) });
     }, [isGameOver]); // eslint-disable-line react-hooks/exhaustive-deps
 
@@ -1842,7 +1852,7 @@ export default function GameBoard({ onGoBack, onOpenSettings, gridSize = 8, game
     const handleRevive = () => {
         if (continuesUsed >= maxContinuesAllowed) return;
         if (continuesUsed >= 1 && (powerUpCounts['pass_revive'] ?? 0) > 0) {
-            consumePowerUp('pass_revive', 1);
+            consumePowerUpCounted('pass_revive', 1);
         }
         setContinuesUsed(prev => prev + 1);
 
@@ -1962,7 +1972,7 @@ export default function GameBoard({ onGoBack, onOpenSettings, gridSize = 8, game
                 audio.playInvalid();
                 return;
             }
-            if (gameMode !== 'zen' && !consumePowerUp('undo', 1)) {
+            if (gameMode !== 'zen' && !consumePowerUpCounted('undo', 1)) {
                 audio.playInvalid();
                 return;
             }
@@ -2040,7 +2050,7 @@ export default function GameBoard({ onGoBack, onOpenSettings, gridSize = 8, game
             }]);
             return;
         }
-        if (gameMode !== 'zen' && !consumePowerUp(slotId, 1)) {
+        if (gameMode !== 'zen' && !consumePowerUpCounted(slotId, 1)) {
             audio.playInvalid();
             return;
         }
@@ -2219,6 +2229,26 @@ export default function GameBoard({ onGoBack, onOpenSettings, gridSize = 8, game
         }, 2600);
     };
 
+    // Optional "Hint when stuck": after 15 s without a move in a relaxed mode, briefly
+    // highlight a good spot. Free, so it is only offered where there is no score race.
+    useEffect(() => {
+        if (!settings.idleHint || isPaused || isGameOver || draggingBlock) return;
+        if (!['classic', 'endless', 'zen'].includes(gameMode)) return;
+        const t = window.setTimeout(() => {
+            const move = findBestTacticalMove(grid, blocksInTray);
+            if (!move) return;
+            clearTacticalHint();
+            setTacticalHint(move);
+            setSrAnnouncement(`Hint: piece ${move.trayIndex + 1} at row ${move.row + 1}, column ${move.col + 1}.`);
+            tacticalHintTimeoutRef.current = window.setTimeout(() => {
+                setTacticalHint(null);
+                tacticalHintTimeoutRef.current = null;
+            }, 2600);
+        }, 15000);
+        return () => window.clearTimeout(t);
+        // eslint-disable-next-line react-hooks/exhaustive-deps
+    }, [settings.idleHint, isPaused, isGameOver, draggingBlock, gameMode, grid, blocksInTray]);
+
     // Render cells
     const renderCell = (r: number, c: number) => {
         const value = grid[r][c];
@@ -2363,7 +2393,7 @@ export default function GameBoard({ onGoBack, onOpenSettings, gridSize = 8, game
                         }]);
                         return;
                     }
-                    if (gameMode !== 'zen' && !consumePowerUp(powerId, 1)) {
+                    if (gameMode !== 'zen' && !consumePowerUpCounted(powerId, 1)) {
                         setActiveTargetPowerUp(null);
                         audio.playInvalid();
                         return;
@@ -2812,7 +2842,7 @@ export default function GameBoard({ onGoBack, onOpenSettings, gridSize = 8, game
 
                     {/* MOBILE IN-MATCH LOADOUT + HOLD POCKET BAR (Desktop renders this in Right Panel) */}
                     {arePowerUpsAllowedInMode(gameMode) ? (
-                    <div className={cn("lg:hidden w-full max-w-[420px] mx-auto flex items-center justify-between px-1 mt-1.5 mb-0.5 pointer-events-auto z-10 transition-all duration-500 shrink-0", (isPaused || isGameOver) && "opacity-20 pointer-events-none blur-sm")}>
+                    <div className={cn("lg:hidden w-full max-w-[420px] mx-auto flex items-center justify-between px-1 mt-1.5 mb-0.5 pointer-events-auto z-10 transition-all duration-500 shrink-0", settings.leftHanded && "flex-row-reverse", (isPaused || isGameOver) && "opacity-20 pointer-events-none blur-sm")}>
                          <div className={cn("flex items-center gap-2.5 sm:gap-3", gameMode === 'zen' && "w-full justify-center")}>
                              <HoldSlotWidget
                                  heldBlock={heldBlock}
@@ -2941,8 +2971,8 @@ export default function GameBoard({ onGoBack, onOpenSettings, gridSize = 8, game
                                       <div className="flex items-center gap-1.5 text-ink tabular-nums font-bold text-[13px]">
                                           <Lightbulb className="w-3.5 h-3.5 text-ink" />
                                           <span>
-                                              HINT: PIECE #{tacticalHint.trayIndex + 1}
-                                              {tacticalHint.linesCleared > 0 ? ` (+${tacticalHint.linesCleared} LINE${tacticalHint.linesCleared > 1 ? 'S' : ''})` : ''}
+                                              Hint: piece {tacticalHint.trayIndex + 1}
+                                              {tacticalHint.linesCleared > 0 ? ` (clears ${tacticalHint.linesCleared} ${tacticalHint.linesCleared > 1 ? 'lines' : 'line'})` : ''}
                                           </span>
                                       </div>
                                   );
@@ -3132,8 +3162,10 @@ export default function GameBoard({ onGoBack, onOpenSettings, gridSize = 8, game
                         animate={{ scale: 1.28, opacity: 1 }}
                         exit={{ scale: 0.75, opacity: 0 }}
                         transition={
-                             settings.inputResponsive === 'Relaxed' 
+                             settings.inputResponsive === 'Smooth'
                              ? { type: "spring", stiffness: 320, damping: 28 }
+                             : settings.inputResponsive === 'Instant'
+                             ? { type: "spring", stiffness: 1400, damping: 48 }
                              : { type: "spring", stiffness: 680, damping: 32 }
                         }
                         className="fixed pointer-events-none z-[100] will-change-transform"

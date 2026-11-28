@@ -38,10 +38,10 @@ test('Phase 11: daily streak state follows real claims and the 48-hour rule', ()
 
 test('Phase 11: lifetime stats add up across finished games and survive bad data', () => {
   const store = new MemoryStorage();
-  assert.deepEqual(getLifetimeStats(store), { gamesPlayed: 0, linesCleared: 0, bestCombo: 0, secondsPlayed: 0 });
+  assert.deepEqual(getLifetimeStats(store), { gamesPlayed: 0, linesCleared: 0, bestCombo: 0, secondsPlayed: 0, longestGame: 0 });
   recordFinishedGame({ linesCleared: 6, maxCombo: 3, seconds: 95 }, store);
   const two = recordFinishedGame({ linesCleared: 4, maxCombo: 2, seconds: 30 }, store);
-  assert.deepEqual(two, { gamesPlayed: 2, linesCleared: 10, bestCombo: 3, secondsPlayed: 125 });
+  assert.deepEqual(two, { gamesPlayed: 2, linesCleared: 10, bestCombo: 3, secondsPlayed: 125, longestGame: 95 });
   store.setItem('nx_lifetime_stats', '{not json');
   assert.equal(getLifetimeStats(store).gamesPlayed, 0, 'corrupt data falls back to zeros');
   assert.equal(formatPlayTime(45), '45s');
@@ -158,4 +158,55 @@ test('Phase 11: new players get a gentle start in casual modes only, then normal
   } finally {
     stopGentleDeals();
   }
+});
+
+test('Phase 12: daily missions count real finished games, reset at midnight UTC, and streak only on full days', async () => {
+  const { buildMissions, recordDailyProgress, getMissionStreak, updateMissionStreak, utcDay } = await import('../dailyMissions');
+  const store = new MemoryStorage();
+  const day1 = Date.UTC(2026, 10, 27, 10, 0);
+  const day2 = day1 + 86_400_000;
+
+  // A fresh install starts at zero (it used to start at 14/20 with a 4-day streak)
+  assert.equal(buildMissions(store, day1).every(m => m.progress === 0 && !m.completed), true);
+  assert.equal(getMissionStreak(store, day1), 0);
+
+  recordDailyProgress({ linesCleared: 12, maxCombo: 3, powerUpsUsed: 1 }, store, day1);
+  recordDailyProgress({ linesCleared: 9, maxCombo: 5, powerUpsUsed: 1 }, store, day1);
+  const m = Object.fromEntries(buildMissions(store, day1).map(x => [x.id, x]));
+  assert.equal(m.m1.progress, 20, 'progress is capped at the target');
+  assert.equal(m.m1.completed, true);
+  assert.equal(m.m2.progress, 2);
+  assert.equal(m.m3.completed, true);
+  assert.equal(m.m4.completed, true, '×5 combo reached');
+
+  // Next day: everything starts again
+  assert.equal(buildMissions(store, day2).every(x => x.progress === 0), true);
+
+  // Streak needs all 3 daily missions claimed that day
+  const claim = (now: number, ids: string[]) => ids.forEach(id => store.setItem(`nx_claimed_reward_mission_${utcDay(now)}_${id}`, 'true'));
+  claim(day1, ['m1', 'm2']);
+  assert.equal(updateMissionStreak(store, day1), 0);
+  claim(day1, ['m3']);
+  assert.equal(updateMissionStreak(store, day1), 1);
+  claim(day2, ['m1', 'm2', 'm3']);
+  assert.equal(updateMissionStreak(store, day2), 2);
+  assert.equal(getMissionStreak(store, day2 + 3 * 86_400_000), 0, 'a missed day resets the streak');
+});
+
+test('Phase 12: achievements show real progress from play, not preset values', async () => {
+  const { rehydrateAchievements } = await import('../AchievementsSystem');
+  const store = new MemoryStorage();
+  const fresh = rehydrateAchievements(null, store);
+  assert.equal(fresh.some(a => a.state !== 'locked'), false, 'nothing is unlocked on a fresh install');
+  assert.equal(fresh.filter(a => a.progress > 0 && a.id !== 'pr2' && a.id !== 'cl1').length, 0);
+
+  recordFinishedGame({ linesCleared: 55, maxCombo: 6, seconds: 620 }, store);
+  store.setItem('nx_best_score', '1200');
+  const after = Object.fromEntries(rehydrateAchievements(null, store).map(a => [a.id, a]));
+  assert.equal(after.sk2.state, 'unlocked', '50 lines cleared');
+  assert.equal(after.cb1.state, 'unlocked', '×5 combo');
+  assert.equal(after.sk3.state, 'unlocked', '10-minute game');
+  assert.equal(after.sc1.state, 'unlocked', '1,000 points');
+  assert.equal(after.sc2.state, 'locked');
+  assert.equal(after.sc2.progress, 1200);
 });

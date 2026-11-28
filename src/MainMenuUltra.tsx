@@ -16,6 +16,7 @@ import {
   getTickets,
   getBestScore,
   getModeBestScore,
+  getPassProgress,
   migrateEconomyStorage,
   subscribeToEconomyUpdates,
   getDailyStreakState,
@@ -211,11 +212,23 @@ export default function MainMenuUltra({ onOpenSettings, onPlayGame }: MainMenuPr
     onPlayGame(selectedGridSize);
   };
 
+  // "Continue on launch": open the saved game once per app start, if the player turned it on.
+  useEffect(() => {
+    if (localStorage.getItem('nx_opt_autoContinue') !== 'true') return;
+    try {
+      if (sessionStorage.getItem('nx_auto_continued') === '1') return;
+      sessionStorage.setItem('nx_auto_continued', '1');
+    } catch { return; }
+    const saved = loadIsolatedSession(localStorage, 'endless', selectedGridSize);
+    if (saved && saved.score > 0) onPlayGame(selectedGridSize);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
   const bestScore = bestScoreVal > 0 ? bestScoreVal.toLocaleString() : '0';
   // Days claimed in a row (0 when the streak lapsed or nothing has been claimed yet)
   const streakCount = dailyStreak.lapsed ? 0 : Math.max(0, dailyStreak.day - 1);
   const rankProgress = getRankProgress(bestScoreVal);
-  const passTier = Math.min(30, Math.max(1, Math.floor(xpNum / 2000) + 1));
+  const passTier = getPassProgress(xpNum).tier;
 
   return (
     <div className="w-full h-full flex flex-col bg-transparent relative overflow-hidden font-sans select-none">
@@ -297,12 +310,12 @@ export default function MainMenuUltra({ onOpenSettings, onPlayGame }: MainMenuPr
                   className="flex items-center bg-surface-soft hover:bg-surface-soft border border-line hover:border-line-strong rounded-xl px-2 py-1.5 gap-2 sm:gap-3 cursor-pointer transition-all"
                >
                   <div className="flex items-center gap-1" title="Coins">
-                     <Hexagon className="w-3.5 h-3.5 text-ink fill-ink shrink-0" />
+                     <Hexagon className="w-3.5 h-3.5 text-tangerine fill-tangerine shrink-0" aria-hidden="true" />
                      <span className="text-ink text-[13px] sm:text-xs tabular-nums font-bold tabular-nums">{coins}</span>
                   </div>
                   <div className="w-px h-3.5 bg-surface-soft" />
                   <div className="flex items-center gap-1" title="Gems">
-                     <Gem className="w-3.5 h-3.5 text-ink fill-ink shrink-0" />
+                     <Gem className="w-3.5 h-3.5 text-sky fill-sky shrink-0" aria-hidden="true" />
                      <span className="text-ink text-[13px] sm:text-xs tabular-nums font-bold tabular-nums">{gems}</span>
                   </div>
                   <div className="hidden xs:block w-px h-3.5 bg-surface-soft" />
@@ -460,25 +473,25 @@ export default function MainMenuUltra({ onOpenSettings, onPlayGame }: MainMenuPr
 
                   <div className="grid grid-cols-4 gap-2 sm:gap-2.5">
                      {[
-                        { id: 'theme', icon: Palette, label: 'Themes', sub: activeThemeName, accent: 'text-ink-muted', border: 'border-line hover:border-ink', bg: '', glow: '' },
-                        { id: 'shop', icon: ShoppingCart, label: 'Store', sub: 'Ad-free', accent: 'text-ink-muted', border: 'border-line hover:border-ink', bg: '', glow: '' },
-                        { id: 'ranks', icon: Trophy, label: 'Ranks', sub: rankProgress.tier, accent: 'text-ink-muted', border: 'border-line hover:border-ink', bg: '', glow: '' },
-                        { id: 'missions', icon: Target, label: 'Quests', sub: 'Daily', accent: 'text-ink-muted', border: 'border-line hover:border-ink', bg: '', glow: '' },
+                        { id: 'theme', icon: Palette, label: 'Themes', sub: activeThemeName, tile: 'bg-violet-soft text-violet-ink' },
+                        { id: 'shop', icon: ShoppingCart, label: 'Store', sub: 'Ad-free', tile: 'bg-tangerine-soft text-tangerine-ink' },
+                        { id: 'ranks', icon: Trophy, label: 'Ranks', sub: rankProgress.tier, tile: 'bg-sky-soft text-sky-ink' },
+                        { id: 'missions', icon: Target, label: 'Missions', sub: 'Daily', tile: 'bg-mint-soft text-mint-ink' },
                      ].map((action) => (
                         <motion.button 
                            key={action.id} 
                            whileHover={{ y: -2, scale: 1.02 }}
                            whileTap={{ scale: 0.96 }}
                            onClick={() => openModal(action.id)}
-                           className={`flex flex-col items-center justify-center py-2.5 px-1.5 rounded-2xl ${action.bg} bg-surface border ${action.border} ${action.glow} transition-all group relative overflow-hidden cursor-pointer`}
+                           className="flex flex-col items-center justify-center py-2.5 px-1.5 rounded-2xl bg-surface border border-line hover:border-ink transition-colors group relative overflow-hidden cursor-pointer"
                         >
-                           <div className="w-9 h-9 rounded-xl bg-surface-soft border border-line flex items-center justify-center mb-1.5 group-hover:scale-110 transition-transform">
-                              <action.icon className={`w-4 h-4 ${action.accent}`} />
+                           <div className={`w-10 h-10 rounded-xl flex items-center justify-center mb-1.5 ${action.tile}`}>
+                              <action.icon className="w-5 h-5" aria-hidden="true" />
                            </div>
                            <span className="font-display text-ink font-bold text-[13px] sm:text-xs tracking-tight leading-tight">
                               {action.label}
                            </span>
-                           <span className={`tabular-nums text-[13px] font-semibold ${action.accent} opacity-90 mt-0.5 truncate max-w-full`}>
+                           <span className="tabular-nums text-[13px] font-semibold text-ink-muted mt-0.5 truncate max-w-full">
                               {action.sub}
                            </span>
                         </motion.button>
@@ -605,6 +618,12 @@ export default function MainMenuUltra({ onOpenSettings, onPlayGame }: MainMenuPr
                   </div>
                </motion.section>
             </div>
+
+            <footer className="mt-6 mb-2 flex items-center justify-center gap-2 text-[13px] text-ink-muted">
+               <a href="/privacy.html" className="min-h-[44px] inline-flex items-center px-2 font-semibold text-ink underline underline-offset-4 decoration-line-strong hover:decoration-ink">Privacy policy</a>
+               <span aria-hidden="true">·</span>
+               <span>No ads, no tracking, saved on this device</span>
+            </footer>
 
          </div>
       </div>

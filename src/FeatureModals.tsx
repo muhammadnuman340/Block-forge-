@@ -31,6 +31,9 @@ import {
   getCoins,
   getGems,
   subscribeToEconomyUpdates,
+  getXp,
+  getPassProgress,
+  PASS_MAX_TIER,
 } from './EconomyManager';
 
 function cn(...inputs: ClassValue[]) {
@@ -127,12 +130,14 @@ const PassView = () => {
   const [unlockError, setUnlockError] = React.useState<string | null>(null);
   const [coinBalance, setCoinBalance] = React.useState(() => getCoins());
   const [gemBalance, setGemBalance] = React.useState(() => getGems());
+  const [xp, setXp] = React.useState(() => getXp());
 
   React.useEffect(() => {
     const sync = () => {
       setHasPass(hasForgePass());
       setCoinBalance(getCoins());
       setGemBalance(getGems());
+      setXp(getXp());
     };
     return subscribeToEconomyUpdates(sync);
   }, []);
@@ -144,100 +149,75 @@ const PassView = () => {
       setUnlockError(null);
       audio.playReward();
     } else {
-      setUnlockError(result.reason || 'Insufficient balance to unlock Forge Pass.');
+      setUnlockError(result.reason || 'Not enough coins or gems yet.');
       audio.playInvalid();
     }
   };
 
+  const pass = getPassProgress(xp);
+
   return (
-    <div className="p-4 flex flex-col gap-6">
-       {/* Season Header */}
-       <div className="flex flex-col items-center bg-accent-soft border border-line rounded-2xl p-4 relative overflow-hidden">
-          <Crown className="w-12 h-12 text-ink opacity-20 absolute -right-2 -top-2" />
-          <span className="text-ink font-bold text-[13px] mb-1">Season 1 Active</span>
-          <h3 className="text-2xl font-black text-ink ">Neon forge pass</h3>
-          
-          {/* Progress Bar */}
-          <div className="w-full mt-4 flex items-center gap-3">
-             <div className="flex flex-col items-center">
-                <span className="text-[13px] text-ink-muted font-bold">Tier</span>
-                <span className="text-lg font-black text-ink">42</span>
+    <div className="p-4 flex flex-col gap-4">
+       {/* Tier progress from real XP */}
+       <section className="nx-stage rounded-[24px] p-4" aria-labelledby="pass-tier">
+          <div className="bg-surface rounded-2xl p-4 nx-float">
+             <p className="text-[13px] font-semibold text-ink-muted">Your tier</p>
+             <div className="flex items-baseline gap-2 mt-0.5">
+                <h3 id="pass-tier" className="font-display text-4xl font-black text-ink tabular-nums">{pass.tier}</h3>
+                <span className="text-[15px] font-semibold text-ink-muted">of {PASS_MAX_TIER}</span>
              </div>
-             <div className="flex-1 h-3 bg-surface-soft rounded-full overflow-hidden border border-line relative">
-                <div className="absolute top-0 left-0 h-full w-[60%] bg-accent" />
-                {/* Marker lines */}
-                <div className="absolute top-0 left-1/4 w-px h-full bg-surface-soft" />
-                <div className="absolute top-0 left-2/4 w-px h-full bg-surface-soft" />
-                <div className="absolute top-0 left-3/4 w-px h-full bg-surface-soft" />
+             <div className="mt-3 h-3 w-full bg-line rounded-full overflow-hidden" role="progressbar" aria-label="Progress to next tier" aria-valuemin={0} aria-valuemax={pass.perTier} aria-valuenow={pass.inTier}>
+                <div className="h-full bg-violet rounded-full transition-[width] duration-500" style={{ width: `${pass.pct}%` }} />
              </div>
-             <div className="flex flex-col items-center">
-                <span className="text-[13px] text-ink-muted font-bold">Tier</span>
-                <span className="text-lg font-black text-ink-muted">43</span>
+             <p className="mt-2 text-[14px] text-ink">
+                {pass.maxed
+                  ? 'Top tier reached.'
+                  : `${(pass.perTier - pass.inTier).toLocaleString()} XP to tier ${pass.tier + 1}`}
+             </p>
+             <p className="mt-1 text-[13px] text-ink-muted">Earn XP by playing, clearing lines and claiming missions. Every 2,000 XP is a new tier.</p>
+          </div>
+       </section>
+
+       {/* What the pass adds */}
+       <section className="rounded-2xl border border-line p-4 flex flex-col gap-3" aria-labelledby="pass-premium">
+          <div className="flex items-start gap-3">
+             <div className="w-11 h-11 rounded-xl bg-violet-soft text-violet-ink flex items-center justify-center shrink-0">
+                {hasPass ? <CheckCircle2 className="w-5 h-5" aria-hidden="true" /> : <Crown className="w-5 h-5" aria-hidden="true" />}
+             </div>
+             <div className="flex-1">
+                <h3 id="pass-premium" className="font-display text-[17px] font-bold text-ink">{hasPass ? 'Forge pass unlocked' : 'Forge pass'}</h3>
+                <p className="text-[14px] text-ink mt-0.5">Adds the daily Full set mission: claim all 3 daily missions for 10 extra gems each day. One-time unlock with coins or gems; no real money.</p>
              </div>
           </div>
-       </div>
 
-       {/* Upgrades */}
-       <div className="bg-surface-soft rounded-2xl border border-line p-4">
-          <div className="flex justify-between items-center mb-4">
-             <span className="text-sm font-bold text-ink">Rewards</span>
-             <span className="text-[13px] tabular-nums text-ink-muted">
-               Balance: <strong className="text-ink">{coinBalance.toLocaleString()} Coins</strong> • <strong className="text-ink">{gemBalance.toLocaleString()} Gems</strong>
-             </span>
-          </div>
-          
-          <div className="flex flex-col gap-2">
-             <div className="flex items-center gap-3 p-3 bg-surface-soft rounded-xl border border-line">
-                <div className="w-10 h-10 bg-surface-soft rounded-lg flex items-center justify-center">
-                  <CheckCircle2 className="w-5 h-5 text-ink" />
-                </div>
-                <div className="flex-1">
-                   <p className="text-sm font-bold text-ink">Free Track</p>
-                   <p className="text-[13px] text-ink-muted">Base Rewards Active</p>
-                </div>
-                <span className="px-2 py-1 bg-surface-soft text-ink text-xs font-bold rounded">Active</span>
-             </div>
+          {!hasPass && (
+            <>
+              <p className="text-[13px] text-ink-muted tabular-nums">
+                You have {coinBalance.toLocaleString()} coins and {gemBalance.toLocaleString()} gems.
+              </p>
+              <div className="grid grid-cols-2 gap-2">
+                <button
+                  type="button"
+                  onClick={() => handleUnlock('coins')}
+                  className="min-h-[48px] px-3 rounded-xl bg-ink text-white font-display font-bold text-[15px] hover:bg-[#2a2a2a] transition-colors"
+                >
+                  {FORGE_PASS_CONFIG.costCoins.toLocaleString()} coins
+                </button>
+                <button
+                  type="button"
+                  onClick={() => handleUnlock('gems')}
+                  className="min-h-[48px] px-3 rounded-xl bg-surface border-[1.5px] border-ink text-ink font-display font-bold text-[15px] hover:bg-accent-soft transition-colors"
+                >
+                  {FORGE_PASS_CONFIG.costGems} gems
+                </button>
+              </div>
+            </>
+          )}
 
-             <div className="flex flex-col gap-3 p-3 bg-accent-soft rounded-xl border border-line relative overflow-hidden group">
-                {!hasPass && <div className="absolute inset-0 -translate-x-full group-hover:translate-x-full transition-transform duration-1000 pointer-events-none" />}
-                <div className="flex items-center gap-3 relative z-10">
-                  <div className="w-10 h-10 bg-accent-soft rounded-lg flex items-center justify-center shrink-0">
-                    {hasPass ? <CheckCircle2 className="w-4 h-4 text-ink" /> : <Lock className="w-4 h-4 text-ink" />}
-                  </div>
-                  <div className="flex-1">
-                     <p className="text-sm font-bold text-ink flex items-center gap-1">Premium Pass <Crown className="w-3 h-3" /></p>
-                     <p className="text-[13px] text-ink">Exclusive Blocks & Themes</p>
-                  </div>
-                  {hasPass && (
-                    <span className="px-2 py-1 bg-accent-soft text-ink text-xs font-bold rounded z-10">Unlocked</span>
-                  )}
-                </div>
-
-                {!hasPass && (
-                  <div className="flex flex-wrap gap-2 pt-1 relative z-10">
-                    <button
-                      onClick={() => handleUnlock('gems')}
-                      className="flex-1 py-2 px-3 bg-ink hover:bg-ink text-white text-xs font-black rounded-lg transition-colors hover:text-ink hover:text-white"
-                    >
-                      Unlock ({FORGE_PASS_CONFIG.costGems} Gems)
-                    </button>
-                    <button
-                      onClick={() => handleUnlock('coins')}
-                      className="flex-1 py-2 px-3 bg-accent hover:bg-accent text-ink text-xs font-black rounded-lg transition-colors"
-                    >
-                      Unlock ({FORGE_PASS_CONFIG.costCoins.toLocaleString()} Coins)
-                    </button>
-                  </div>
-                )}
-
-                {unlockError && (
-                  <div className="text-[13px] font-bold text-danger bg-danger/10 border border-line rounded-lg px-3 py-2 relative z-10">
-                    {unlockError}
-                  </div>
-                )}
-             </div>
-          </div>
-       </div>
+          {unlockError && (
+            <p role="alert" className="text-[14px] font-semibold text-danger bg-danger/10 rounded-xl px-3 py-2">{unlockError}</p>
+          )}
+       </section>
      </div>
   );
 };
@@ -253,7 +233,7 @@ export default function FeatureModal({ type, onClose, onPlayGame }: { type: stri
     theme: { title: "Block themes", icon: Palette, color: "text-ink", border: 'border-line', bg: 'bg-surface-soft' },
     missions: { title: "Daily missions", icon: Target, color: "text-success", border: 'border-line', bg: 'bg-success/10' },
     goals: { title: "Achievements", icon: Shield, color: "text-ink", border: 'border-line', bg: 'bg-surface-soft' },
-    events: { title: "Live events", icon: Flame, color: "text-ink", border: 'border-line', bg: 'bg-accent-soft' },
+    events: { title: "Events", icon: Flame, color: "text-ink", border: 'border-line', bg: 'bg-accent-soft' },
     ranks: { title: "Ranks", icon: Trophy, color: "text-ink", border: 'border-line', bg: 'bg-accent-soft' },
     inbox: { title: "Inbox & gifts", icon: Mail, color: "text-ink", border: 'border-line-strong', bg: 'bg-surface-soft' },
     modes: { title: "Game modes", icon: Gamepad2, color: "text-ink", border: 'border-line', bg: 'bg-surface-soft' },
@@ -340,7 +320,7 @@ export default function FeatureModal({ type, onClose, onPlayGame }: { type: stri
              {type === 'theme' && <ThemesSystem />}
              {type === 'missions' && <MissionsSystem />}
              {type === 'goals' && <AchievementsSystem />}
-             {type === 'events' && <EventsSystem />}
+             {type === 'events' && <EventsSystem onPlayGame={onPlayGame} />}
              {type === 'tournaments' && <TournamentSystem onPlayGame={onPlayGame} />}
              {type === 'ranks' && <LeaderboardSystem />}
              {type === 'profile' && <PlayerProfileSystem />}

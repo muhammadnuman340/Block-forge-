@@ -74,7 +74,7 @@ export default function DailyRewardsSystem() {
         <div className="bg-surface rounded-2xl p-4 sm:p-5 nx-float">
           <p className="text-[13px] font-semibold text-ink-muted">{state.claimedToday ? 'Claimed today' : "Today's reward"}</p>
           <h2 id="daily-title" className="font-display text-3xl font-black text-ink mt-1 flex items-center gap-2">
-            <RewardIcon type={today.type} className="w-7 h-7" />
+            <RewardIcon type={today.type} className={cn("w-7 h-7", today.type === "gems" ? "text-sky-ink" : "text-tangerine-ink")} />
             {today.label}
           </h2>
 
@@ -122,7 +122,7 @@ export default function DailyRewardsSystem() {
                 {done ? (
                   <Check className="w-5 h-5 my-1 text-ink" aria-hidden="true" />
                 ) : (
-                  <RewardIcon type={reward.type} className="w-5 h-5 my-1 text-ink" />
+                  <RewardIcon type={reward.type} className={cn("w-5 h-5 my-1", isToday ? "text-ink" : reward.type === "gems" ? "text-sky-ink" : "text-tangerine-ink")} />
                 )}
                 <span className="text-[12px] font-bold text-ink tabular-nums leading-tight">
                   {reward.amount >= 1000 ? `${reward.amount / 1000}k` : reward.amount}

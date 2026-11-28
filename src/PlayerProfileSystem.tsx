@@ -210,15 +210,14 @@ export default function PlayerProfileSystem() {
                     className="space-y-4"
                 >
                     {/* Prestige Rank Banner */}
-                    <div className="relative overflow-hidden rounded-2xl border border-line p-4 sm:p-5 flex items-center justify-between bg-surface-soft">
-                         <div className="absolute right-0 top-0 bottom-0 w-32 bg-surface-soft" />
+                    <div className="relative overflow-hidden rounded-2xl p-4 sm:p-5 flex items-center justify-between nx-stage">
                          
                          <div className="flex items-center gap-4 relative z-10">
-                             <div className="w-14 h-14 bg-surface rounded-xl flex items-center justify-center border-2 border-ink">
+                             <div className="w-14 h-14 bg-surface rounded-xl flex items-center justify-center border-[1.5px] border-ink">
                                  <Trophy className="w-7 h-7 text-ink" />
                              </div>
                              <div>
-                                 <div className="text-[13px] font-bold text-ink mb-1">Current Rank</div>
+                                 <div className="text-[13px] font-semibold text-ink mb-0.5">Rank from your best score</div>
                                  <h2 className="font-display text-2xl font-extrabold text-ink">{getRankTier(highestScore).name.charAt(0) + getRankTier(highestScore).name.slice(1).toLowerCase()}</h2>
                              </div>
                          </div>
@@ -226,12 +225,12 @@ export default function PlayerProfileSystem() {
 
                     {/* Stats Grid */}
                     <div className="grid grid-cols-2 sm:grid-cols-3 gap-3">
-                        <StatCard icon={Award} title="Best score" value={highestScore.toLocaleString()} highlight />
-                        <StatCard icon={Hexagon} title="Games played" value={lifetime.gamesPlayed.toLocaleString()} />
-                        <StatCard icon={Zap} title="Best combo" value={lifetime.bestCombo > 0 ? `×${lifetime.bestCombo}` : '—'} />
-                        <StatCard icon={LayoutGrid} title="Lines cleared" value={lifetime.linesCleared.toLocaleString()} />
-                        <StatCard icon={Star} title="Level" value={String(getLevel())} />
-                        <StatCard icon={Clock} title="Time played" value={formatPlayTime(lifetime.secondsPlayed)} />
+                        <StatCard icon={Award} title="Best score" value={highestScore.toLocaleString()} tile="bg-accent text-ink" />
+                        <StatCard icon={Hexagon} title="Games played" value={lifetime.gamesPlayed.toLocaleString()} tile="bg-sky-soft text-sky-ink" />
+                        <StatCard icon={Zap} title="Best combo" value={lifetime.bestCombo > 0 ? `×${lifetime.bestCombo}` : '—'} tile="bg-coral-soft text-coral-ink" />
+                        <StatCard icon={LayoutGrid} title="Lines cleared" value={lifetime.linesCleared.toLocaleString()} tile="bg-mint-soft text-mint-ink" />
+                        <StatCard icon={Star} title="Level" value={String(getLevel())} tile="bg-violet-soft text-violet-ink" />
+                        <StatCard icon={Clock} title="Time played" value={formatPlayTime(lifetime.secondsPlayed)} tile="bg-tangerine-soft text-tangerine-ink" />
                     </div>
 
                     {/* Completion */}
@@ -327,19 +326,16 @@ export default function PlayerProfileSystem() {
   );
 }
 
-function StatCard({ icon: Icon, title, value, highlight, color = 'text-ink' }: any) {
+function StatCard({ icon: Icon, title, value, tile = 'bg-accent-soft text-ink' }: any) {
     return (
-        <div className={cn(
-            "rounded-2xl border p-3 flex flex-col",
-            highlight ? "bg-surface-soft border-line-strong" : "bg-surface-soft border-line"
-        )}>
-            <div className="flex items-center gap-1.5 mb-2">
-                <Icon className={cn("w-3.5 h-3.5", color)} />
-                <span className="text-[13px] font-bold text-ink-muted truncate">{title}</span>
+        <div className="rounded-2xl border border-line bg-surface p-3 flex flex-col gap-2 min-w-0">
+            <div className="flex items-center gap-2 min-w-0">
+                <div className={cn("w-8 h-8 rounded-lg flex items-center justify-center shrink-0", tile)}>
+                    <Icon className="w-4 h-4" aria-hidden="true" />
+                </div>
+                <div className="text-[13px] font-semibold text-ink-muted leading-tight">{title}</div>
             </div>
-            <div className="text-base sm:text-lg font-black tracking-wide text-ink">
-                {value}
-            </div>
+            <div className="font-display text-xl font-black text-ink tabular-nums leading-tight">{value}</div>
         </div>
     )
 }

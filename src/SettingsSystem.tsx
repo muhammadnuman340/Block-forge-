@@ -105,7 +105,11 @@ const SegmentedControl = ({ options, selected, onChange, ariaLabel }: any) => {
   );
 };
 
+// While searching, rows that don't match the query hide themselves.
+const SettingsSearchContext = React.createContext('');
+
 const SettingRow = ({ icon: Icon, title, desc, children, danger, highlight, ariaLabel }: any) => {
+  const query = React.useContext(SettingsSearchContext);
   const effectiveLabel = ariaLabel || title;
   const labeledChildren = React.Children.map(children, (child) => {
     if (React.isValidElement(child)) {
@@ -129,8 +133,10 @@ const SettingRow = ({ icon: Icon, title, desc, children, danger, highlight, aria
     (c) => React.isValidElement(c) && (c.type === Slider || c.type === SegmentedControl)
   );
 
+  if (query && !`${title} ${desc ?? ''}`.toLowerCase().includes(query)) return null;
+
   return (
-    <div className={cn(
+    <div data-setting-row="" className={cn(
       "flex justify-between py-4 border-b border-line last:border-0 group gap-x-4 gap-y-3",
       isWide ? "flex-col sm:flex-row sm:items-center" : "flex-row items-center",
       highlight && "bg-surface-soft -mx-2 px-2 rounded-xl"
@@ -224,12 +230,8 @@ export default function SettingsSystem({ onClose }: { onClose?: () => void }) {
   const [reduceIntenseFreq, setReduceIntenseFreq] = useState(() => localStorage.getItem('nx_opt_reduceIntenseFreq') === 'true');
   const [softSensory, setSoftSensory] = useState(() => localStorage.getItem('nx_opt_softSensory') === 'true');
   const [lowerBass, setLowerBass] = useState(() => localStorage.getItem('nx_opt_lowerBass') === 'true');
-  const [hearingCueVibration, setHearingCueVibration] = useState(() => localStorage.getItem('nx_opt_hearingCueVibration') === 'true');
 
   // State: Visual Display
-  const [themeMode, setThemeMode] = useState(() => getStoredStr('nx_opt_themeMode', 'Dark'));
-  const [brightness, setBrightness] = useState(() => getStoredNum('nx_opt_brightness', 100));
-  const [animationLevel, setAnimationLevel] = useState(() => getStoredStr('nx_opt_anim_level', 'Max'));
   const [reduceMotion, setReduceMotion] = useState(() => localStorage.getItem('nx_opt_reduceMotion') === 'true');
   const [batterySaver, setBatterySaver] = useState(() => localStorage.getItem('nx_opt_batterySaver') === 'true');
   // Only suggest battery saver when the device really reports a low, unplugged battery.
@@ -249,24 +251,26 @@ export default function SettingsSystem({ onClose }: { onClose?: () => void }) {
       battery?.removeEventListener('chargingchange', check);
     };
   }, []);
-  const [fps, setFps] = useState(() => getStoredStr('nx_opt_fps', 'Auto'));
   const [gridContrast, setGridContrast] = useState(() => localStorage.getItem('nx_opt_gridContrast') === 'true');
   const [fullScreen, setFullScreen] = useState(() => !!document.fullscreenElement);
+  // Native apps already run full screen; only offer this where the browser supports it.
+  const fullScreenSupported = typeof document !== 'undefined' && !!document.documentElement.requestFullscreen && !(window as any).Capacitor?.isNativePlatform?.();
+  useEffect(() => {
+    const sync = () => setFullScreen(!!document.fullscreenElement);
+    document.addEventListener('fullscreenchange', sync);
+    return () => document.removeEventListener('fullscreenchange', sync);
+  }, []);
 
   // State: Gameplay
   const [confirmRestart, setConfirmRestart] = useState(() => localStorage.getItem('nx_opt_confirmRestart') !== 'false');
-  const [autoContinue, setAutoContinue] = useState(() => localStorage.getItem('nx_opt_autoContinue') !== 'false');
-  const [hints, setHints] = useState(() => localStorage.getItem('nx_opt_hints') !== 'false');
+  const [autoContinue, setAutoContinue] = useState(() => localStorage.getItem('nx_opt_autoContinue') === 'true');
+  const [hints, setHints] = useState(() => localStorage.getItem('nx_opt_idleHint') === 'true');
   const [comboPopups, setComboPopups] = useState(() => localStorage.getItem('nx_opt_comboPopups') !== 'false');
-  const [tutorialReminders, setTutorialReminders] = useState(() => localStorage.getItem('nx_opt_tutorialReminders') === 'true');
-  const [difficultyAssist, setDifficultyAssist] = useState(() => localStorage.getItem('nx_opt_difficultyAssist') !== 'false');
   const [leftHanded, setLeftHanded] = useState(() => localStorage.getItem('nx_opt_leftHanded') === 'true');
 
   // State: Controls
   const [dragSens, setDragSens] = useState(() => getStoredNum('nx_opt_dragSens', 50));
-  const [holdDelay, setHoldDelay] = useState(() => getStoredNum('nx_opt_holdDelay', 50));
-  const [inputResponsive, setInputResponsive] = useState(() => getStoredStr('nx_opt_inputResponsive', 'High'));
-  const [swipeTolerance, setSwipeTolerance] = useState(() => getStoredNum('nx_opt_swipeTolerance', 50));
+  const [inputResponsive, setInputResponsive] = useState(() => ({ Standard: 'Smooth', Relaxed: 'Smooth', High: 'Fast', Ultra: 'Instant' } as Record<string, string>)[getStoredStr('nx_opt_inputResponsive', 'Fast')] ?? getStoredStr('nx_opt_inputResponsive', 'Fast'));
   const [oneHandMode, setOneHandMode] = useState(() => localStorage.getItem('nx_opt_oneHandMode') === 'true');
 
   // State: Accessibility
@@ -279,16 +283,9 @@ export default function SettingsSystem({ onClose }: { onClose?: () => void }) {
   const [extraLargeBtns, setExtraLargeBtns] = useState(() => localStorage.getItem('nx_opt_extraLargeBtns') === 'true');
 
   // State: Account/Cloud
-  const [cloudSync, setCloudSync] = useState(() => localStorage.getItem('nx_opt_cloudSync') !== 'false');
-  const [analytics, setAnalytics] = useState(() => localStorage.getItem('nx_opt_analytics') !== 'false');
   const [username, setUsername] = useState(() => getPlayerName());
 
   // State: Notifications
-  const [dailyReminders, setDailyReminders] = useState(() => localStorage.getItem('nx_opt_dailyReminders') !== 'false');
-  const [eventAlerts, setEventAlerts] = useState(() => localStorage.getItem('nx_opt_eventAlerts') !== 'false');
-  const [friendChallenges, setFriendChallenges] = useState(() => localStorage.getItem('nx_opt_friendChallenges') !== 'false');
-  const [comeBackRewards, setComeBackRewards] = useState(() => localStorage.getItem('nx_opt_comeBackRewards') !== 'false');
-  const [newContentAnnouncements, setNewContentAnnouncements] = useState(() => localStorage.getItem('nx_opt_newContentAnnouncements') !== 'false');
 
   // Search State
   const [searchQuery, setSearchQuery] = useState('');
@@ -301,7 +298,6 @@ export default function SettingsSystem({ onClose }: { onClose?: () => void }) {
   };
 
   // State: Privacy
-  const [personalizedAds, setPersonalizedAds] = useState(() => localStorage.getItem('nx_opt_personalizedAds') === 'true');
   const [touchVibration, setTouchVibration] = useState(() => localStorage.getItem('nx_opt_touchVibration') !== 'false');
 
   const dialogRef = React.useRef<HTMLDivElement>(null);
@@ -359,18 +355,12 @@ export default function SettingsSystem({ onClose }: { onClose?: () => void }) {
     localStorage.setItem('nx_opt_reduceIntenseFreq', reduceIntenseFreq ? 'true' : 'false');
     localStorage.setItem('nx_opt_softSensory', softSensory ? 'true' : 'false');
     localStorage.setItem('nx_opt_lowerBass', lowerBass ? 'true' : 'false');
-    localStorage.setItem('nx_opt_hearingCueVibration', hearingCueVibration ? 'true' : 'false');
 
     // Visual & Gameplay
-    localStorage.setItem('nx_opt_themeMode', themeMode);
-    localStorage.setItem('nx_opt_brightness', brightness.toString());
-    localStorage.setItem('nx_opt_anim_level', animationLevel);
-    localStorage.setItem('nx_opt_fps', fps);
     localStorage.setItem('nx_opt_reduceMotion', reduceMotion ? 'true' : 'false');
     localStorage.setItem('nx_opt_batterySaver', batterySaver ? 'true' : 'false');
     localStorage.setItem('nx_opt_gridContrast', gridContrast ? 'true' : 'false');
-    localStorage.setItem('nx_opt_fullScreen', fullScreen ? 'true' : 'false');
-    localStorage.setItem('nx_opt_leftHanded', leftHanded ? 'true' : 'false');
+        localStorage.setItem('nx_opt_leftHanded', leftHanded ? 'true' : 'false');
     localStorage.setItem('nx_opt_oneHandMode', oneHandMode ? 'true' : 'false');
     localStorage.setItem('nx_opt_touchVibration', touchVibration ? 'true' : 'false');
     localStorage.setItem('nx_opt_colorblind', colorblind);
@@ -383,31 +373,16 @@ export default function SettingsSystem({ onClose }: { onClose?: () => void }) {
 
     localStorage.setItem('nx_opt_confirmRestart', confirmRestart ? 'true' : 'false');
     localStorage.setItem('nx_opt_autoContinue', autoContinue ? 'true' : 'false');
-    localStorage.setItem('nx_opt_hints', hints ? 'true' : 'false');
+    localStorage.setItem('nx_opt_idleHint', hints ? 'true' : 'false');
     localStorage.setItem('nx_opt_comboPopups', comboPopups ? 'true' : 'false');
-    localStorage.setItem('nx_opt_tutorialReminders', tutorialReminders ? 'true' : 'false');
-    localStorage.setItem('nx_opt_difficultyAssist', difficultyAssist ? 'true' : 'false');
 
     localStorage.setItem('nx_opt_dragSens', dragSens.toString());
-    localStorage.setItem('nx_opt_holdDelay', holdDelay.toString());
     localStorage.setItem('nx_opt_inputResponsive', inputResponsive);
-    localStorage.setItem('nx_opt_swipeTolerance', swipeTolerance.toString());
 
-    localStorage.setItem('nx_opt_cloudSync', cloudSync ? 'true' : 'false');
-    localStorage.setItem('nx_opt_analytics', analytics ? 'true' : 'false');
     setPlayerName(username);
-    localStorage.setItem('nx_opt_personalizedAds', personalizedAds ? 'true' : 'false');
 
-    localStorage.setItem('nx_opt_dailyReminders', dailyReminders ? 'true' : 'false');
-    localStorage.setItem('nx_opt_eventAlerts', eventAlerts ? 'true' : 'false');
-    localStorage.setItem('nx_opt_friendChallenges', friendChallenges ? 'true' : 'false');
-    localStorage.setItem('nx_opt_comeBackRewards', comeBackRewards ? 'true' : 'false');
-    localStorage.setItem('nx_opt_newContentAnnouncements', newContentAnnouncements ? 'true' : 'false');
 
     // Apply global CSS rules
-    if (themeMode === 'Light') document.documentElement.classList.add('theme-light');
-    else document.documentElement.classList.remove('theme-light');
-
     if (reduceMotion) document.documentElement.classList.add('reduce-motion');
     else document.documentElement.classList.remove('reduce-motion');
 
@@ -439,14 +414,7 @@ export default function SettingsSystem({ onClose }: { onClose?: () => void }) {
     const t = setTimeout(() => setShowSaving(false), 800);
     return () => clearTimeout(t);
   }, [
-    masterVol, sfx, music, voiceVol, ambienceVol, hapticIntensity, muteAll, nightMode, bassBoost, spatialMode, streamerSafe, musicTheme, themeMode, brightness,
-    animationLevel, reduceMotion, batterySaver, fps, gridContrast, fullScreen,
-    confirmRestart, autoContinue, hints, comboPopups, tutorialReminders, difficultyAssist, leftHanded,
-    dragSens, holdDelay, inputResponsive, swipeTolerance, oneHandMode, touchVibration,
-    largeText, colorblind, voiceCues, reducedFlashing, simpleUI, highContrast, extraLargeBtns,
-    cloudSync, analytics, username, personalizedAds,
-    dailyReminders, eventAlerts, friendChallenges, comeBackRewards, newContentAnnouncements,
-    dynamicMusic, lowBatteryAudio, calmOnlyMode, highEnergyMode, shuffleSoundtrack, headphoneMode, reduceIntenseFreq, softSensory, lowerBass, hearingCueVibration
+    masterVol, sfx, music, voiceVol, ambienceVol, hapticIntensity, muteAll, nightMode, bassBoost, spatialMode, streamerSafe, musicTheme, reduceMotion, batterySaver, gridContrast, fullScreen, confirmRestart, autoContinue, hints, comboPopups, leftHanded, dragSens, inputResponsive, oneHandMode, touchVibration, largeText, colorblind, voiceCues, reducedFlashing, simpleUI, highContrast, extraLargeBtns, username, dynamicMusic, lowBatteryAudio, calmOnlyMode, highEnergyMode, shuffleSoundtrack, headphoneMode, reduceIntenseFreq, softSensory, lowerBass
   ]);
 
   // Intercept some values for 'recent' module
@@ -468,8 +436,8 @@ export default function SettingsSystem({ onClose }: { onClose?: () => void }) {
     { id: 'support', label: 'Support & About', icon: HelpCircle, color: 'text-ink' },
   ];
 
-  const renderContent = () => {
-      switch(activeTab) {
+  const renderContent = (tab: string = activeTab) => {
+      switch(tab) {
           case 'audio': return (
               <div className="space-y-8 animate-in fade-in slide-in-from-right-4 duration-300">
                 <section>
@@ -571,25 +539,19 @@ export default function SettingsSystem({ onClose }: { onClose?: () => void }) {
                   <h3 className="text-[13px] font-semibold text-ink-muted mb-2 ml-1">Controls and feedback</h3>
                   <div className="bg-surface rounded-2xl px-3 sm:px-4 py-1 border border-line">
                     <SettingRow icon={Vibrate} title="Haptic intensity" desc="Physical feedback strength">
-                      <Slider value={hapticIntensity} onChange={wrapWithRecent(setHapticIntensity, { title: 'Haptic Intensity', desc: 'Physical feedback strength', icon: Vibrate, tab: 'audio' })} />
+                      <Slider value={hapticIntensity} onChange={wrapWithRecent(setHapticIntensity, { title: 'Haptic intensity', desc: 'Physical feedback strength', icon: Vibrate, tab: 'audio' })} />
                     </SettingRow>
                     <SettingRow icon={Target} title="Touch vibration" desc="Vibrate on grid taps">
-                      <Toggle enabled={touchVibration} onChange={wrapWithRecent(setTouchVibration, { title: 'Touch Vibration', desc: 'Vibrate on grid taps', icon: Target, tab: 'audio'})} color="nx-cyan" />
+                      <Toggle enabled={touchVibration} onChange={wrapWithRecent(setTouchVibration, { title: 'Touch vibration', desc: 'Vibrate on grid taps', icon: Target, tab: 'audio'})} color="nx-cyan" />
                     </SettingRow>
-                    <SettingRow icon={Gamepad2} title="Drag sensitivity" desc="How blocks follow your finger">
+                    <SettingRow icon={Gamepad2} title="Lift above finger" desc="How far a dragged piece sits above your finger">
                       <Slider value={dragSens} onChange={setDragSens} />
                     </SettingRow>
-                    <SettingRow icon={ArrowRight} title="Swipe tolerance" desc="Distance to trigger swipe">
-                      <Slider value={swipeTolerance} onChange={setSwipeTolerance} />
-                    </SettingRow>
-                    <SettingRow icon={Target} title="Hold-to-place time" desc="Delay before block locks">
-                      <Slider value={holdDelay} onChange={setHoldDelay} />
-                    </SettingRow>
-                    <SettingRow icon={LayoutGrid} title="One-hand mode" desc="Bring grid down closer">
+                    <SettingRow icon={LayoutGrid} title="One-hand mode" desc="Move the board lower, closer to your thumb">
                       <Toggle enabled={oneHandMode} onChange={setOneHandMode} color="nx-cyan" />
                     </SettingRow>
-                    <SettingRow icon={Zap} title="Input responsiveness" desc="Polling latency target">
-                      <SegmentedControl options={['Standard', 'High', 'Ultra']} selected={inputResponsive} onChange={setInputResponsive} />
+                    <SettingRow icon={Zap} title="Drag response" desc="How quickly a dragged piece follows your finger">
+                      <SegmentedControl options={['Smooth', 'Fast', 'Instant']} selected={inputResponsive} onChange={setInputResponsive} />
                     </SettingRow>
                   </div>
                 </section>
@@ -600,40 +562,28 @@ export default function SettingsSystem({ onClose }: { onClose?: () => void }) {
                 <section>
                   <h3 className="text-[13px] font-semibold text-ink-muted mb-2 ml-1">Display and theme</h3>
                   <div className="bg-surface rounded-2xl px-3 sm:px-4 py-1 border border-line">
-                    <SettingRow icon={Moon} title="Theme mode" desc="Base visual style">
-                      <SegmentedControl options={['Dark', 'Light', 'Neon', 'Classic']} selected={themeMode} onChange={setThemeMode} />
-                    </SettingRow>
-                    <SettingRow icon={Sun} title="Brightness override" desc="In-game lighting adjust">
-                      <Slider value={brightness} onChange={setBrightness} />
-                    </SettingRow>
-                    <SettingRow icon={MonitorPlay} title="FPS target" desc="Higher uses more battery">
-                      <SegmentedControl options={['30', '60', 'Auto']} selected={fps} onChange={setFps} />
-                    </SettingRow>
                     <SettingRow icon={Zap} title="Battery saver" desc="Reduces VFX to save power">
                       <Toggle enabled={batterySaver} onChange={setBatterySaver} color="nx-magenta" />
                     </SettingRow>
                     <SettingRow icon={LayoutGrid} title="Grid contrast" desc="Darker grid background">
                       <Toggle enabled={gridContrast} onChange={setGridContrast} color="nx-magenta" />
                     </SettingRow>
-                    <SettingRow icon={Monitor} title="Full screen mode" desc="Expands app to fill your display">
+                    {fullScreenSupported && <SettingRow icon={Monitor} title="Full screen" desc="Hide the browser bars">
                       <Toggle enabled={fullScreen} onChange={(val) => {
                         setFullScreen(val);
                         if (val) {
                           if (!document.fullscreenElement) {
-                            document.documentElement.requestFullscreen().catch(e => console.error("Fullscreen error", e));
+                            document.documentElement.requestFullscreen().catch(() => setFullScreen(false));
                           }
                         } else {
                           if (document.fullscreenElement && document.exitFullscreen) {
-                            document.exitFullscreen().catch(e => console.error("Exit fullscreen error", e));
+                            document.exitFullscreen().catch(() => {});
                           }
                         }
                       }} color="nx-magenta" />
-                    </SettingRow>
+                    </SettingRow>}
                     <SettingRow icon={MonitorOff} title="Reduce motion" desc="Disable parallax and floating">
                       <Toggle enabled={reduceMotion} onChange={setReduceMotion} color="nx-magenta" />
-                    </SettingRow>
-                    <SettingRow icon={Monitor} title="Animation level" desc="Intensity of screen shakes">
-                      <SegmentedControl options={['Off', 'Soft', 'Max']} selected={animationLevel} onChange={setAnimationLevel} />
                     </SettingRow>
                   </div>
                 </section>
@@ -665,7 +615,7 @@ export default function SettingsSystem({ onClose }: { onClose?: () => void }) {
                     
                     <div className="h-px bg-surface-soft my-4" />
                     
-                    <h4 className="text-[13px] font-bold text-ink-muted pl-2 pb-2">Audio Accessibility</h4>
+                    <h4 className="text-[13px] font-bold text-ink-muted pl-1 pb-1">Sound accessibility</h4>
                     
                     <SettingRow icon={Activity} title="Reduce intense frequencies" desc="Softer treble and high notes">
                       <Toggle enabled={reduceIntenseFreq} onChange={(v) => { setReduceIntenseFreq(v); audio.setReduceIntenseFreq(v); audio.playTap(); }} color="nx-magenta" />
@@ -679,9 +629,6 @@ export default function SettingsSystem({ onClose }: { onClose?: () => void }) {
                     <SettingRow icon={Radio} title="Mono audio (accessibility)" ariaLabel="Mono Audio (Accessibility)" desc="Force all audio to mono channel">
                       <Toggle enabled={monoAudio} onChange={(v) => { setMonoAudio(v); audio.setMonoAudio(v); audio.playTap(); }} color="nx-magenta" />
                     </SettingRow>
-                    <SettingRow icon={Smartphone} title="Hearing cue vibration sync" desc="Haptic pulses match key audio cues">
-                      <Toggle enabled={hearingCueVibration} onChange={setHearingCueVibration} color="nx-magenta" />
-                    </SettingRow>
                   </div>
                 </section>
               </div>
@@ -691,26 +638,20 @@ export default function SettingsSystem({ onClose }: { onClose?: () => void }) {
                 <section>
                   <h3 className="text-[13px] font-semibold text-ink-muted mb-2 ml-1">Gameplay</h3>
                   <div className="bg-surface rounded-2xl px-3 sm:px-4 py-1 border border-line">
-                    <SettingRow icon={Target} title="Left-handed layout" desc="Mirror quick actions">
+                    <SettingRow icon={Target} title="Left-handed layout" desc="Swap the buttons above and below the board">
                       <Toggle enabled={leftHanded} onChange={setLeftHanded} color="orange-500" />
                     </SettingRow>
                     <SettingRow icon={Check} title="Confirm restart" desc="Prompt before resetting">
                       <Toggle enabled={confirmRestart} onChange={setConfirmRestart} color="orange-500" />
                     </SettingRow>
-                    <SettingRow icon={ArrowRight} title="Auto-continue" desc="Skip 'Resume' button on launch">
+                    <SettingRow icon={ArrowRight} title="Continue on launch" desc="Open your saved game straight away when the app starts">
                       <Toggle enabled={autoContinue} onChange={setAutoContinue} color="orange-500" />
                     </SettingRow>
-                    <SettingRow icon={HelpCircle} title="Hint suggestions" desc="Glow a valid spot if stuck">
+                    <SettingRow icon={HelpCircle} title="Hint when stuck" desc="After 15 seconds without a move, show a good spot (Classic, Endless, Zen)">
                       <Toggle enabled={hints} onChange={setHints} color="orange-500" />
                     </SettingRow>
                     <SettingRow icon={Flame} title="Combo popups" desc="Show text when chaining">
                       <Toggle enabled={comboPopups} onChange={setComboPopups} color="orange-500" />
-                    </SettingRow>
-                    <SettingRow icon={HelpCircle} title="Difficulty assist" desc="Adaptive drop rates if failing">
-                      <Toggle enabled={difficultyAssist} onChange={setDifficultyAssist} color="orange-500" />
-                    </SettingRow>
-                    <SettingRow icon={MessageCircle} title="Tutorial reminders" desc="Help tips for new mechanics">
-                      <Toggle enabled={tutorialReminders} onChange={setTutorialReminders} color="orange-500" />
                     </SettingRow>
                   </div>
                 </section>
@@ -962,6 +903,14 @@ export default function SettingsSystem({ onClose }: { onClose?: () => void }) {
                          )}
                      </div>
 
+                     {searchQuery.trim() ? (
+                         <SettingsSearchContext.Provider value={searchQuery.trim().toLowerCase()}>
+                             <div className="settings-search space-y-8">
+                                 {tabs.filter(t => t.id !== 'support').map(t => <React.Fragment key={t.id}>{renderContent(t.id)}</React.Fragment>)}
+                                 <p className="settings-noresults text-[15px] text-ink-muted text-center py-8">No settings match “{searchQuery.trim()}”.</p>
+                             </div>
+                         </SettingsSearchContext.Provider>
+                     ) : (
                      <AnimatePresence mode="wait">
                          <motion.div
                             key={activeTab}
@@ -973,6 +922,7 @@ export default function SettingsSystem({ onClose }: { onClose?: () => void }) {
                             {renderContent()}
                          </motion.div>
                      </AnimatePresence>
+                     )}
                  </div>
 
                  {/* Bottom gradient fade for scrolling */}

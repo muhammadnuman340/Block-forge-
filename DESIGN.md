@@ -19,6 +19,22 @@ All colours, fonts and shadows are Tailwind theme tokens in `src/index.css`:
 | `accent-soft` | #fff8df | soft highlight fields |
 | `success` / `danger` | #157a3f / #cc2f24 | status only, always with text or an icon |
 
+### Secondary colours
+
+Taken from the block palette so the screens match the board. Use the `-soft` tint as a
+background with the matching `-ink` for the icon or text (every pair is at least 5.6:1).
+They mark *kinds* of things; yellow still means "selected", "active" or "the hero".
+
+| Family | Base / soft / ink | Means |
+| --- | --- | --- |
+| `sky` | #3b82f6 / #e8f0fe / #1d4ed8 | daily things, gems, games played, Ranks |
+| `coral` | #ff5a4e / #ffece9 / #b42318 | bonus, combos, Challenge modes |
+| `violet` | #8b5cf6 / #f1ecfe / #6d28d9 | Forge pass, level, Competitive modes, Themes |
+| `mint` | #22c55e / #e6f7ec / #166534 | always-on, lines cleared, Casual modes, Missions, privacy |
+| `tangerine` | #ff9f1c / #fff1dd / #9a4a06 | coins, gifts, Store, time played |
+
+Selected tabs, chips and options everywhere use `.nx-tab` / yellow with an ink edge.
+
 Older names (`nx-cyan`, `nx-bg`, `nx-panel`, ...) still exist and resolve to these values.
 Use the new names in new code. Never hard-code another colour in UI code.
 

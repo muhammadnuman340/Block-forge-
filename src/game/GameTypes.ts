@@ -11,7 +11,8 @@ export interface GameSettings {
   reducedFlashing: boolean;
   inputResponsive: string;
   dragSens: number;
-  holdDelay: number;
+  idleHint: boolean;
+  continueOnLaunch: boolean;
 }
 
 export interface MatchStats {
@@ -48,9 +49,10 @@ export const DEFAULT_GAME_SETTINGS: GameSettings = {
   confirmRestart: true,
   comboPopups: true,
   reducedFlashing: false,
-  inputResponsive: 'High',
+  inputResponsive: 'Fast',
   dragSens: 50,
-  holdDelay: 50,
+  idleHint: false,
+  continueOnLaunch: false,
 };
 
 export function loadGameSettings(): GameSettings {
@@ -68,9 +70,11 @@ export function loadGameSettings(): GameSettings {
     confirmRestart: localStorage.getItem('nx_opt_confirmRestart') !== 'false',
     comboPopups: localStorage.getItem('nx_opt_comboPopups') !== 'false',
     reducedFlashing: localStorage.getItem('nx_opt_reducedFlashing') === 'true',
-    inputResponsive: localStorage.getItem('nx_opt_inputResponsive') || 'High',
+    // Older saves used Standard / High / Ultra
+    inputResponsive: ({ Standard: 'Smooth', Relaxed: 'Smooth', High: 'Fast', Ultra: 'Instant' } as Record<string, string>)[localStorage.getItem('nx_opt_inputResponsive') || 'Fast'] ?? (localStorage.getItem('nx_opt_inputResponsive') || 'Fast'),
     dragSens: parseInt(localStorage.getItem('nx_opt_dragSens') || '50', 10),
-    holdDelay: parseInt(localStorage.getItem('nx_opt_holdDelay') || '50', 10),
+    idleHint: localStorage.getItem('nx_opt_idleHint') === 'true',
+    continueOnLaunch: localStorage.getItem('nx_opt_autoContinue') === 'true',
   };
 }
 

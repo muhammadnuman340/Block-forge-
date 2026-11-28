@@ -7,7 +7,9 @@ import {
   Search, Flag, Target, Crosshair, ArrowUpCircle, Dna, Image
 } from 'lucide-react';
 import { audio } from './AudioEngine';
-import { addCoins, addGems, addXp, addPowerUp, claimIdempotentReward } from './EconomyManager';
+import { addCoins, addGems, addXp, addPowerUp, claimIdempotentReward, isCampaignStageCompleted } from './EconomyManager';
+import { getLifetimeStats } from './lifetimeStats';
+import { ALL_THEMES } from './ThemesSystem';
 import { clsx, type ClassValue } from 'clsx';
 import { twMerge } from 'tailwind-merge';
 
@@ -41,87 +43,93 @@ interface Achievement {
   color: string;
 }
 
-const INITIAL_ACHIEVEMENTS: Achievement[] = [
-    // Score
-    { id: 'sc1', title: '1K Club', description: 'Reach 1,000 score.', progress: 1000, target: 1000, state: 'claimed', category: 'score', tier: 'Bronze', points: 10, reward: { type: 'coins', amount: 50 }, icon: Target, color: 'text-ink' },
-    { id: 'sc2', title: 'Ten Grand', description: 'Reach 10,000 score.', progress: 5400, target: 10000, state: 'locked', category: 'score', tier: 'Silver', points: 50, reward: { type: 'xp', amount: 500 }, icon: Target, color: 'text-ink' },
-    { id: 'sc3', title: 'Million Master', description: 'Reach 1,000,000 score.', progress: 5400, target: 1000000, state: 'locked', category: 'score', tier: 'Diamond', points: 1000, reward: { type: 'title', amount: 1, name: 'Million Master' }, icon: Target, color: 'text-ink' },
-    
-    // Combo
-    { id: 'cb1', title: 'Momentum', description: 'Achieve a 10 combo streak.', progress: 10, target: 10, state: 'unlocked', category: 'combo', tier: 'Silver', points: 20, reward: { type: 'badge', amount: 1, name: 'Streak' }, icon: Flame, color: 'text-ink' },
-    { id: 'cb2', title: 'Combo Emperor', description: 'Achieve a 25 combo streak.', progress: 12, target: 25, state: 'locked', category: 'combo', tier: 'Gold', points: 100, reward: { type: 'badge', amount: 1, name: 'Emperor' }, icon: Flame, color: 'text-ink' },
-    
+// Every achievement measures something the game really records on this device.
+type Metric = 'bestScore' | 'bestCombo' | 'lines' | 'games' | 'longestGame' | 'campaign' | 'level' | 'themes';
+
+const INITIAL_ACHIEVEMENTS: (Achievement & { metric: Metric })[] = [
+    // Score (best score in any mode)
+    { id: 'sc1', metric: 'bestScore', title: '1K club', description: 'Score 1,000 in one game.', progress: 0, target: 1000, state: 'locked', category: 'score', tier: 'Bronze', points: 10, reward: { type: 'coins', amount: 50 }, icon: Target, color: 'text-ink' },
+    { id: 'sc2', metric: 'bestScore', title: 'Ten grand', description: 'Score 10,000 in one game.', progress: 0, target: 10000, state: 'locked', category: 'score', tier: 'Silver', points: 50, reward: { type: 'xp', amount: 500 }, icon: Target, color: 'text-ink' },
+    { id: 'sc3', metric: 'bestScore', title: 'Fifty thousand', description: 'Score 50,000 in one game.', progress: 0, target: 50000, state: 'locked', category: 'score', tier: 'Diamond', points: 500, reward: { type: 'title', amount: 1, name: 'High scorer' }, icon: Crown, color: 'text-ink' },
+
+    // Combo (best combo in one game)
+    { id: 'cb1', metric: 'bestCombo', title: 'Momentum', description: 'Reach a ×5 combo.', progress: 0, target: 5, state: 'locked', category: 'combo', tier: 'Silver', points: 20, reward: { type: 'badge', amount: 1, name: 'Streak' }, icon: Flame, color: 'text-ink' },
+    { id: 'cb2', metric: 'bestCombo', title: 'Combo king', description: 'Reach a ×12 combo.', progress: 0, target: 12, state: 'locked', category: 'combo', tier: 'Gold', points: 100, reward: { type: 'badge', amount: 1, name: 'Combo king' }, icon: Flame, color: 'text-ink' },
+
     // Skill
-    { id: 'sk1', title: 'Flawless Victory', description: 'Win with no undo.', progress: 0, target: 1, state: 'locked', category: 'skill', tier: 'Gold', points: 150, reward: { type: 'frame', amount: 1, name: 'Flawless Frame' }, icon: Crosshair, color: 'text-ink' },
-    { id: 'sk2', title: 'Clean Slate', description: 'Perfect board clear.', progress: 0, target: 1, state: 'locked', category: 'skill', tier: 'Platinum', points: 300, reward: { type: 'title', amount: 1, name: 'Perfectionist' }, icon: Zap, color: 'text-ink' },
-    { id: 'sk3', title: 'Survivor', description: 'Survive 10 minutes.', progress: 6, target: 10, state: 'locked', category: 'skill', tier: 'Silver', points: 50, reward: { type: 'coins', amount: 500 }, icon: Heart, color: 'text-ink' },
+    { id: 'sk1', metric: 'lines', title: 'Line legend', description: 'Clear 1,000 lines in total.', progress: 0, target: 1000, state: 'locked', category: 'skill', tier: 'Gold', points: 150, reward: { type: 'frame', amount: 1, name: 'Legend frame' }, icon: Medal, color: 'text-ink' },
+    { id: 'sk2', metric: 'lines', title: 'Getting started', description: 'Clear 50 lines in total.', progress: 0, target: 50, state: 'locked', category: 'skill', tier: 'Bronze', points: 10, reward: { type: 'coins', amount: 100 }, icon: Medal, color: 'text-ink' },
+    { id: 'sk3', metric: 'longestGame', title: 'Survivor', description: 'Keep one game going for 10 minutes.', progress: 0, target: 10, state: 'locked', category: 'skill', tier: 'Silver', points: 50, reward: { type: 'coins', amount: 500 }, icon: Heart, color: 'text-ink' },
 
     // Progression
-    { id: 'pr1', title: 'Journey Begins', description: 'Complete 100 levels.', progress: 95, target: 100, state: 'locked', category: 'progression', tier: 'Silver', points: 100, reward: { type: 'xp', amount: 1000 }, icon: ArrowUpCircle, color: 'text-ink' },
-    { id: 'pr2', title: 'Level 50', description: 'Reach Player Level 50.', progress: 24, target: 50, state: 'locked', category: 'progression', tier: 'Gold', points: 200, reward: { type: 'shard', amount: 5 }, icon: ArrowUpCircle, color: 'text-ink' },
+    { id: 'pr1', metric: 'campaign', title: 'Campaign hero', description: 'Clear all 50 campaign stages.', progress: 0, target: 50, state: 'locked', category: 'progression', tier: 'Gold', points: 200, reward: { type: 'xp', amount: 1000 }, icon: ArrowUpCircle, color: 'text-ink' },
+    { id: 'pr2', metric: 'level', title: 'Level 25', description: 'Reach player level 25.', progress: 0, target: 25, state: 'locked', category: 'progression', tier: 'Gold', points: 200, reward: { type: 'shard', amount: 5 }, icon: ArrowUpCircle, color: 'text-ink' },
+    { id: 'pr3', metric: 'games', title: 'Regular', description: 'Finish 50 games.', progress: 0, target: 50, state: 'locked', category: 'progression', tier: 'Silver', points: 50, reward: { type: 'coins', amount: 300 }, icon: Star, color: 'text-ink' },
 
     // Collection
-    { id: 'cl1', title: 'Decorator', description: 'Unlock 10 themes.', progress: 3, target: 10, state: 'locked', category: 'collection', tier: 'Gold', points: 100, reward: { type: 'theme', amount: 1, name: 'Surprise Theme' }, icon: PackageOpen, color: 'text-ink' },
-    { id: 'cl2', title: 'Biologist', description: 'Discover 25 DNA blocks.', progress: 25, target: 25, state: 'unlocked', category: 'collection', tier: 'Platinum', points: 250, reward: { type: 'dna', amount: 100 }, icon: Dna, color: 'text-ink' },
-
-    // Event
-    { id: 'ev1', title: 'Participant', description: 'Join your first event.', progress: 1, target: 1, state: 'claimed', category: 'event', tier: 'Bronze', points: 10, reward: { type: 'coins', amount: 100 }, icon: Flag, color: 'text-ink' },
-    { id: 'ev2', title: 'Champion', description: 'Win a seasonal tournament.', progress: 0, target: 1, state: 'locked', category: 'event', tier: 'Diamond', points: 1000, reward: { type: 'title', amount: 1, name: 'Champion' }, icon: Trophy, color: 'text-ink' },
-
-    // Social
-    { id: 'so1', title: 'Social Butterfly', description: 'Add your first friend.', progress: 1, target: 1, state: 'claimed', category: 'social', tier: 'Bronze', points: 10, reward: { type: 'coins', amount: 100 }, icon: Users, color: 'text-ink' },
-    { id: 'so2', title: 'Rivalry', description: 'Beat a rival score.', progress: 0, target: 1, state: 'locked', category: 'social', tier: 'Silver', points: 50, reward: { type: 'badge', amount: 1, name: 'Rival Slayer' }, icon: Medal, color: 'text-ink' },
-
-    // Secret
-    { id: 'sec1', title: 'Living dangerously', description: 'Survive with one cell left.', progress: 0, target: 1, state: 'locked', category: 'secret', tier: 'Gold', points: 250, isSecret: true, icon: Heart, color: 'text-ink' },
-    { id: 'sec2', title: 'Night Owl', description: 'Play exactly at midnight.', progress: 1, target: 1, state: 'unlocked', category: 'secret', tier: 'Platinum', points: 500, isSecret: false, reward: { type: 'title', amount: 1, name: 'Night Owl' }, icon: Sparkles, color: 'text-ink' },
+    { id: 'cl1', metric: 'themes', title: 'Decorator', description: `Own all ${ALL_THEMES.length} block themes.`, progress: 0, target: ALL_THEMES.length, state: 'locked', category: 'collection', tier: 'Gold', points: 100, reward: { type: 'theme', amount: 1, name: 'Surprise theme' }, icon: Image, color: 'text-ink' },
 ];
 
 const ACHIEVEMENT_ICON_MAP: Record<string, any> = Object.fromEntries(
   INITIAL_ACHIEVEMENTS.map((a) => [a.id, a.icon])
 );
 
+function readMetrics(storage: Storage | null): Record<Metric, number> {
+  const stats = getLifetimeStats(storage);
+  const int = (k: string) => {
+    try {
+      const v = parseInt(storage?.getItem(k) || '0', 10);
+      return Number.isFinite(v) && v > 0 ? v : 0;
+    } catch {
+      return 0;
+    }
+  };
+  let campaign = 0;
+  for (let st = 1; st <= 50; st++) if (isCampaignStageCompleted(st, storage)) campaign++;
+  const owned = new Set(ALL_THEMES.filter(t => t.isOwned).map(t => t.id));
+  try {
+    for (let i = 0; i < (storage?.length ?? 0); i++) {
+      const k = storage!.key(i);
+      if (k && k.startsWith('nx_theme_owned_theme_') && storage!.getItem(k) === 'true') owned.add(k.slice('nx_theme_owned_'.length));
+    }
+  } catch {
+    /* storage blocked */
+  }
+  return {
+    bestScore: int('nx_best_score'),
+    bestCombo: stats.bestCombo,
+    lines: stats.linesCleared,
+    games: stats.gamesPlayed,
+    longestGame: Math.floor(stats.longestGame / 60),
+    campaign,
+    level: Math.max(1, int('nx_level')),
+    themes: owned.size,
+  };
+}
+
 export function rehydrateAchievements(
   raw: string | null,
   storage: Storage | null = typeof localStorage !== 'undefined' ? localStorage : null
 ): Achievement[] {
-  const reconcileClaimMarker = (ach: Achievement): Achievement => {
-    try {
-      if (storage && storage.getItem(`nx_claimed_reward_achievement_${ach.id}`) === 'true') {
-        return { ...ach, state: 'claimed', isSecret: false };
-      }
-    } catch {}
-    return ach;
-  };
-
-  if (!raw) return INITIAL_ACHIEVEMENTS.map(reconcileClaimMarker);
+  // Claimed state comes from the reward marker (or an older save that says claimed);
+  // progress always comes from real stats.
+  let savedClaimed = new Set<string>();
   try {
-    const parsed = JSON.parse(raw);
-    if (!Array.isArray(parsed)) return INITIAL_ACHIEVEMENTS.map(reconcileClaimMarker);
-    const savedById = new Map<string, any>();
-    for (const item of parsed) {
-      if (item && typeof item.id === 'string') {
-        savedById.set(item.id, item);
-      }
-    }
-    return INITIAL_ACHIEVEMENTS.map((base) => {
-      const saved = savedById.get(base.id);
-      if (!saved) return reconcileClaimMarker(base);
-      const validState: AchievementState =
-        saved.state === 'locked' || saved.state === 'unlocked' || saved.state === 'claimed'
-          ? saved.state
-          : base.state;
-      return reconcileClaimMarker({
-        ...base,
-        progress: typeof saved.progress === 'number' && Number.isFinite(saved.progress) ? saved.progress : base.progress,
-        state: validState,
-        isSecret: typeof saved.isSecret === 'boolean' ? saved.isSecret : base.isSecret,
-        icon: ACHIEVEMENT_ICON_MAP[base.id] || Trophy,
-      });
-    });
+    const parsed = raw ? JSON.parse(raw) : [];
+    if (Array.isArray(parsed)) savedClaimed = new Set(parsed.filter((i: any) => i && i.state === 'claimed' && typeof i.id === 'string').map((i: any) => i.id));
   } catch {
-    return INITIAL_ACHIEVEMENTS.map(reconcileClaimMarker);
+    /* corrupt save: ignore */
   }
+  const metrics = readMetrics(storage);
+  return INITIAL_ACHIEVEMENTS.map(({ metric, ...base }) => {
+    const value = metrics[metric];
+    let claimed = savedClaimed.has(base.id);
+    try {
+      if (storage?.getItem(`nx_claimed_reward_achievement_${base.id}`) === 'true') claimed = true;
+    } catch {}
+    const state: AchievementState = claimed ? 'claimed' : value >= base.target ? 'unlocked' : 'locked';
+    return { ...base, progress: Math.min(base.target, value), state, icon: ACHIEVEMENT_ICON_MAP[base.id] || Trophy };
+  });
 }
 
 export function grantAchievementReward(achId: string, reward?: Reward): boolean {
@@ -203,7 +211,6 @@ export default function AchievementsSystem() {
 
   const prestigeInfo = getPrestigeTitle(totalPrestigePoints);
 
-  const hiddenCount = achievements.filter(a => a.isSecret).length;
 
   const getTierColor = (tier: AchievementTier) => {
       switch(tier) {
@@ -321,9 +328,6 @@ export default function AchievementsSystem() {
                         style={{ width: `${completionPct}%` }}
                      />
                  </div>
-                 <div className="mt-2 text-[13px] text-ink-muted font-bold flex items-center gap-1">
-                     <Lock className="w-3 h-3" aria-hidden="true" /> {hiddenCount} hidden {hiddenCount === 1 ? 'achievement' : 'achievements'} left
-                 </div>
              </div>
          </div>
       </div>
@@ -366,9 +370,6 @@ export default function AchievementsSystem() {
                   { id: 'skill', label: 'Skill' },
                   { id: 'progression', label: 'Progress' },
                   { id: 'collection', label: 'Collection' },
-                  { id: 'event', label: 'Event' },
-                  { id: 'social', label: 'Social' },
-                  { id: 'secret', label: 'Secret' },
               ].map(cat => (
               <button
                   key={cat.id}

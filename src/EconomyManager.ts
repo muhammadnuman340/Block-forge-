@@ -7,6 +7,17 @@ export const FORGE_PASS_CONFIG = {
   costGems: 100,
 } as const;
 
+/** Pass tiers come from total XP: a new tier every 2,000 XP, up to 30. */
+export const PASS_XP_PER_TIER = 2000;
+export const PASS_MAX_TIER = 30;
+export function getPassProgress(xp: number) {
+  const safe = Math.max(0, Math.floor(Number.isFinite(xp) ? xp : 0));
+  const tier = Math.min(PASS_MAX_TIER, Math.floor(safe / PASS_XP_PER_TIER) + 1);
+  const maxed = tier >= PASS_MAX_TIER;
+  const inTier = maxed ? PASS_XP_PER_TIER : safe % PASS_XP_PER_TIER;
+  return { tier, maxed, inTier, perTier: PASS_XP_PER_TIER, pct: Math.round((inTier / PASS_XP_PER_TIER) * 100) };
+}
+
 export const DEFAULT_POWERUP_INVENTORY: Record<string, number> = {
   hammer: 2,
   undo: 5,

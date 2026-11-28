@@ -13,19 +13,26 @@ export function claimInboxGift(id: string): boolean {
   return res.claimed || res.reason === 'Reward already claimed';
 }
 
+type InboxMessage = { id: string; title: string; desc: string; isGift: boolean; time: string; link?: { href: string; label: string }; claimed?: boolean; deleted?: boolean };
+
+// Real messages only: a one-time welcome gift and where to read the privacy policy.
+const DEFAULT_INBOX: InboxMessage[] = [
+  { id: '1', title: 'Welcome to Block Forge', desc: 'A starter gift of 250 coins. Spend them on themes and power-ups in the Store.', isGift: true, time: 'Welcome' },
+  { id: 'privacy', title: 'Your privacy', desc: 'No accounts, no ads, no tracking. Your progress stays on this device.', isGift: false, time: 'Info', link: { href: '/privacy.html', label: 'Read the privacy policy' } },
+];
+
 export const InboxView = () => {
-  const [messages, setMessages] = React.useState<{id: string, title: string, desc: string, isGift: boolean, time: string, claimed?: boolean, deleted?: boolean}[]>(() => {
-    const fallback = [
-      { id: '1', title: 'System Reward', desc: 'Thanks for playing the beta. Here is a gift.', isGift: true, time: 'Just Now' },
-      { id: '2', title: 'Weekend Event Ended', desc: 'Your final rank has been calculated.', isGift: false, time: '2d ago' },
-    ];
-    const saved = localStorage.getItem('nx_inbox');
-    if (!saved) return fallback;
+  const [messages, setMessages] = React.useState<InboxMessage[]>(() => {
     try {
-      const parsed = JSON.parse(saved);
-      return Array.isArray(parsed) ? parsed : fallback;
+      const parsed = JSON.parse(localStorage.getItem('nx_inbox') || 'null');
+      if (!Array.isArray(parsed)) return DEFAULT_INBOX;
+      // Keep the player's claimed and deleted state; drop old sample messages that described events that never happened.
+      return DEFAULT_INBOX.map(def => {
+        const saved = parsed.find((m: any) => m && m.id === def.id);
+        return saved ? { ...def, claimed: Boolean(saved.claimed), deleted: Boolean(saved.deleted) } : def;
+      });
     } catch {
-      return fallback;
+      return DEFAULT_INBOX;
     }
   });
 
@@ -52,39 +59,36 @@ export const InboxView = () => {
 
   return (
     <div className="p-4 sm:p-6 flex flex-col gap-3">
-      {activeMessages.length === 0 && <p className="text-ink-muted text-center py-10 text-xs font-bold">No Messages</p>}
-      {activeMessages.map(msg => msg.isGift ? (
-        <div key={msg.id} className="bg-surface-soft border border-line p-4 rounded-2xl flex items-center gap-4 cursor-pointer hover:bg-surface-soft transition-colors relative overflow-hidden group">
-           <div className="absolute left-0 top-0 bottom-0 w-1 bg-ink" />
-           <div className="w-12 h-12 bg-surface rounded-xl flex items-center justify-center border border-line group-hover:scale-110 transition-transform">
-              <Gift className="w-6 h-6 text-ink" />
-           </div>
-           <div className="flex-1">
-              <div className="flex justify-between items-start mb-1">
-                 <h4 className="text-ink font-bold text-sm">{msg.title}</h4>
-                 <span className="text-[13px] text-ink">{msg.time}</span>
+      {activeMessages.length === 0 && <p className="text-ink-muted text-center py-10 text-[15px]">No messages</p>}
+      {activeMessages.map(msg => (
+        <div key={msg.id} className="bg-surface border border-line p-4 rounded-2xl flex flex-col gap-3">
+          <div className="flex items-start gap-3">
+            <div className={`w-11 h-11 rounded-xl flex items-center justify-center shrink-0 ${msg.isGift ? 'bg-tangerine-soft text-tangerine-ink' : 'bg-mint-soft text-mint-ink'}`}>
+              {msg.isGift ? <Gift className="w-5 h-5" aria-hidden="true" /> : <ShieldAlert className="w-5 h-5" aria-hidden="true" />}
+            </div>
+            <div className="flex-1 min-w-0">
+              <div className="flex justify-between items-start gap-2">
+                <h4 className="font-display text-[16px] font-bold text-ink leading-tight">{msg.title}</h4>
+                <span className="text-[13px] text-ink-muted shrink-0">{msg.time}</span>
               </div>
-              <p className="text-xs text-ink">{msg.desc}</p>
-           </div>
-           {msg.claimed ? (
-             <span className="px-4 py-2 text-ink font-bold text-xs">Claimed</span>
-           ) : (
-             <button onClick={() => claimGift(msg.id)} className="px-4 py-2 bg-ink hover:bg-ink text-white font-bold text-xs rounded-lg hover:text-ink hover:text-white">Claim</button>
-           )}
-        </div>
-      ) : (
-        <div key={msg.id} className="bg-surface-soft border border-line p-4 rounded-2xl flex items-center gap-4 cursor-pointer hover:bg-surface-soft transition-colors group">
-           <div className="w-12 h-12 bg-surface rounded-xl flex items-center justify-center border border-line opacity-50">
-              <Mail className="w-6 h-6 text-ink" />
-           </div>
-           <div className="flex-1 opacity-60 group-hover:opacity-100 transition-opacity">
-              <div className="flex justify-between items-start mb-1">
-                 <h4 className="text-ink font-bold text-sm">{msg.title}</h4>
-                 <span className="text-[13px] text-ink-muted">{msg.time}</span>
-              </div>
-              <p className="text-xs text-ink-muted">{msg.desc}</p>
-           </div>
-           <button onClick={(e) => { e.stopPropagation(); deleteMsg(msg.id); }} className="px-3 py-1 bg-surface-soft hover:bg-danger/10 hover:text-danger text-ink-muted font-bold text-[13px] rounded-lg">Delete</button>
+              <p className="text-[14px] text-ink-muted mt-0.5 leading-snug">{msg.desc}</p>
+            </div>
+          </div>
+          <div className="flex items-center justify-end gap-2">
+            {msg.link && (
+              <a href={msg.link.href} className="min-h-[44px] px-4 inline-flex items-center rounded-xl bg-accent-soft border-[1.5px] border-ink text-ink text-[14px] font-bold hover:bg-accent transition-colors">
+                {msg.link.label}
+              </a>
+            )}
+            {msg.isGift && (msg.claimed ? (
+              <span className="inline-flex items-center gap-1.5 text-[14px] font-semibold text-ink-muted px-2"><Check className="w-4 h-4" aria-hidden="true" /> Claimed</span>
+            ) : (
+              <button type="button" onClick={() => claimGift(msg.id)} className="min-h-[44px] px-5 rounded-xl bg-ink text-white font-display font-bold text-[15px] hover:bg-[#2a2a2a] transition-colors">Claim 250 coins</button>
+            ))}
+            {(!msg.isGift || msg.claimed) && (
+              <button type="button" onClick={() => deleteMsg(msg.id)} className="min-h-[44px] px-4 rounded-xl text-ink-muted hover:text-danger hover:bg-danger/10 text-[14px] font-semibold transition-colors">Delete</button>
+            )}
+          </div>
         </div>
       ))}
     </div>

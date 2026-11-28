@@ -413,6 +413,14 @@ export function getModesByCategory(category: ModeCategory): ModeProps[] {
         .filter((m): m is ModeProps => Boolean(m));
 }
 
+/** Category tint for mode icons: casual mint, challenge coral, competitive violet, other sky. */
+export const CATEGORY_TILE: Record<ModeCategory, string> = {
+    casual: 'bg-mint-soft text-mint-ink',
+    challenge: 'bg-coral-soft text-coral-ink',
+    competitive: 'bg-violet-soft text-violet-ink',
+    other: 'bg-sky-soft text-sky-ink',
+} as Record<ModeCategory, string>;
+
 export function getCategoryTitle(category: ModeCategory): string {
     return MODE_CATEGORY_SECTIONS.find(s => s.id === category)?.title || category;
 }
@@ -509,9 +517,10 @@ export default function GameModesSystem({ onPlayGame }: { onPlayGame?: (size: nu
 
                         <div className="flex items-center gap-4 sm:gap-6 mb-4">
                             <div className={cn(
-                                "w-16 h-16 sm:w-24 sm:h-24 rounded-2xl flex items-center justify-center shrink-0 border-[1.5px] border-ink bg-accent"
+                                "w-16 h-16 sm:w-24 sm:h-24 rounded-2xl flex items-center justify-center shrink-0",
+                                CATEGORY_TILE[detailMode.category] ?? 'bg-accent text-ink'
                             )}>
-                                <detailMode.icon className={cn("w-8 h-8 sm:w-12 sm:h-12", detailMode.color, "")} />
+                                <detailMode.icon className="w-8 h-8 sm:w-12 sm:h-12" />
                             </div>
                             <div>
                                 <h1 className="font-display text-3xl sm:text-4xl font-black text-ink leading-none">
@@ -827,7 +836,7 @@ export default function GameModesSystem({ onPlayGame }: { onPlayGame?: (size: nu
                                     if (detailMode.id === 'weekly') {
                                          if (!spendTickets(1)) {
                                               audio.playInvalid();
-                                              setTicketError('Not enough tickets. Win tickets in events to enter.');
+                                              setTicketError('You need 1 ticket. Tickets are in the Store, under Power-ups.');
                                               return;
                                          }
                                     }
@@ -903,13 +912,13 @@ export default function GameModesSystem({ onPlayGame }: { onPlayGame?: (size: nu
 
             {/* Icon Box */}
             <div className={cn(
-                "w-14 h-14 sm:w-18 sm:h-18 rounded-xl flex items-center justify-center shrink-0 border relative z-10",
-                mode.isLocked ? "bg-surface border-line" : "bg-surface-soft border-line-strong"
+                "w-14 h-14 sm:w-18 sm:h-18 rounded-xl flex items-center justify-center shrink-0 relative z-10",
+                mode.isLocked ? "bg-surface border border-line text-ink-muted" : (CATEGORY_TILE[mode.category] ?? 'bg-surface-soft text-ink')
             )}>
                 {mode.isLocked ? (
-                    <Lock className="w-7 h-7 text-ink-muted" />
+                    <Lock className="w-7 h-7" aria-hidden="true" />
                 ) : (
-                    <mode.icon className="w-7 h-7 sm:w-8 sm:h-8 text-ink" />
+                    <mode.icon className="w-7 h-7 sm:w-8 sm:h-8" />
                 )}
             </div>
 
@@ -923,7 +932,7 @@ export default function GameModesSystem({ onPlayGame }: { onPlayGame?: (size: nu
                         {mode.title}
                     </h3>
                     {mode.isLocked && (
-                        <span className="bg-danger/10 text-danger text-[13px] px-1.5 py-0.5 rounded border border-line font-bold whitespace-nowrap">Level 20 Req</span>
+                        <span className="bg-danger/10 text-danger text-[13px] px-2 py-0.5 rounded-full font-semibold whitespace-nowrap">Needs level 20</span>
                     )}
                 </div>
 

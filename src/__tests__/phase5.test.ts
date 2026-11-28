@@ -14,7 +14,7 @@ import {
   loadIsolatedSession,
 } from '../GameEngine';
 import { rehydrateAchievements } from '../AchievementsSystem';
-import { rehydrateEvents } from '../EventsSystem';
+import { msUntilNextUtcMonday, msUntilNextUtcDay, formatTimeLeft } from '../EventsSystem';
 
 class MemoryStorage implements Storage {
   private map = new Map<string, string>();
@@ -149,18 +149,13 @@ test('Phase 5 Persistence: Achievements and Events rehydrate valid icon componen
   const fallbackAchievements = rehydrateAchievements('{corrupted_json');
   assert.equal(fallbackAchievements.length, achievements.length);
 
-  // Simulate saved localStorage for Events where featuredIcon became `{}`
-  const corruptedEventsJson = JSON.stringify([
-    { id: 'e2', isParticipating: true, featuredIcon: {} },
-  ]);
-  const events = rehydrateEvents(corruptedEventsJson);
-  assert.ok(events.length >= 4);
-  for (const evt of events) {
-    assert.ok(
-      typeof evt.featuredIcon === 'function' ||
-        (typeof evt.featuredIcon === 'object' && evt.featuredIcon !== null && '$$typeof' in evt.featuredIcon),
-      `Expected valid React component featuredIcon for event ${evt.id}`
-    );
-  }
-  assert.equal(events.find((e) => e.id === 'e2')?.isParticipating, true);
+  // Events run on real UTC timers: weekly resets Monday 00:00 UTC, daily at midnight UTC
+  const wed = Date.UTC(2026, 10, 25, 12, 0); // Wednesday 25 Nov 2026, 12:00 UTC
+  assert.equal(msUntilNextUtcMonday(wed), (4 * 24 + 12) * 3_600_000);
+  const mondayMidnight = Date.UTC(2026, 10, 30, 0, 0);
+  assert.equal(msUntilNextUtcMonday(mondayMidnight), 7 * 24 * 3_600_000, 'At the reset moment the next reset is a week away');
+  assert.equal(msUntilNextUtcDay(wed), 12 * 3_600_000);
+  assert.equal(formatTimeLeft(0), 'Ended');
+  assert.equal(formatTimeLeft((2 * 24 + 3) * 3_600_000), '2d 3h left');
+  assert.equal(formatTimeLeft(90 * 60_000), '1h 30m left');
 });

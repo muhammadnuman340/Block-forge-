@@ -28,6 +28,25 @@
   --color-success: #157a3f;
   --color-danger: #cc2f24;
 
+  /* Secondary colours, taken from the block palette. Use the -soft tint as a background
+     with the matching -ink for text and icons (all pairs pass WCAG AA). Yellow stays the
+     main accent; these mark categories, rewards and stats. */
+  --color-sky: #3b82f6;
+  --color-sky-soft: #e8f0fe;
+  --color-sky-ink: #1d4ed8;
+  --color-coral: #ff5a4e;
+  --color-coral-soft: #ffece9;
+  --color-coral-ink: #b42318;
+  --color-violet: #8b5cf6;
+  --color-violet-soft: #f1ecfe;
+  --color-violet-ink: #6d28d9;
+  --color-mint: #22c55e;
+  --color-mint-soft: #e6f7ec;
+  --color-mint-ink: #166534;
+  --color-tangerine: #ff9f1c;
+  --color-tangerine-soft: #fff1dd;
+  --color-tangerine-ink: #9a4a06;
+
   /* Legacy names kept so older classes still resolve to NumanX values */
   --color-nx-cyan: #111111;
   --color-nx-magenta: #111111;
@@ -345,3 +364,7 @@ html.battery-saver .hint-cell-glow {
 .nx-tab[aria-selected="true"] { background: var(--color-accent); border-color: var(--color-ink); color: var(--color-ink); }
 .nx-tab:focus-visible { outline: 2px solid var(--color-ink); outline-offset: 2px; }
 .nx-tab svg { width: 16px; height: 16px; flex-shrink: 0; }
+
+/* Settings search: hide sections with no matching rows, and the empty message when there are matches */
+.settings-search section:not(:has([data-setting-row])) { display: none; }
+.settings-search:has([data-setting-row]) .settings-noresults { display: none; }

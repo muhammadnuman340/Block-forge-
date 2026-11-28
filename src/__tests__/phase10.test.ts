@@ -58,7 +58,7 @@ import {
 } from '../EconomyManager';
 import { ALL_THEMES, purchaseThemeById } from '../ThemesSystem';
 import { grantAchievementReward, rehydrateAchievements } from '../AchievementsSystem';
-import { claimMissionReward, rerollMissionList, rehydrateMissions } from '../MissionsSystem';
+import { claimMissionReward, buildMissions, recordDailyProgress } from '../dailyMissions';
 import { THEMES_STORE } from '../PremiumShop';
 import { claimInboxGift } from '../AdditionalFeatureViews';
 
@@ -251,7 +251,7 @@ test('Phase 10.2: All 17 power-ups & passives (8 Core, 6 Advanced, 3 Passive; 14
   assert.equal(resetRes.grid.flat().every(cell => cell === 0), true, 'Reality Reset wipes entire board to 0');
 
   // Verify GameBoard wires phoenix auto-trigger and passive perks (pass_coins, pass_combo, pass_revive)
-  assert.equal(boardSource.includes("consumePowerUp('phoenix', 1)"), true);
+  assert.equal(boardSource.includes("consumePowerUpCounted('phoenix', 1)"), true);
   assert.equal(boardSource.includes("powerUpCounts['pass_coins']"), true);
   assert.equal(boardSource.includes("powerUpCounts['pass_combo']"), true);
   assert.equal(boardSource.includes("powerUpCounts['pass_revive']"), true);
@@ -360,7 +360,7 @@ test('Phase 10.5: Phoenix Save edge-case integrity (empty center, occupied cente
 
   // 1. Validate-before-consume order in GameBoard.tsx
   const validateIdx = boardSource.indexOf("powerUpId: 'phoenix'");
-  const consumeIdx = boardSource.indexOf("if (phoenixRes.valid && consumePowerUp('phoenix', 1))");
+  const consumeIdx = boardSource.indexOf("if (phoenixRes.valid && consumePowerUpCounted('phoenix', 1))");
   assert.ok(validateIdx > 0 && consumeIdx > validateIdx, 'GameBoard must validate phoenixRes.valid BEFORE calling consumePowerUp');
 
   // 2. Failed rescue on completely empty board with 0 pressure must return valid: false and grant 0 score
@@ -839,8 +839,9 @@ test('Phase 10.9: Full Functionality Audit & Verification — Apex QA (Themes cu
   );
 
   // 4. MissionsSystem.tsx must grant power-ups on powerup reward claim and wire handleReroll & weekly tab
-  assert.equal(missionsSource.includes("mission.rewardType === 'powerup'"), true);
-  assert.equal(missionsSource.includes("addPowerUp('hammer', mission.rewardAmount)"), true);
+  const dailyMissionsSource = fs.readFileSync(path.join(ROOT_DIR, 'src', 'dailyMissions.ts'), 'utf8');
+  assert.equal(dailyMissionsSource.includes("mission.rewardType === 'powerup'"), true);
+  assert.equal(dailyMissionsSource.includes("addPowerUp('hammer', mission.rewardAmount)"), true);
   assert.equal(missionsSource.includes('displayedMissions'), true);
   assert.equal(missionsSource.includes('setMissionNotice('), true);
 
@@ -1008,25 +1009,22 @@ test('Phase 10.10: Final Release Gate — Behavioral Verification of F-AUDIT-01 
 
     // Verify rehydrateAchievements reconciles claimed state from idempotent claim markers
     const rehydratedAchs = rehydrateAchievements(null, mockStorage);
-    assert.equal(rehydratedAchs.find(a => a.id === 'cl2')?.state, 'claimed');
     assert.equal(rehydratedAchs.find(a => a.id === 'cb1')?.state, 'claimed');
-    assert.equal(rehydratedAchs.find(a => a.id === 'sec2')?.state, 'claimed');
 
     // 4. F-AUDIT-04 & F-AUDIT-08 Behavioral Verification:
-    // Mission reroll, powerup inventory grant, and Forge Pass currency upgrade
+    // Real mission progress (power-ups used in finished games), powerup inventory grant, and Forge Pass currency upgrade
     setGems(0);
     setPowerUpCount('hammer', 2);
-    const initialMissions = rehydrateMissions(null, mockStorage);
+    const initialMissions = buildMissions(mockStorage);
     const m3Before = initialMissions.find(m => m.id === 'm3')!;
     assert.equal(m3Before.progress, 0);
     assert.equal(m3Before.completed, false);
 
-    // Reroll m3 twice (0 -> 1 -> 2, target 2 -> completed: true)
-    const step1 = rerollMissionList(initialMissions, 'm3');
-    assert.equal(step1.rerolled, true);
-    assert.equal(step1.missions.find(m => m.id === 'm3')?.progress, 1);
-    const step2 = rerollMissionList(step1.missions, 'm3');
-    const m3Completed = step2.missions.find(m => m.id === 'm3')!;
+    // One game with 1 power-up, then another with 1 more (target 2 -> completed)
+    recordDailyProgress({ linesCleared: 3, maxCombo: 1, powerUpsUsed: 1 }, mockStorage);
+    assert.equal(buildMissions(mockStorage).find(m => m.id === 'm3')?.progress, 1);
+    recordDailyProgress({ linesCleared: 2, maxCombo: 2, powerUpsUsed: 1 }, mockStorage);
+    const m3Completed = buildMissions(mockStorage).find(m => m.id === 'm3')!;
     assert.equal(m3Completed.progress, 2);
     assert.equal(m3Completed.completed, true);
 

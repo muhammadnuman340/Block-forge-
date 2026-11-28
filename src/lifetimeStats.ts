@@ -4,10 +4,12 @@ export interface LifetimeStats {
   linesCleared: number;
   bestCombo: number;
   secondsPlayed: number;
+  /** Longest single game, in seconds */
+  longestGame: number;
 }
 
 const KEY = 'nx_lifetime_stats';
-const EMPTY: LifetimeStats = { gamesPlayed: 0, linesCleared: 0, bestCombo: 0, secondsPlayed: 0 };
+const EMPTY: LifetimeStats = { gamesPlayed: 0, linesCleared: 0, bestCombo: 0, secondsPlayed: 0, longestGame: 0 };
 const defaultStorage = (): Storage | null => (typeof localStorage !== 'undefined' ? localStorage : null);
 
 export function getLifetimeStats(storage: Storage | null = defaultStorage()): LifetimeStats {
@@ -15,7 +17,7 @@ export function getLifetimeStats(storage: Storage | null = defaultStorage()): Li
     const raw = JSON.parse(storage?.getItem(KEY) || 'null');
     if (!raw || typeof raw !== 'object') return { ...EMPTY };
     const n = (v: unknown) => (typeof v === 'number' && Number.isFinite(v) && v >= 0 ? Math.floor(v) : 0);
-    return { gamesPlayed: n(raw.gamesPlayed), linesCleared: n(raw.linesCleared), bestCombo: n(raw.bestCombo), secondsPlayed: n(raw.secondsPlayed) };
+    return { gamesPlayed: n(raw.gamesPlayed), linesCleared: n(raw.linesCleared), bestCombo: n(raw.bestCombo), secondsPlayed: n(raw.secondsPlayed), longestGame: n(raw.longestGame) };
   } catch {
     return { ...EMPTY };
   }
@@ -31,6 +33,7 @@ export function recordFinishedGame(
     linesCleared: s.linesCleared + Math.max(0, Math.floor(game.linesCleared || 0)),
     bestCombo: Math.max(s.bestCombo, Math.floor(game.maxCombo || 0)),
     secondsPlayed: s.secondsPlayed + Math.max(0, Math.floor(game.seconds || 0)),
+    longestGame: Math.max(s.longestGame, Math.floor(game.seconds || 0)),
   };
   try { storage?.setItem(KEY, JSON.stringify(next)); } catch { /* storage blocked */ }
   return next;
