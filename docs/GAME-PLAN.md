@@ -87,7 +87,25 @@ How to play added (untimed modes; reopen from Pause).
 simulated players and progress ("daily global leaderboards active"); the profile's friend code is a
 fixed demo value. Decide whether to label these as simulated or remove them before publishing.
 
-### Phase 3: later
+### Phase 3: done (28 Nov 2026)
+
+- Honesty: Ranks, Tournaments, Events and Friends show an "Offline practice" notice; no more "global",
+  "online" or invented player counts. Settings has no fake login, cloud sync or dead buttons: it says
+  progress is saved on this device, and offers a real backup file and a real reset (with confirmation).
+- Game over: count-up score, "New best" moment on the yellow stage, three short stats, one big
+  "Play again" (it was black text on black), "Share score".
+- Share card: 1200×630 PNG in the NumanX link-preview style. Native apps use the system share sheet
+  (`@capacitor/share` + `@capacitor/filesystem`); browsers use Web Share or download. The same helper
+  makes the Settings backup work inside the app.
+- Daily streak: real 48-hour streak rule (it never reset before), rewards that match their labels
+  (several gave 1 gem while promising chests or shards), a clear screen with today's reward, Claim,
+  a 7-day strip and "How streaks work". The menu card and header show the real streak (the menu read
+  the wrong storage key and always said "Ready").
+- Campaign map: 50 stages, 10 per page: cleared, selected, next, locked, with the real target score.
+  Replaces buttons that let you jump to unreached stages.
+- Also fixed: menu level badge defaulted to 12, leaderboard podium covered the tabs.
+
+### Later
 
 - Daily streak and calendar polish, adventure map, share-your-score card (1200×630, NumanX style).
 

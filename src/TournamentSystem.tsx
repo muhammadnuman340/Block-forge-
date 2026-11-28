@@ -1,4 +1,5 @@
 import React, { useState } from 'react';
+import { PracticeNotice } from './PracticeNotice';
 import { motion } from 'motion/react';
 import { 
   Trophy, Clock, Gift, Users, Ticket, Play, Medal, ShieldAlert,
@@ -31,7 +32,7 @@ export default function TournamentSystem({ onPlayGame }: TournamentProps) {
 
     return (
         <div className="flex flex-col h-full w-full bg-surface text-ink">
-            <div className="px-6 py-6 border-b border-line relative overflow-hidden bg-ink">
+            <div className="px-6 py-6 border-b border-line relative overflow-hidden bg-surface-soft">
                 <div className="absolute top-0 right-0 w-64 h-64 bg-surface-soft hidden rounded-full pointer-events-none" />
                 <div className="flex items-center justify-between gap-2 relative z-10 flex-wrap">
                     <h1 className="text-3xl font-black flex items-center gap-3">
@@ -55,6 +56,7 @@ export default function TournamentSystem({ onPlayGame }: TournamentProps) {
                     ))}
                 </div>
             </div>
+            <PracticeNotice className="mx-4 mt-3" />
 
             <div className="flex-1 overflow-y-auto p-4 sm:p-6 pb-24 space-y-6">
                 {tab === 'active' && (

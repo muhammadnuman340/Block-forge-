@@ -1,4 +1,5 @@
 import { getDailySeed } from './PRNG';
+import { CampaignMap } from './game/CampaignMap';
 import React, { useState } from 'react';
 import { motion, AnimatePresence } from 'motion/react';
 import { 
@@ -734,36 +735,14 @@ export default function GameModesSystem({ onPlayGame }: { onPlayGame?: (size: nu
                             )}
 
                             {detailMode.id === 'level' && (
-                                <div className="space-y-2 bg-surface-soft p-3.5 rounded-xl border border-line">
-                                    <div className="flex items-center justify-between">
-                                        <span className="text-[13px] font-black text-success">Campaign Stage</span>
-                                        <span className="text-xs font-black text-ink">Stage {campaignStage} / 50</span>
-                                    </div>
-                                    <p className="text-[13px] text-ink-muted">
-                                        Target Score: {(800 + (campaignStage - 1) * 450).toLocaleString()} PTS • Ice & Stone Obstacles Active
-                                    </p>
-                                    <div className="flex gap-1.5 pt-1">
-                                        {[1, 2, 3, 4, 5].map(st => (
-                                            <button
-                                                key={st}
-                                                type="button"
-                                                onClick={() => {
-                                                    audio.playTap();
-                                                    setCampaignStage(st);
-                                                    setCampaignStageState(st);
-                                                }}
-                                                className={cn(
-                                                    "flex-1 py-1.5 rounded-lg text-[13px] font-black border transition-all",
-                                                    campaignStage === st
-                                                        ? "bg-success/10 border-success text-success"
-                                                        : "bg-surface-soft border-line text-ink-muted hover:text-ink"
-                                                )}
-                                            >
-                                                S{st}
-                                            </button>
-                                        ))}
-                                    </div>
-                                </div>
+                                <CampaignMap
+                                    selected={campaignStage}
+                                    onSelect={(st) => {
+                                        audio.playTap();
+                                        setCampaignStage(st);
+                                        setCampaignStageState(st);
+                                    }}
+                                />
                             )}
 
                             {detailMode.id === 'puzzle' && (

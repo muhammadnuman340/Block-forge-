@@ -10,6 +10,7 @@ import { clsx, type ClassValue } from 'clsx';
 import { twMerge } from 'tailwind-merge';
 import { audio } from './AudioEngine';
 import { getPlayerName, setPlayerName } from './playerName';
+import { shareOrDownload } from './shareFile';
 
 function cn(...inputs: ClassValue[]) {
   return twMerge(clsx(inputs));
@@ -169,6 +170,27 @@ const SettingRow = ({ icon: Icon, title, desc, children, danger, highlight, aria
 };
 
 // --- Main Settings ---
+// Real local data tools (the game has no accounts or cloud).
+function exportProgressFile() {
+  const data: Record<string, string> = {};
+  for (let i = 0; i < localStorage.length; i++) {
+    const k = localStorage.key(i);
+    if (k && k.startsWith('nx_')) data[k] = localStorage.getItem(k) ?? '';
+  }
+  const blob = new Blob([JSON.stringify({ app: 'block-forge', exportedAt: new Date().toISOString(), data }, null, 2)], { type: 'application/json' });
+  void shareOrDownload(blob, `block-forge-progress-${new Date().toISOString().slice(0, 10)}.json`, 'Block Forge progress backup');
+}
+
+function resetLocalProgress() {
+  const keys: string[] = [];
+  for (let i = 0; i < localStorage.length; i++) {
+    const k = localStorage.key(i);
+    if (k && k.startsWith('nx_')) keys.push(k);
+  }
+  keys.forEach(k => localStorage.removeItem(k));
+  window.location.reload();
+}
+
 export default function SettingsSystem({ onClose }: { onClose?: () => void }) {
   // Use a local state for standalone mode if no onClose prop is provided
   const [isStandaloneOpen, setIsStandaloneOpen] = useState(false);
@@ -707,25 +729,16 @@ export default function SettingsSystem({ onClose }: { onClose?: () => void }) {
                          maxLength={14}
                        />
                     </SettingRow>
-                    <SettingRow icon={Shield} title="Account Status" desc="Currently Logged In">
-                       <span className="text-success text-xs font-bold bg-success/10 px-2 py-1 rounded border border-line">Verified</span>
+                    <SettingRow icon={Save} title="Saved on this device" desc="Progress, coins and themes are stored in this app. There is no account or cloud save.">
+                       <span className="text-ink text-[13px] font-semibold bg-surface px-2 py-1 rounded border border-line whitespace-nowrap">Local</span>
                     </SettingRow>
-                    <SettingRow icon={Cloud} title="Cloud Auto-Sync" desc="Securely backup to servers">
-                      <Toggle enabled={cloudSync} onChange={setCloudSync} color="nx-green" />
-                    </SettingRow>
-                    <SettingRow icon={Save} title="Force Backup" desc="Last sync: Just now" highlight>
-                       <button className="px-4 py-1.5 bg-surface-soft text-ink border border-line rounded-xl text-sm font-bold hover:bg-surface-soft transition-colors whitespace-nowrap">
-                        Sync Now
-                       </button>
-                    </SettingRow>
-                    <SettingRow icon={RefreshCw} title="Restore Purchases" desc="Recover past transactions">
-                       <button className="px-4 py-1.5 bg-surface-soft text-ink border border-line rounded-xl text-sm font-bold hover:bg-surface-soft transition-colors whitespace-nowrap">
-                        Restore
-                       </button>
-                    </SettingRow>
-                    <SettingRow icon={LogOut} title="Log Out" desc="Sign out of current account" danger>
-                       <button className="px-4 py-2 bg-danger/10 text-danger border border-line rounded-xl text-sm font-bold hover:bg-danger/10 transition-colors whitespace-nowrap">
-                        Log Out
+                    <SettingRow icon={Download} title="Back up progress" desc="Download a file with your progress">
+                       <button
+                         type="button"
+                         onClick={() => { exportProgressFile(); audio.playTap(); }}
+                         className="min-h-[44px] px-4 bg-surface text-ink border-[1.5px] border-ink rounded-xl text-sm font-bold hover:bg-surface-soft transition-colors whitespace-nowrap"
+                       >
+                        Download
                        </button>
                     </SettingRow>
                   </div>
@@ -755,20 +768,20 @@ export default function SettingsSystem({ onClose }: { onClose?: () => void }) {
                 <section>
                   <h3 className="text-xs tabular-nums text-success mb-2 ml-2">Privacy & Data</h3>
                   <div className="bg-surface-soft rounded-2xl p-2 sm:p-4 border border-line space-y-2">
-                    <SettingRow icon={Globe2} title="Analytics Data" desc="Help us improve Block Forge">
-                      <Toggle enabled={analytics} onChange={setAnalytics} color="nx-green" />
-                    </SettingRow>
                     <SettingRow icon={Shield} title="Ad-Free Guarantee" desc="Zero ads, trackers, or forced interrupts">
                        <span className="text-success text-xs font-bold bg-success/10 px-2 py-1 rounded border border-line">100% Ad-Free</span>
                     </SettingRow>
-                    <SettingRow icon={Download} title="Export Data" desc="Download your gameplay history">
-                       <button className="px-4 py-1.5 bg-surface-soft text-ink border border-line rounded-xl text-sm font-bold hover:bg-surface-soft transition-colors whitespace-nowrap">
-                        Request
-                       </button>
-                    </SettingRow>
-                    <SettingRow icon={AlertTriangle} title="Delete Account" desc="Irreversible deletion" danger>
-                       <button className="px-4 py-2 bg-danger/10 hover:bg-danger hover:text-ink text-danger border border-line rounded-xl text-sm font-bold transition-all whitespace-nowrap hover:text-ink hover:text-white">
-                         Delete
+                    <SettingRow icon={AlertTriangle} title="Reset progress" desc="Erase scores, coins and unlocks on this device" danger>
+                       <button
+                         type="button"
+                         onClick={() => {
+                           if (window.confirm('Reset all progress on this device? Scores, coins, gems and unlocks will be erased. This can’t be undone.')) {
+                             resetLocalProgress();
+                           }
+                         }}
+                         className="min-h-[44px] px-4 bg-surface text-danger border-[1.5px] border-danger rounded-xl text-sm font-bold hover:bg-danger hover:text-white transition-colors whitespace-nowrap"
+                       >
+                         Reset
                        </button>
                     </SettingRow>
                   </div>

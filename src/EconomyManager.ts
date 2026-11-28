@@ -904,6 +904,29 @@ export interface DailyLoginClaimResult {
  * Validates and commits a daily login reward claim with claim-marker-first ordering
  * and best-effort rollback so rapid clicks or storage write failures cannot duplicate currency.
  */
+export const STREAK_GRACE_MS = 48 * 60 * 60 * 1000;
+
+export interface DailyStreakState {
+  /** The streak day the next claim counts as (1 = first day). */
+  day: number;
+  claimedToday: boolean;
+  /** True when a previous streak lapsed (more than 48 hours since the last claim). */
+  lapsed: boolean;
+}
+
+export function getDailyStreakState(
+  storage: Storage | null = hasLocalStorage() ? localStorage : null
+): DailyStreakState {
+  if (!storage) return { day: 1, claimedToday: false, lapsed: false };
+  const stored = parseInt(safeGetItem(storage, 'nx_daily_streak') || '1', 10);
+  const day = Number.isFinite(stored) && stored >= 1 ? stored : 1;
+  const lastClaim = parseInt(safeGetItem(storage, 'nx_last_claim_date') || '', 10);
+  if (!Number.isFinite(lastClaim)) return { day, claimedToday: false, lapsed: false };
+  const claimedToday = new Date(lastClaim).toDateString() === new Date().toDateString();
+  const lapsed = !claimedToday && Date.now() - lastClaim > STREAK_GRACE_MS;
+  return { day: lapsed ? 1 : day, claimedToday, lapsed };
+}
+
 export function claimDailyLoginReward(
   currentDay: number,
   rewardType: string,
@@ -927,7 +950,13 @@ export function claimDailyLoginReward(
     }
   }
 
-  const nextDay = safeDay + 1;
+  // Streak rule: claim again within 48 hours to keep it, otherwise it starts again at day 1
+  let streakDay = safeDay;
+  if (lastClaim) {
+    const parsedTime = parseInt(lastClaim, 10);
+    if (Number.isFinite(parsedTime) && Date.now() - parsedTime > STREAK_GRACE_MS) streakDay = 1;
+  }
+  const nextDay = streakDay + 1;
   const safeAmount = Math.floor(amount);
   const isCoins = typeof rewardType === 'string' && rewardType.includes('coins');
   const targetKey = isCoins ? 'nx_coins' : 'nx_gems';

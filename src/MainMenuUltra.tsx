@@ -17,6 +17,7 @@ import {
   getBestScore,
   migrateEconomyStorage,
   subscribeToEconomyUpdates,
+  getDailyStreakState,
 } from './EconomyManager';
 import { ALL_THEMES } from './ThemesSystem';
 import { loadIsolatedSession } from './GameEngine';
@@ -102,7 +103,8 @@ export default function MainMenuUltra({ onOpenSettings, onPlayGame }: MainMenuPr
   const [username, setUsername] = useState('Player');
   const [bestScoreVal, setBestScoreVal] = useState<number>(0);
   const [activeThemeName, setActiveThemeName] = useState<string>('Neon');
-  const [dailyClaimedToday, setDailyClaimedToday] = useState<boolean>(false);
+  const [dailyStreak, setDailyStreak] = useState(() => getDailyStreakState());
+  const dailyClaimedToday = dailyStreak.claimedToday;
   const [savedSessionScore, setSavedSessionScore] = useState<number | null>(null);
   const [resetCountdown, setResetCountdown] = useState<string>(() => getUtcResetCountdown());
   const [showSplash] = useState<boolean>(() => {
@@ -119,7 +121,7 @@ export default function MainMenuUltra({ onOpenSettings, onPlayGame }: MainMenuPr
     migrateEconomyStorage();
     setVoiceCues(localStorage.getItem('nx_opt_voiceCues') === 'true');
     setUsername(getPlayerName());
-    setLevel(localStorage.getItem('nx_level') || '12');
+    setLevel(localStorage.getItem('nx_level') || '1');
 
     const updateBalances = () => {
       const currentXp = getXp();
@@ -129,15 +131,14 @@ export default function MainMenuUltra({ onOpenSettings, onPlayGame }: MainMenuPr
       setXpNum(currentXp);
       setTickets(getTickets().toString());
       setBestScoreVal(getBestScore(selectedGridSize));
-      setLevel(localStorage.getItem('nx_level') || '12');
+      setLevel(localStorage.getItem('nx_level') || '1');
       setUsername(getPlayerName());
 
       const savedThemeId = localStorage.getItem('nx_active_theme');
       const foundTheme = ALL_THEMES.find(t => t.id === savedThemeId) || ALL_THEMES[0];
       setActiveThemeName(foundTheme?.title?.split(' ')[0] || 'Neon');
 
-      const todayKey = new Date().toISOString().slice(0, 10);
-      setDailyClaimedToday(localStorage.getItem('nx_daily_last_claim') === todayKey);
+      setDailyStreak(getDailyStreakState());
 
       const savedRun = loadIsolatedSession(localStorage, 'endless', selectedGridSize);
       setSavedSessionScore(savedRun && savedRun.score > 0 ? savedRun.score : null);
@@ -210,7 +211,8 @@ export default function MainMenuUltra({ onOpenSettings, onPlayGame }: MainMenuPr
   };
 
   const bestScore = bestScoreVal > 0 ? bestScoreVal.toLocaleString() : '0';
-  const streakCount = localStorage.getItem('nx_daily_streak') || '1';
+  // Days claimed in a row (0 when the streak lapsed or nothing has been claimed yet)
+  const streakCount = dailyStreak.lapsed ? 0 : Math.max(0, dailyStreak.day - 1);
   const rankProgress = getRankProgress(bestScoreVal);
   const passTier = Math.min(30, Math.max(1, Math.floor(xpNum / 2000) + 1));
 
@@ -280,7 +282,7 @@ export default function MainMenuUltra({ onOpenSettings, onPlayGame }: MainMenuPr
                   </div>
                   <div className="flex items-center gap-1 text-[13px] text-ink-muted tabular-nums tabular-nums">
                      <Flame className="w-3 h-3 text-ink fill-ink shrink-0" />
-                     <span className="text-ink font-bold">{streakCount}d</span>
+                     <span className="text-ink font-bold" aria-label={`${streakCount}-day streak`}>{streakCount}d</span>
                      <span className="text-ink-muted">•</span>
                      <span className="text-ink font-semibold">{xp} XP</span>
                   </div>
@@ -532,7 +534,7 @@ export default function MainMenuUltra({ onOpenSettings, onPlayGame }: MainMenuPr
                            Daily
                         </span>
                         <span className={`tabular-nums text-[13px] font-bold ${dailyClaimedToday ? 'text-ink-muted' : 'text-ink'}`}>
-                           {dailyClaimedToday ? 'Claimed' : 'Ready'}
+                           {dailyClaimedToday ? `Day ${Math.max(1, dailyStreak.day - 1)} · claimed` : `Day ${dailyStreak.day} · ready`}
                         </span>
                      </div>
                   </motion.button>

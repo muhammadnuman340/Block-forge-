@@ -70,6 +70,12 @@ test('Phase 5 Economy: Atomic daily login reward claim blocks duplicate claims a
   assert.equal(day8.claimed, true);
   assert.equal(day8.nextDay, 9);
   assert.equal(store.getItem('nx_gems'), '12');
+
+  // Missing more than 48 hours restarts the streak at day 1 (the claim counts as day 1)
+  store.setItem('nx_last_claim_date', String(Date.now() - 50 * 60 * 60 * 1000));
+  const afterGap = claimDailyLoginReward(9, 'coins', 500, store);
+  assert.equal(afterGap.claimed, true);
+  assert.equal(afterGap.nextDay, 2);
 });
 
 test('Phase 5 Economy: Event Shop items spend Event Tokens rather than Coins', () => {

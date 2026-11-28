@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from 'react';
+import { PracticeNotice } from './PracticeNotice';
 import { motion, AnimatePresence } from 'motion/react';
 import { 
   Flame, Clock, CalendarDays, Gift, Zap, 
@@ -49,7 +50,7 @@ const INITIAL_EVENTS: GameEvent[] = [
   {
     id: 'e1',
     title: 'Neon Nights Festival',
-    description: 'A 2-week celebration of arcade classics. Collect neon tokens to unlock retro synthwave themes and exclusive avatars. Daily global leaderboards active!',
+    description: 'A 2-week celebration of arcade classics. Collect neon tokens to unlock retro synthwave themes and exclusive avatars.',
     type: 'seasonal',
     state: 'active',
     startTime: Date.now() - 3 * 24 * 60 * 60 * 1000,
@@ -99,7 +100,7 @@ const INITIAL_EVENTS: GameEvent[] = [
   },
   {
     id: 'e4',
-    title: 'Global Combos Marathon',
+    title: 'Combos marathon',
     description: 'Community Event: Reach 10 Million total combos as a community to unlock a free legendary theme for everyone.',
     type: 'collection',
     state: 'active',
@@ -213,6 +214,8 @@ export default function EventsSystem() {
                 <p className="text-xs text-ink-muted mt-1">Limited-time challenges & festivals.</p>
              </div>
          </div>
+
+         <PracticeNotice className="relative z-10" />
 
          {/* Tabs */}
          <div className="flex bg-surface-soft p-1 rounded-xl w-full border border-line relative z-10">

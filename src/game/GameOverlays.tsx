@@ -1,4 +1,6 @@
 import React from 'react';
+import { renderScoreCard } from './scoreCard';
+import { shareOrDownload } from '../shareFile';
 import { motion, AnimatePresence } from 'motion/react';
 import {
   Flame,
@@ -9,6 +11,7 @@ import {
   CheckCircle2,
   Repeat,
   Home,
+  Share2,
   ShieldAlert,
   Play,
   Settings,
@@ -23,6 +26,12 @@ import { getRankTier, getTacticalCoachFeedback, type MatchStats } from './GameTy
 function cn(...inputs: ClassValue[]) {
   return twMerge(clsx(inputs));
 }
+
+const MODE_LABELS: Record<string, string> = {
+  classic: 'Classic', endless: 'Endless', zen: 'Zen', time_attack: 'Blitz', survival: 'Survival',
+  level: 'Campaign', campaign: 'Campaign', ghost: 'Ghost rival', event: 'Neon clash', weekly: 'Tournament',
+  daily: 'Daily', puzzle: 'Puzzle lab', dna: 'DNA lab', hardcore: 'Hardcore',
+};
 
 export interface GameOverModalProps {
   isOpen: boolean;
@@ -45,6 +54,7 @@ export interface GameOverModalProps {
   onNextPuzzleStage: () => void;
   onRetry: () => void;
   onGoBack: () => void;
+  gridSize?: number;
 }
 
 export const GameOverModal = React.memo((props: GameOverModalProps) => {
@@ -69,10 +79,31 @@ export const GameOverModal = React.memo((props: GameOverModalProps) => {
     onNextPuzzleStage,
     onRetry,
     onGoBack,
+    gridSize = 8,
   } = props;
 
   const rankTier = getRankTier(score);
-  const efficiency = stats.blocksPlaced > 0 ? Math.round((stats.linesCleared / stats.blocksPlaced) * 100) : 0;
+  const rankName = rankTier.name.charAt(0) + rankTier.name.slice(1).toLowerCase();
+  const [shareState, setShareState] = React.useState<'idle' | 'working' | 'shared' | 'downloaded' | 'error'>('idle');
+  React.useEffect(() => { if (isOpen) setShareState('idle'); }, [isOpen]);
+
+  const handleShare = async () => {
+    setShareState('working');
+    try {
+      const blob = await renderScoreCard({
+        score,
+        isNewBest: Boolean(stats.isNewBest),
+        modeLabel: MODE_LABELS[gameMode] ?? 'Block Forge',
+        gridSize,
+        linesCleared: stats.linesCleared,
+        maxCombo: stats.maxCombo,
+      });
+      const res = await shareOrDownload(blob, `block-forge-${score}.png`, `I scored ${score.toLocaleString()} in Block Forge.`);
+      setShareState(res === 'cancelled' ? 'idle' : res);
+    } catch {
+      setShareState('error');
+    }
+  };
 
   return (
     <AnimatePresence>
@@ -95,121 +126,74 @@ export const GameOverModal = React.memo((props: GameOverModalProps) => {
             transition={{ type: 'spring', stiffness: 420, damping: 28 }}
             className="w-full max-w-sm bg-surface border border-line rounded-3xl p-6 relative overflow-hidden focus:outline-none max-h-[92vh] overflow-y-auto thin-scrollbar"
           >
-            <div className="absolute inset-0 pointer-events-none bg-surface-soft" />
             {stats.isNewBest && (
-              <div className="absolute inset-0 pointer-events-none bg-accent-soft" />
+              <div className="nx-stage -mx-6 -mt-6 mb-5 px-6 pt-6 pb-5 rounded-t-3xl flex items-center justify-center">
+                <span className="bg-surface text-ink font-display font-extrabold text-base px-3 py-1 rounded-xl border-2 border-ink">New best</span>
+              </div>
             )}
 
             <div className="relative z-10 flex flex-col items-center">
-              <h2 className="text-3xl font-black font-display tracking-tight text-ink mb-1.5 text-center">
+              <h2 className="text-[28px] leading-tight font-black font-display text-ink mb-1 text-center">
                 {gameMode === 'daily'
                   ? 'Daily complete'
                   : gameMode === 'time_attack' && sessionTime === 0
-                    ? "Time's up blitz complete"
+                    ? "Time's up"
                     : gameMode === 'level' || gameMode === 'campaign'
                       ? campaignWon
-                        ? `STAGE ${campaignStage} CLEARED!`
-                        : `STAGE ${campaignStage} FAILED`
+                        ? `Stage ${campaignStage} cleared`
+                        : `Stage ${campaignStage} not cleared`
                       : gameMode === 'puzzle'
                         ? puzzleStatus === 'solved'
-                          ? `PUZZLE #${puzzleStage} SOLVED!`
-                          : 'Puzzle failed'
+                          ? `Puzzle ${puzzleStage} solved`
+                          : 'Puzzle not solved'
                         : stats.isNewBest
-                          ? 'New record'
-                          : 'Game over'}
+                          ? 'You beat your best'
+                          : 'No more moves'}
               </h2>
-              <p className="text-ink-muted text-xs sm:text-sm font-medium mb-5 text-center">
+              <p className="text-ink-muted text-[15px] mb-4 text-center">
                 {gameMode === 'puzzle'
                   ? puzzleStatus === 'solved'
-                    ? 'Brilliant tactical execution within the 3-move budget!'
-                    : 'You ran out of moves or legal placements before clearing the target.'
+                    ? 'Solved within 3 moves.'
+                    : 'You ran out of moves before clearing the board.'
                   : gameMode === 'level' || gameMode === 'campaign'
                     ? campaignWon
-                      ? `Target score ${campaignTargetScore.toLocaleString()} achieved!`
-                      : `Target was ${campaignTargetScore.toLocaleString()} pts. Try again!`
-                    : stats.isNewBest
-                      ? 'Incredible run! You set a new personal best.'
-                      : 'Great effort. Ready for another run?'}
+                      ? `You reached the target of ${campaignTargetScore.toLocaleString()}.`
+                      : `The target was ${campaignTargetScore.toLocaleString()} points.`
+                    : 'None of your pieces fit on the board.'}
               </p>
 
-              {/* Main Score Summary */}
-              <div className="w-full bg-surface rounded-2xl border border-line p-4 mb-4 relative overflow-hidden flex flex-col items-center">
-                {stats.isNewBest && (
-                  <div className="absolute inset-0 border-2 border-ink rounded-2xl opacity-50 pointer-events-none" />
-                )}
-                <span className="text-ink-muted text-[13px] font-bold mb-1">
-                  Final Score
+              {/* Score */}
+              <div className="w-full flex flex-col items-center mb-4">
+                <span className="text-ink-muted text-[13px] font-semibold">Score</span>
+                <span className="text-6xl font-black font-display tracking-tight tabular-nums text-ink leading-none mt-1">
+                  <AnimatedCounter value={score} />
                 </span>
-                <div className="flex items-center gap-3">
-                  <span
-                    className={cn(
-                      'text-5xl font-black font-display tracking-tighter tabular-nums',
-                      stats.isNewBest ? 'text-ink' : 'text-ink'
-                    )}
-                  >
-                    <AnimatedCounter value={score} />
-                  </span>
-                  <div
-                    className={cn(
-                      'px-2 py-1 rounded text-[13px] font-black flex items-center',
-                      rankTier.bg,
-                      rankTier.color,
-                      rankTier.glow
-                    )}
-                  >
-                    {rankTier.name}
-                  </div>
-                </div>
-                <div className="flex items-center justify-between w-full px-3 text-xs font-bold text-ink-muted mt-3 pt-2.5 border-t border-line tabular-nums">
-                  <span>Best score</span>
-                  <span className="text-ink">{bestScore.toLocaleString()}</span>
+                <div className="mt-3 flex items-center gap-2 text-[14px] text-ink">
+                  <span className="px-2.5 min-h-[26px] inline-flex items-center rounded-full border border-line font-semibold">{rankName}</span>
+                  <span className="text-ink-muted">Best <span className="text-ink font-semibold tabular-nums">{bestScore.toLocaleString()}</span></span>
                 </div>
               </div>
 
-              {/* Match Telemetry Grid */}
-              <div className="grid grid-cols-2 gap-2.5 w-full mb-4">
-                <div className="bg-surface-soft rounded-xl p-2.5 flex flex-col items-center">
-                  <Flame className="w-4 h-4 text-ink mb-1" />
-                  <span className="text-base font-bold text-ink tabular-nums">
-                    <AnimatedCounter value={stats.maxCombo} />
-                  </span>
-                  <span className="text-[13px] font-medium text-ink-muted">Max Combo</span>
+              {/* Short stats, divided by hairlines (no cards in cards) */}
+              <dl className="w-full grid grid-cols-3 divide-x divide-line border-y border-line py-3 mb-4 text-center">
+                <div>
+                  <dt className="text-[13px] text-ink-muted">Lines</dt>
+                  <dd className="font-display text-xl font-extrabold tabular-nums">{stats.linesCleared}</dd>
                 </div>
-                <div className="bg-surface-soft rounded-xl p-2.5 flex flex-col items-center">
-                  <Zap className="w-4 h-4 text-ink mb-1" />
-                  <span className="text-base font-bold text-ink tabular-nums">
-                    <AnimatedCounter value={stats.linesCleared} />
-                  </span>
-                  <span className="text-[13px] font-medium text-ink-muted">Lines Cleared</span>
+                <div>
+                  <dt className="text-[13px] text-ink-muted">Best combo</dt>
+                  <dd className="font-display text-xl font-extrabold tabular-nums">{stats.maxCombo > 1 ? `×${stats.maxCombo}` : '—'}</dd>
                 </div>
-                <div className="bg-surface-soft rounded-xl p-2.5 flex flex-col items-center">
-                  <Target className="w-4 h-4 text-success mb-1" />
-                  <span className="text-base font-bold text-ink tabular-nums">
-                    <AnimatedCounter value={stats.megaClears} />
-                  </span>
-                  <span className="text-[13px] font-medium text-ink-muted">Mega Clears</span>
+                <div>
+                  <dt className="text-[13px] text-ink-muted">Time</dt>
+                  <dd className="font-display text-xl font-extrabold tabular-nums">{Math.floor(sessionTime / 60)}:{String(sessionTime % 60).padStart(2, '0')}</dd>
                 </div>
-                <div className="bg-surface-soft rounded-xl p-2.5 flex flex-col items-center">
-                  <Award className="w-4 h-4 text-ink mb-1" />
-                  <span className="text-base font-bold text-ink tabular-nums">{efficiency}%</span>
-                  <span className="text-[13px] font-medium text-ink-muted">Efficiency</span>
-                </div>
-              </div>
+              </dl>
 
-              {/* Data-Driven Tips */}
-              <div className="w-full bg-surface-soft border border-line rounded-xl p-3 mb-5 flex items-start gap-2.5">
-                <div className="bg-surface-soft p-1.5 rounded-lg shrink-0">
-                  <Sparkles className="w-4 h-4 text-ink" />
-                </div>
-                <div className="flex flex-col">
-                  <span className="text-ink-muted text-[13px] font-bold mb-0.5">
-                    Tips
-                  </span>
-                  <p className="text-ink text-xs leading-relaxed">
-                    {getTacticalCoachFeedback(stats, overdriveActivations)}
-                  </p>
-                </div>
-              </div>
+              <p className="w-full text-[14px] text-ink leading-relaxed mb-5 flex gap-2">
+                <Sparkles className="w-4 h-4 mt-0.5 shrink-0" aria-hidden="true" />
+                <span>{getTacticalCoachFeedback(stats, overdriveActivations)}</span>
+              </p>
 
               {/* Primary Actions */}
               <div className="w-full flex flex-col gap-2.5">
@@ -219,10 +203,10 @@ export const GameOverModal = React.memo((props: GameOverModalProps) => {
                   !campaignWon && (
                     <button
                       onClick={onRevive}
-                      className="w-full py-3 rounded-xl font-black text-white tracking-wide transition-all flex items-center justify-center gap-2 border border-success bg-success"
+                      className="w-full min-h-[52px] rounded-xl font-display font-bold text-white transition-colors flex items-center justify-center gap-2 border border-success bg-success"
                     >
-                      <Zap className="w-4 h-4 fill-ink" />
-                      Second wind (clear center)
+                      <Zap className="w-4 h-4" />
+                      Continue (clears the centre)
                     </button>
                   )}
                 {(gameMode === 'level' || gameMode === 'campaign') && campaignWon && (
@@ -246,16 +230,11 @@ export const GameOverModal = React.memo((props: GameOverModalProps) => {
                 {gameMode !== 'daily' ? (
                   <button
                     onClick={onRetry}
-                    className={cn(
-                      'w-full rounded-xl font-black text-ink text-base tracking-wide transition-all flex items-center justify-center gap-2',
-                      continuesUsed < 1 && gameMode !== 'weekly'
-                        ? 'py-3 bg-ink hover:bg-ink border border-ink hover:text-ink hover:text-white'
-                        : 'py-3.5 bg-ink hover:bg-ink hover:text-ink hover:text-white'
-                    )}
+                    className="w-full min-h-[52px] rounded-xl font-display font-bold text-white text-lg bg-ink hover:bg-[#2a2a2a] transition-colors flex items-center justify-center gap-2"
                   >
                     <Repeat className="w-5 h-5" />
                     {gameMode === 'weekly'
-                      ? 'RETRY (1 TICKET)'
+                      ? 'Retry (1 ticket)'
                       : gameMode === 'puzzle'
                         ? 'Reset puzzle'
                         : 'Play again'}
@@ -267,11 +246,35 @@ export const GameOverModal = React.memo((props: GameOverModalProps) => {
                 )}
 
                 <button
+
+                  type="button"
+
+                  onClick={handleShare}
+
+                  disabled={shareState === 'working'}
+
+                  className="w-full min-h-[52px] rounded-xl font-display font-bold text-ink text-base bg-surface border-[1.5px] border-ink hover:bg-surface-soft transition-colors flex items-center justify-center gap-2 disabled:opacity-60"
+
+                >
+
+                  <Share2 className="w-4 h-4" aria-hidden="true" />
+
+                  {shareState === 'working' ? 'Making image…' : 'Share score'}
+
+                </button>
+
+                <p role="status" className="text-[13px] text-center text-ink-muted min-h-[1em]">
+
+                  {shareState === 'downloaded' ? 'Image saved to your downloads.' : shareState === 'shared' ? 'Shared.' : shareState === 'error' ? 'Could not make the image. Try again.' : ''}
+
+                </p>
+
+                <button
                   onClick={onGoBack}
-                  className="w-full py-3 rounded-xl bg-surface hover:bg-surface font-bold text-ink text-sm transition-all flex items-center justify-center gap-2 border border-line"
+                  className="w-full min-h-[44px] rounded-xl bg-surface hover:underline font-semibold text-ink text-sm transition-all flex items-center justify-center gap-2 border-0 border-line"
                 >
                   <Home className="w-4 h-4" />
-                  Return to Main Menu
+                  Main menu
                 </button>
               </div>
             </div>

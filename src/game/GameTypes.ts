@@ -87,13 +87,13 @@ export function getRankTier(s: number): RankTierInfo {
 export function getTacticalCoachFeedback(stats: MatchStats, overdriveActivations: number): string {
   const efficiency = stats.blocksPlaced > 0 ? Math.round((stats.linesCleared / stats.blocksPlaced) * 100) : 0;
   if (stats.megaClears >= 2) {
-    return `Outstanding spatial setup — ${stats.megaClears} Mega Clears! Keep chaining cross-clears during Power meter for massive multipliers.`;
+    return `Outstanding spatial setup — ${stats.megaClears} Mega Clears. Keep chaining cross-clears during Power meter for massive multipliers.`;
   }
   if (stats.maxCombo >= 4) {
-    return `Strong ${stats.maxCombo}x combo streak! Use the Hold (H) to stash awkward 3×3 or L-pieces until a line is ready.`;
+    return `Strong ${stats.maxCombo}× combo streak. Use the Hold (H) to stash awkward 3×3 or L-pieces until a line is ready.`;
   }
   if (overdriveActivations >= 1) {
-    return `You triggered Power meter ${overdriveActivations}×! Save multi-line clears while Overdrive is active to extend the 1.5× surge.`;
+    return `You triggered Power meter ${overdriveActivations}×. Save multi-line clears while Overdrive is active to extend the 1.5× surge.`;
   }
   if (efficiency >= 35) {
     return `Sharp ${efficiency}% clear efficiency. Keep the center 4×4 clear so rare shapes always have landing room.`;

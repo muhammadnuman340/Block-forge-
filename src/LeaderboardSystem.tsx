@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from 'react';
+import { PracticeNotice } from './PracticeNotice';
 import { motion, AnimatePresence } from 'motion/react';
 import { 
   Trophy, Search, ChevronRight, UserCircle2, 
@@ -125,10 +126,12 @@ export default function LeaderboardSystem() {
         )}
       </AnimatePresence>
 
+      <PracticeNotice className="mx-4 mt-3" />
+
       {/* Category Tabs */}
       <div className="flex px-4 py-3 overflow-x-auto gap-2 thin-scrollbar border-b border-line shrink-0 bg-surface-soft">
          {[
-           { id: 'global', label: 'Global', icon: Trophy },
+           { id: 'global', label: 'All-time', icon: Trophy },
            { id: 'daily', label: 'Daily', icon: Clock },
            { id: 'weekly', label: 'Weekly', icon: Sparkles },
            { id: 'monthly', label: 'Monthly', icon: Crown },
@@ -157,7 +160,7 @@ export default function LeaderboardSystem() {
       </div>
 
       {/* Podium Area */}
-      <div className="pt-8 pb-4 px-4 flex justify-center items-end h-56 sm:h-64 shrink-0 relative">
+      <div className="pt-6 pb-4 px-4 flex justify-center items-end shrink-0 relative overflow-hidden">
           <div className="absolute inset-0 pointer-events-none bg-surface-soft" />
           
           {/* Rank 2 */}
@@ -188,11 +191,8 @@ export default function LeaderboardSystem() {
           {/* Rank 1 */}
           {top3[0] && (
               <div className="flex-1 flex flex-col items-center relative z-20 mx-2 hover:-translate-y-1 transition-transform cursor-pointer">
-                 <motion.div animate={{ y: [-2, 2, -2] }} transition={{ repeat: Infinity, duration: 2, ease: "easeInOut" }}>
-                    <Crown className="w-8 h-8 text-ink mb-1" />
-                 </motion.div>
+                 <Crown className="w-8 h-8 text-ink mb-1" aria-hidden="true" />
                  <div className="w-16 h-16 rounded-full outline outline-[4px] outline-ink flex items-center justify-center font-black text-3xl mb-2 relative bg-accent">
-                    <Sparkles className="absolute inset-0 w-full h-full text-ink-muted p-1" />
                     <span className="relative z-10 text-ink">{top3[0].avatar}</span>
                     {['country', 'global'].includes(category) && top3[0].country && (
                          <div className="absolute -bottom-1 -right-1 text-[11px] bg-surface border border-line-strong rounded px-1.5 font-sans font-bold">
@@ -252,7 +252,7 @@ export default function LeaderboardSystem() {
                  ) : (
                     <>
                       <Globe2 className="w-4 h-4 text-ink" />
-                      <span className="text-xs text-ink">Standings: <span className="text-ink font-bold">Your Local Best vs Simulated Bracket</span></span>
+                      <span className="text-xs text-ink">Standings: <span className="text-ink font-bold">Your best vs simulated players</span></span>
                     </>
                  )}
               </div>
@@ -277,7 +277,7 @@ export default function LeaderboardSystem() {
                   <Search className="w-4 h-4 text-ink-muted absolute left-3 top-1/2 -translate-y-1/2" />
                   <input 
                      type="text" 
-                     placeholder="Search Global Player..." 
+                     placeholder="Search players" 
                      value={search}
                      onChange={(e) => setSearch(e.target.value)}
                      className="w-full bg-surface-soft border border-line rounded-xl py-2.5 pl-10 pr-4 text-sm text-ink placeholder:text-ink-muted focus:outline-none focus:border-ink focus:bg-surface-soft transition-all font-medium"

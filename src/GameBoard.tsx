@@ -3664,6 +3664,7 @@ export default function GameBoard({ onGoBack, onOpenSettings, gridSize = 8, game
                 bestScore={bestScore}
                 sessionTime={sessionTime}
                 stats={stats}
+                gridSize={gridSize}
                 overdriveActivations={overdrive.activations}
                 campaignStage={campaignConfig.stage}
                 campaignTargetScore={campaignConfig.targetScore}

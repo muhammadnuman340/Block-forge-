@@ -1,4 +1,5 @@
 import React from 'react';
+import { PracticeNotice } from './PracticeNotice';
 import { motion } from 'motion/react';
 import { 
   CheckCircle2, Target, Trophy, Flame, Gift, Sword, Users, Box, Star, 
@@ -256,7 +257,7 @@ export const SocialView = () => {
   const [friends, setFriends] = React.useState(() => {
     const fallback = [
       { name: "NeonRider", rank: "Platinum", status: "In Match", color: "text-ink", bg: "bg-accent" },
-      { name: "CubeMaster", rank: "Gold", status: "Online", color: "text-success", bg: "bg-success" },
+      { name: "CubeMaster", rank: "Gold", status: "Simulated", color: "text-ink-muted", bg: "bg-line-strong" },
     ];
     const saved = localStorage.getItem('nx_friends');
     if (!saved) return fallback;
@@ -283,7 +284,7 @@ export const SocialView = () => {
   const addFriend = (e: React.FormEvent) => {
     e.preventDefault();
     if (newFriend.trim() !== '') {
-      setFriends([{ name: newFriend, rank: "Bronze", status: "Online", color: "text-success", bg: "bg-success" }, ...friends]);
+      setFriends([{ name: newFriend, rank: "Bronze", status: "Added on this device", color: "text-ink-muted", bg: "bg-line-strong" }, ...friends]);
       setNewFriend('');
       setAdding(false);
     }
@@ -291,9 +292,10 @@ export const SocialView = () => {
 
   return (
     <div className="p-4 sm:p-6 flex flex-col gap-4">
+      <PracticeNotice />
       <div className="flex flex-col gap-2 pb-4 border-b border-line">
          <div className="flex items-center justify-between">
-            <h3 className="text-ink font-bold text-lg">Friends Roster (Local)</h3>
+            <h3 className="font-display text-ink font-bold text-lg">Friends</h3>
             <button onClick={() => setAdding(!adding)} className="text-ink text-xs font-bold flex items-center gap-1 hover:text-ink transition-colors">
                Add Friend <PlusIcon />
             </button>
