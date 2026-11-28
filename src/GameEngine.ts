@@ -109,20 +109,47 @@ export const SPECIAL_BLOCKS: Omit<BlockShape, 'id'>[] = [
 
 import { gameRandom, getPRNGState } from './PRNG';
 
+// --- Gentle start for new players ---
+// The first few trays of a new player's first games use simpler pieces (up to 4 blocks, nothing
+// wider or taller than 3), so beginners learn the rules before the big shapes arrive.
+// Never applies to seeded runs, so Daily/weekly seeds and replays stay identical.
+export const GENTLE_FIRST_GAMES = 3;
+export const GENTLE_TRAYS_PER_GAME = 4;
+const GENTLE_MODES = new Set(['classic', 'endless', 'zen']);
+let gentleTraysLeft = 0;
+
+export function isGentleStartEligible(gameMode: string, finishedGames: number): boolean {
+  return GENTLE_MODES.has(gameMode) && finishedGames < GENTLE_FIRST_GAMES;
+}
+/** Call when a new game starts: grants gentle trays if eligible, otherwise turns them off. */
+export function startGentleDeals(gameMode: string, finishedGames: number): void {
+  gentleTraysLeft = isGentleStartEligible(gameMode, finishedGames) ? GENTLE_TRAYS_PER_GAME : 0;
+}
+export function stopGentleDeals(): void {
+  gentleTraysLeft = 0;
+}
+export function getGentleTraysLeft(): number {
+  return gentleTraysLeft;
+}
+const isGentleShape = (s: Omit<BlockShape, 'id'>) =>
+  s.grid.flat().filter(Boolean).length <= 4 && s.grid.length <= 3 && s.grid[0].length <= 3;
+
 /**
  * Deals pieces for the tray. In normal play it never deals a set where nothing fits while the board
  * still has room: it re-deals a few times, then swaps in the smallest piece that fits. Seeded runs
  * (Daily, weekly, replays) skip this so a seed always produces the same pieces.
  */
 export function getRandomBlocks(count: number, grid?: number[][], isEndless: boolean = false, momentum: number = 0): BlockShape[] {
-  let dealt = dealRandomBlocks(count, grid, isEndless, momentum);
+  const gentle = !getPRNGState().usePRNG && gentleTraysLeft > 0 && count >= 3;
+  if (gentle) gentleTraysLeft--;
+  let dealt = dealRandomBlocks(count, grid, isEndless, momentum, gentle);
   if (getPRNGState().usePRNG || !isValidSquareGrid(grid)) return dealt;
   const fitsSomewhere = (b: BlockShape) => {
     for (let r = 0; r < grid.length; r++) for (let c = 0; c < grid.length; c++) if (canPlaceBlock(grid, b, r, c)) return true;
     return false;
   };
   for (let attempt = 0; attempt < 6 && dealt.length > 0 && !dealt.some(fitsSomewhere); attempt++) {
-    dealt = dealRandomBlocks(count, grid, isEndless, momentum);
+    dealt = dealRandomBlocks(count, grid, isEndless, momentum, gentle);
   }
   if (dealt.length > 0 && !dealt.some(fitsSomewhere)) {
     const smallest = [...BASE_SHAPES]
@@ -178,7 +205,7 @@ export function isValidSquareGrid(rawGrid: unknown, maxSize: number = 20): rawGr
   return true;
 }
 
-function dealRandomBlocks(count: number, grid?: number[][], isEndless: boolean = false, momentum: number = 0): BlockShape[] {
+function dealRandomBlocks(count: number, grid?: number[][], isEndless: boolean = false, momentum: number = 0, gentle: boolean = false): BlockShape[] {
   const safeCount = Number.isFinite(count) && count > 0 ? Math.min(10, Math.floor(count)) : 3;
   const safeMomentum = Number.isFinite(momentum) ? Math.max(0, Math.min(100, momentum)) : 0;
   const result: BlockShape[] = [];
@@ -198,7 +225,9 @@ function dealRandomBlocks(count: number, grid?: number[][], isEndless: boolean =
   }
 
   // Filter shapes based on grid size constraints once
-  const shapePool = getPRNGState().usePRNG ? BASE_SHAPES : [...BASE_SHAPES, ...EXTRA_SHAPES];
+  const seeded = getPRNGState().usePRNG;
+  let shapePool = seeded ? BASE_SHAPES : [...BASE_SHAPES, ...EXTRA_SHAPES];
+  if (!seeded && gentle) shapePool = shapePool.filter(isGentleShape);
   const sizeFilteredShapes = shapePool.filter(s => {
       if (s.minGridSize && currentGridSize < s.minGridSize) return false;
       if (s.maxGridSize && currentGridSize > s.maxGridSize) return false;

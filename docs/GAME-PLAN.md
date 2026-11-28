@@ -136,6 +136,10 @@ editing there.
   now 0. Seeded runs are unchanged.
 - Profile → Matches shows the last 20 real games (it showed five invented ones).
 
+- Gentle start: a new player's first 3 games in Classic, Endless and Zen open with 4 trays of simpler
+  pieces (up to 4 blocks, at most 3×3), then the normal mix. Not in timed, competitive or seeded modes.
+  In simulation a simple bot lasts about 19% longer (25 moves vs 21 on average).
+
 ### Later
 
 - Daily streak and calendar polish, adventure map, share-your-score card (1200×630, NumanX style).

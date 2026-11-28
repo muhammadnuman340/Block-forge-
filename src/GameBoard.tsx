@@ -15,7 +15,8 @@ import {
   executePowerUpAction, STONE_CELL_VALUE, ICE_CELL_VALUE,
   getBoardTelemetry, findBestTacticalMove, type TacticalMoveHint,
   findMagneticSnapCell, canUseHoldSlotInMode, executeHoldPieceSwap,
-  isOverdriveScoreBoostAllowed, advanceOverdriveState, type OverdriveState
+  isOverdriveScoreBoostAllowed, advanceOverdriveState, type OverdriveState,
+  startGentleDeals, stopGentleDeals
 } from './GameEngine';
 import { audio } from './AudioEngine';
 import { validateDailyReplayDetailed, ReplayAction } from './ReplayValidator';
@@ -38,7 +39,7 @@ import {
   type FloatingCallout,
 } from './game/GameTypes';
 import { HowToPlayModal, hasSeenHowToPlay, markHowToPlaySeen } from './game/HowToPlay';
-import { recordFinishedGame, addRecentGame } from './lifetimeStats';
+import { recordFinishedGame, addRecentGame, getLifetimeStats } from './lifetimeStats';
 import {
   AnimatedCounter,
   LineClearParticles,
@@ -609,6 +610,7 @@ export default function GameBoard({ onGoBack, onOpenSettings, gridSize = 8, game
                  setPressure(0);
                  setMultiplier({ active: false, duration: 0 });
                  setSessionTime(getInitialSessionTime(gameMode));
+                 startGentleDeals(gameMode, getLifetimeStats().gamesPlayed);
                  setBlocksInTray(getRandomBlocks(3, freshGrid, gameMode === 'endless' || gameMode === 'zen', 0));
              }
         }
@@ -1399,6 +1401,9 @@ export default function GameBoard({ onGoBack, onOpenSettings, gridSize = 8, game
         return () => document.removeEventListener("visibilitychange", handleVisibilityChange);
     }, [isGameOver]);
 
+    // A gentle start never leaks into another game or mode
+    useEffect(() => () => stopGentleDeals(), []);
+
     // Lifetime stats for the profile: recorded once when a game ends
     const recordedGameOverRef = useRef(false);
     useEffect(() => {
@@ -1801,6 +1806,7 @@ export default function GameBoard({ onGoBack, onOpenSettings, gridSize = 8, game
         } else {
             const empty = createEmptyGrid(gridSize);
             setGrid(empty);
+            startGentleDeals(gameMode, getLifetimeStats().gamesPlayed);
             setBlocksInTray(getRandomBlocks(3, empty, gameMode === 'endless' || gameMode === 'zen', 0));
         }
 

@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { claimDailyLoginReward, getDailyStreakState, STREAK_GRACE_MS, getModeBestScore, updateModeBestScore } from '../EconomyManager';
-import { createCampaignStageConfig, getRandomBlocks, createEmptyGrid, canPlaceBlock, BASE_SHAPES, EXTRA_SHAPES } from '../GameEngine';
+import { createCampaignStageConfig, getRandomBlocks, createEmptyGrid, canPlaceBlock, BASE_SHAPES, EXTRA_SHAPES, startGentleDeals, stopGentleDeals, getGentleTraysLeft, isGentleStartEligible, GENTLE_TRAYS_PER_GAME } from '../GameEngine';
 import { setUsePRNG } from '../PRNG';
 import { getLifetimeStats, recordFinishedGame, formatPlayTime, getRecentGames, addRecentGame, HISTORY_MAX } from '../lifetimeStats';
 import { getPlayerName, setPlayerName, playerInitials, DEFAULT_PLAYER_NAME, PLAYER_NAME_MAX } from '../playerName';
@@ -131,5 +131,31 @@ test('Phase 11: normal play never deals a tray where nothing fits while the boar
     const tray = getRandomBlocks(3, grid, false, 0);
     assert.equal(tray.length, 3);
     assert.equal(tray.some(fits), true, `deal ${i} had no piece that fits`);
+  }
+});
+
+test('Phase 11: new players get a gentle start in casual modes only, then normal pieces', () => {
+  const area = (g: number[][]) => g.flat().filter(Boolean).length;
+  const isGentle = (g: number[][]) => area(g) <= 4 && g.length <= 3 && g[0].length <= 3;
+  assert.equal(isGentleStartEligible('endless', 0), true);
+  assert.equal(isGentleStartEligible('endless', 3), false, 'only the first 3 games');
+  assert.equal(isGentleStartEligible('hardcore', 0), false, 'never in hard or competitive modes');
+  assert.equal(isGentleStartEligible('daily', 0), false);
+
+  const grid = createEmptyGrid(8);
+  try {
+    startGentleDeals('classic', 0);
+    for (let tray = 0; tray < GENTLE_TRAYS_PER_GAME; tray++) {
+      for (const b of getRandomBlocks(3, grid, true)) assert.equal(isGentle(b.grid), true, `tray ${tray} dealt a big piece`);
+    }
+    assert.equal(getGentleTraysLeft(), 0, 'gentle trays are used up after the opening');
+    let sawBig = false;
+    for (let i = 0; i < 300 && !sawBig; i++) sawBig = getRandomBlocks(3, grid, true).some(b => !isGentle(b.grid));
+    assert.equal(sawBig, true, 'normal pieces return after the opening');
+
+    startGentleDeals('time_attack', 0);
+    assert.equal(getGentleTraysLeft(), 0, 'Blitz gets no gentle start');
+  } finally {
+    stopGentleDeals();
   }
 });
