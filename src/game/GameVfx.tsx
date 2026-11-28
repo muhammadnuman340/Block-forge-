@@ -182,7 +182,7 @@ export const FloatingCalloutsLayer = React.memo(
   )
 );
 
-// Forge Overdrive Gauge Bar
+// Power meter Gauge Bar
 export const OverdriveMeterBar = React.memo(
   ({
     overdrive,
@@ -209,9 +209,9 @@ export const OverdriveMeterBar = React.memo(
             {isActive ? <Flame className="w-3.5 h-3.5 text-ink" /> : <Zap className="w-3 h-3 text-ink" />}
             {isActive
               ? boostAllowed
-                ? 'OVERDRIVE 1.5×'
-                : 'Flow surge'
-              : 'Forge overdrive'}
+                ? 'Power ×1.5 active'
+                : 'Power meter full'
+              : 'Power meter'}
           </span>
           <span className={cn('tabular-nums', isActive ? 'text-ink' : 'text-ink')}>
             {isActive ? `${overdrive.activeMovesLeft} MOVES` : `${Math.round(overdrive.charge)}%`}
@@ -259,7 +259,7 @@ export const HoldSlotWidget = React.memo(
             'rounded-2xl border border-line bg-surface-soft flex items-center justify-center gap-1.5 text-ink-muted',
             compact ? 'w-12 h-12 flex-col' : 'w-full py-3 px-3'
           )}
-          title="Hold pocket disabled in competitive/hardcore modes"
+          title="Hold disabled in competitive/hardcore modes"
         >
           <Lock className="w-3.5 h-3.5" />
           <span className="text-[13px] tabular-nums font-bold">Locked</span>

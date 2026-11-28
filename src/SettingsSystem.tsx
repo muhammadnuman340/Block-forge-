@@ -9,6 +9,7 @@ import {
 import { clsx, type ClassValue } from 'clsx';
 import { twMerge } from 'tailwind-merge';
 import { audio } from './AudioEngine';
+import { getPlayerName, setPlayerName } from './playerName';
 
 function cn(...inputs: ClassValue[]) {
   return twMerge(clsx(inputs));
@@ -256,7 +257,7 @@ export default function SettingsSystem({ onClose }: { onClose?: () => void }) {
   // State: Account/Cloud
   const [cloudSync, setCloudSync] = useState(() => localStorage.getItem('nx_opt_cloudSync') !== 'false');
   const [analytics, setAnalytics] = useState(() => localStorage.getItem('nx_opt_analytics') !== 'false');
-  const [username, setUsername] = useState(() => getStoredStr('nx_opt_username', 'NumanX_Pro'));
+  const [username, setUsername] = useState(() => getPlayerName());
 
   // State: Notifications
   const [dailyReminders, setDailyReminders] = useState(() => localStorage.getItem('nx_opt_dailyReminders') !== 'false');
@@ -370,7 +371,7 @@ export default function SettingsSystem({ onClose }: { onClose?: () => void }) {
 
     localStorage.setItem('nx_opt_cloudSync', cloudSync ? 'true' : 'false');
     localStorage.setItem('nx_opt_analytics', analytics ? 'true' : 'false');
-    localStorage.setItem('nx_opt_username', username);
+    setPlayerName(username);
     localStorage.setItem('nx_opt_personalizedAds', personalizedAds ? 'true' : 'false');
 
     localStorage.setItem('nx_opt_dailyReminders', dailyReminders ? 'true' : 'false');

@@ -132,12 +132,12 @@ function formatTimeLeft(endTime: number) {
 
 function getEventBadge(type: EventType) {
   switch(type) {
-    case 'flash': return { text: 'FLASH', color: 'bg-accent', icon: Zap };
-    case 'weekend': return { text: 'WEEKEND', color: 'bg-success', icon: CalendarDays };
-    case 'seasonal': return { text: 'FESTIVAL', color: 'bg-ink', icon: Sparkles };
-    case 'competitive': return { text: 'COMPETITIVE', color: 'bg-danger', icon: Trophy };
-    case 'collection': return { text: 'COMMUNITY', color: 'bg-ink', icon: Users };
-    default: return { text: 'EVENT', color: 'bg-ink', icon: Flame };
+    case 'flash': return { text: 'Flash', color: 'bg-accent text-ink', icon: Zap };
+    case 'weekend': return { text: 'Weekend', color: 'bg-success text-white', icon: CalendarDays };
+    case 'seasonal': return { text: 'Festival', color: 'bg-ink text-white', icon: Sparkles };
+    case 'competitive': return { text: 'Competitive', color: 'bg-danger text-white', icon: Trophy };
+    case 'collection': return { text: 'Community', color: 'bg-ink text-white', icon: Users };
+    default: return { text: 'Event', color: 'bg-ink text-white', icon: Flame };
   }
 }
 
@@ -258,21 +258,17 @@ export default function EventsSystem() {
                           <div className={cn("h-32 w-full relative overflow-hidden p-4 flex flex-col justify-between", evt.imageColor)}>
                               <div className="absolute inset-0 bg-surface-soft" />
                               <div className="absolute inset-0 [background-size:12px_12px] opacity-25" />
-                              
-                              <div className="absolute right-[-10%] top-[-20%] opacity-20 transform -rotate-12 group-hover:rotate-0 transition-transform duration-700">
-                                  <FeaturedIcon className="w-48 h-48" />
-                              </div>
 
                               <div className="relative z-10 flex justify-between items-start">
                                   {/* Type Badge */}
-                                  <div className={cn("flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-black border", badge.color, "border-line-strong text-ink")}>
+                                  <div className={cn("flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[13px] font-black border", "border-transparent", badge.color)}>
                                       <BadgeIcon className="w-3 h-3" />
                                       {badge.text}
                                   </div>
                                   
                                   {/* Timer */}
                                   <div className={cn(
-                                      "flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-bold border",
+                                      "flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[13px] font-bold border",
                                       isEndingSoon ? "bg-danger border-danger text-white" : "bg-surface border-line-strong text-ink"
                                   )}>
                                       <Timer className="w-3.5 h-3.5" />
@@ -298,11 +294,11 @@ export default function EventsSystem() {
                               {evt.progress !== undefined && evt.target && (
                                   <div className="space-y-1.5 p-3 rounded-xl bg-surface-soft border border-line">
                                       <div className="flex justify-between items-end">
-                                          <span className="text-[11px] font-bold text-ink-muted flex items-center gap-1">
+                                          <span className="text-[13px] font-bold text-ink-muted flex items-center gap-1">
                                               <Target className="w-3.5 h-3.5" /> Objective Progress
                                           </span>
                                           <span className="text-xs font-black text-ink">
-                                              {evt.progress.toLocaleString()} <span className="text-[11px] text-ink-muted">/ {evt.target.toLocaleString()}</span>
+                                              {evt.progress.toLocaleString()} <span className="text-[13px] text-ink-muted">/ {evt.target.toLocaleString()}</span>
                                           </span>
                                       </div>
                                       <div className="w-full h-2 bg-surface rounded-full overflow-hidden border border-line relative">
@@ -320,7 +316,7 @@ export default function EventsSystem() {
                               {/* Participation / Rewards Row */}
                               <div className="flex items-center justify-between mt-2">
                                   <div className="flex flex-col gap-1.5">
-                                      <span className="text-[11px] font-bold text-ink-muted">Event Rewards</span>
+                                      <span className="text-[13px] font-bold text-ink-muted">Event Rewards</span>
                                       <div className="flex items-center gap-2">
                                           {evt.rewards.map((rw, i) => (
                                               <div key={i} className="flex items-center gap-1.5 px-2 py-1 bg-surface-soft rounded border border-line" title={rw.name || `${rw.amount} ${rw.type}`}>
@@ -329,19 +325,14 @@ export default function EventsSystem() {
                                                   {rw.type === 'chests' && <Package className="w-3.5 h-3.5 text-ink" />}
                                                   {rw.type === 'skin' && <LayoutDashboard className="w-3.5 h-3.5 text-ink" />}
                                                   {rw.type === 'badge' && <Shield className="w-3.5 h-3.5 text-success" />}
-                                                  {rw.amount > 0 && <span className="text-[11px] font-bold text-ink">{rw.amount}</span>}
-                                                  {rw.amount === 0 && rw.name && <span className="text-[11px] font-bold text-ink">{rw.name}</span>}
+                                                  {rw.amount > 0 && <span className="text-[13px] font-bold text-ink">{rw.amount}</span>}
+                                                  {rw.amount === 0 && rw.name && <span className="text-[13px] font-bold text-ink">{rw.name}</span>}
                                               </div>
                                           ))}
                                       </div>
                                   </div>
                                   
                                   <div className="flex flex-col items-end gap-2">
-                                      {evt.participationCount && (
-                                          <span className="text-[11px] text-ink-muted font-medium tracking-wide">
-                                              {evt.participationCount.toLocaleString()} Playing
-                                          </span>
-                                      )}
                                       
                                       {evt.state === 'active' && evt.isParticipating && (
                                           <button className="px-5 py-2 bg-surface-soft text-ink text-xs font-black rounded-lg border border-line flex items-center gap-2 pointer-events-none opacity-80">

@@ -246,21 +246,21 @@ const PassView = () => {
 
 export default function FeatureModal({ type, onClose, onPlayGame }: { type: string, onClose: () => void, onPlayGame?: (size: number, mode?: string) => void }) {
   const configs: Record<string, { title: string, icon: any, color: string, border: string, bg: string }> = {
-    dailyrewards: { title: "DAILY REWARDS", icon: Gift, color: "text-ink", border: 'border-line', bg: 'bg-surface-soft' },
-    shop: { title: "STORE", icon: ShoppingCart, color: "text-ink", border: 'border-line', bg: 'bg-surface-soft' },
-    spin: { title: "LUCKY SPIN", icon: Dices, color: "text-ink", border: 'border-line', bg: 'bg-surface-soft' },
-    pass: { title: "FORGE PASS", icon: Crown, color: "text-ink", border: 'border-line', bg: 'bg-accent-soft' },
-    theme: { title: "BLOCK THEMES", icon: Palette, color: "text-ink", border: 'border-line', bg: 'bg-surface-soft' },
-    missions: { title: "DAILY MISSIONS", icon: Target, color: "text-success", border: 'border-line', bg: 'bg-success/10' },
-    goals: { title: "ACHIEVEMENTS", icon: Shield, color: "text-ink", border: 'border-line', bg: 'bg-surface-soft' },
-    events: { title: "LIVE EVENTS", icon: Flame, color: "text-ink", border: 'border-line', bg: 'bg-accent-soft' },
-    ranks: { title: "GLOBAL RANKS", icon: Trophy, color: "text-ink", border: 'border-line', bg: 'bg-accent-soft' },
-    inbox: { title: "INBOX & GIFTS", icon: Mail, color: "text-ink", border: 'border-line-strong', bg: 'bg-surface-soft' },
-    modes: { title: "GAME MODES", icon: Gamepad2, color: "text-ink", border: 'border-line', bg: 'bg-surface-soft' },
-    social: { title: "SOCIAL NETWORK", icon: Users, color: "text-ink", border: 'border-line', bg: 'bg-surface-soft' },
+    dailyrewards: { title: "Daily rewards", icon: Gift, color: "text-ink", border: 'border-line', bg: 'bg-surface-soft' },
+    shop: { title: "Store", icon: ShoppingCart, color: "text-ink", border: 'border-line', bg: 'bg-surface-soft' },
+    spin: { title: "Lucky spin", icon: Dices, color: "text-ink", border: 'border-line', bg: 'bg-surface-soft' },
+    pass: { title: "Forge pass", icon: Crown, color: "text-ink", border: 'border-line', bg: 'bg-accent-soft' },
+    theme: { title: "Block themes", icon: Palette, color: "text-ink", border: 'border-line', bg: 'bg-surface-soft' },
+    missions: { title: "Daily missions", icon: Target, color: "text-success", border: 'border-line', bg: 'bg-success/10' },
+    goals: { title: "Achievements", icon: Shield, color: "text-ink", border: 'border-line', bg: 'bg-surface-soft' },
+    events: { title: "Live events", icon: Flame, color: "text-ink", border: 'border-line', bg: 'bg-accent-soft' },
+    ranks: { title: "Ranks", icon: Trophy, color: "text-ink", border: 'border-line', bg: 'bg-accent-soft' },
+    inbox: { title: "Inbox & gifts", icon: Mail, color: "text-ink", border: 'border-line-strong', bg: 'bg-surface-soft' },
+    modes: { title: "Game modes", icon: Gamepad2, color: "text-ink", border: 'border-line', bg: 'bg-surface-soft' },
+    social: { title: "Friends", icon: Users, color: "text-ink", border: 'border-line', bg: 'bg-surface-soft' },
     inventory: { title: "POWER-UPS", icon: Zap, color: "text-ink", border: 'border-line', bg: 'bg-surface-soft' },
-    profile: { title: "PLAYER PROFILE", icon: Users, color: "text-ink", border: 'border-line', bg: 'bg-surface-soft' },
-    tournaments: { title: "TOURNAMENTS", icon: Trophy, color: "text-ink", border: 'border-line', bg: 'bg-accent-soft' },
+    profile: { title: "Profile", icon: Users, color: "text-ink", border: 'border-line', bg: 'bg-surface-soft' },
+    tournaments: { title: "Tournaments", icon: Trophy, color: "text-ink", border: 'border-line', bg: 'bg-accent-soft' },
   };
 
   const config = configs[type] || configs.shop;

@@ -66,6 +66,27 @@ How to play added (untimed modes; reopen from Pause).
 - **iOS haptics**: `navigator.vibrate` doesn't work on iOS; use the Capacitor Haptics plugin.
 - **Real-device test** on a low-end Android for frame rate while dragging.
 
+**Phase 2 status (decided 28 Nov 2026, done):**
+
+- Modes: "Start here" shows Classic, Daily and Campaign; the other 10 sit under "More modes". All mode IDs unchanged.
+- Plain names: Power meter, Power-ups, Hold, Hint, Board space, This game, Keyboard, Tips.
+- Shop: real-money items hidden behind `REAL_MONEY_STORE_ENABLED = false` in `src/PremiumShop.tsx`
+  (decision: add in-app purchases and ads when publishing, not now). Flip it once Google Play billing is
+  connected. Note: README, the store and tests currently promise "ad-free"; change those when ads arrive.
+- Player name: default "Player", editable in Profile and Settings (`src/playerName.ts`).
+- Haptics: `@capacitor/haptics` on native (Android now; iPhone once an iOS project is added with
+  `npx cap add ios` on a Mac), `navigator.vibrate` on the web.
+- Combo sound climbs a G major pentatonic scale, capped at two octaves (was unbounded, shrill by combo 20).
+- Other screens: modal titles in sentence case; mode cards flat with honest descriptions; profile shows
+  only real numbers from a new on-device stats store (`src/lifetimeStats.ts`), no invented rank, badges
+  or counts; events show readable badges and no invented player counts; emoji in the store replaced
+  with icons.
+
+**Still open (found during Phase 2):** Settings shows "Account status: logged in / verified" and
+"Cloud auto-sync" although the game is offline-only; the leaderboard, tournaments and events use
+simulated players and progress ("daily global leaderboards active"); the profile's friend code is a
+fixed demo value. Decide whether to label these as simulated or remove them before publishing.
+
 ### Phase 3: later
 
 - Daily streak and calendar polish, adventure map, share-your-score card (1200×630, NumanX style).

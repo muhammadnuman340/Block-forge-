@@ -38,6 +38,7 @@ import {
   type FloatingCallout,
 } from './game/GameTypes';
 import { HowToPlayModal, hasSeenHowToPlay, markHowToPlaySeen } from './game/HowToPlay';
+import { recordFinishedGame } from './lifetimeStats';
 import {
   AnimatedCounter,
   LineClearParticles,
@@ -121,7 +122,7 @@ export default function GameBoard({ onGoBack, onOpenSettings, gridSize = 8, game
     const startingBestRef = useRef<number>(getBestScore(gridSize));
     const celebratedNewBestRef = useRef<boolean>(false);
 
-    // Ultra Pro Max Gameplay Mechanics: Tactical Hold Pocket, Forge Overdrive & Live Points Preview
+    // Ultra Pro Max Gameplay Mechanics: Tactical Hold, Power meter & Live Points Preview
     const [heldBlock, setHeldBlock] = useState<BlockShape | null>(null);
     const [holdUsedThisTurn, setHoldUsedThisTurn] = useState<boolean>(false);
     const [overdrive, setOverdrive] = useState<OverdriveState>({ charge: 0, activeMovesLeft: 0, activations: 0 });
@@ -1009,7 +1010,7 @@ export default function GameBoard({ onGoBack, onOpenSettings, gridSize = 8, game
                     setHoldUsedThisTurn(false);
                     setHoverPreviewPoints(null);
 
-                    // Advance Forge Overdrive gauge & apply 1.5x surge in non-competitive modes
+                    // Advance Power meter gauge & apply 1.5x surge in non-competitive modes
                     const odResult = advanceOverdriveState(overdrive, linesCleared, newCombo, gameMode);
                     setOverdrive(odResult.next);
                     const overdriveExtraPoints =
@@ -1022,14 +1023,14 @@ export default function GameBoard({ onGoBack, onOpenSettings, gridSize = 8, game
                         audio.playReward();
                         setSrAnnouncement(
                             overdriveBoostAllowed
-                                ? 'Forge Overdrive activated! 1.5x score multiplier for 3 moves.'
-                                : 'Flow Surge activated!'
+                                ? 'Power meter full. Score ×1.5 for the next 3 moves.'
+                                : 'Power meter full.'
                         );
                         setFloatingTexts(prev => [
                             ...prev,
                             {
                                 id: Date.now() + 77,
-                                text: overdriveBoostAllowed ? 'FORGE OVERDRIVE! 1.5×' : 'Flow surge',
+                                text: overdriveBoostAllowed ? 'Power ×1.5' : 'Power meter full',
                                 x: window.innerWidth / 2,
                                 y: window.innerHeight / 2 - 120,
                                 color: 'text-ink font-black text-2xl sm:text-3xl',
@@ -1395,6 +1396,15 @@ export default function GameBoard({ onGoBack, onOpenSettings, gridSize = 8, game
         document.addEventListener("visibilitychange", handleVisibilityChange);
         return () => document.removeEventListener("visibilitychange", handleVisibilityChange);
     }, [isGameOver]);
+
+    // Lifetime stats for the profile: recorded once when a game ends
+    const recordedGameOverRef = useRef(false);
+    useEffect(() => {
+        if (!isGameOver) { recordedGameOverRef.current = false; return; }
+        if (recordedGameOverRef.current) return;
+        recordedGameOverRef.current = true;
+        recordFinishedGame({ linesCleared: stats.linesCleared, maxCombo: stats.maxCombo, seconds: sessionTime });
+    }, [isGameOver]); // eslint-disable-line react-hooks/exhaustive-deps
 
     // Announce key game over / stage clear transitions for screen readers & manage dialog focus
     useEffect(() => {
@@ -1906,7 +1916,7 @@ export default function GameBoard({ onGoBack, onOpenSettings, gridSize = 8, game
         setHeldBlock(res.heldBlock);
         setHoldUsedThisTurn(res.holdUsedThisTurn);
         audio.playPickup();
-        setSrAnnouncement(hadHeld ? 'Swapped held piece with tray piece.' : 'Piece stashed in Hold pocket.');
+        setSrAnnouncement(hadHeld ? 'Swapped held piece with tray piece.' : 'Piece stashed in Hold.');
         setFloatingTexts(prev => [
             ...prev,
             {
@@ -2143,7 +2153,7 @@ export default function GameBoard({ onGoBack, onOpenSettings, gridSize = 8, game
         }]);
     };
 
-    // Shared Tactical Hint / Survival Pressure Purge Handler
+    // Shared Hint / Survival Pressure Purge Handler
     const handleTacticalHintOrPurge = () => {
         if (isGameOver || isPaused) return;
         if (gameMode === 'survival') {
@@ -2180,7 +2190,7 @@ export default function GameBoard({ onGoBack, onOpenSettings, gridSize = 8, game
             return;
         }
 
-        // Tactical Hint for all other power-up-enabled modes
+        // Hint for all other power-up-enabled modes
         const bestMove = findBestTacticalMove(grid, blocksInTray);
         if (!bestMove) {
             audio.playInvalid();
@@ -2192,8 +2202,8 @@ export default function GameBoard({ onGoBack, onOpenSettings, gridSize = 8, game
         setTacticalHint(bestMove);
         audio.playTap();
         const hintMsg = bestMove.linesCleared > 0
-            ? `Tactical hint: Piece ${bestMove.trayIndex + 1} at row ${bestMove.row + 1}, col ${bestMove.col + 1} clears ${bestMove.linesCleared} line${bestMove.linesCleared > 1 ? 's' : ''}.`
-            : `Tactical hint: Place piece ${bestMove.trayIndex + 1} at row ${bestMove.row + 1}, col ${bestMove.col + 1}.`;
+            ? `Hint: Piece ${bestMove.trayIndex + 1} at row ${bestMove.row + 1}, col ${bestMove.col + 1} clears ${bestMove.linesCleared} line${bestMove.linesCleared > 1 ? 's' : ''}.`
+            : `Hint: Place piece ${bestMove.trayIndex + 1} at row ${bestMove.row + 1}, col ${bestMove.col + 1}.`;
         setSrAnnouncement(hintMsg);
         tacticalHintTimeoutRef.current = window.setTimeout(() => {
             setTacticalHint(null);
@@ -3021,21 +3031,21 @@ export default function GameBoard({ onGoBack, onOpenSettings, gridSize = 8, game
             <div className="flex-1 min-h-0 w-full max-w-[1060px] mx-auto flex flex-col lg:grid lg:grid-cols-[240px_minmax(0,480px)_240px] lg:items-center lg:gap-6 px-3 sm:px-4 relative z-10">
 
                 {/* DESKTOP LEFT TACTICAL PANEL: Overdrive, Mode Intel & Shortcuts */}
-                <aside aria-label="Tactical Status" className={cn("hidden lg:flex flex-col gap-3 transition-opacity duration-300", (isPaused || isGameOver) && "opacity-25 pointer-events-none")}>
+                <aside aria-label="Game status" className={cn("hidden lg:flex flex-col gap-3 transition-opacity duration-300", (isPaused || isGameOver) && "opacity-25 pointer-events-none")}>
                     {gameMode !== 'zen' && (
                         <div className="rounded-2xl bg-surface-soft border border-line p-3.5">
                             <OverdriveMeterBar overdrive={overdrive} boostAllowed={overdriveBoostAllowed} />
                             <p className="text-[13px] text-ink-muted mt-2 leading-relaxed">
                                 {overdriveBoostAllowed
-                                    ? 'Clear lines to charge Forge Overdrive. At 100%, earn 1.5× score for 3 moves (multi-clears extend).'
-                                    : 'Clear lines to enter Flow Surge. Competitive rules keep scoring normalized.'}
+                                    ? 'Clear lines to fill the power meter. When it’s full, you score ×1.5 for 3 moves. Clearing several lines adds moves.'
+                                    : 'Clear lines to fill the power meter. In competitive modes it doesn’t change your score.'}
                             </p>
                         </div>
                     )}
 
                     <div className="rounded-2xl bg-surface-soft border border-line p-3.5 space-y-2.5">
                         <div className="flex items-center justify-between">
-                            <span className="text-[13px] tabular-nums font-bold text-ink-muted">Arena Config</span>
+                            <span className="text-[13px] tabular-nums font-bold text-ink-muted">This game</span>
                             <span className="text-[13px] tabular-nums font-black text-ink">{gridSize}×{gridSize}</span>
                         </div>
                         <div className="flex items-center justify-between text-xs">
@@ -3056,7 +3066,7 @@ export default function GameBoard({ onGoBack, onOpenSettings, gridSize = 8, game
 
                     <div className="rounded-2xl bg-surface-soft border border-line p-3.5">
                         <div className="flex items-center gap-1.5 text-[13px] tabular-nums font-bold text-ink-muted mb-2">
-                            <Keyboard className="w-3.5 h-3.5 text-ink" /> Pro Controls
+                            <Keyboard className="w-3.5 h-3.5 text-ink" /> Keyboard
                         </div>
                         <div className="grid grid-cols-2 gap-y-1.5 gap-x-2 text-[13px] tabular-nums text-ink">
                             <span><kbd className="px-1 py-0.5 rounded bg-surface-soft text-ink">1-3</kbd> Pick</span>
@@ -3070,7 +3080,7 @@ export default function GameBoard({ onGoBack, onOpenSettings, gridSize = 8, game
                 {/* CENTER ARENA: Board + Mobile Overdrive/Loadout + Tray */}
                 <div className="flex-1 min-h-0 flex flex-col items-center w-full lg:self-stretch">
 
-                    {/* Mobile-only Compact Forge Overdrive Gauge */}
+                    {/* Mobile-only Compact Power meter Gauge */}
                     {gameMode !== 'zen' && (
                         <div className={cn("w-full max-w-[420px] mb-1.5 lg:hidden transition-opacity duration-300 shrink-0", (isPaused || isGameOver) && "opacity-20 pointer-events-none")}>
                             <OverdriveMeterBar overdrive={overdrive} boostAllowed={overdriveBoostAllowed} compact />
@@ -3216,7 +3226,7 @@ export default function GameBoard({ onGoBack, onOpenSettings, gridSize = 8, game
                          <button 
                              type="button"
                              aria-label={gameMode === 'survival' ? 'Purge Pressure (-1000 Score)' : 'Highlight Best Tactical Move'}
-                             title={gameMode === 'survival' ? 'Purge Pressure (-1,000 Score)' : 'Tactical Hint: Spotlight best placement'}
+                             title={gameMode === 'survival' ? 'Purge Pressure (-1,000 Score)' : 'Hint: Spotlight best placement'}
                              onClick={handleTacticalHintOrPurge}
                              className={cn(
                                  "w-12 h-12 rounded-2xl flex items-center justify-center transition-all active:scale-95 group relative border",
@@ -3445,11 +3455,11 @@ export default function GameBoard({ onGoBack, onOpenSettings, gridSize = 8, game
                     </div>
                 </div>
 
-                {/* DESKTOP RIGHT TACTICAL PANEL: Hold Pocket + Power-Up Loadout + Board Telemetry */}
-                <aside aria-label="Hold Pocket and Power-Ups" className={cn("hidden lg:flex flex-col gap-3 transition-opacity duration-300", (isPaused || isGameOver) && "opacity-25 pointer-events-none")}>
+                {/* DESKTOP RIGHT TACTICAL PANEL: Hold + Power-Up Loadout + Board Telemetry */}
+                <aside aria-label="Hold and Power-Ups" className={cn("hidden lg:flex flex-col gap-3 transition-opacity duration-300", (isPaused || isGameOver) && "opacity-25 pointer-events-none")}>
                     <div className="rounded-2xl bg-surface-soft border border-line p-3.5">
                         <div className="flex items-center justify-between mb-2">
-                            <span className="text-[13px] tabular-nums font-bold text-ink-muted">Hold Pocket</span>
+                            <span className="text-[13px] tabular-nums font-bold text-ink-muted">Hold</span>
                             <span className="text-[13px] tabular-nums font-bold text-ink">
                                 {!holdAllowed ? 'LOCKED' : holdUsedThisTurn ? 'Used' : 'ready'}
                             </span>
@@ -3466,7 +3476,7 @@ export default function GameBoard({ onGoBack, onOpenSettings, gridSize = 8, game
 
                     <div className="rounded-2xl bg-surface-soft border border-line p-3.5">
                         <div className="flex items-center justify-between mb-2.5">
-                            <span className="text-[13px] tabular-nums font-bold text-ink-muted">Tactical Armory</span>
+                            <span className="text-[13px] tabular-nums font-bold text-ink-muted">Power-ups</span>
                             <span className="text-[13px] tabular-nums font-bold text-ink-muted">
                                 {arePowerUpsAllowedInMode(gameMode) ? '3 SLOTS' : 'LOCKED'}
                             </span>
@@ -3536,7 +3546,7 @@ export default function GameBoard({ onGoBack, onOpenSettings, gridSize = 8, game
                                         ) : (
                                             <>
                                                 <Lightbulb className="w-4 h-4 text-ink" />
-                                                Tactical Hint
+                                                Hint
                                             </>
                                         )}
                                     </button>
@@ -3552,7 +3562,7 @@ export default function GameBoard({ onGoBack, onOpenSettings, gridSize = 8, game
 
                     <div className="rounded-2xl bg-surface-soft border border-line p-3.5 space-y-2">
                         <div className="flex items-center justify-between text-[13px] tabular-nums font-bold">
-                            <span className="text-ink-muted">Board Density</span>
+                            <span className="text-ink-muted">Board space</span>
                             <span className={cn("tabular-nums", boardTelemetry.occupancyPct >= 85 ? "text-danger" : boardTelemetry.occupancyPct >= 68 ? "text-ink" : "text-ink")}>
                                 {boardTelemetry.occupancyPct}%
                             </span>

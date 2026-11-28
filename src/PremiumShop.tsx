@@ -4,7 +4,7 @@ import {
   Gem, Crown, Sparkles, Shield, Palette, Star, Clock, Info, 
   Check, X, Zap, Box, ShoppingCart, ShieldCheck, CreditCard,
   Ban, Gift, ChevronRight, Heart, Ticket, Award, ArrowUp, Coins, Lock
-} from 'lucide-react';
+, Hammer, Shuffle, Flame, Save} from 'lucide-react';
 import { audio } from './AudioEngine';
 import {
   getCoins,
@@ -63,11 +63,11 @@ const COSMETICS_VAULT = [
 ];
 
 const POWER_UPS_STORE = [
-  { id: 'p1', name: 'Hammer Pack', desc: 'Break any block', qty: 5, price: '1000 Coins', icon: '🔨' },
-  { id: 'p2', name: 'Shuffle Pack', desc: 'Reroll shapes', qty: 10, price: '1500 Coins', icon: '🎲' },
-  { id: 'p3', name: 'Combo Booster', desc: 'Start at Combo x5', qty: 3, price: '2000 Coins', icon: '🔥' },
-  { id: 'p4', name: 'Save Slot', desc: 'Hold an extra piece', qty: 1, price: '5000 Coins', icon: '💾' },
-  { id: 'p5', name: 'Tournament Tickets', desc: 'Enter Elite weekly events', qty: 5, price: '1000 Coins', icon: '🎫' },
+  { id: 'p1', name: 'Hammer Pack', desc: 'Break any block', qty: 5, price: '1000 Coins', icon: Hammer },
+  { id: 'p2', name: 'Shuffle Pack', desc: 'Reroll shapes', qty: 10, price: '1500 Coins', icon: Shuffle },
+  { id: 'p3', name: 'Combo Booster', desc: 'Start at Combo x5', qty: 3, price: '2000 Coins', icon: Flame },
+  { id: 'p4', name: 'Save Slot', desc: 'Hold an extra piece', qty: 1, price: '5000 Coins', icon: Save },
+  { id: 'p5', name: 'Tournament Tickets', desc: 'Enter Elite weekly events', qty: 5, price: '1000 Coins', icon: Ticket },
 ];
 
 const DAILY_DEALS = [
@@ -76,8 +76,14 @@ const DAILY_DEALS = [
   { id: 'd3', name: '5x Hammers', type: 'Utility', price: '500 Coins', oldPrice: '1000 Coins', save: '50%', color: '' }
 ];
 
+// Real-money items (coin packs, bundles, VIP, season pass) stay hidden until Google Play billing is
+// connected at publish time. Flip this to true then; until then the store sells only for coins,
+// gems and event tokens earned in play.
+export const REAL_MONEY_STORE_ENABLED = false;
+const REAL_MONEY_TABS = ['featured', 'season', 'coins'];
+
 export default function PremiumShop() {
-  const [activeTab, setActiveTab] = useState<'featured' | 'daily' | 'season' | 'cosmetics' | 'powerups' | 'coins'>('featured');
+  const [activeTab, setActiveTab] = useState<'featured' | 'daily' | 'season' | 'cosmetics' | 'powerups' | 'coins'>(REAL_MONEY_STORE_ENABLED ? 'featured' : 'daily');
   const [selectedItem, setSelectedItem] = useState<any>(null);
   const [successItem, setSuccessItem] = useState<any>(null);
   const [purchaseError, setPurchaseError] = useState<string | null>(null);
@@ -97,7 +103,7 @@ export default function PremiumShop() {
     { id: 'cosmetics', label: 'Vault & Themes', icon: Palette },
     { id: 'powerups', label: 'Utility', icon: Zap },
     { id: 'coins', label: 'Currency', icon: Gem },
-  ];
+  ].filter(t => REAL_MONEY_STORE_ENABLED || !REAL_MONEY_TABS.includes(t.id));
 
   const handlePurchase = (item: any) => {
     if (item.locked) {
@@ -419,7 +425,7 @@ export default function PremiumShop() {
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
               {POWER_UPS_STORE.map(pow => (
                   <div key={pow.id} onClick={() => handlePurchase(pow)} className="bg-surface border border-line rounded-2xl p-5 hover:border-ink transition-colors cursor-pointer group flex flex-col h-full">
-                      <div className="text-4xl mb-4 group-hover:scale-110 transition-transform origin-left">{pow.icon}</div>
+                      <div className="w-10 h-10 mb-4 rounded-xl border border-line bg-surface-soft flex items-center justify-center"><pow.icon className="w-5 h-5 text-ink" aria-hidden="true" /></div>
                       <h4 className="text-lg font-black text-ink tracking-wide">{pow.name}</h4>
                       <p className="text-xs text-ink-muted mt-1 mb-4 flex-1">{pow.desc}</p>
                       <div className="flex items-center justify-between pt-4 border-t border-line mt-auto">
@@ -557,13 +563,8 @@ export default function PremiumShop() {
 
          {/* Trust Elements Engine */}
          <div className="mt-16 flex flex-col items-center justify-center p-8 border border-line rounded-3xl mx-auto max-w-2xl bg-surface-soft">
-            <div className="flex gap-8 mb-6 opacity-80">
-               <div className="flex flex-col items-center gap-2"><ShieldCheck className="w-6 h-6 text-success" /><span className="text-[11px] text-ink-muted font-bold">Secure Data</span></div>
-               <div className="flex flex-col items-center gap-2"><CreditCard className="w-6 h-6 text-ink" /><span className="text-[11px] text-ink-muted font-bold">Verified Pay</span></div>
-               <div className="flex flex-col items-center gap-2"><Info className="w-6 h-6 text-ink" /><span className="text-[11px] text-ink-muted font-bold">Fair Pricing</span></div>
-            </div>
-            <p className="text-xs text-center text-ink-muted max-w-[320px] leading-relaxed">
-              In-game Coin, Gem, and Event Token unlocks are saved locally in your browser. Real-money ($) bundles are shown as non-billable demo previews.
+            <p className="text-[15px] text-center text-ink max-w-[340px] leading-relaxed">
+              Everything here is bought with coins, gems and tokens you earn by playing. Purchases are saved on this device.
             </p>
             <button
               className="text-ink text-[11px] sm:text-xs font-bold mt-6 hover:text-ink transition-all hover:bg-surface-soft border border-line px-6 py-2 rounded-full"

@@ -1,3 +1,5 @@
+import { Capacitor } from '@capacitor/core';
+import { Haptics, ImpactStyle, NotificationType } from '@capacitor/haptics';
 export class AudioEngine {
   private ctx: AudioContext | null = null;
   private masterGain: GainNode | null = null;
@@ -708,11 +710,21 @@ export class AudioEngine {
   }
 
   public triggerHaptic(type: 'light' | 'medium' | 'heavy' | 'success') {
-    if (!this.hapticsEnabled || typeof navigator === 'undefined' || typeof navigator.vibrate !== 'function') return;
-    
+    if (!this.hapticsEnabled) return;
     const scale = Math.max(0, this.hapticIntensity / 100);
     if (scale === 0) return;
 
+    // Native apps (Android and iPhone): use the OS haptic engine. iOS ignores navigator.vibrate.
+    if (Capacitor.isNativePlatform()) {
+      const style = type === 'heavy' || scale > 0.85 ? ImpactStyle.Heavy : type === 'medium' || scale > 0.5 ? ImpactStyle.Medium : ImpactStyle.Light;
+      const run = type === 'success'
+        ? Haptics.notification({ type: NotificationType.Success })
+        : Haptics.impact({ style });
+      run.catch(() => { /* device without haptics */ });
+      return;
+    }
+
+    if (typeof navigator === 'undefined' || typeof navigator.vibrate !== 'function') return;
     switch (type) {
       case 'light': navigator.vibrate(10 * scale); break;
       case 'medium': navigator.vibrate(20 * scale); break;
@@ -878,7 +890,10 @@ export class AudioEngine {
 
   public playCombo(comboLevel: number) {
     this.init();
-    const freq = 400 * Math.pow(1.1, comboLevel); // Pitch shifts up
+    // Each combo step climbs a G major pentatonic scale (sounds like a rising tune), capped at two octaves
+    const PENTATONIC = [0, 2, 4, 7, 9, 12, 14, 16, 19, 21, 24];
+    const step = PENTATONIC[Math.min(Math.max(comboLevel - 2, 0), PENTATONIC.length - 1)];
+    const freq = 392 * Math.pow(2, step / 12);
     const isEpic = comboLevel >= 10;
     
     this.playTone(freq, 'sine', isEpic ? 0.3 : 0.2, isEpic ? 0.4 : 0.2);

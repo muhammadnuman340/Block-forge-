@@ -11,21 +11,21 @@
 		"allowMixedContent": false,
 		"captureInput": true,
 		"webContentsDebuggingEnabled": false,
-		"backgroundColor": "#07090e"
+		"backgroundColor": "#ffffff"
 	},
 	"plugins": {
 		"SplashScreen": {
 			"launchShowDuration": 1200,
 			"launchAutoHide": true,
-			"backgroundColor": "#07090e",
+			"backgroundColor": "#ffffff",
 			"androidScaleType": "CENTER_CROP",
 			"showSpinner": false,
 			"splashFullScreen": true,
 			"splashImmersive": false
 		},
 		"StatusBar": {
-			"style": "DARK",
-			"backgroundColor": "#07090e",
+			"style": "LIGHT",
+			"backgroundColor": "#ffffff",
 			"overlaysWebView": false
 		}
 	}

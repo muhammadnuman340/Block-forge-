@@ -196,14 +196,14 @@ export const GameOverModal = React.memo((props: GameOverModalProps) => {
                 </div>
               </div>
 
-              {/* Data-Driven Tactical Coach */}
+              {/* Data-Driven Tips */}
               <div className="w-full bg-surface-soft border border-line rounded-xl p-3 mb-5 flex items-start gap-2.5">
                 <div className="bg-surface-soft p-1.5 rounded-lg shrink-0">
                   <Sparkles className="w-4 h-4 text-ink" />
                 </div>
                 <div className="flex flex-col">
                   <span className="text-ink-muted text-[13px] font-bold mb-0.5">
-                    Tactical Coach
+                    Tips
                   </span>
                   <p className="text-ink text-xs leading-relaxed">
                     {getTacticalCoachFeedback(stats, overdriveActivations)}

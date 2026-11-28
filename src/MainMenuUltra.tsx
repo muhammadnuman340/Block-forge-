@@ -7,6 +7,7 @@ import {
   ChevronRight, Sparkles, Hexagon, Shield, Dna, Palette
 } from 'lucide-react';
 import { audio } from './AudioEngine';
+import { getPlayerName } from './playerName';
 const FeatureModal = React.lazy(() => import('./FeatureModals'));
 import {
   getCoins,
@@ -117,7 +118,7 @@ export default function MainMenuUltra({ onOpenSettings, onPlayGame }: MainMenuPr
   useEffect(() => {
     migrateEconomyStorage();
     setVoiceCues(localStorage.getItem('nx_opt_voiceCues') === 'true');
-    setUsername(localStorage.getItem('nx_opt_username') || 'Viper_X');
+    setUsername(getPlayerName());
     setLevel(localStorage.getItem('nx_level') || '12');
 
     const updateBalances = () => {
@@ -129,7 +130,7 @@ export default function MainMenuUltra({ onOpenSettings, onPlayGame }: MainMenuPr
       setTickets(getTickets().toString());
       setBestScoreVal(getBestScore(selectedGridSize));
       setLevel(localStorage.getItem('nx_level') || '12');
-      setUsername(localStorage.getItem('nx_opt_username') || 'Viper_X');
+      setUsername(getPlayerName());
 
       const savedThemeId = localStorage.getItem('nx_active_theme');
       const foundTheme = ALL_THEMES.find(t => t.id === savedThemeId) || ALL_THEMES[0];

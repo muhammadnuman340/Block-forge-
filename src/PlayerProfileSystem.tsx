@@ -6,7 +6,10 @@ import {
   Flame, Zap, Clock, CalendarDays, CheckCircle2, Crown, Users
 } from 'lucide-react';
 import { audio } from './AudioEngine';
-import { getBestScore } from './EconomyManager';
+import { getPlayerName, setPlayerName, playerInitials, PLAYER_NAME_MAX } from './playerName';
+import { getBestScore, getLevel } from './EconomyManager';
+import { getLifetimeStats, formatPlayTime } from './lifetimeStats';
+import { getRankTier } from './game/GameTypes';
 import AchievementsSystem from './AchievementsSystem';
 import ThemesSystem from './ThemesSystem';
 import { clsx, type ClassValue } from 'clsx';
@@ -19,11 +22,14 @@ function cn(...inputs: ClassValue[]) {
 type ProfileTab = 'stats' | 'achievements' | 'history' | 'cosmetics' | 'social';
 
 export default function PlayerProfileSystem() {
+    const [playerName, setPlayerNameState] = useState<string>(() => getPlayerName());
+    const [isEditingName, setIsEditingName] = useState(false);
+    const [nameDraft, setNameDraft] = useState('');
   const [activeTab, setActiveTab] = useState<ProfileTab>('stats');
   const [profileNotice, setProfileNotice] = useState<string | null>(null);
 
+  const lifetime = getLifetimeStats();
   const highestScore = Math.max(
-    124500,
     getBestScore(6),
     getBestScore(8),
     getBestScore(10)
@@ -41,7 +47,7 @@ export default function PlayerProfileSystem() {
 
   const handleShareProfile = () => {
     audio.playTap();
-    const username = localStorage.getItem('nx_opt_username') || 'Guest User';
+    const username = getPlayerName();
     const summary = `Block Forge Profile: ${username} • Best Score: ${highestScore.toLocaleString()} • Friend Code: NMNX-8492-XBT`;
     try {
       if (typeof navigator !== 'undefined' && navigator.clipboard) {
@@ -85,7 +91,7 @@ export default function PlayerProfileSystem() {
                  <div className="w-24 h-24 sm:w-28 sm:h-28 rounded-full p-[3px] bg-ink">
                      <div className="w-full h-full rounded-full flex items-center justify-center overflow-hidden border-2 border-line bg-surface">
                         <span className="text-3xl sm:text-4xl font-black text-ink">
-                          {(localStorage.getItem('nx_opt_username') || 'NX').trim().slice(0, 2).toUpperCase()}
+                          {playerInitials(playerName)}
                         </span>
                      </div>
                  </div>
@@ -107,27 +113,38 @@ export default function PlayerProfileSystem() {
              {/* Identity Info */}
              <div className="flex-1 min-w-0 flex flex-col items-center sm:items-start mt-2 sm:mt-0 text-center sm:text-left">
                  <div className="flex items-center gap-2 mb-1">
-                     <h1 className="text-2xl sm:text-3xl font-black ">
-                         {localStorage.getItem('nx_opt_username') || 'Guest User'}
-                     </h1>
+                     {isEditingName ? (
+                         <form
+                             className="flex items-center gap-2"
+                             onSubmit={(e) => { e.preventDefault(); setPlayerNameState(setPlayerName(nameDraft)); setIsEditingName(false); audio.playTap(); }}
+                         >
+                             <label htmlFor="profile-name" className="sr-only">Player name</label>
+                             <input
+                                 id="profile-name"
+                                 autoFocus
+                                 value={nameDraft}
+                                 maxLength={PLAYER_NAME_MAX}
+                                 onChange={(e) => setNameDraft(e.target.value)}
+                                 onKeyDown={(e) => { if (e.key === 'Escape') setIsEditingName(false); }}
+                                 className="min-h-[44px] w-[12ch] px-3 rounded-xl border-[1.5px] border-line-strong bg-surface text-ink text-base font-semibold focus:border-ink"
+                             />
+                             <button type="submit" className="min-h-[44px] px-4 rounded-xl bg-ink text-white font-display font-bold">Save</button>
+                         </form>
+                     ) : (
+                         <>
+                             <h1 className="font-display text-2xl sm:text-3xl font-extrabold">{playerName}</h1>
+                             <button
+                                 type="button"
+                                 onClick={() => { setNameDraft(playerName); setIsEditingName(true); }}
+                                 className="min-h-[44px] px-2 text-[14px] font-semibold text-ink underline underline-offset-2"
+                             >
+                                 Edit name
+                             </button>
+                         </>
+                     )}
                      <span className="px-1.5 py-0.5 text-[11px] tabular-nums font-bold bg-surface-soft border border-line-strong rounded text-ink">
                          Local
                      </span>
-                 </div>
-                 
-                 <div className="flex items-center gap-2 px-2 py-1 bg-surface-soft rounded-lg border border-line mb-3 inline-flex">
-                     <Star className="w-3.5 h-3.5 text-ink" fill="currentColor"/>
-                     <span className="text-xs font-bold text-ink">"Combo King"</span>
-                 </div>
-
-                 {/* Badges / Flairs */}
-                 <div className="flex flex-wrap justify-center sm:justify-start gap-2">
-                     <div className="flex items-center gap-1.5 px-2.5 py-1 bg-surface-soft text-ink border border-line rounded-lg text-[11px] font-bold">
-                         <Crown className="w-3.5 h-3.5" /> Founder
-                     </div>
-                     <div className="flex items-center gap-1.5 px-2.5 py-1 bg-success/10 text-success border border-line rounded-lg text-[11px] font-bold">
-                         <Trophy className="w-3.5 h-3.5" /> Top 100
-                     </div>
                  </div>
              </div>
          </div>
@@ -185,23 +202,19 @@ export default function PlayerProfileSystem() {
                              </div>
                              <div>
                                  <div className="text-[11px] font-bold text-ink mb-1">Current Rank</div>
-                                 <h2 className="text-2xl font-black text-ink">Diamond I</h2>
+                                 <h2 className="font-display text-2xl font-extrabold text-ink">{getRankTier(highestScore).name.charAt(0) + getRankTier(highestScore).name.slice(1).toLowerCase()}</h2>
                              </div>
-                         </div>
-                         <div className="relative z-10 text-right hidden sm:block">
-                             <div className="text-ink-muted text-[11px] font-bold mb-1">Rank Points</div>
-                             <div className="text-lg font-black text-ink">12,450 <span className="text-ink text-xs">RP</span></div>
                          </div>
                     </div>
 
                     {/* Stats Grid */}
                     <div className="grid grid-cols-2 sm:grid-cols-3 gap-3">
-                        <StatCard icon={Award} title="Highest Score" value={highestScore.toLocaleString()} highlight />
-                        <StatCard icon={Hexagon} title="Total Sessions" value="1,402" />
-                        <StatCard icon={Zap} title="Best Combo" value="24x" highlight color="text-ink" />
-                        <StatCard icon={LayoutGrid} title="Lines Cleared" value="8,450" />
-                        <StatCard icon={Star} title="Global Rank" value="#432" color="text-ink" />
-                        <StatCard icon={Clock} title="Time Played" value="142h" />
+                        <StatCard icon={Award} title="Best score" value={highestScore.toLocaleString()} highlight />
+                        <StatCard icon={Hexagon} title="Games played" value={lifetime.gamesPlayed.toLocaleString()} />
+                        <StatCard icon={Zap} title="Best combo" value={lifetime.bestCombo > 0 ? `×${lifetime.bestCombo}` : '—'} />
+                        <StatCard icon={LayoutGrid} title="Lines cleared" value={lifetime.linesCleared.toLocaleString()} />
+                        <StatCard icon={Star} title="Level" value={String(getLevel())} />
+                        <StatCard icon={Clock} title="Time played" value={formatPlayTime(lifetime.secondsPlayed)} />
                     </div>
 
                     {/* Completion */}

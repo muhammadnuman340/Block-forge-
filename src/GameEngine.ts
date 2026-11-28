@@ -1972,7 +1972,7 @@ export function createUndoSnapshot<TReplay = any>(
   };
 }
 
-// --- Live Board Telemetry & Tactical Hint Engine ---
+// --- Live Board Telemetry & Hint Engine ---
 
 export interface BoardTelemetry {
   totalCells: number;
@@ -2113,7 +2113,7 @@ export function findBestTacticalMove(
   return best;
 }
 
-// --- Ultra Pro Max Gameplay Engines: Magnetic Snap, Hold/Swap & Forge Overdrive ---
+// --- Ultra Pro Max Gameplay Engines: Magnetic Snap, Hold/Swap & Power meter ---
 
 export function findMagneticSnapCell(
   grid: number[][],
@@ -2230,7 +2230,7 @@ export function executeHoldPieceSwap(params: {
 
 export interface OverdriveState {
   charge: number; // 0..100
-  activeMovesLeft: number; // > 0 means Forge Overdrive is active
+  activeMovesLeft: number; // > 0 means Power meter is active
   activations: number;
 }
 

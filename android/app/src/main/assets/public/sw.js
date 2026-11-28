@@ -1,4 +1,4 @@
-const CACHE_NAME = 'block-forge-v1.0.1';
+const CACHE_NAME = 'block-forge-v1.1.0';
 const CORE_ASSETS = [
   './',
   './index.html',
@@ -8,6 +8,13 @@ const CORE_ASSETS = [
   './pwa-512x512.png',
   './pwa-maskable-512x512.png',
   './apple-touch-icon.png',
+  './fonts/inter-latin-400-normal.woff2',
+  './fonts/inter-latin-500-normal.woff2',
+  './fonts/inter-latin-600-normal.woff2',
+  './fonts/inter-latin-700-normal.woff2',
+  './fonts/archivo-latin-700-normal.woff2',
+  './fonts/archivo-latin-800-normal.woff2',
+  './fonts/archivo-latin-900-normal.woff2',
 ];
 
 self.addEventListener('install', (event) => {

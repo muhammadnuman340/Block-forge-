@@ -842,8 +842,8 @@ test('Phase 10.9: Full Functionality Audit & Verification — Apex QA (Themes cu
   assert.equal(missionsSource.includes('setMissionNotice('), true);
 
   // 5. FeatureModals.tsx must define modal header configs for profile and tournaments
-  assert.equal(modalsSource.includes('profile: { title: "PLAYER PROFILE"'), true);
-  assert.equal(modalsSource.includes('tournaments: { title: "TOURNAMENTS"'), true);
+  assert.equal(modalsSource.includes('profile: { title: "Profile"'), true);
+  assert.equal(modalsSource.includes('tournaments: { title: "Tournaments"'), true);
 
   // 6. InboxView, SocialView, PlayerProfileSystem, LeaderboardSystem, and DailyRewardsSystem interactive controls must be wired
   assert.equal(additionalViewsSource.includes('claimIdempotentReward(`inbox_gift_${id}`'), true);
