@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { CalendarDays, Coins, Play, Sparkles, Ticket, Trophy } from 'lucide-react';
+import { CalendarDays, Play, Sparkles, Ticket, Trophy } from 'lucide-react';
 import { audio } from './AudioEngine';
 import { getDailySeed } from './PRNG';
 import { getEventTokens, getTickets, spendTickets, subscribeToEconomyUpdates } from './EconomyManager';
@@ -164,11 +164,11 @@ export default function EventsSystem({ onPlayGame }: { onPlayGame?: (size: numbe
         Icon={Sparkles}
         tag="Always on"
         title="Token hunt"
-        body="Clear the marked 2×2 zones on the board for 5 tokens each."
+        body="Clear lines through the marked squares: 5 tokens for each, up to 50 a game. Spend them in the Store, under Token shop."
         timeLeft="No end date"
         status={
           <span className="inline-flex items-center gap-1.5 font-semibold tabular-nums">
-            <Coins className="w-4 h-4" aria-hidden="true" /> {tokens} {tokens === 1 ? 'token' : 'tokens'}
+            <Sparkles className="w-4 h-4" aria-hidden="true" /> {tokens} {tokens === 1 ? 'token' : 'tokens'}
           </span>
         }
         action="Play"

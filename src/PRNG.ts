@@ -49,10 +49,9 @@ export function getDailySeed() {
     const d = new Date();
     return d.getUTCFullYear() * 10000 + (d.getUTCMonth() + 1) * 100 + d.getUTCDate();
 }
-export function getWeeklySeed() {
-    const d = new Date();
-    const startOfYear = new Date(d.getUTCFullYear(), 0, 1);
-    const pastDaysOfYear = (d.getTime() - startOfYear.getTime()) / 86400000;
-    const weekNum = Math.ceil((pastDaysOfYear + startOfYear.getUTCDay() + 1) / 7);
-    return d.getUTCFullYear() * 1000 + weekNum;
+/** Changes every Monday at 00:00 UTC, the same moment the Events timer counts down to. */
+export function getWeeklySeed(now: number = Date.now()) {
+    const day = Math.floor(now / 86_400_000);
+    // 1 Jan 1970 was a Thursday, so +3 makes weeks start on Monday.
+    return 7_000_000 + Math.floor((day + 3) / 7);
 }

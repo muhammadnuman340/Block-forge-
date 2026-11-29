@@ -1,676 +1,402 @@
-import React, { useState, useEffect } from 'react';
-import { motion, AnimatePresence } from 'motion/react';
-import { 
-  Gem, Crown, Sparkles, Shield, Palette, Star, Clock, Info, 
-  Check, X, Zap, Box, ShoppingCart, ShieldCheck, CreditCard,
-  Ban, Gift, ChevronRight, Heart, Ticket, Award, ArrowUp, Coins, Lock
-, Hammer, Shuffle, Flame, Save} from 'lucide-react';
+import React, { useEffect, useRef, useState } from 'react';
+import { Check, Clock, Coins, Copy, Flame, Gem, Gift, Hammer, Palette, Shuffle, Sparkles, Ticket, Zap } from 'lucide-react';
 import { audio } from './AudioEngine';
 import {
   getCoins,
-  spendCoins,
-  addCoins,
   getEventTokens,
-  spendEventTokens,
-  addPowerUp,
-  addTickets,
+  getGems,
   migrateStorageOnce,
-  getEffectiveShopPrice,
+  subscribeToEconomyUpdates,
 } from './EconomyManager';
+import { ALL_THEMES, purchaseThemeById } from './ThemesSystem';
+import { msUntilNextUtcDay, formatTimeLeft } from './EventsSystem';
+import {
+  FREE_BOX,
+  POWER_UP_PACKS,
+  TOKEN_SHOP,
+  buyDailyDeal,
+  buyWithCoins,
+  buyWithTokens,
+  claimFreeBox,
+  getDailyDeal,
+  isDailyDealBought,
+  isFreeBoxClaimed,
+  type BuyResult,
+  type StoreItem,
+} from './storeCatalog';
 
-const FEATURED_OFFERS = [
-  { id: 'f1', type: 'bundle', name: 'Starter Pack', price: '$2.99', oldPrice: '$9.99', save: '70%', coins: 5000, items: ['Neon Block Skin', '5x Hammer Pack'], color: '', badge: 'New Player Offer' },
-  { id: 'f2', type: 'bundle', name: 'Legendary Theme Drop', price: '$9.99', oldPrice: '$19.99', save: '50%', coins: 15000, items: ['Cyberpunk Board', 'Exclusive Avatar', 'VIP Badge'], color: '', badge: 'Weekend Sale' }
-];
-
-const VIP_MEMBERSHIP = {
-  id: 'vip1', name: 'NumanX VIP Club', price: '$4.99/mo', type: 'subscription', benefits: ['Daily Gem Drip', 'Bonus Daily Coins', 'Extra Mission Slot', 'Exclusive VIP Theme', 'Priority Support']
-};
-
-const BATTLE_PASS = {
-  id: 'bp1', name: 'Season 1: Neon Forge', price: '$9.99', type: 'pass', benefits: ['Premium Rewards Track', 'Exclusive Animated Skins', '+20% XP Boost', 'VIP Mission Board', 'Prestige Title']
-};
-
-const EVENT_SHOP = [
-  { id: 'e1', name: 'Festival Frame', type: 'Avatar Frame', price: '500 Event Tokens', color: 'bg-danger/10' },
-  { id: 'e2', name: 'Glitch Effect', type: 'VFX', price: '1200 Event Tokens', color: 'bg-surface-soft' },
-  { id: 'e3', name: 'Limited Title', type: 'Profile', price: '300 Event Tokens', color: 'bg-success/10' },
-];
-
-const COIN_PACKS = [
-  { id: 'c1', name: 'Small Pack', coins: 1000, price: '$0.99', bonus: 0 },
-  { id: 'c2', name: 'Medium Pack', coins: 5500, price: '$4.99', bonus: 10, badge: 'Popular' },
-  { id: 'c3', name: 'Large Pack', coins: 12000, price: '$9.99', bonus: 20 },
-  { id: 'c4', name: 'Mega Pack', coins: 26000, price: '$19.99', bonus: 30, badge: 'Best Value' },
-  { id: 'c5', name: 'Ultimate Pack', coins: 75000, price: '$49.99', bonus: 50 },
-];
-
-const BUNDLES = [
-  { id: 'b1', name: 'Pro Bundle', price: '$14.99', oldPrice: '$25.00', coins: 20000, items: ['Premium Skin', 'Pro Badge', '10x Shuffles'], color: '' },
-  { id: 'b2', name: 'Supporter Pack', price: '$4.99', oldPrice: null, items: ['Supporter Avatar Frame', '5x Line Blasters', 'Supporter Badge'], color: '' }
-];
-
-export const THEMES_STORE = [
-  { id: 't1', themeId: 'theme_matrix', name: 'Retro 8-Bit', type: 'Animated Theme', price: '5000 Coins', color: 'bg-accent-soft' },
-  { id: 't2', themeId: 'theme_ocean', name: 'Diamond Core', type: 'Premium Theme', price: '12000 Coins', color: 'bg-surface-soft' },
-  { id: 't3', themeId: 'theme_forest', name: 'Sakura Zen', type: 'Seasonal Theme', price: '8000 Coins', color: 'bg-surface-soft' },
-];
-
-const COSMETICS_VAULT = [
-  { id: 'cv1', name: 'Holographic Blocks', type: 'Mythic Skin', price: '20000 Coins', color: 'bg-surface-soft' },
-  { id: 'cv2', name: 'Dark Nebula', type: 'Legacy Background', price: '15000 Coins', color: 'bg-surface-soft' },
-  { id: 'cv3', name: 'Golden Edge', type: 'Founder Skin', price: 'Exclusive', color: 'bg-accent-soft', locked: true },
-];
-
-const POWER_UPS_STORE = [
-  { id: 'p1', name: 'Hammer Pack', desc: 'Break any block', qty: 5, price: '1000 Coins', icon: Hammer },
-  { id: 'p2', name: 'Shuffle Pack', desc: 'Reroll shapes', qty: 10, price: '1500 Coins', icon: Shuffle },
-  { id: 'p3', name: 'Combo Booster', desc: 'Start at Combo x5', qty: 3, price: '2000 Coins', icon: Flame },
-  { id: 'p4', name: 'Save Slot', desc: 'Hold an extra piece', qty: 1, price: '5000 Coins', icon: Save },
-  { id: 'p5', name: 'Tournament Tickets', desc: 'Enter Elite weekly events', qty: 5, price: '1000 Coins', icon: Ticket },
-];
-
-const DAILY_DEALS = [
-  { id: 'd1', name: 'Flash Box', type: 'Surprise Chest', price: 'Free', isFree: true, color: '' },
-  { id: 'd2', name: 'Gold Rush Skin', type: 'Skin', price: '1500 Coins', oldPrice: '3000 Coins', save: '50%', color: '' },
-  { id: 'd3', name: '5x Hammers', type: 'Utility', price: '500 Coins', oldPrice: '1000 Coins', save: '50%', color: '' }
-];
-
-// Real-money items (coin packs, bundles, VIP, season pass) stay hidden until Google Play billing is
-// connected at publish time. Flip this to true then; until then the store sells only for coins,
-// gems and event tokens earned in play.
+// Real-money items (coin packs, bundles, remove ads) are not built yet. They need Google Play
+// billing, so they will be added together with it at publish time, and this switch turned on.
+// Until then the store sells only for coins, gems and event tokens earned in play.
 export const REAL_MONEY_STORE_ENABLED = false;
-const REAL_MONEY_TABS = ['featured', 'season', 'coins'];
+
+/** Paid themes from the Themes screen, with the same names and prices. */
+export const THEMES_STORE = ALL_THEMES
+  .filter(t => (t.price ?? 0) > 0 && !t.lockedReason)
+  .map(t => ({
+    id: t.id,
+    themeId: t.id,
+    name: t.title,
+    price: t.price as number,
+    currency: (t.currencyType === 'gems' ? 'gems' : 'coins') as 'coins' | 'gems',
+  }));
+
+type Tab = 'today' | 'themes' | 'powerups' | 'tokens';
+type Currency = 'coins' | 'gems' | 'tokens';
+
+const CURRENCY_ICON: Record<Currency, React.ComponentType<{ className?: string }>> = {
+  coins: Coins,
+  gems: Gem,
+  tokens: Sparkles,
+};
+const CURRENCY_TONE: Record<Currency, string> = {
+  coins: 'bg-tangerine-soft text-tangerine-ink',
+  gems: 'bg-sky-soft text-sky-ink',
+  tokens: 'bg-mint-soft text-mint-ink',
+};
+
+const ITEM_ICON: Record<string, React.ComponentType<{ className?: string }>> = {
+  p1: Hammer, p2: Shuffle, p3: Flame, p4: Copy, p5: Ticket,
+  e_ticket: Ticket, e_hammers: Hammer, e_shuffles: Shuffle, e_coins: Coins, e_phoenix: Zap,
+};
+
+const isOwned = (id: string) => {
+  try { return localStorage.getItem(`nx_theme_owned_${id}`) === 'true'; } catch { return false; }
+};
+
+interface Pending {
+  title: string;
+  gives: string;
+  price: number;
+  currency: Currency;
+  run: () => BuyResult;
+  done: string;
+}
+
+const Price = ({ amount, currency }: { amount: number; currency: Currency }) => {
+  const Icon = CURRENCY_ICON[currency];
+  return (
+    <span className="inline-flex items-center gap-1.5 font-display font-bold text-[15px] text-ink tabular-nums">
+      <Icon className="w-4 h-4" aria-hidden="true" />
+      {amount.toLocaleString()} <span className="sr-only">{currency}</span>
+    </span>
+  );
+};
+
+const ItemCard = ({
+  Icon, tone, title, gives, footer, action,
+}: {
+  Icon: React.ComponentType<{ className?: string }>;
+  tone: string;
+  title: string;
+  gives: string;
+  footer: React.ReactNode;
+  action: React.ReactNode;
+}) => (
+  <article className="bg-surface border border-line rounded-2xl p-4 flex flex-col gap-3">
+    <div className="flex items-start gap-3">
+      <div className={`w-11 h-11 rounded-xl flex items-center justify-center shrink-0 ${tone}`}>
+        <Icon className="w-5 h-5" aria-hidden="true" />
+      </div>
+      <div className="flex-1 min-w-0">
+        <h3 className="font-display text-[17px] font-bold text-ink leading-tight">{title}</h3>
+        <p className="text-[14px] text-ink-muted mt-0.5 leading-snug">{gives}</p>
+      </div>
+    </div>
+    <div className="flex items-center justify-between gap-3">
+      <div className="min-w-0">{footer}</div>
+      {action}
+    </div>
+  </article>
+);
+
+const BuyButton = ({ label, onClick, disabled }: { label: string; onClick: () => void; disabled?: boolean }) => (
+  <button
+    type="button"
+    onClick={onClick}
+    disabled={disabled}
+    className="min-h-[44px] px-5 rounded-xl bg-ink text-white font-display font-bold text-[15px] hover:bg-[#2a2a2a] transition-colors disabled:bg-surface-soft disabled:text-ink-muted disabled:border disabled:border-line shrink-0"
+  >
+    {label}
+  </button>
+);
 
 export default function PremiumShop() {
-  const [activeTab, setActiveTab] = useState<'featured' | 'daily' | 'season' | 'cosmetics' | 'powerups' | 'coins'>(REAL_MONEY_STORE_ENABLED ? 'featured' : 'daily');
-  const [selectedItem, setSelectedItem] = useState<any>(null);
-  const [successItem, setSuccessItem] = useState<any>(null);
-  const [purchaseError, setPurchaseError] = useState<string | null>(null);
-  const [timeLeft, setTimeLeft] = useState('11h 42m 09s');
-  const [wishlist, setWishlist] = useState<string[]>([]);
-  const [recentlyViewed, setRecentlyViewed] = useState<any[]>([]);
-  const [restoreNotice, setRestoreNotice] = useState<string | null>(null);
+  const [activeTab, setActiveTab] = useState<Tab>('today');
+  const [balances, setBalances] = useState(() => ({ coins: getCoins(), gems: getGems(), tokens: getEventTokens() }));
+  const [now, setNow] = useState(() => Date.now());
+  const [pending, setPending] = useState<Pending | null>(null);
+  const [error, setError] = useState<string | null>(null);
+  const [notice, setNotice] = useState<string | null>(null);
+  const [, force] = useState(0);
+  const buyRef = useRef<HTMLButtonElement>(null);
 
   useEffect(() => {
     migrateStorageOnce();
+    const sync = () => setBalances({ coins: getCoins(), gems: getGems(), tokens: getEventTokens() });
+    const unsub = subscribeToEconomyUpdates(sync);
+    const t = window.setInterval(() => setNow(Date.now()), 30_000);
+    return () => { unsub(); window.clearInterval(t); };
   }, []);
 
-  const tabs: {id: any, label: string, icon: any}[] = [
-    { id: 'featured', label: 'Featured', icon: Star },
-    { id: 'daily', label: 'Daily deals', icon: Clock },
-    { id: 'season', label: 'Season', icon: Crown },
-    { id: 'cosmetics', label: 'Themes', icon: Palette },
-    { id: 'powerups', label: 'Power-ups', icon: Zap },
-    { id: 'coins', label: 'Currency', icon: Gem },
-  ].filter(t => REAL_MONEY_STORE_ENABLED || !REAL_MONEY_TABS.includes(t.id));
+  useEffect(() => {
+    if (!pending) return;
+    buyRef.current?.focus();
+    const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape') { e.stopPropagation(); setPending(null); } };
+    window.addEventListener('keydown', onKey, true);
+    return () => window.removeEventListener('keydown', onKey, true);
+  }, [pending]);
 
-  const handlePurchase = (item: any) => {
-    if (item.locked) {
-        audio.playInvalid();
-        return;
-    }
+  const tabs: { id: Tab; label: string; Icon: React.ComponentType<{ className?: string }> }[] = [
+    { id: 'today', label: 'Today', Icon: Clock },
+    { id: 'themes', label: 'Themes', Icon: Palette },
+    { id: 'powerups', label: 'Power-ups', Icon: Zap },
+    { id: 'tokens', label: 'Token shop', Icon: Sparkles },
+  ];
+
+  const ask = (p: Pending) => {
     audio.playTap();
-    setPurchaseError(null);
-    setSelectedItem(item);
-    setRecentlyViewed(prev => {
-      const filtered = prev.filter(p => p.id !== item.id);
-      return [item, ...filtered].slice(0, 5); // Keep last 5 viewed
-    });
+    setError(null);
+    setNotice(null);
+    setPending(p);
   };
 
-  const toggleWishlist = (e: React.MouseEvent, id: string) => {
-    e.stopPropagation();
-    audio.playTap();
-    setWishlist(prev => prev.includes(id) ? prev.filter(item => item !== id) : [...prev, id]);
-  };
-
-  const confirmPurchase = () => {
-    if (!selectedItem) return;
-
-    // Block unverified real-money ($) IAP items in client-only mode
-    if (typeof selectedItem.price === 'string' && selectedItem.price.trim().startsWith('$')) {
+  const confirm = () => {
+    if (!pending) return;
+    const res = pending.run();
+    if (!res.ok) {
       audio.playInvalid();
-      setPurchaseError(
-        'Real-money purchases aren’t available yet. Use coins and gems you earn by playing.'
-      );
+      setError(res.reason);
       return;
     }
-
-    // Check if item needs coins or event tokens
-    if (selectedItem?.price?.includes('Coins')) {
-      const baseCost = parseInt(selectedItem.price.replace(/\D/g, ''), 10);
-      const cost = getEffectiveShopPrice(baseCost);
-      if (!spendCoins(cost)) {
-        audio.playInvalid();
-        setPurchaseError(`Insufficient balance! Need ${cost.toLocaleString()} Coins (Current: ${getCoins().toLocaleString()}).`);
-        return;
-      }
-    } else if (selectedItem?.price?.includes('Tokens')) {
-      const baseCost = parseInt(selectedItem.price.replace(/\D/g, ''), 10);
-      const cost = getEffectiveShopPrice(baseCost);
-      if (!spendEventTokens(cost)) {
-        audio.playInvalid();
-        setPurchaseError(`Insufficient Event Tokens! Need ${cost.toLocaleString()} Event Tokens (Current: ${getEventTokens().toLocaleString()}).`);
-        return;
-      }
-    }
-
-    // Free Daily Flash Box (once per day)
-    if (selectedItem?.isFree) {
-      const todayKey = `nx_free_flashbox_${new Date().toISOString().slice(0, 10)}`;
-      if (localStorage.getItem(todayKey) === 'true') {
-        audio.playInvalid();
-        setPurchaseError('Daily Free Flash Box already claimed today! Check back tomorrow.');
-        return;
-      }
-      localStorage.setItem(todayKey, 'true');
-      addCoins(150);
-      addPowerUp('hammer', 1);
-    }
-
-    // Save Theme unlocks using canonical ThemesSystem IDs
-    if (selectedItem?.type?.includes('Theme')) {
-        const canonicalThemeId = selectedItem.themeId || selectedItem.id;
-        localStorage.setItem(`nx_theme_owned_${selectedItem.id}`, 'true');
-        localStorage.setItem(`nx_theme_owned_${canonicalThemeId}`, 'true');
-        localStorage.setItem('nx_active_theme', canonicalThemeId);
-        window.dispatchEvent(new Event('theme_changed'));
-    }
-    
-    // Save PowerUps via normalized EconomyManager keys
-    if (selectedItem?.id === 'p1') {
-        addPowerUp('hammer', selectedItem.qty);
-    } else if (selectedItem?.id === 'p2') {
-        addPowerUp('reroll', selectedItem.qty);
-    } else if (selectedItem?.id === 'p3') {
-        addPowerUp('combo_boost', selectedItem.qty);
-    } else if (selectedItem?.id === 'p4') {
-        addPowerUp('clone', selectedItem.qty);
-    } else if (selectedItem?.id === 'd3') {
-        addPowerUp('hammer', 5);
-    }
-    
-    // Save Tickets
-    if (selectedItem?.id === 'p5') {
-        addTickets(selectedItem.qty);
-    }
-
     audio.playChestOpen();
-    setPurchaseError(null);
-    setSelectedItem(null);
-    setSuccessItem(selectedItem);
+    setNotice(pending.done);
+    setPending(null);
+    setError(null);
+    force(n => n + 1);
   };
 
-  const renderFeatured = () => (
-    <div className="space-y-8">
-        {/* Hero Premium Offer */}
-        <div className="relative rounded-3xl overflow-hidden border border-line cursor-pointer group bg-ink" onClick={() => handlePurchase(FEATURED_OFFERS[0])}>
-            <div className="absolute inset-0 pointer-events-none group-hover:opacity-80 transition-opacity" />
-            <div className="absolute top-0 right-0 bg-danger text-white text-[13px] sm:text-xs font-black px-8 py-1.5 rotate-45 translate-x-8 translate-y-4 z-10">
-               {FEATURED_OFFERS[0].save} OFF
-            </div>
-            
-            <div className="p-4 sm:p-8 relative z-10 flex flex-col md:flex-row gap-6 items-center flex-col sm:flex-row">
-                <div className="w-24 h-24 sm:w-32 sm:h-32 flex-shrink-0 bg-surface-soft rounded-2xl border border-line flex items-center justify-center relative transition-shadow">
-                    <Crown className="w-12 h-12 sm:w-16 sm:h-16 text-ink" />
-                    <Sparkles className="absolute top-2 right-2 w-4 h-4 sm:w-5 sm:h-5 text-ink" />
-                </div>
-                <div className="flex-1 text-center sm:text-left">
-                    <span className="text-ink text-[13px] sm:text-xs font-bold bg-surface-soft px-2 py-1 rounded inline-block mb-2 border border-line">
-                       {FEATURED_OFFERS[0].badge}
-                    </span>
-                    <h2 className="text-xl sm:text-4xl font-black text-ink tracking-wide">{FEATURED_OFFERS[0].name}</h2>
-                    <div className="flex flex-wrap gap-2 mt-3 justify-center sm:justify-start">
-                       <span className="bg-surface-soft border border-line px-2 py-1 rounded text-xs sm:text-sm text-ink font-bold flex items-center gap-1.5">
-                          <Gem className="w-3 h-3 sm:w-4 sm:h-4"/> {FEATURED_OFFERS[0].coins.toLocaleString()} Coins
-                       </span>
-                       <span className="bg-surface-soft border border-line px-2 py-1 rounded text-xs sm:text-sm text-ink font-medium">Neon Skin</span>
-                       <span className="bg-surface-soft border border-line px-2 py-1 rounded text-xs sm:text-sm text-ink font-medium whitespace-nowrap">5x Hammers</span>
-                    </div>
-                </div>
-                <div className="flex flex-col items-center w-full sm:w-auto mt-4 sm:mt-0">
-                    <button className="w-full sm:w-auto px-10 py-3 sm:py-4 text-white font-black text-lg sm:text-xl rounded-xl transition-all pointer-events-none bg-ink">
-                       {FEATURED_OFFERS[0].price}
-                    </button>
-                    <span className="text-xs text-ink-muted line-through mt-2">{FEATURED_OFFERS[0].oldPrice} Value</span>
-                </div>
-            </div>
-        </div>
+  const claimFree = () => {
+    const res = claimFreeBox();
+    if (!res.ok) {
+      audio.playInvalid();
+      setNotice(res.reason);
+      return;
+    }
+    audio.playChestOpen();
+    setNotice('Added 150 coins and 1 hammer.');
+    force(n => n + 1);
+  };
 
-        {/* Secondary Bundles */}
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-            {BUNDLES.map((bundle, idx) => (
-                <div key={bundle.id} onClick={() => handlePurchase(bundle)} className={`relative p-5 rounded-3xl ${bundle.color} border border-line hover:border-line-strong transition-all cursor-pointer overflow-hidden group`}>
-                   <div className="absolute inset-0 bg-surface group-hover:bg-surface-soft transition-colors" />
-                   {idx === 0 && <div className="absolute top-0 right-0 w-32 h-32 bg-surface-soft rounded-full hidden -translate-y-1/2 translate-x-1/2 group-hover:bg-surface-soft transition-colors"></div>}
-                   <div className="relative z-10 flex flex-col h-full justify-between min-h-[160px]">
-                      <div>
-                          <div className="flex justify-between items-start mb-2">
-                             <h3 className="text-xl font-black text-ink tracking-wide">{bundle.name}</h3>
-                             <ShieldCheck className="w-6 h-6 text-success" />
-                          </div>
-                          <ul className="space-y-1.5 mt-4">
-                             {bundle.items.map((item, i) => (
-                                <li key={i} className="text-xs sm:text-sm text-ink flex items-center gap-2 font-medium">
-                                   <Check className="w-4 h-4 text-ink opacity-70" /> {item}
-                                </li>
-                             ))}
-                          </ul>
-                      </div>
-                      <div className="flex justify-between items-end mt-4">
-                         <div className="flex flex-col">
-                            {bundle.oldPrice && <span className="text-[13px] text-ink-muted line-through mb-0.5">{bundle.oldPrice}</span>}
-                            <span className="text-ink font-black text-2xl">{bundle.price}</span>
-                         </div>
-                         <div className="w-10 h-10 rounded-full bg-surface-soft flex items-center justify-center group-hover:bg-surface-soft group-hover:scale-110 transition-all">
-                             <ShoppingCart className="w-5 h-5 text-ink" />
-                         </div>
-                      </div>
-                   </div>
-                </div>
-            ))}
-        </div>
-    </div>
-  );
+  const resetIn = formatTimeLeft(msUntilNextUtcDay(now)).replace(' left', '');
 
-  const renderSeason = () => (
-     <div className="space-y-8">
-        {/* Battle Pass */}
-        <div>
-           <h3 className="text-ink font-black tracking-wide text-lg sm:text-xl mb-4 flex items-center gap-2"><Ticket className="w-5 h-5 text-ink"/> Seasonal Pass</h3>
-           <div onClick={() => handlePurchase(BATTLE_PASS)} className="relative p-6 sm:p-8 rounded-3xl border border-line overflow-hidden cursor-pointer group bg-ink">
-               <div className="absolute inset-0 opacity-60 group-hover:opacity-90 transition-opacity pointer-events-none" />
-               <div className="absolute inset-0 bg-surface" />
-               
-               <div className="relative z-10 flex flex-col md:flex-row gap-6 justify-between items-start md:items-center">
-                  <div>
-                      <span className="bg-surface-soft text-ink border border-line text-xs font-bold px-3 py-1 rounded-full mb-3 inline-block">Season 1 Active</span>
-                      <h2 className="text-3xl font-black text-ink tracking-wide text-shadow-sm">{BATTLE_PASS.name}</h2>
-                      <p className="text-ink text-sm mt-2 max-w-md">Unlock 50 tiers of exclusive rewards, animated skins, and premium currency.</p>
-                      <div className="grid grid-cols-2 gap-2 mt-4 max-w-sm">
-                         {BATTLE_PASS.benefits.map((b, i) => (
-                             <div key={i} className="flex items-center gap-2 text-xs text-ink"><Check className="w-3 h-3 text-ink"/>{b}</div>
-                         ))}
-                      </div>
-                  </div>
-                  <div className="bg-surface-soft border border-line p-4 rounded-2xl flex flex-col items-center w-full md:w-auto">
-                      <span className="text-ink font-black text-3xl mb-2">{BATTLE_PASS.price}</span>
-                      <button className="w-full px-8 py-3 bg-ink hover:bg-ink text-white font-bold rounded-xl transition-colors pointer-events-none hover:text-ink hover:text-white">Get Pass</button>
-                  </div>
-               </div>
-           </div>
-        </div>
-
-        {/* VIP Membership */}
-        <div>
-           <h3 className="text-ink font-black tracking-wide text-lg sm:text-xl mb-4 flex items-center gap-2"><Crown className="w-5 h-5 text-ink"/> VIP Club</h3>
-           <div onClick={() => handlePurchase(VIP_MEMBERSHIP)} className="relative p-6 rounded-3xl border border-line cursor-pointer group overflow-hidden bg-accent">
-               <div className="absolute inset-0 bg-surface-soft group-hover:bg-surface-soft transition-colors" />
-               <div className="relative z-10 flex flex-col md:flex-row justify-between items-center gap-6">
-                   <div className="flex items-center gap-4">
-                       <div className="w-16 h-16 rounded-full flex items-center justify-center bg-accent">
-                           <Crown className="w-8 h-8 text-ink" />
-                       </div>
-                       <div>
-                           <h3 className="text-2xl font-black text-ink tracking-wide">{VIP_MEMBERSHIP.name}</h3>
-                           <p className="text-ink text-sm">The ultimate supporter tier.</p>
-                       </div>
-                   </div>
-                   <div className="flex flex-wrap md:flex-col gap-2 justify-center">
-                        {VIP_MEMBERSHIP.benefits.slice(0, 3).map((b,i) => <span key={i} className="text-xs font-bold text-ink bg-surface-soft border border-line px-3 py-1 rounded-full">{b}</span>)}
-                        <span className="text-xs font-bold text-ink text-center">+ {VIP_MEMBERSHIP.benefits.length - 3} more</span>
-                   </div>
-                   <div className="w-full md:w-auto text-center md:text-right">
-                       <div className="text-ink font-black text-2xl">{VIP_MEMBERSHIP.price}</div>
-                       <div className="text-xs text-ink-muted mt-1">Auto-renews</div>
-                   </div>
-               </div>
-           </div>
-        </div>
-        
-        {/* Event Shop */}
-        <div>
-            <h3 className="text-ink font-black tracking-wide text-lg sm:text-xl mb-4 flex items-center gap-2"><Award className="w-5 h-5 text-ink"/> Event Shop</h3>
-            <div className="grid grid-cols-2 md:grid-cols-3 gap-3 sm:gap-4">
-               {EVENT_SHOP.map(item => (
-                  <div key={item.id} onClick={() => handlePurchase(item)} className={`bg-surface border border-line rounded-2xl overflow-hidden hover:border-ink transition-colors cursor-pointer group relative`}>
-                     <div className={`h-24 ${item.color} flex items-center justify-center relative overflow-hidden`}>
-                        <Award className="w-10 h-10 text-ink-muted group-hover:scale-110 group-hover:text-ink transition-all" />
-                        <div className="absolute bottom-2 left-2 bg-surface px-2 py-0.5 rounded text-[13px] font-bold text-ink">{item.type}</div>
-                     </div>
-                     <div className="p-3 bg-surface flex justify-between items-center border-t border-line">
-                        <div className="flex-1">
-                          <div className="text-sm font-bold text-ink mb-1 truncate">{item.name}</div>
-                          <div className="text-xs text-ink font-bold flex items-center gap-1.5"><Star className="w-3 h-3"/> {item.price}</div>
-                        </div>
-                     </div>
-                  </div>
-               ))}
-            </div>
-        </div>
-     </div>
-  );
-
-  const renderCosmetics = () => (
-     <div className="space-y-8">
-        <div>
-           <h3 className="sr-only">Themes</h3>
-           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
-              {THEMES_STORE.map(theme => (
-                  <div key={theme.id} onClick={() => handlePurchase(theme)} className="bg-surface border border-line rounded-2xl overflow-hidden hover:border-ink transition-all cursor-pointer group">
-                      <div className={`h-32 ${theme.color} relative overflow-hidden flex items-center justify-center  transition-all`}>
-                          <div className="absolute inset-0 z-10 bg-surface" />
-                          <Palette className="w-12 h-12 text-ink-muted group-hover:scale-110 group-hover:text-ink-muted transition-all z-0" />
-                          <div className="absolute bottom-3 left-3 z-20">
-                             <div className="bg-surface text-ink text-[13px] font-bold px-2 py-0.5 rounded border border-line mb-1 inline-block">{theme.type}</div>
-                             <h4 className="text-lg font-black text-ink">{theme.name}</h4>
-                          </div>
-                      </div>
-                      <div className="bg-surface p-3 px-4 flex justify-between items-center">
-                          <span className="text-ink font-bold text-sm flex items-center gap-1.5"><Gem className="w-4 h-4"/> {theme.price}</span>
-                          <button 
-                             onClick={(e) => toggleWishlist(e, theme.id)}
-                             className="w-8 h-8 rounded-full bg-surface-soft hover:bg-surface-soft flex items-center justify-center transition-colors"
-                          >
-                             <Heart className={`w-4 h-4 ${wishlist.includes(theme.id) ? 'fill-danger text-danger' : 'text-ink-muted'}`} />
-                          </button>
-                      </div>
-                  </div>
-              ))}
-           </div>
-        </div>
-
-        <div>
-           <h3 className="text-ink font-black tracking-wide text-lg sm:text-xl mb-4 flex items-center gap-2"><Lock className="w-5 h-5 text-ink-muted"/> The Vault <span className="text-[13px] sm:text-xs font-sans normal-case font-normal text-ink-muted ml-2">(Ultra Rare & Prestige)</span></h3>
-           <div className="grid grid-cols-2 lg:grid-cols-3 gap-3 sm:gap-4 opacity-90">
-              {COSMETICS_VAULT.map(item => (
-                 <div key={item.id} onClick={() => handlePurchase(item)} className="bg-surface border border-line rounded-2xl overflow-hidden hover:border-line-strong transition-colors cursor-pointer group relative">
-                    {item.locked && (
-                        <div className="absolute inset-0 bg-surface z-30 flex flex-col items-center justify-center">
-                            <Lock className="w-8 h-8 text-ink-muted mb-2" />
-                            <span className="text-[13px] font-bold text-ink-muted">Vault Closed</span>
-                        </div>
-                    )}
-                    <div className={`h-24 sm:h-32 ${item.color} flex items-center justify-center relative overflow-hidden grayscale-[0.2]`}>
-                       <Sparkles className="w-10 h-10 text-ink-muted group-hover:scale-110 group-hover:text-ink-muted transition-all" />
-                       <div className="absolute bottom-2 left-2 bg-surface px-2 py-0.5 rounded text-[13px] font-bold text-ink border border-line">{item.type}</div>
-                    </div>
-                    <div className="p-3 bg-surface flex justify-between items-center border-t border-line">
-                       <div className="flex-1 min-w-0 pr-2">
-                         <div className="text-xs sm:text-sm font-bold text-ink mb-0.5 truncate">{item.name}</div>
-                         <div className="text-[13px] sm:text-xs text-ink font-bold flex items-center gap-1"><Gem className="w-3 h-3"/> {item.price}</div>
-                       </div>
-                    </div>
-                 </div>
-              ))}
-           </div>
-        </div>
-     </div>
-  );
-
-  const renderPowerUps = () => (
-      <div className="space-y-6">
-          <div className="bg-surface-soft border border-line rounded-2xl p-4 flex gap-4 items-center">
-             <div className="w-12 h-12 bg-surface-soft rounded-full flex items-center justify-center flex-shrink-0">
-                 <Info className="w-6 h-6 text-ink" />
-             </div>
-             <div>
-                <h3 className="text-sm font-bold text-ink">Utility Items</h3>
-                <p className="text-xs text-ink-muted mt-1">Power-ups are optional tools to help break high scores. They are never required to play or win.</p>
-             </div>
-          </div>
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-              {POWER_UPS_STORE.map(pow => (
-                  <div key={pow.id} onClick={() => handlePurchase(pow)} className="bg-surface border border-line rounded-2xl p-5 hover:border-ink transition-colors cursor-pointer group flex flex-col h-full">
-                      <div className="w-10 h-10 mb-4 rounded-xl border border-line bg-surface-soft flex items-center justify-center"><pow.icon className="w-5 h-5 text-ink" aria-hidden="true" /></div>
-                      <h4 className="text-lg font-black text-ink tracking-wide">{pow.name}</h4>
-                      <p className="text-xs text-ink-muted mt-1 mb-4 flex-1">{pow.desc}</p>
-                      <div className="flex items-center justify-between pt-4 border-t border-line mt-auto">
-                          <span className="text-xs font-bold text-ink bg-surface-soft px-2 py-1 rounded">Qty: {pow.qty}</span>
-                          <span className="text-sm font-bold text-ink flex items-center gap-1"><Gem className="w-4 h-4"/> {pow.price}</span>
-                      </div>
-                  </div>
-              ))}
-          </div>
+  const renderToday = () => {
+    const freeClaimed = isFreeBoxClaimed(now);
+    const deal = getDailyDeal(now);
+    const dealBought = isDailyDealBought(now);
+    const DealIcon = ITEM_ICON[deal.id.replace('deal_', '')] ?? Gift;
+    return (
+      <div className="flex flex-col gap-3">
+        <p className="text-[14px] text-ink-muted">New items every day at 00:00 UTC, in {resetIn}.</p>
+        <ItemCard
+          Icon={Gift}
+          tone="bg-tangerine-soft text-tangerine-ink"
+          title={FREE_BOX.name}
+          gives={FREE_BOX.gives}
+          footer={<span className="font-display font-bold text-[15px] text-ink">Free</span>}
+          action={<BuyButton label={freeClaimed ? 'Claimed' : 'Claim'} disabled={freeClaimed} onClick={claimFree} />}
+        />
+        <ItemCard
+          Icon={DealIcon}
+          tone="bg-coral-soft text-coral-ink"
+          title={`Deal of the day: ${deal.name.toLowerCase()}`}
+          gives={`${deal.gives} Half the usual price, once today.`}
+          footer={
+            <span className="flex items-center gap-2 flex-wrap">
+              <Price amount={deal.price} currency="coins" />
+              <span className="text-[13px] text-ink-muted line-through tabular-nums">
+                <span className="sr-only">Usually </span>{deal.normalPrice.toLocaleString()}
+              </span>
+            </span>
+          }
+          action={
+            <BuyButton
+              label={dealBought ? 'Bought' : 'Buy'}
+              disabled={dealBought}
+              onClick={() => ask({
+                title: `Deal of the day: ${deal.name.toLowerCase()}`,
+                gives: deal.gives,
+                price: deal.price,
+                currency: 'coins',
+                run: () => buyDailyDeal(),
+                done: `Added: ${deal.gives.split('.')[0]}.`,
+              })}
+            />
+          }
+        />
       </div>
-  );
+    );
+  };
 
-  const renderCoins = () => (
-    <div className="space-y-6">
-        <h3 className="text-ink font-black tracking-wide text-lg sm:text-xl">Top Up Balance</h3>
-        <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-3 md:gap-4">
-          {COIN_PACKS.map((pack) => (
-             <div key={pack.id} onClick={() => handlePurchase(pack)} className="relative bg-surface border border-line p-4 sm:p-5 rounded-3xl flex flex-col items-center hover:bg-surface-soft transition-colors cursor-pointer group hover:border-line-strong">
-                {pack.badge && (
-                   <div className="absolute -top-3 text-ink text-[13px] font-black px-3 py-1 rounded-full z-10 whitespace-nowrap bg-accent">
-                     {pack.badge}
-                   </div>
-                )}
-                <div className="h-16 flex items-center justify-center mb-2">
-                   <Gem className={`w-10 h-10 sm:w-12 sm:h-12 transition-transform group-hover:scale-110 ${pack.bonus > 20 ? 'text-ink' : 'text-ink'}`} />
-                </div>
-                <h3 className="text-ink font-black text-lg sm:text-xl tracking-wide">{pack.coins.toLocaleString()}</h3>
-                {pack.bonus > 0 ? (
-                   <span className="text-success text-[13px] sm:text-xs font-bold bg-success/10 px-2 py-0.5 rounded mt-1 border border-line">+{pack.bonus}% BONUS</span>
-                ) : (
-                   <span className="text-transparent text-[13px] sm:text-xs px-2 py-0.5 mt-1 select-none border border-transparent">-</span>
-                )}
-                <div className="w-full h-px bg-surface-soft my-3 sm:my-4" />
-                <span className="text-ink tabular-nums text-sm sm:text-base bg-surface-soft px-2 sm:px-4 py-1.5 rounded-lg border border-line w-full text-center group-hover:bg-surface-soft transition-colors font-bold">{pack.price}</span>
-             </div>
-          ))}
-        </div>
+  const renderThemes = () => (
+    <div className="flex flex-col gap-3">
+      <p className="text-[14px] text-ink-muted">Bought themes appear in Themes, where you can switch at any time.</p>
+      {THEMES_STORE.map(theme => {
+        const owned = isOwned(theme.themeId);
+        return (
+          <ItemCard
+            key={theme.id}
+            Icon={Palette}
+            tone="bg-violet-soft text-violet-ink"
+            title={theme.name}
+            gives="New board and block colours."
+            footer={owned ? <span className="inline-flex items-center gap-1.5 font-semibold text-[14px] text-success"><Check className="w-4 h-4" aria-hidden="true" /> Owned</span> : <Price amount={theme.price} currency={theme.currency} />}
+            action={
+              <BuyButton
+                label={owned ? 'Owned' : 'Buy'}
+                disabled={owned}
+                onClick={() => ask({
+                  title: `${theme.name} theme`,
+                  gives: 'Unlocks the theme and switches to it now.',
+                  price: theme.price,
+                  currency: theme.currency,
+                  run: () => {
+                    const res = purchaseThemeById(theme.themeId);
+                    if (!res.success) return { ok: false, reason: res.error || 'Could not unlock this theme.' };
+                    try { localStorage.setItem('nx_active_theme', theme.themeId); } catch { /* storage blocked */ }
+                    window.dispatchEvent(new Event('theme_changed'));
+                    return { ok: true };
+                  },
+                  done: `${theme.name} unlocked and switched on.`,
+                })}
+              />
+            }
+          />
+        );
+      })}
     </div>
   );
 
-  const renderDaily = () => (
-    <div className="space-y-6">
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between bg-surface-soft p-4 sm:p-5 border border-line rounded-3xl gap-4">
-           <div className="flex items-center gap-3">
-              <Clock className="w-6 h-6 sm:w-8 sm:h-8 text-ink" />
-              <div>
-                 <h3 className="text-ink font-bold tracking-wide text-sm sm:text-base">Store Refresh</h3>
-                 <p className="text-[13px] sm:text-xs text-ink-muted">Exclusive deals update every 24 hours.</p>
-              </div>
-           </div>
-           <div className="text-lg sm:text-2xl tabular-nums text-ink font-bold bg-surface-soft px-4 py-1.5 rounded-xl border border-line text-center">
-              {timeLeft}
-           </div>
-        </div>
-        
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-            {DAILY_DEALS.map(deal => (
-               <div key={deal.id} onClick={() => handlePurchase(deal)} className={`relative rounded-3xl overflow-hidden transition-all hover:-translate-y-1 cursor-pointer ${deal.color} border border-line-strong group`}>
-                  <div className="absolute inset-0 bg-surface-soft group-hover:bg-transparent transition-colors pointer-events-none" />
-                  <div className="p-5 sm:p-6 relative z-10 h-full flex flex-col justify-between min-h-[160px] sm:min-h-[180px]">
-                     <div>
-                         <div className="flex justify-between items-start">
-                            <span className="bg-surface text-ink text-[13px] sm:text-xs font-bold px-2.5 py-1 rounded border border-line">{deal.type}</span>
-                            {deal.save && <span className="bg-danger text-white text-[13px] sm:text-xs font-bold px-2.5 py-1 rounded">{deal.save} OFF</span>}
-                         </div>
-                         <h3 className="text-xl sm:text-2xl font-black text-ink tracking-wide mt-4">{deal.name}</h3>
-                     </div>
-                     <div className="flex items-center justify-between mt-6">
-                         <div className="flex flex-col">
-                             {deal.oldPrice && <span className="text-[13px] sm:text-xs text-ink-muted line-through mb-0.5">{deal.oldPrice}</span>}
-                             <span className="text-lg sm:text-xl font-black text-ink">{deal.price}</span>
-                         </div>
-                         <div className="w-10 h-10 sm:w-12 sm:h-12 bg-surface-soft rounded-full flex items-center justify-center group-hover:bg-surface-soft transition-colors">
-                             {deal.isFree ? <Gift className="w-5 h-5 sm:w-6 sm:h-6 text-ink"/> : <ShoppingCart className="w-5 h-5 sm:w-6 sm:h-6 text-ink" />}
-                         </div>
-                     </div>
-                  </div>
-               </div>
-            ))}
-        </div>
+  const renderPacks = (items: StoreItem[], currency: 'coins' | 'tokens', intro: string) => (
+    <div className="flex flex-col gap-3">
+      <p className="text-[14px] text-ink-muted">{intro}</p>
+      {items.map(item => (
+        <ItemCard
+          key={item.id}
+          Icon={ITEM_ICON[item.id] ?? Gift}
+          tone={currency === 'tokens' ? 'bg-mint-soft text-mint-ink' : 'bg-tangerine-soft text-tangerine-ink'}
+          title={item.name}
+          gives={item.gives}
+          footer={<Price amount={item.price} currency={currency} />}
+          action={
+            <BuyButton
+              label="Buy"
+              onClick={() => ask({
+                title: item.name,
+                gives: item.gives,
+                price: item.price,
+                currency,
+                run: () => (currency === 'tokens' ? buyWithTokens(item) : buyWithCoins(item)),
+                done: `Added: ${item.gives.split('.')[0]}.`,
+              })}
+            />
+          }
+        />
+      ))}
     </div>
   );
 
   return (
-    <div className="flex flex-col h-full w-full relative sm:py-2">
-      {/* --- Safe Navigation Tabs --- */}
-      <div className="px-4 py-3 sticky top-0 z-20 bg-surface border-b border-line">
-         <div className="nx-tabbar">
-            {tabs.map((tab) => (
-                <button 
-                  key={tab.id}
-                  type="button"
-                  aria-pressed={activeTab === tab.id}
-                  ref={activeTab === tab.id ? (el) => el?.scrollIntoView({ block: 'nearest', inline: 'nearest' }) : undefined}
-                  onClick={() => { audio.playTap(); setActiveTab(tab.id as any); }}
-                  className="nx-tab"
-                >
-                  <tab.icon aria-hidden="true" />
-                  {tab.label}
-                </button>
-            ))}
-         </div>
-      </div>
-
-      {/* --- Main Scrolling Content --- */}
-      <div className="flex-1 w-full p-4 sm:p-6 pb-20">
-         <AnimatePresence mode="wait">
-            <motion.div 
-               key={activeTab}
-               initial={{ opacity: 0, y: 10 }}
-               animate={{ opacity: 1, y: 0 }}
-               exit={{ opacity: 0, y: -10 }}
-               transition={{ duration: 0.2 }}
-            >
-               {activeTab === 'featured' && renderFeatured()}
-               {activeTab === 'season' && renderSeason()}
-               {activeTab === 'coins' && renderCoins()}
-               {activeTab === 'cosmetics' && renderCosmetics()}
-               {activeTab === 'powerups' && renderPowerUps()}
-               {activeTab === 'daily' && renderDaily()}
-            </motion.div>
-         </AnimatePresence>
-
-         {/* Recently Viewed Feature */}
-         {recentlyViewed.length > 0 && (
-           <div className="mt-12 mb-2">
-              <h3 className="text-ink-muted font-bold text-xs mb-4 ml-1">Recently Viewed</h3>
-              <div className="flex gap-3 overflow-x-auto thin-scrollbar pb-2">
-                 {recentlyViewed.map((item, idx) => (
-                    <div key={idx} onClick={() => handlePurchase(item)} className="min-w-[120px] bg-surface-soft border border-line rounded-2xl p-3 flex flex-col items-center gap-2 cursor-pointer hover:bg-surface-soft transition-colors flex-shrink-0 group">
-                       <span className="text-ink text-xs font-bold text-center truncate w-full group-hover:text-ink transition-colors">{item.name}</span>
-                       <span className="text-ink-muted text-[13px] tabular-nums">{item.price}</span>
-                    </div>
-                 ))}
+    <div className="flex flex-col h-full w-full relative">
+      <div className="px-4 pt-3 pb-3 sticky top-0 z-20 bg-surface border-b border-line flex flex-col gap-3">
+        <dl className="grid grid-cols-3 gap-2" aria-label="Your balance">
+          {(['coins', 'gems', 'tokens'] as Currency[]).map(c => {
+            const Icon = CURRENCY_ICON[c];
+            return (
+              <div key={c} className={`rounded-xl px-3 py-2 flex items-center gap-2 ${CURRENCY_TONE[c]}`}>
+                <Icon className="w-4 h-4 shrink-0" aria-hidden="true" />
+                <div className="min-w-0">
+                  <dt className="text-[12px] font-semibold leading-none capitalize">{c}</dt>
+                  <dd className="font-display font-bold text-[15px] tabular-nums leading-tight truncate">{balances[c].toLocaleString()}</dd>
+                </div>
               </div>
-           </div>
-         )}
-
-         {/* Trust Elements Engine */}
-         <div className="mt-16 flex flex-col items-center justify-center p-8 border border-line rounded-3xl mx-auto max-w-2xl bg-surface-soft">
-            <p className="text-[15px] text-center text-ink max-w-[340px] leading-relaxed">
-              Everything here is bought with coins, gems and tokens you earn by playing. Purchases are saved on this device.
-            </p>
+            );
+          })}
+        </dl>
+        <div className="nx-tabbar">
+          {tabs.map(tab => (
             <button
-              className="text-ink text-[13px] sm:text-xs font-bold mt-6 hover:text-ink transition-all hover:bg-surface-soft border border-line px-6 py-2 rounded-full"
-              onClick={() => {
-                audio.playTap();
-                migrateStorageOnce();
-                setRestoreNotice('Local purchases, themes, and inventory verified from device storage.');
-              }}
+              key={tab.id}
+              type="button"
+              aria-pressed={activeTab === tab.id}
+              ref={activeTab === tab.id ? (el) => el?.scrollIntoView({ block: 'nearest', inline: 'nearest' }) : undefined}
+              onClick={() => { audio.playTap(); setActiveTab(tab.id); setNotice(null); }}
+              className="nx-tab"
             >
-              Restore Purchases
+              <tab.Icon aria-hidden="true" />
+              {tab.label}
             </button>
-            {restoreNotice && (
-              <p role="status" className="mt-3 text-[13px] font-bold text-success text-center">
-                {restoreNotice}
-              </p>
-            )}
-         </div>
+          ))}
+        </div>
       </div>
 
-      {/* --- Purchase Confirmation Modal --- */}
-      <AnimatePresence>
-        {selectedItem && (
-           <motion.div 
-              initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}
-              className="fixed inset-0 z-[100] flex items-center justify-center bg-ink/40 p-4"
-           >
-              <motion.div 
-                 initial={{ scale: 0.95, y: 15, opacity: 0 }} animate={{ scale: 1, y: 0, opacity: 1 }} exit={{ scale: 0.95, y: 10, opacity: 0 }} transition={{ type: "spring", damping: 25 }}
-                 className="bg-surface border border-line max-w-sm w-full rounded-3xl overflow-hidden"
-              >
-                  <div className="p-6 text-center border-b border-line relative bg-surface-soft">
-                    <button className="absolute top-4 right-4 text-ink-muted hover:text-ink bg-surface-soft rounded-full p-1.5 transition-colors hover:bg-surface-soft" onClick={() => { audio.playTap(); setSelectedItem(null); setPurchaseError(null); }}>
-                       <X className="w-5 h-5" />
-                    </button>
-                    <div className="w-20 h-20 bg-surface-soft rounded-full flex items-center justify-center mx-auto mb-4 border border-line">
-                        <ShoppingCart className="w-10 h-10 text-ink" />
-                    </div>
-                    <h2 className="text-2xl font-black text-ink tracking-wide px-4">{selectedItem.name}</h2>
-                    <div className="flex items-center justify-center gap-2 mt-2">
-                      <p className="text-ink tabular-nums font-bold text-xl">{selectedItem.price}</p>
-                      {typeof selectedItem.price === 'string' && selectedItem.price.trim().startsWith('$') && (
-                        <span className="px-2 py-0.5 rounded bg-accent-soft border border-line text-ink text-[13px] tabular-nums">
-                          Demo Preview
-                        </span>
-                      )}
-                    </div>
-                 </div>
-                 <div className="p-6 bg-surface space-y-6">
-                     {/* Details List */}
-                     <div className="space-y-3">
-                        <div className="flex items-center gap-4 text-sm text-ink font-medium bg-surface-soft p-3 rounded-xl border border-line"><Check className="w-5 h-5 text-success"/> Exact item granted instantly</div>
-                        <div className="flex items-center gap-4 text-sm text-ink font-medium bg-surface-soft p-3 rounded-xl border border-line"><Shield className="w-5 h-5 text-success"/> Validated Local Balance</div>
-                        <div className="flex items-center gap-4 text-sm text-ink font-medium bg-surface-soft p-3 rounded-xl border border-line"><Crown className="w-5 h-5 text-ink"/> Saved to Local Profile</div>
-                     </div>
+      <div className="flex-1 w-full p-4 pb-8 flex flex-col gap-3">
+        <div role="status" aria-live="polite">
+          {notice && (
+            <p className="p-3 rounded-xl bg-accent-soft border border-line text-ink text-[14px] font-semibold text-center">{notice}</p>
+          )}
+        </div>
 
-                     {purchaseError && (
-                       <div className="p-3 rounded-xl bg-danger/10 border border-line text-danger text-xs font-bold text-center leading-relaxed">
-                         {purchaseError}
-                       </div>
-                     )}
-                     
-                     <button onClick={confirmPurchase} className="relative w-full py-4 text-white font-black text-lg rounded-2xl transition-all overflow-hidden group bg-ink">
-                        <div className="absolute inset-0 w-full h-full -translate-x-full group-hover:animate-[shimmer_1.5s_infinite]" />
-                        {typeof selectedItem.price === 'string' && selectedItem.price.trim().startsWith('$')
-                          ? 'Preview Only (Demo Mode)'
-                          : 'Confirm Purchase'}
-                     </button>
-                     <p className="text-center text-[13px] text-ink-muted font-medium">Client-Side Economy • No Real-Money Billing</p>
-                 </div>
-              </motion.div>
-           </motion.div>
-        )}
-      </AnimatePresence>
+        {activeTab === 'today' && renderToday()}
+        {activeTab === 'themes' && renderThemes()}
+        {activeTab === 'powerups' && renderPacks(POWER_UP_PACKS, 'coins', 'Optional tools for a better score. You never need them to play.')}
+        {activeTab === 'tokens' && renderPacks(TOKEN_SHOP, 'tokens', 'Spend event tokens from Token hunt: 5 for each marked square you clear, up to 50 a game.')}
 
-      {/* --- Success Modal --- */}
-      <AnimatePresence>
-        {successItem && (
-           <motion.div 
-              initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}
-              className="fixed inset-0 z-[110] flex items-center justify-center bg-ink/40 p-4"
-           >
-              <motion.div 
-                 initial={{ scale: 0.8, opacity: 0, y: 20 }} animate={{ scale: 1, opacity: 1, y: 0 }} exit={{ scale: 0.8, opacity: 0 }} transition={{ type: "spring", damping: 15 }}
-                 className="flex flex-col items-center text-center relative max-w-sm w-full"
+        <p className="mt-4 text-[13px] text-ink-muted text-center">
+          Everything here is paid for with coins, gems and tokens you earn by playing. No real money. Saved on this device.
+        </p>
+      </div>
+
+      {pending && (
+        <div className="fixed inset-0 z-[100] flex items-end sm:items-center justify-center bg-ink/40 p-4" onClick={() => setPending(null)}>
+          <div
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="buy-title"
+            className="bg-surface border border-line w-full max-w-sm rounded-3xl p-5 flex flex-col gap-4 shadow-float"
+            onClick={e => e.stopPropagation()}
+          >
+            <div>
+              <h2 id="buy-title" className="font-display text-[20px] font-bold text-ink leading-tight">{pending.title}</h2>
+              <p className="text-[14px] text-ink-muted mt-1">{pending.gives}</p>
+            </div>
+            <dl className="rounded-xl bg-surface-soft border border-line p-3 grid grid-cols-2 gap-y-1 text-[14px] tabular-nums">
+              <dt className="text-ink-muted">Price</dt>
+              <dd className="text-right font-semibold text-ink">{pending.price.toLocaleString()} {pending.currency}</dd>
+              <dt className="text-ink-muted">You have</dt>
+              <dd className="text-right font-semibold text-ink">{balances[pending.currency].toLocaleString()} {pending.currency}</dd>
+            </dl>
+            {error && <p role="alert" className="text-[14px] font-semibold text-danger bg-danger/10 rounded-xl px-3 py-2">{error}</p>}
+            <div className="grid grid-cols-2 gap-2">
+              <button
+                type="button"
+                onClick={() => { audio.playTap(); setPending(null); setError(null); }}
+                className="min-h-[48px] rounded-xl bg-surface border-[1.5px] border-ink text-ink font-display font-bold text-[15px] hover:bg-accent-soft transition-colors"
               >
-                 <motion.div 
-                    animate={{ rotate: 360 }} transition={{ duration: 15, repeat: Infinity, ease: "linear" }}
-                    className="absolute inset-[0px] rounded-full hidden -z-10 pointer-events-none scale-150"
-                 />
-                 <div className="w-28 h-28 sm:w-32 sm:h-32 rounded-full flex items-center justify-center mb-8 ring-8 ring-line relative overflow-hidden bg-ink">
-                     <div className="absolute inset-0 bg-surface-soft pointer-events-none" />
-                     <Check className="w-14 h-14 sm:w-16 sm:h-16 text-ink relative z-10" />
-                 </div>
-                 <h2 className="text-4xl sm:text-5xl font-black text-ink mb-2">Success</h2>
-                 <p className="text-ink mt-4 text-xl font-bold bg-surface-soft px-6 py-2 rounded-2xl border border-line">
-                    "{successItem.name}" Acquired
-                 </p>
-                 
-                 <button onClick={() => { audio.playTap(); setSuccessItem(null); }} className="mt-12 w-full py-4 bg-surface-soft hover:bg-surface-soft border border-line-strong text-ink font-black text-base rounded-2xl transition-all">
-                    Return to Store
-                 </button>
-              </motion.div>
-           </motion.div>
-        )}
-      </AnimatePresence>
+                Cancel
+              </button>
+              <button
+                ref={buyRef}
+                type="button"
+                onClick={confirm}
+                className="min-h-[48px] rounded-xl bg-ink text-white font-display font-bold text-[15px] hover:bg-[#2a2a2a] transition-colors"
+              >
+                Buy
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 }

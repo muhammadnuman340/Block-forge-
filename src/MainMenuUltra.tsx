@@ -36,15 +36,15 @@ interface MainMenuProps {
   onPlayGame: (size: number, mode?: string) => void;
 }
 
+// Featured cards only point at things that exist and say plainly what they are.
 const CAROUSEL_CARDS = [
-  { title: "Neon Cyberpunk", badge: "New Theme", bg: "", target: "theme", icon: Sparkles },
-  { title: "Weekend Boss", badge: "Live Event", bg: "", target: "events", icon: Trophy },
-  { title: "Tournaments", badge: "Elite Play", bg: "", target: "tournaments", icon: Trophy },
-  { title: "Starter Stash", badge: "Store Offer", bg: "", target: "shop", icon: Gem },
-  { title: "Chapter Two", badge: "New Content", bg: "", target: "modes", icon: LayoutDashboard },
-  { title: "Rival Clash", badge: "Challenge", bg: "", target: "social", icon: Shield },
-  { title: "Daily Chest", badge: "Free Reward", bg: "", target: "dailyrewards", icon: Gift }
-];
+  { title: "Weekly tournament", badge: "New pieces every Monday", bg: "", target: "tournaments", icon: Trophy },
+  { title: "Token hunt", badge: "Event, always on", bg: "", target: "events", icon: Sparkles },
+  { title: "Campaign", badge: "50 stages", bg: "", target: "modes", icon: LayoutDashboard },
+  { title: "Daily missions", badge: "3 new each day", bg: "", target: "missions", icon: Target },
+  { title: "Block themes", badge: "Change the look", bg: "", target: "theme", icon: Palette },
+  { title: "Daily reward", badge: "Free once a day", bg: "", target: "dailyrewards", icon: Gift },
+]
 
 export const BG_SHAPES = [
   [[1]],
@@ -466,7 +466,7 @@ export default function MainMenuUltra({ onOpenSettings, onPlayGame }: MainMenuPr
                         onClick={() => openModal('inventory')}
                         className="text-[13px] font-semibold text-ink hover:underline flex items-center gap-0.5 min-h-[44px] px-1 -mr-1 cursor-pointer"
                      >
-                        <span>Open vault</span>
+                        <span>Power-ups</span>
                         <ChevronRight className="w-3 h-3" />
                      </button>
                   </div>
@@ -620,7 +620,7 @@ export default function MainMenuUltra({ onOpenSettings, onPlayGame }: MainMenuPr
             </div>
 
             <footer className="mt-6 mb-2 flex items-center justify-center gap-2 text-[13px] text-ink-muted">
-               <a href="/privacy.html" className="min-h-[44px] inline-flex items-center px-2 font-semibold text-ink underline underline-offset-4 decoration-line-strong hover:decoration-ink">Privacy policy</a>
+               <a href="/privacy.html" className="min-h-[44px] inline-flex items-center px-2 whitespace-nowrap font-semibold text-ink underline underline-offset-4 decoration-line-strong hover:decoration-ink">Privacy policy</a>
                <span aria-hidden="true">·</span>
                <span>No ads, no tracking, saved on this device</span>
             </footer>
@@ -643,7 +643,7 @@ export default function MainMenuUltra({ onOpenSettings, onPlayGame }: MainMenuPr
                { id: 'home', icon: HomeIcon, label: 'Home' },
                { id: 'modes', icon: LayoutDashboard, label: 'Play' },
                { id: 'events', icon: CalendarRange, label: 'Events' },
-               { id: 'shop', icon: ShoppingCart, label: 'Shop' },
+               { id: 'shop', icon: ShoppingCart, label: 'Store' },
                { id: 'profile', icon: UserCircle, label: 'Profile' },
             ].map(tab => {
                const isActive = activeTab === tab.id;

@@ -100,9 +100,9 @@ test('Phase 10.1: All 13 mode cards in GameModesSystem and 14 engine mode string
     'Ghost PvP must not be represented as real or Async PvP multiplayer'
   );
   assert.equal(
-    modesSource.includes('Local Simulated Ghost Rival'),
+    modesSource.includes('It is not a real player'),
     true,
-    'Ghost PvP must explicitly state Local Simulated Ghost Rival'
+    'Ghost rival must say it runs on this device and is not a real player'
   );
   assert.equal(computeSimulatedGhostScore(60, 15, 8) > 0, true);
 
@@ -824,11 +824,11 @@ test('Phase 10.9: Full Functionality Audit & Verification — Apex QA (Themes cu
   assert.equal(themesSource.includes('setPurchaseError('), true, 'ThemesSystem must report insufficient balance errors');
 
   // 2. PremiumShop.tsx THEMES_STORE must map to canonical ThemesSystem IDs and dispatch theme_changed
-  assert.equal(shopSource.includes("themeId: 'theme_matrix'"), true);
-  assert.equal(shopSource.includes("themeId: 'theme_ocean'"), true);
-  assert.equal(shopSource.includes("themeId: 'theme_forest'"), true);
+  // Store themes come straight from ALL_THEMES (same names and prices) and unlock through purchaseThemeById
+  assert.equal(shopSource.includes('ALL_THEMES'), true);
+  assert.equal(shopSource.includes('purchaseThemeById(theme.themeId)'), true);
   assert.equal(shopSource.includes("window.dispatchEvent(new Event('theme_changed'))"), true);
-  assert.equal(shopSource.includes('setRestoreNotice('), true, 'Restore Purchases button must verify local storage and show feedback');
+  assert.equal(shopSource.includes('Restore Purchases'), false, 'No restore button while there are no real purchases');
 
   // 3. AchievementsSystem.tsx must grant economy rewards and write idempotent markers for dna, badge, title, frame, and theme rewards
   assert.equal(achievementsSource.includes("reward.type === 'dna'"), true);

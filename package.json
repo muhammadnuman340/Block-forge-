@@ -9,7 +9,7 @@
     "preview": "vite preview",
     "clean": "rm -rf dist",
     "lint": "tsc --noEmit",
-    "test": "tsx --test src/__tests__/phase1.test.ts src/__tests__/phase2.test.ts src/__tests__/phase3.test.ts src/__tests__/phase4.test.ts src/__tests__/phase5.test.ts src/__tests__/phase6a.test.ts src/__tests__/phase6b.test.ts src/__tests__/phase7.test.ts src/__tests__/phase8.test.ts src/__tests__/phase9.test.ts src/__tests__/phase10.test.ts src/__tests__/phase11.test.ts"
+    "test": "tsx --test src/__tests__/phase1.test.ts src/__tests__/phase2.test.ts src/__tests__/phase3.test.ts src/__tests__/phase4.test.ts src/__tests__/phase5.test.ts src/__tests__/phase6a.test.ts src/__tests__/phase6b.test.ts src/__tests__/phase7.test.ts src/__tests__/phase8.test.ts src/__tests__/phase9.test.ts src/__tests__/phase10.test.ts src/__tests__/phase11.test.ts src/__tests__/phase12.test.ts"
   },
   "dependencies": {
     "@capacitor/android": "^8.5.3",

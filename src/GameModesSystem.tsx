@@ -5,10 +5,11 @@ import { motion, AnimatePresence } from 'motion/react';
 import { 
   Play, Trophy, Timer, Infinity as InfinityIcon, Zap, 
   Brain, Users, Sparkles, Heart, Shield, Skull, Ghost, Calendar, Flame,
-  Lock, ArrowRight, LayoutGrid, Clock, Star, Medal, Cpu, Atom, ChevronLeft,
+  ArrowRight, LayoutGrid, Clock, Star, Medal, Cpu, Atom, ChevronLeft,
   Settings, CheckCircle2, AlertTriangle, TrendingUp, BarChart2, Coins, Ticket, Crosshair, ArrowDownCircle, ArrowUpCircle
 } from 'lucide-react';
 import { audio } from './AudioEngine';
+import { formatTimeLeft, msUntilNextUtcDay, msUntilNextUtcMonday } from './EventsSystem';
 import {
   DNA_MUTATIONS,
   DnaMutationId,
@@ -118,7 +119,6 @@ export interface ModeProps {
     color: string;
     bgGradient: string;
     category: ModeCategory;
-    isLocked?: boolean;
     playTime?: string;
     difficulty: number; // 1-5
     tags?: string[];
@@ -130,8 +130,6 @@ export interface ModeProps {
     systems: string[];
     targetAudience?: string;
     entryCost?: { type: 'coins' | 'tickets' | 'free', amount: number };
-    timeLeft?: string;
-    modifiers?: {name: string, type: 'buff' | 'nerf' | 'neutral'}[];
     boostsAvailable?: { name: string, cost: number }[];
     progression: string[];
     bestScore?: string;
@@ -144,59 +142,54 @@ export const ALL_MODES: ModeProps[] = [
         id: 'classic',
         title: 'Classic',
         description: 'Place pieces, clear lines, beat your best score. No timer.',
-        fullDescription: 'The evergreen puzzle. Drop blocks, clear lines, and chase that high score. No timers, just pure flow state.',
+        fullDescription: "Place pieces, clear full rows and columns, and beat your best score. No timer.",
         icon: LayoutGrid,
         color: 'text-ink',
         bgGradient: 'border-ink',
         category: 'casual',
         playTime: '5-15m',
         difficulty: 3,
-        tags: ['Endless', 'Base Game'],
+        tags: ["No timer", "Power-ups"],
         featured: true,
-        rules: ['Clear lines', 'Survive grid lock', 'Endless speed ramp'],
-        systems: ['Dynamic combo meter', 'Hold piece unlocked', 'T-Spin tracking'],
-        progression: ['Bronze / Silver / Gold / Diamond tiers', 'Personal best tracking', 'Lifetime score missions'],
-        bestScore: '124,500',
-        targetAudience: 'Casual & Mastery',
+        rules: ["Fill a row or column to clear it", "The game ends when no piece fits", "Clear lines back to back for a combo"],
+        systems: ["Power meter fills as you clear", "Hold one piece for later", "Undo, hammer and shuffle power-ups"],
+        progression: ["Best score for each board size", "Coins for every line, XP at the end", "Counts toward daily missions"],
         entryCost: { type: 'free', amount: 0 },
-        boostsAvailable: [ { name: 'Score Multiplier (1.5x)', cost: 50 }, { name: 'Slow Start', cost: 25 } ]
     },
     {
         id: 'endless',
         title: 'Endless',
         description: 'Classic rules that keep going as long as pieces fit.',
-        fullDescription: 'Uninterrupted classic block placement using standard geometric pieces only—no special bombs or mutators. Pure spatial strategy.',
+        fullDescription: "Classic rules with standard pieces only: no rare or special blocks.",
         icon: InfinityIcon,
         color: 'text-ink',
         bgGradient: 'border-ink',
         category: 'casual',
         playTime: 'Infinite',
         difficulty: 3,
-        tags: ['Pure Grid', 'Standard Pieces'],
+        tags: ["Standard pieces", "Saved"],
         featured: true,
-        rules: ['Standard pieces only', 'No special mutators', 'Auto-saved session'],
-        systems: ['Momentum bonus', 'Combo chains', 'Isolated grid saves'],
-        progression: ['Personal best per grid size', 'Lifetime line clear stats'],
-        bestScore: '98,400',
-        targetAudience: 'Purists & Strategists',
+        rules: ["Standard pieces only", "The game ends when no piece fits", "Your game is saved if you leave"],
+        systems: ["Combo chains", "Hold one piece for later"],
+        progression: ["Best score for each board size", "Coins and XP"],
         entryCost: { type: 'free', amount: 0 }
     },
     {
         id: 'zen',
         title: 'Zen',
         description: 'No timer and no game over. Play at your own pace.',
-        fullDescription: 'Relax and unwind. Infinite undos, soothing palettes, and ambient soundscapes.',
+        fullDescription: "No timer and no game over. When no piece fits, the board clears and you keep going.",
         icon: Sparkles,
         color: 'text-success',
         bgGradient: 'border-success',
         category: 'casual',
         playTime: 'Infinite',
         difficulty: 1,
-        tags: ['Relax', 'Undo'],
+        tags: ["Relax", "Unlimited undo"],
         featured: true,
-        rules: ['No fail state', 'Infinite undo', 'No timers'],
-        systems: ['Ambient pulse', 'Soft eye comfort'],
-        progression: ['Cosmetic tracking', 'Wellness streaks'],
+        rules: ["No game over", "Unlimited undo", "No timer"],
+        systems: ["Calmer music", "Board clears itself when you get stuck"],
+        progression: ["Best score for each board size", "Coins and XP"],
         entryCost: { type: 'free', amount: 0 }
     },
 
@@ -205,60 +198,54 @@ export const ALL_MODES: ModeProps[] = [
         id: 'time_attack',
         title: 'Blitz',
         description: 'Score as much as you can in 3 minutes.',
-        fullDescription: 'Think fast, drop faster in Blitz 3:00. How high can you score before zero?',
+        fullDescription: "Score as much as you can before the 3-minute clock runs out.",
         icon: Timer,
         color: 'text-ink',
         bgGradient: 'border-ink',
         category: 'challenge',
         playTime: '3m',
         difficulty: 4,
-        tags: ['Fast Paced', '3:00 Blitz'],
+        tags: ["3 minutes"],
         featured: true,
-        rules: ['3 Min Timer', 'Combos pause clock', 'Penalties for gaps'],
-        systems: ['Chain clears', 'Fast drop bonuses'],
-        progression: ['Daily leaderboard', 'Friends ranking'],
-        bestScore: '48,200 (60s)',
-        targetAudience: 'Competitive Thrill-Seekers',
+        rules: ["3-minute clock", "The game ends at 0:00 or when no piece fits", "Combos score more"],
+        systems: ["Power-ups allowed", "Hold one piece for later"],
+        progression: ["Best score for each board size", "Coins and XP"],
         entryCost: { type: 'free', amount: 0 },
-        boostsAvailable: [ { name: 'Time Extender (+15s)', cost: 100 } ]
     },
     {
         id: 'survival',
         title: 'Survival',
         description: 'Pressure builds each turn. Clear lines to hold it back.',
-        fullDescription: 'Only for the brave. The board fills with virus hazards and rising pressure. Clear lines fast to vent the gauge.',
+        fullDescription: "Pressure rises every turn and virus blocks appear. Clear lines to lower the pressure.",
         icon: Shield,
         color: 'text-danger',
         bgGradient: 'border-danger',
         category: 'challenge',
         playTime: 'Var',
         difficulty: 5,
-        tags: ['Pressure', 'Hazards'],
+        tags: ["Pressure", "Virus blocks"],
         featured: true,
-        rules: ['Trash lines rise', 'Speed skyrockets', 'No hold piece'],
-        systems: ['Sudden blackout events', 'Panic meter'],
-        progression: ['Survival badges', 'High XP scaling'],
-        bestScore: '08:42 Survive Time',
+        rules: ["Pressure rises each turn", "Clearing lines lowers it", "Clear a virus block for 500 points"],
+        systems: ["Pressure gauge at the top", "Purge button: lower pressure for 1,000 points"],
+        progression: ["Best score for each board size", "Coins and XP"],
         entryCost: { type: 'free', amount: 0 }
     },
     {
         id: 'level',
         title: 'Campaign',
         description: 'Stages with targets and obstacles. Clear one to unlock the next.',
-        fullDescription: 'Structured progression. Face unique objectives, clear specific tiles, and battle boss-tiles every 10 stages.',
+        fullDescription: "50 stages, each with a target score. Reach it to clear the stage and unlock the next.",
         icon: Brain,
         color: 'text-ink',
         bgGradient: 'border-ink',
         category: 'challenge',
         playTime: '2m/lvl',
         difficulty: 4,
-        tags: ['Progression', '50 Stages'],
+        tags: ["50 stages"],
         featured: true,
-        rules: ['Target scores', 'Break ice tiles', 'Beat the clock'],
-        systems: ['Boss levels', 'Unlockable mechanics'],
-        progression: ['50 levels per chapter', '1 to 3 Star clears'],
-        rank: 'World 4, Stage 12',
-        targetAudience: 'Architects & Explorers',
+        rules: ["Reach the target score", "Some stages start with blocks on the board", "Clear a stage to unlock the next"],
+        systems: ["Stage map with your progress", "Targets rise stage by stage"],
+        progression: ["250 XP for each stage cleared", "Coins for every line"],
         entryCost: { type: 'free', amount: 0 }
     },
 
@@ -267,46 +254,43 @@ export const ALL_MODES: ModeProps[] = [
         id: 'ghost',
         title: 'Ghost Rival',
         description: 'Race a simulated pace rival. Beat the target score.',
-        fullDescription: 'Local Simulated Ghost Rival. Race head-to-head against a deterministic pace bot that scales with elapsed time and turns.',
+        fullDescription: "Race a pace rival that runs on this device. Its score grows with time and turns. It is not a real player.",
         icon: Ghost,
         color: 'text-ink',
         bgGradient: 'border-ink',
         category: 'competitive',
-        playTime: '3m',
+        playTime: '5m',
         difficulty: 4,
-        tags: ['Simulated Rival', 'Pace Race'],
+        tags: ["Simulated rival"],
         featured: true,
-        rules: ['Beat simulated pace bot', 'Zero wait times', 'Live lead/deficit HUD'],
-        systems: ['Deterministic pace scaling', 'Turn & time telemetry'],
-        progression: ['2.0x XP multiplier', 'Rank tier milestones'],
+        rules: ["Beat the rival’s score", "The top bar shows if you are ahead or behind"],
+        systems: ["Rival pace grows with time and turns"],
+        progression: ["Best score for each board size", "Coins and XP"],
         entryCost: { type: 'free', amount: 0 }
     },
     {
         id: 'event',
         title: 'Neon Clash',
         description: 'Seasonal event: clear the marked tiles for bonus tokens.',
-        fullDescription: 'Limited time modifiers! Neon blocks double your score and award event tokens when cleared.',
+        fullDescription: "Some squares on the board are marked. Clear a line through a marked square for 150 extra points and 5 event tokens.",
         icon: Flame,
         color: 'text-ink',
         bgGradient: 'border-ink',
         category: 'competitive',
         playTime: '5m',
         difficulty: 4,
-        tags: ['Limited Time', 'Event'],
+        tags: ["Always on", "Tokens"],
         featured: true,
-        rules: ['Hit neon targets', 'Avoid dead zones'],
-        systems: ['Event pass XP', 'Shiny variants'],
-        progression: ['Exclusive cosmetics', 'Event tokens', 'Seasonal titles'],
-        targetAudience: 'Collectors & Explorers',
+        rules: ["Marked squares move after you clear them", "5 tokens for each marked square you clear", "Up to 50 tokens a game"],
+        systems: ["Spend tokens in the Store, under Token shop"],
+        progression: ["Event tokens", "Coins and XP"],
         entryCost: { type: 'free', amount: 0 },
-        timeLeft: '12d 04h',
-        modifiers: [ { name: 'Neon Blocks', type: 'neutral' }, { name: 'Explosive Clears', type: 'buff' } ]
     },
     {
         id: 'weekly',
         title: 'Tournaments',
         description: 'A weekly score challenge. Entry uses tournament tickets.',
-        fullDescription: 'Spend a ticket to enter the weekly gauntlet. Hunt for rare prestige cosmetics.',
+        fullDescription: "A 3-minute run on this week's pieces. Everyone on this version of the game gets the same pieces. Entry costs 1 ticket.",
         icon: Trophy,
         color: 'text-ink',
         bgGradient: 'border-ink',
@@ -314,14 +298,11 @@ export const ALL_MODES: ModeProps[] = [
         playTime: '10m',
         difficulty: 5,
         entryCost: { type: 'tickets', amount: 1 },
-        tags: ['Elite', 'Premium'],
+        tags: ["Weekly", "1 ticket"],
         featured: true,
-        rules: ['Ticket entry', 'Best score counts', 'Division Cutoffs'],
-        systems: ['Bronze to Elite ranks', 'Live leaderboards'],
-        progression: ['Premium currency', 'Rare titles'],
-        rank: 'Gold Division II',
-        targetAudience: 'Hardcore Competitive',
-        timeLeft: '3d 10h'
+        rules: ["Costs 1 ticket", "3-minute clock", "Same pieces all week, new ones on Monday 00:00 UTC"],
+        systems: ["Rivals in the standings are simulated on this device"],
+        progression: ["Best score for each board size", "Coins and XP"],
     },
 
     // Category 4 — Other Modes (4 Modes: Daily Seed, Puzzle Lab, DNA Lab, Hardcore)
@@ -329,78 +310,72 @@ export const ALL_MODES: ModeProps[] = [
         id: 'daily',
         title: 'Daily Seed',
         description: 'Everyone gets the same pieces today. One try per day.',
-        fullDescription: 'Everyone plays the exact same RNG seed today. You only get one attempt.',
+        fullDescription: "Today's pieces are the same for everyone. You get one try per day. New pieces at 00:00 UTC.",
         icon: Calendar,
         color: 'text-ink',
         bgGradient: 'border-ink',
         category: 'other',
         playTime: '5m',
         difficulty: 4,
-        tags: ['Ranked', 'Daily'],
+        tags: ["Daily", "One try"],
         featured: false,
-        rules: ['Same seed for all', 'One attempt', 'Global ranking'],
-        systems: ['Daily modifiers'],
-        progression: ['Daily chest', 'Streak rewards', 'Exclusive badges'],
-        rank: 'Top 15% Today',
-        targetAudience: 'Daily Competitors',
+        rules: ["Same pieces for everyone today", "One try per day", "No power-ups"],
+        systems: ["Counts toward your daily streak"],
+        progression: ["Best score for each board size", "Coins and XP"],
         entryCost: { type: 'free', amount: 0 },
-        timeLeft: '14h 22m',
-        modifiers: [ { name: 'Mirrored Controls', type: 'nerf' }, { name: 'Double Combo Points', type: 'buff' } ]
     },
     {
         id: 'puzzle',
         title: 'Puzzle Lab',
         description: 'Clear the board in 3 moves. A logic puzzle.',
-        fullDescription: 'You are given a broken board and 3 specific pieces. Fix it.',
+        fullDescription: "A board with a few pieces. Use them to clear the target lines.",
         icon: Brain,
         color: 'text-ink',
         bgGradient: 'border-ink',
         category: 'other',
         playTime: 'Var',
         difficulty: 4,
-        tags: ['Strategy', '3 Moves'],
+        tags: ["Logic", "Few moves"],
         featured: false,
-        rules: ['Exact piece count', 'Clear target rows', 'Zero margin of error'],
-        systems: ['Hint systems', 'Replay viewer'],
-        progression: ['Smart player badges', 'IQ rating estimation'],
-        bestScore: '142 Solved',
+        rules: ["Use only the pieces you are given", "Clear the target lines to solve it"],
+        systems: ["Restart a puzzle at any time"],
+        progression: ["180 XP for each new puzzle solved", "Coins for solving"],
         entryCost: { type: 'free', amount: 0 }
     },
     {
         id: 'dna',
         title: 'DNA Lab',
         description: 'Pick a rule change, like bigger combos or double coins, and play with it.',
-        fullDescription: 'Draft roguelike upgrades. Heavy blocks, bombs, and massive 6-tile beasts.',
+        fullDescription: "Pick one rule change before you start, such as bigger combos or double coins, and play with it.",
         icon: Atom,
         color: 'text-success',
         bgGradient: 'border-success',
         category: 'other',
         playTime: 'Infinite',
         difficulty: 4,
-        tags: ['Roguelike', 'Mutations'],
+        tags: ["Rule changes"],
         featured: false,
-        rules: ['Draft blocks', 'Stack mutations', 'Survive chaos'],
-        systems: ['Magnet logic', 'Bomb impacts'],
-        progression: ['Encyclopedia', 'Rare skins', 'Research points'],
+        rules: ["Choose a rule change below", "The game ends when no piece fits"],
+        systems: ["Each rule changes scoring or pieces"],
+        progression: ["Best score for each board size", "Coins and XP"],
         entryCost: { type: 'free', amount: 0 }
     },
     {
         id: 'hardcore',
         title: 'Hardcore',
         description: 'No undo, no hold, no power-ups. Double score.',
-        fullDescription: 'The ultimate skill bracket. If you hesitate, you die.',
+        fullDescription: "No undo, no hold, no power-ups and no placement preview. Every point counts double.",
         icon: Skull,
         color: 'text-danger',
         bgGradient: 'border-danger',
         category: 'other',
         playTime: '2-10m',
         difficulty: 5,
-        isLocked: false,
-        tags: ['Extreme'],
+        tags: ["Double score", "No help"],
         featured: false,
-        rules: ['No undo', 'No previews', 'Harsh drops'],
-        systems: ['Strict RNG', 'Permanent leaderboard'],
-        progression: ['Hardcore badges', 'Elite borders', 'Ranked respect'],
+        rules: ["No undo, hold or power-ups", "No placement preview", "Double points"],
+        systems: ["A heartbeat sound warns when the power meter runs low"],
+        progression: ["Best score for each board size", "Coins and XP"],
         entryCost: { type: 'free', amount: 0 }
     }
 ];
@@ -490,10 +465,6 @@ export default function GameModesSystem({ onPlayGame }: { onPlayGame?: (size: nu
     const [ticketError, setTicketError] = useState<string | null>(null);
 
     const handleModeClick = (mode: ModeProps) => {
-        if (mode.isLocked) {
-            audio.playInvalid();
-            return;
-        }
         audio.playTap();
         setTicketError(null);
         setDetailMode(mode);
@@ -530,14 +501,9 @@ export default function GameModesSystem({ onPlayGame }: { onPlayGame?: (size: nu
                                     <span className="text-[13px] font-bold text-ink bg-surface-soft px-2.5 py-1 rounded-md border border-line">
                                         {getCategoryTitle(detailMode.category)}
                                     </span>
-                                    {detailMode.targetAudience && (
+                                    {(detailMode.id === 'daily' || detailMode.id === 'weekly') && (
                                         <span className="text-[13px] font-bold text-ink bg-surface-soft px-2.5 py-1 rounded-md border border-line flex items-center gap-1.5">
-                                            <Crosshair className="w-3 h-3" /> {detailMode.targetAudience}
-                                        </span>
-                                    )}
-                                    {detailMode.timeLeft && (
-                                        <span className="text-[13px] font-bold text-ink bg-accent-soft px-2.5 py-1 rounded-md border border-line flex items-center gap-1.5">
-                                            <Timer className="w-3 h-3" /> Ends in {detailMode.timeLeft}
+                                            <Timer className="w-3 h-3" aria-hidden="true" /> New pieces in {formatTimeLeft(detailMode.id === 'daily' ? msUntilNextUtcDay() : msUntilNextUtcMonday()).replace(' left', '')}
                                         </span>
                                     )}
                                     {detailMode.playTime && (
@@ -604,25 +570,6 @@ export default function GameModesSystem({ onPlayGame }: { onPlayGame?: (size: nu
                                 ))}
                             </div>
                         </div>
-
-                        {/* Modifiers (If any) */}
-                        {detailMode.modifiers && detailMode.modifiers.length > 0 && (
-                            <div className="space-y-4">
-                                <h3 className="font-display text-[15px] font-bold text-ink flex items-center gap-2">
-                                    <Sparkles className="w-4 h-4" aria-hidden="true" /> Modifiers
-                                </h3>
-                                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                                    {detailMode.modifiers.map((mod, i) => (
-                                        <div key={i} className="flex items-start gap-3 bg-surface p-3 sm:p-4 rounded-xl border border-line">
-                                            {mod.type === 'buff' ? <ArrowUpCircle className="w-4 h-4 text-success mt-0.5" /> : 
-                                             mod.type === 'nerf' ? <ArrowDownCircle className="w-4 h-4 text-danger mt-0.5" /> :
-                                             <AlertTriangle className="w-4 h-4 text-ink mt-0.5" />}
-                                            <span className={cn("text-xs sm:text-sm font-medium", mod.type === 'buff' ? 'text-success' : mod.type === 'nerf' ? 'text-danger' : 'text-ink')}>{mod.name}</span>
-                                        </div>
-                                    ))}
-                                </div>
-                            </div>
-                        )}
 
                         {/* Systems */}
                         <div className="space-y-4">
@@ -781,7 +728,7 @@ export default function GameModesSystem({ onPlayGame }: { onPlayGame?: (size: nu
                                 <div className="p-3.5 rounded-xl bg-surface-soft border border-line flex items-center justify-between">
                                     <div>
                                         <div className="text-[13px] font-bold text-ink">Event tokens</div>
-                                        <div className="text-[13px] text-ink-muted">Clear marked 2×2 zones for 5 tokens</div>
+                                        <div className="text-[13px] text-ink-muted">5 for each marked square you clear. Spend them in the Store.</div>
                                     </div>
                                     <div className="text-lg font-black text-ink">{eventTokens}</div>
                                 </div>
@@ -870,8 +817,7 @@ export default function GameModesSystem({ onPlayGame }: { onPlayGame?: (size: nu
             data-mode-id={mode.id}
             data-mode-category={mode.category}
             role="button"
-            tabIndex={mode.isLocked ? -1 : 0}
-            aria-disabled={Boolean(mode.isLocked)}
+            tabIndex={0}
             aria-label={`${mode.title} (${getCategoryTitle(mode.category)}) — ${mode.description}`}
             initial={reduceMotion ? false : { opacity: 0, y: 12 }}
             animate={{ opacity: 1, y: 0 }}
@@ -887,7 +833,7 @@ export default function GameModesSystem({ onPlayGame }: { onPlayGame?: (size: nu
                       }
             }
             whileHover={
-                reduceMotion || mode.isLocked
+                reduceMotion
                     ? undefined
                     : {
                           scale: 1.01,
@@ -895,7 +841,7 @@ export default function GameModesSystem({ onPlayGame }: { onPlayGame?: (size: nu
                           transition: { duration: 0.18 },
                       }
             }
-            whileTap={reduceMotion || mode.isLocked ? undefined : { scale: 0.98 }}
+            whileTap={reduceMotion ? undefined : { scale: 0.98 }}
             onClick={() => handleModeClick(mode)}
             onKeyDown={(e) => {
                 if (e.key === 'Enter' || e.key === ' ') {
@@ -905,21 +851,16 @@ export default function GameModesSystem({ onPlayGame }: { onPlayGame?: (size: nu
             }}
             className={cn(
                 "relative overflow-hidden rounded-2xl border p-4 sm:p-5 flex flex-col sm:flex-row gap-4 transition-all duration-300 group cursor-pointer min-h-[88px] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ink",
-                mode.isLocked ? "bg-surface border-line opacity-70 cursor-not-allowed" : "bg-surface border-line hover:border-ink",
-                !mode.isLocked && ""
+                "bg-surface border-line hover:border-ink"
             )}
         >
 
             {/* Icon Box */}
             <div className={cn(
                 "w-14 h-14 sm:w-18 sm:h-18 rounded-xl flex items-center justify-center shrink-0 relative z-10",
-                mode.isLocked ? "bg-surface border border-line text-ink-muted" : (CATEGORY_TILE[mode.category] ?? 'bg-surface-soft text-ink')
+                CATEGORY_TILE[mode.category] ?? 'bg-surface-soft text-ink'
             )}>
-                {mode.isLocked ? (
-                    <Lock className="w-7 h-7" aria-hidden="true" />
-                ) : (
-                    <mode.icon className="w-7 h-7 sm:w-8 sm:h-8" />
-                )}
+                <mode.icon className="w-7 h-7 sm:w-8 sm:h-8" aria-hidden="true" />
             </div>
 
             {/* Info */}
@@ -927,16 +868,13 @@ export default function GameModesSystem({ onPlayGame }: { onPlayGame?: (size: nu
                 <div className="flex items-center gap-2 mb-1">
                     <h3 className={cn(
                         "font-display text-lg sm:text-xl font-extrabold truncate",
-                        mode.isLocked ? "text-ink-muted" : "text-ink"
+                        "text-ink"
                     )}>
                         {mode.title}
                     </h3>
-                    {mode.isLocked && (
-                        <span className="bg-danger/10 text-danger text-[13px] px-2 py-0.5 rounded-full font-semibold whitespace-nowrap">Needs level 20</span>
-                    )}
                 </div>
 
-                <p className={cn("text-xs sm:text-sm font-medium leading-relaxed max-w-lg mb-3", mode.isLocked ? "text-ink-muted" : "text-ink")}>
+                <p className={cn("text-xs sm:text-sm font-medium leading-relaxed max-w-lg mb-3 text-ink")}>
                     {mode.description}
                 </p>
 
@@ -949,7 +887,7 @@ export default function GameModesSystem({ onPlayGame }: { onPlayGame?: (size: nu
                         </div>
                     )}
                     
-                    {!mode.isLocked && (
+                    {(
                         <div className="flex items-center gap-1 text-[13px] font-bold text-ink-muted bg-surface-soft px-2 py-1 rounded border border-line" title={`Difficulty: ${mode.difficulty}/5`}>
                             <span className="sr-only">Difficulty</span>
                             <div className="flex gap-0.5">
@@ -972,20 +910,15 @@ export default function GameModesSystem({ onPlayGame }: { onPlayGame?: (size: nu
                         </span>
                     ))}
 
-                    {!mode.isLocked && (
-                        <div className="flex items-center gap-1.5 ml-auto border border-line bg-surface-soft px-2.5 py-1 rounded-lg">
-                            <span className="text-[13px] text-ink-muted font-black">Rewards</span>
-                            {mode.category === 'casual' && <><Star className="w-3.5 h-3.5 text-ink" /><span className="text-[13px] font-bold text-ink">XP</span></>}
-                            {mode.category === 'challenge' && <><Zap className="w-3.5 h-3.5 text-ink" /><span className="text-[13px] font-bold text-ink">Coins + XP</span></>}
-                            {mode.category === 'competitive' && <><Trophy className="w-3.5 h-3.5 text-ink" /><span className="text-[13px] font-bold text-ink">Rank + Tokens</span></>}
-                            {mode.category === 'other' && <><Sparkles className="w-3.5 h-3.5 text-ink" /><span className="text-[13px] font-bold text-ink">Mastery</span></>}
-                        </div>
-                    )}
+                    <div className="flex items-center gap-1.5 ml-auto border border-line bg-surface-soft px-2.5 py-1 rounded-lg">
+                        <span className="text-[13px] text-ink-muted font-semibold">Rewards</span>
+                        <span className="text-[13px] font-bold text-ink">{mode.id === 'event' ? 'Coins, XP, tokens' : 'Coins + XP'}</span>
+                    </div>
                 </div>
             </div>
 
             {/* Info Button Arrow (Desktop) */}
-            {!mode.isLocked && (
+            {(
                 <div className="hidden sm:flex items-center justify-center pl-4 relative z-10 w-16">
                     <div className={cn(
                         "w-12 h-12 rounded-full border-2 flex items-center justify-center transition-all duration-300",

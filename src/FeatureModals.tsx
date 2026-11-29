@@ -18,7 +18,7 @@ import PlayerProfileSystem from './PlayerProfileSystem';
 import GameModesSystem from './GameModesSystem';
 import ThemesSystem from './ThemesSystem';
 import PowerUpsSystem from './PowerUpsSystem';
-import { InboxView, SocialView } from './AdditionalFeatureViews';
+import { InboxView } from './AdditionalFeatureViews';
 import PremiumShop from './PremiumShop';
 import DailyRewardsSystem from './DailyRewardsSystem';
 import {
@@ -41,89 +41,6 @@ function cn(...inputs: ClassValue[]) {
 }
 
 // --- SUB-VIEWS ---
-
-const SpinView = () => {
-  const [lastSpin, setLastSpin] = React.useState<number>(parseInt(localStorage.getItem('nx_last_spin') || '0', 10));
-  const [spinning, setSpinning] = React.useState(false);
-  const [reward, setReward] = React.useState<string | null>(null);
-
-  const canSpin = Date.now() - lastSpin > 24 * 60 * 60 * 1000;
-
-  const handleSpin = () => {
-    if (!canSpin || spinning) return;
-    setSpinning(true);
-    setReward(null);
-    audio.playMenuHover();
-    setTimeout(() => {
-      const rewards = [
-        { label: '50 Coins', apply: () => addCoins(50) },
-        { label: '100 Coins', apply: () => addCoins(100) },
-        { label: '1 Gem', apply: () => addGems(1) },
-        { label: 'Power-up: Grid Bomb', apply: () => addPowerUp('grid_bomb', 1) },
-        { label: 'Power-up: Hammer', apply: () => addPowerUp('hammer', 1) },
-      ];
-      const won = rewards[Math.floor(Math.random() * rewards.length)];
-      won.apply();
-      setReward(won.label);
-      const now = Date.now();
-      setLastSpin(now);
-      localStorage.setItem('nx_last_spin', now.toString());
-      setSpinning(false);
-      audio.playReward();
-    }, 2000);
-  };
-
-  return (
-    <div className="p-6 sm:p-10 flex flex-col items-center justify-center h-full relative text-center">
-      <div className="absolute inset-0 pointer-events-none" />
-      
-      <div className="relative w-48 h-48 sm:w-64 sm:h-64 mb-10 flex items-center justify-center pointer-events-none">
-         {/* Glowing tracks */}
-         <motion.div 
-            animate={{ rotate: 360 }} 
-            transition={{ duration: spinning ? 2 : 20, repeat: Infinity, ease: "linear" }}
-            className="absolute inset-0 rounded-full border-4 border-dashed border-line"
-         />
-         <motion.div 
-            animate={{ rotate: -360 }} 
-            transition={{ duration: spinning ? 1.5 : 15, repeat: Infinity, ease: "linear" }}
-            className="absolute inset-4 rounded-full border border-line bg-surface-soft"
-         />
-         
-         {/* Center Hub */}
-         <div className="relative z-10 w-24 h-24 sm:w-32 sm:h-32 rounded-full border-2 border-ink flex items-center justify-center bg-surface">
-             <Dices className={cn("w-10 h-10 sm:w-14 sm:h-14 text-ink", spinning && "animate-spin")} />
-         </div>
-
-         {/* Floating Rewards */}
-         <div className="absolute top-0 right-0 w-8 h-8 flex items-center justify-center"><Gem className="w-5 h-5 text-ink" /></div>
-         <div className="absolute bottom-4 left-4 w-8 h-8 flex items-center justify-center"><Crown className="w-5 h-5 text-ink" /></div>
-      </div>
-
-      <motion.button 
-         onClick={handleSpin}
-         whileHover={{ scale: 1.05 }}
-         whileTap={{ scale: 0.95 }}
-         disabled={!canSpin || spinning}
-         className={cn("relative px-8 py-4 bg-ink hover:bg-ink text-white rounded-full font-black text-lg sm:text-xl transition-colors w-full sm:w-auto overflow-hidden group hover:text-ink hover:text-white", (!canSpin || spinning) && "opacity-50 cursor-not-allowed")}
-      >
-         {canSpin ? (
-           <span className="relative z-10 flex items-center justify-center gap-2">
-             Spin now <span className="bg-surface-soft px-2 py-0.5 rounded text-sm ml-2 font-bold">Free</span>
-           </span>
-         ) : (
-           <span className="relative z-10">Spin again later</span>
-         )}
-      </motion.button>
-      {reward && (
-        <motion.div initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} className="mt-6">
-           <p className="text-xl text-ink font-black">You won: {reward}</p>
-        </motion.div>
-      )}
-      {!reward && canSpin && <p className="mt-4 text-xs text-ink">Available once per day</p>}
-    </div>
-  );
-};
 
 const PassView = () => {
   const [hasPass, setHasPass] = React.useState(() => hasForgePass());
@@ -228,7 +145,6 @@ export default function FeatureModal({ type, onClose, onPlayGame }: { type: stri
   const configs: Record<string, { title: string, icon: any, color: string, border: string, bg: string }> = {
     dailyrewards: { title: "Daily rewards", icon: Gift, color: "text-ink", border: 'border-line', bg: 'bg-surface-soft' },
     shop: { title: "Store", icon: ShoppingCart, color: "text-ink", border: 'border-line', bg: 'bg-surface-soft' },
-    spin: { title: "Lucky spin", icon: Dices, color: "text-ink", border: 'border-line', bg: 'bg-surface-soft' },
     pass: { title: "Forge pass", icon: Crown, color: "text-ink", border: 'border-line', bg: 'bg-accent-soft' },
     theme: { title: "Block themes", icon: Palette, color: "text-ink", border: 'border-line', bg: 'bg-surface-soft' },
     missions: { title: "Daily missions", icon: Target, color: "text-success", border: 'border-line', bg: 'bg-success/10' },
@@ -237,8 +153,7 @@ export default function FeatureModal({ type, onClose, onPlayGame }: { type: stri
     ranks: { title: "Ranks", icon: Trophy, color: "text-ink", border: 'border-line', bg: 'bg-accent-soft' },
     inbox: { title: "Inbox & gifts", icon: Mail, color: "text-ink", border: 'border-line-strong', bg: 'bg-surface-soft' },
     modes: { title: "Game modes", icon: Gamepad2, color: "text-ink", border: 'border-line', bg: 'bg-surface-soft' },
-    social: { title: "Friends", icon: Users, color: "text-ink", border: 'border-line', bg: 'bg-surface-soft' },
-    inventory: { title: "POWER-UPS", icon: Zap, color: "text-ink", border: 'border-line', bg: 'bg-surface-soft' },
+    inventory: { title: "Power-ups", icon: Zap, color: "text-ink", border: 'border-line', bg: 'bg-surface-soft' },
     profile: { title: "Profile", icon: Users, color: "text-ink", border: 'border-line', bg: 'bg-surface-soft' },
     tournaments: { title: "Tournaments", icon: Trophy, color: "text-ink", border: 'border-line', bg: 'bg-accent-soft' },
   };
@@ -315,7 +230,6 @@ export default function FeatureModal({ type, onClose, onPlayGame }: { type: stri
           <div className="flex-1 overflow-y-auto overflow-x-hidden relative scroll-smooth">
              {type === 'dailyrewards' && <DailyRewardsSystem />}
              {type === 'shop' && <PremiumShop />}
-             {type === 'spin' && <SpinView />}
              {type === 'pass' && <PassView />}
              {type === 'theme' && <ThemesSystem />}
              {type === 'missions' && <MissionsSystem />}
@@ -326,7 +240,6 @@ export default function FeatureModal({ type, onClose, onPlayGame }: { type: stri
              {type === 'profile' && <PlayerProfileSystem />}
              {type === 'inbox' && <InboxView />}
              {type === 'modes' && <GameModesSystem onPlayGame={onPlayGame} />}
-             {type === 'social' && <SocialView />}
              {type === 'inventory' && <PowerUpsSystem />}
           </div>
        </motion.div>
