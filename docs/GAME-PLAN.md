@@ -181,6 +181,22 @@ modes, store, profile, events and all five settings tabs; 86 tests pass.
 - Colour: five secondary colours from the block palette (sky, coral, violet, mint, tangerine) for
   categories, rewards and stats; yellow still means selected or active. See DESIGN.md.
 
+### Earning money: decisions (29 Nov 2026)
+
+- **AdMob and AdSense are not available** (both accounts banned). Do not suggest them, do not add
+  AdMob to any mediation, and never create new Google ad accounts (that would risk the Play
+  developer account). The Play account itself is fine.
+- Order: publish 1.0 with no ads → after approval add **Unity Ads** (rewarded: continue, hint,
+  double coins; one interstitial every 2–3 games, never during play) → optional **AppLovin MAX**
+  with Pangle / Mintegral / Meta → **Google Play billing** for "Remove ads" and theme packs
+  (flip `REAL_MONEY_STORE_ENABLED`) → web build on **CrazyGames** (their SDK handles ads).
+- Unity Ads has no Capacitor plugin: write a small native Android bridge; the user builds the
+  AAB in Android Studio. EU/UK consent: Unity's consent API or a third-party CMP (Google UMP is
+  part of AdMob, so not available).
+- When ads go in: remove "100% Ad-Free" / "No ads" texts (menu footer, Settings, inbox, store),
+  update `public/privacy.html`, `store-assets/data-safety.md`, the Play "Contains ads" answer and
+  the tests that check "ad-free". Use test ads during development.
+
 ### Later
 
 - Daily streak and calendar polish, adventure map, share-your-score card (1200×630, NumanX style).
