@@ -181,6 +181,54 @@ modes, store, profile, events and all five settings tabs; 86 tests pass.
 - Colour: five secondary colours from the block palette (sky, coral, violet, mint, tangerine) for
   categories, rewards and stats; yellow still means selected or active. See DESIGN.md.
 
+### Store, events, game over and audio audit (29 Nov 2026)
+
+- **Event tokens are spendable.** New *Token shop* tab in the Store (`src/storeCatalog.ts`):
+  tournament ticket 30, 3 hammers 40, 3 shuffles 40, 250 coins 50, phoenix save 100. Token hunt
+  pays 5 tokens per marked square cleared (the screens said "per zone"), at most 50 a game, so
+  each item is one or two good games. Game over in Token hunt shows the tokens earned.
+- **Store:** *Today* has a free box (150 coins + 1 hammer) and a deal of the day (one power-up
+  pack at exactly half price), each once per UTC day with a real countdown (the timer was a
+  fixed "11h 42m 09s"). Themes come straight from the Themes screen, same names and prices
+  (the store had different names and up to 10× the price). Removed: Gold Rush skin and the
+  vault items (took coins, gave nothing), wishlist, Restore purchases, and the hidden mock
+  real-money screens (VIP club, season pass, coin packs). Power-up names now say what they do.
+- **Tournaments:** real time to the Monday 00:00 UTC reset, your real best and tickets. Removed
+  an invented standing (#42,105), "Top 12%", "Gold III", rival names (one was a real esports
+  player's handle) and payouts that were never paid. The weekly seed now really changes at
+  Monday 00:00 UTC (it rolled over on Sunday, local time).
+- **Removed:** Friends (invented friends "In match", fake account linking) and Lucky spin
+  (no way to open it).
+- **Modes:** rules and features rewritten from the engine; removed static "Ends in" timers,
+  fake modifiers and audience chips, and a tip about a "next queue" the game does not have. **"Needs level 20" was never real**: no mode was ever
+  locked, so the badge could not appear; the dead lock code is gone. Daily and weekly show a
+  real "New pieces in" countdown.
+- **Menu:** Featured cards point at real things (they advertised a "Weekend Boss" event and
+  "Rival Clash"). "Open vault" is "Power-ups". The bottom nav says Store.
+- **Bugs fixed:** Blitz and the weekly tournament ended on the first frame (the clock started at
+  0:00). The menu checked for a saved Endless game with a function that deletes it, so
+  *Resume game* and *Continue on launch* always started a new game. Special + rare tray pieces
+  showed two badges on top of each other.
+- **Game over** (checked in the 12 modes that can end, Zen cannot, at 390×844 and 360×640, axe clean; compact on short screens): "Time's up" for timed
+  modes, time played instead of time left, no Continue in Hardcore or after time runs out, tips
+  only suggest Hold where it exists, no "New best" banner on a failed puzzle or stage, the
+  daily shows when the next one starts. Continue is a secondary button (was green).
+- **Audio:** every setting measured with an analyser on the game's output in Chromium.
+  Kept (measurable change): bass boost (+5.6 dB bass), night mode EQ (−15 dB treble),
+  lower bass (−9 dB, now restored at start-up and overrides bass boost), spatial sound (now a
+  real slow left-right sweep; it only moved during danger music), streamer safe (−6 dB music,
+  no voice), calm music, faster music, music style, ambience, low distraction, soft sensory,
+  music follows the game. Removed (no measurable change): mono audio (listed twice),
+  headphone enhancement, low battery audio, shuffle soundtrack, reduce intense frequencies.
+  Music style lists the 6 styles that sound different (3 were identical).
+- **Docs:** `docs/RELEASE.md` has the signed AAB steps for Android Studio, privacy-policy
+  hosting options, the real-phone checklist and the ads / purchases checklist.
+- Tests: 97 pass (phase12 covers token buys, daily limits, theme prices, the weekly seed,
+  saved-game peeking, removed audio settings and the timed-mode clock).
+
+**Still for you:** pick where to host the privacy policy (see `docs/RELEASE.md`), build the AAB
+in Android Studio, run the phone checklist. Backup has no restore yet: decide before 1.0.
+
 ### Earning money: decisions (29 Nov 2026)
 
 - **AdMob and AdSense are not available** (both accounts banned). Do not suggest them, do not add

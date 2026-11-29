@@ -135,10 +135,10 @@ export const GameOverModal = React.memo((props: GameOverModalProps) => {
             initial={{ scale: 0.94, y: 24 }}
             animate={{ scale: 1, y: 0 }}
             transition={{ type: 'spring', stiffness: 420, damping: 28 }}
-            className="w-full max-w-sm bg-surface border border-line rounded-3xl p-6 relative overflow-hidden focus:outline-none max-h-[92vh] overflow-y-auto thin-scrollbar"
+            className="w-full max-w-sm bg-surface border border-line rounded-3xl p-6 [@media(max-height:700px)]:p-5 relative overflow-hidden focus:outline-none max-h-[92vh] overflow-y-auto thin-scrollbar"
           >
             {showNewBest && (
-              <div className="nx-stage -mx-6 -mt-6 mb-5 px-6 pt-6 pb-5 rounded-t-3xl flex items-center justify-center">
+              <div className="nx-stage -mx-6 -mt-6 mb-5 px-6 pt-6 pb-5 [@media(max-height:700px)]:-mx-5 [@media(max-height:700px)]:-mt-5 [@media(max-height:700px)]:mb-3 [@media(max-height:700px)]:pt-3 [@media(max-height:700px)]:pb-3 rounded-t-3xl flex items-center justify-center">
                 <span className="bg-surface text-ink font-display font-extrabold text-base px-3 py-1 rounded-xl border-2 border-ink">New best</span>
               </div>
             )}
@@ -178,7 +178,7 @@ export const GameOverModal = React.memo((props: GameOverModalProps) => {
               {/* Score */}
               <div className="w-full flex flex-col items-center mb-4">
                 <span className="text-ink-muted text-[13px] font-semibold">Score</span>
-                <span className="text-6xl font-black font-display tracking-tight tabular-nums text-ink leading-none mt-1">
+                <span className="text-6xl [@media(max-height:700px)]:text-5xl font-black font-display tracking-tight tabular-nums text-ink leading-none mt-1">
                   <AnimatedCounter value={score} />
                 </span>
                 <div className="mt-3 flex items-center gap-2 text-[14px] text-ink">
@@ -188,7 +188,7 @@ export const GameOverModal = React.memo((props: GameOverModalProps) => {
               </div>
 
               {/* Short stats, divided by hairlines (no cards in cards) */}
-              <dl className="w-full grid grid-cols-3 divide-x divide-line border-y border-line py-3 mb-4 text-center">
+              <dl className="w-full grid grid-cols-3 divide-x divide-line border-y border-line py-3 mb-4 [@media(max-height:700px)]:py-2 [@media(max-height:700px)]:mb-3 text-center">
                 <div>
                   <dt className="text-[13px] text-ink-muted">Lines</dt>
                   <dd className="font-display text-xl font-extrabold tabular-nums">{stats.linesCleared}</dd>
@@ -203,13 +203,13 @@ export const GameOverModal = React.memo((props: GameOverModalProps) => {
                 </div>
               </dl>
 
-              <p className="w-full text-[14px] text-ink leading-relaxed mb-5 flex gap-2">
+              <p className="w-full text-[14px] text-ink leading-relaxed mb-5 flex gap-2 [@media(max-height:700px)]:hidden">
                 <Sparkles className="w-4 h-4 mt-0.5 shrink-0" aria-hidden="true" />
                 <span>{getTacticalCoachFeedback(stats, overdriveActivations, gameMode)}</span>
               </p>
               {gameMode === 'event' && (
                 <p className="w-full -mt-2 mb-5 text-[14px] text-ink flex items-center gap-2">
-                  <span className="px-2.5 min-h-[26px] inline-flex items-center rounded-full bg-mint-soft text-mint-ink font-semibold tabular-nums">+{eventTokens} tokens</span>
+                  <span className="px-2.5 min-h-[26px] inline-flex items-center rounded-full bg-mint-soft text-mint-ink font-semibold tabular-nums whitespace-nowrap">+{eventTokens} tokens</span>
                   <span className="text-ink-muted">Spend them in the Store, under Token shop.</span>
                 </p>
               )}

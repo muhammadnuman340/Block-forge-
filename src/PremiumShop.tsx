@@ -309,20 +309,20 @@ export default function PremiumShop() {
   return (
     <div className="flex flex-col h-full w-full relative">
       <div className="px-4 pt-3 pb-3 sticky top-0 z-20 bg-surface border-b border-line flex flex-col gap-3">
-        <dl className="grid grid-cols-3 gap-2" aria-label="Your balance">
+        <ul className="grid grid-cols-3 gap-2" aria-label="Your balance">
           {(['coins', 'gems', 'tokens'] as Currency[]).map(c => {
             const Icon = CURRENCY_ICON[c];
             return (
-              <div key={c} className={`rounded-xl px-3 py-2 flex items-center gap-2 ${CURRENCY_TONE[c]}`}>
+              <li key={c} className={`rounded-xl px-3 py-2 flex items-center gap-2 ${CURRENCY_TONE[c]}`}>
                 <Icon className="w-4 h-4 shrink-0" aria-hidden="true" />
-                <div className="min-w-0">
-                  <dt className="text-[12px] font-semibold leading-none capitalize">{c}</dt>
-                  <dd className="font-display font-bold text-[15px] tabular-nums leading-tight truncate">{balances[c].toLocaleString()}</dd>
-                </div>
-              </div>
+                <span className="min-w-0 flex flex-col">
+                  <span className="text-[12px] font-semibold leading-none capitalize">{c}</span>
+                  <span className="font-display font-bold text-[15px] tabular-nums leading-tight truncate">{balances[c].toLocaleString()}</span>
+                </span>
+              </li>
             );
           })}
-        </dl>
+        </ul>
         <div className="nx-tabbar">
           {tabs.map(tab => (
             <button

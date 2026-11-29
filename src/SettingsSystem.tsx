@@ -108,6 +108,9 @@ const SegmentedControl = ({ options, selected, onChange, ariaLabel }: any) => {
 // While searching, rows that don't match the query hide themselves.
 const SettingsSearchContext = React.createContext('');
 
+/** Separator between groups of rows; hidden while searching so results don't have gaps. */
+const Divider = () => (React.useContext(SettingsSearchContext) ? null : <div className="h-px bg-surface-soft my-4" />);
+
 const SettingRow = ({ icon: Icon, title, desc, children, danger, highlight, ariaLabel }: any) => {
   const query = React.useContext(SettingsSearchContext);
   const effectiveLabel = ariaLabel || title;
@@ -449,7 +452,7 @@ export default function SettingsSystem({ onClose }: { onClose?: () => void }) {
                       <Slider value={muteAll ? 0 : ambienceVol} onChange={(v) => { setAmbienceVol(v); audio.setVolumes(masterVol/100, sfx/100, music/100, voiceVol/100, v/100); }} />
                     </SettingRow>
                     
-                    <div className="h-px bg-surface-soft my-4" />
+                    <Divider />
 
                     <SettingRow icon={Volume2} title="Music" desc="Turn background music on or off">
                         <Toggle enabled={!muteAll && music > 0} onChange={(v) => { if (v) { setMusic(60); audio.setVolumes(masterVol/100, sfx/100, 0.6, voiceVol/100, ambienceVol/100); } else { setMusic(0); audio.setVolumes(masterVol/100, sfx/100, 0, voiceVol/100, ambienceVol/100); } audio.playTap(); }} color="nx-cyan" />
@@ -470,7 +473,7 @@ export default function SettingsSystem({ onClose }: { onClose?: () => void }) {
                       </select>
                     </SettingRow>
 
-                    <div className="h-px bg-surface-soft my-4" />
+                    <Divider />
 
                     <SettingRow icon={Settings} title="Music follows the game" desc="Adds drums and layers as combos build and the board fills">
                       <Toggle enabled={dynamicMusic} onChange={(v) => { setDynamicMusic(v); audio.setDynamicMusic(v); audio.playTap(); }} color="nx-cyan" />
@@ -482,7 +485,7 @@ export default function SettingsSystem({ onClose }: { onClose?: () => void }) {
                       <Toggle enabled={highEnergyMode} onChange={(v) => { setHighEnergyMode(v); setCalmOnlyMode(false); audio.setHighEnergyMode(v); audio.setCalmOnlyMode(false); audio.playTap(); }} color="nx-cyan" />
                     </SettingRow>
 
-                    <div className="h-px bg-surface-soft my-4" />
+                    <Divider />
 
                     <SettingRow icon={VolumeX} title="Mute all" desc="Silence every sound">
                       <Toggle enabled={muteAll} onChange={(v) => { setMuteAll(v); audio.setVolumes(v ? 0 : masterVol/100, sfx/100, music/100, voiceVol/100, ambienceVol/100); if (!v) audio.playClear(2); }} color="nx-cyan" />
@@ -583,7 +586,7 @@ export default function SettingsSystem({ onClose }: { onClose?: () => void }) {
                       <Toggle enabled={simpleUI} onChange={setSimpleUI} color="nx-magenta" />
                     </SettingRow>
                     
-                    <div className="h-px bg-surface-soft my-4" />
+                    <Divider />
                     
                     <h4 className="text-[13px] font-bold text-ink-muted pl-1 pb-1">Sound accessibility</h4>
                     

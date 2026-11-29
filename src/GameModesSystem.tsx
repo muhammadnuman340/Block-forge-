@@ -764,7 +764,7 @@ export default function GameModesSystem({ onPlayGame }: { onPlayGame?: (size: nu
                                 <p className="text-[14px] text-ink leading-snug">
                                     {detailMode.category === 'casual' ? 'Take your time. Focus on building dense clusters before clearing.' : 
                                      detailMode.category === 'challenge' ? 'Keep the center open and chain line clears to manage rising pressure and timers.' :
-                                     detailMode.category === 'competitive' ? (detailMode.id === 'weekly' ? 'Score high within 3 minutes.' : 'Speed is everything. Memorize the next queue.') : 
+                                     detailMode.id === 'weekly' ? 'You have 3 minutes. Quick, simple placements beat waiting for the perfect piece.' : detailMode.id === 'event' ? 'Aim your lines through the marked squares: each one pays 5 tokens.' : detailMode.id === 'ghost' ? 'Watch the top bar: it shows whether you are ahead of the rival.' : 
                                      detailMode.id === 'hardcore' ? 'One mistake ends the run. Play defensive.' : 'Plan each placement carefully.'}
                                 </p>
                             </div>
