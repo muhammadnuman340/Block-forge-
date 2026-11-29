@@ -78,14 +78,28 @@ export function loadGameSettings(): GameSettings {
   };
 }
 
+/** Score badges for a single game. Shown in the HUD and on game over, explained in How to play. */
+export const RANK_TIERS: { name: string; minScore: number }[] = [
+  { name: 'Legend', minScore: 500000 },
+  { name: 'Master', minScore: 200000 },
+  { name: 'Diamond', minScore: 100000 },
+  { name: 'Platinum', minScore: 60000 },
+  { name: 'Gold', minScore: 30000 },
+  { name: 'Silver', minScore: 10000 },
+  { name: 'Bronze', minScore: 0 },
+];
+
+/** Badge for a best score and how far the next one is. Same tiers as the in-game badge. */
+export function getRankProgress(score: number): { tier: string; nextLabel: string } {
+  const idx = RANK_TIERS.findIndex(t => score >= t.minScore);
+  const tier = RANK_TIERS[idx] ?? RANK_TIERS[RANK_TIERS.length - 1];
+  const next = idx > 0 ? RANK_TIERS[idx - 1] : null;
+  return { tier: tier.name, nextLabel: next ? `${(next.minScore - score).toLocaleString()} points to ${next.name}` : 'Top badge' };
+}
+
 export function getRankTier(s: number): RankTierInfo {
-  if (s >= 500000) return { name: 'LEGEND', color: 'text-red-500', glow: 'shadow-[0_0_15px_rgba(239,68,68,0.8)]', bg: 'bg-red-500/10' };
-  if (s >= 200000) return { name: 'MASTER', color: 'text-yellow-400', glow: 'shadow-[0_0_15px_rgba(250,204,21,0.8)]', bg: 'bg-yellow-400/10' };
-  if (s >= 100000) return { name: 'DIAMOND', color: 'text-cyan-400', glow: 'shadow-[0_0_15px_rgba(34,211,238,0.8)]', bg: 'bg-cyan-400/10' };
-  if (s >= 60000) return { name: 'PLATINUM', color: 'text-emerald-400', glow: 'shadow-[0_0_15px_rgba(52,211,153,0.8)]', bg: 'bg-emerald-400/10' };
-  if (s >= 30000) return { name: 'GOLD', color: 'text-amber-400', glow: 'shadow-[0_0_10px_rgba(251,191,36,0.6)]', bg: 'bg-amber-400/10' };
-  if (s >= 10000) return { name: 'SILVER', color: 'text-slate-300', glow: 'shadow-[0_0_10px_rgba(203,213,225,0.6)]', bg: 'bg-slate-300/10' };
-  return { name: 'BRONZE', color: 'text-orange-400', glow: 'shadow-none', bg: 'bg-orange-900/20' };
+  const tier = RANK_TIERS.find(t => s >= t.minScore) ?? RANK_TIERS[RANK_TIERS.length - 1];
+  return { name: tier.name, color: 'text-ink', glow: '', bg: '' };
 }
 
 /** One short, true tip for the game-over screen. Only suggests tools the mode allows. */

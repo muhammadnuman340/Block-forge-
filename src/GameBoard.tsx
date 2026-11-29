@@ -10,7 +10,7 @@ import {
   evaluatePlacementMove, loadIsolatedSession, saveIsolatedSession, clearIsolatedSession,
   createUndoSnapshot, UndoSnapshot,
   isCountdownMode, getInitialSessionTime, canShowGhostPreview, arePowerUpsAllowedInMode,
-  doesModeDrainMomentumFatal, createCampaignStageConfig, createPuzzleDefinition,
+  doesModeDrainMomentumFatal, createCampaignStageConfig, createPuzzleDefinition, PUZZLE_COUNT,
   evaluatePuzzleOutcome, computeSimulatedGhostScore, generateNeonTargetZones,
   executePowerUpAction, STONE_CELL_VALUE, ICE_CELL_VALUE,
   getBoardTelemetry, findBestTacticalMove, type TacticalMoveHint,
@@ -26,7 +26,7 @@ import {
   getPowerUpCount, consumePowerUp, spendTickets,
   getEquippedLoadout, getSelectedDnaMutation, DNA_MUTATIONS,
   getCampaignStage, setCampaignStage, completeCampaignStage,
-  getPuzzleStage, setPuzzleStage, completePuzzleStage,
+  getPuzzleStage, setPuzzleStage, completePuzzleStage, markDailyTryStarted,
   getEventTokens, setEventTokens, addEventTokens, MAX_EVENT_TOKENS_PER_MATCH, subscribeToEconomyUpdates
 } from './EconomyManager';
 import { POWER_UPS } from './PowerUpsSystem';
@@ -293,10 +293,10 @@ export default function GameBoard({ onGoBack, onOpenSettings, gridSize = 8, game
             const ts = Date.now();
             setFloatingTexts(prev => [...prev, { 
                 id: ts, 
-                text: `${currentRank} PROMOTED!`, 
+                text: `${currentRank} badge`, 
                 x: window.innerWidth / 2, 
                 y: window.innerHeight / 2, 
-                color: `${getRankTier(score).color} font-black text-4xl sm:text-6xl` 
+                color: 'text-ink font-black text-4xl sm:text-6xl'
             }]);
             
             audio.playReward(); // Huge audio and haptic fanfare
@@ -362,7 +362,7 @@ export default function GameBoard({ onGoBack, onOpenSettings, gridSize = 8, game
                              }
                          }
                          if (cleared > 0) {
-                              setFloatingTexts(ft => [...ft, { id: Date.now(), text: `• BREATHE •` , x: window.innerWidth / 2, y: window.innerHeight / 2 - 100, color: "text-success opacity-60 font-serif" }]);
+                              setFloatingTexts(ft => [...ft, { id: Date.now(), text: '3 blocks faded', x: window.innerWidth / 2, y: window.innerHeight / 2 - 100, color: "text-ink font-bold" }]);
                          }
                          return newG;
                 }
@@ -598,7 +598,9 @@ export default function GameBoard({ onGoBack, onOpenSettings, gridSize = 8, game
                      setCampaignConfig(createCampaignStageConfig(getCampaignStage(), gridSize));
                  }
                  if (gameMode === 'event') {
-                     setNeonZones(generateNeonTargetZones(gridSize, restored.turnsPlayed));
+                     const step = typeof restored.neonStep === 'number' ? restored.neonStep : 0;
+                     setNeonStep(step);
+                     setNeonZones(generateNeonTargetZones(gridSize, step));
                  }
              } else {
                  let freshGrid = createEmptyGrid(gridSize);
@@ -705,16 +707,25 @@ export default function GameBoard({ onGoBack, onOpenSettings, gridSize = 8, game
                     const clears = getPotentialClears(grid, draggingBlock.block, row, col);
                     setPotentialClears(clears);
                     if (canPlaceBlock(grid, draggingBlock.block, row, col)) {
-                        let pieceCells = 0;
-                        for (const rArr of draggingBlock.block.grid) {
-                            for (const cVal of rArr) {
-                                if (cVal !== 0) pieceCells++;
-                            }
-                        }
-                        const totalClears = clears.rows.length + clears.cols.length;
-                        let est = pieceCells * 10 + (totalClears > 0 ? totalClears * 100 * (comboCount + 1) : 0);
-                        if (multiplier.active) est *= 2;
-                        if (overdrive.activeMovesLeft > 0 && overdriveBoostAllowed) est = Math.round(est * 1.5);
+                        // Same scoring as the real placement, so the chip shows exactly what the move scores
+                        const preview = evaluatePlacementMove({
+                            grid,
+                            block: draggingBlock.block,
+                            row,
+                            col,
+                            gridSize,
+                            gameMode,
+                            comboCount,
+                            turnsPlayed,
+                            momentum,
+                            pressure,
+                            sessionTime: gameMode === 'daily' ? 0 : sessionTime,
+                            multiplier,
+                            dnaMutation: gameMode === 'dna' ? dnaMutation : null,
+                            neonZones: gameMode === 'event' ? neonZones : undefined,
+                        });
+                        const od = advanceOverdriveState(overdrive, preview.linesCleared, preview.newCombo, gameMode);
+                        const est = preview.pointsEarned + (od.bonusMultiplier > 1 ? Math.round(preview.pointsEarned * (od.bonusMultiplier - 1)) : 0);
                         setHoverPreviewPoints(est);
                     } else {
                         setHoverPreviewPoints(null);
@@ -817,6 +828,7 @@ export default function GameBoard({ onGoBack, onOpenSettings, gridSize = 8, game
 
                     // Record for daily mode
                     if (gameMode === 'daily') {
+                        markDailyTryStarted(getDailySeed());
                         setDailyReplay(prev => [...prev, {
                             type: 'place',
                             r: hoverCell.row, 
@@ -842,11 +854,11 @@ export default function GameBoard({ onGoBack, onOpenSettings, gridSize = 8, game
                         if (gameMode === 'survival') {
                             setPressure(newPressure);
                             popText = "Survive -30 pressure";
-                            popColor = "text-success font-extrabold text-2xl";
+                            popColor = "text-ink font-extrabold text-2xl";
                         } else if (gameMode === 'classic') {
                             setMomentum(newMomentum);
                             popText = "ENERGY REFILL +30";
-                            popColor = "text-success font-extrabold text-2xl";
+                            popColor = "text-ink font-extrabold text-2xl";
                         }
                         audio.playReward();
                         setBoardScale(1.02);
@@ -912,7 +924,7 @@ export default function GameBoard({ onGoBack, onOpenSettings, gridSize = 8, game
 
                             if (gameMode === 'survival') {
                                 if (virusesCleared > 0) {
-                                    setFloatingTexts(ft => [...ft, { id: Date.now() + 5, text: `Virus cleared ×${virusesCleared}`, x: window.innerWidth / 2, y: window.innerHeight / 2 - 100, color: "text-success font-bold" }]);
+                                    setFloatingTexts(ft => [...ft, { id: Date.now() + 5, text: `Virus cleared ×${virusesCleared}`, x: window.innerWidth / 2, y: window.innerHeight / 2 - 100, color: "text-ink font-bold" }]);
                                 }
                                 setPressure(newPressure);
                                 if (pressureReduction > 0) {
@@ -1002,10 +1014,10 @@ export default function GameBoard({ onGoBack, onOpenSettings, gridSize = 8, game
                             
                             if (gameMode !== 'zen') {
                                 popText = "+" + pointsEarned;
-                                if (precisionBonus > 0) popText += "\nPRECISION";
+                                if (precisionBonus > 0) popText += "\nBig piece";
                                 if (momentum >= 80) {
-                                    popText += "\nMOMENTUM!";
-                                    popColor = "text-success";
+                                    popText += "\nPower meter";
+                                    popColor = "text-ink";
                                 } else {
                                     popColor = "text-ink";
                                 }
@@ -1080,7 +1092,7 @@ export default function GameBoard({ onGoBack, onOpenSettings, gridSize = 8, game
                         if (obstaclesCleared > 0) {
                             setFloatingTexts(prev => [...prev, {
                                 id: Date.now() + 11,
-                                text: `OBSTACLE CRUSHED x${obstaclesCleared}!`,
+                                text: `${obstaclesCleared} obstacle${obstaclesCleared > 1 ? 's' : ''} cleared`,
                                 x: window.innerWidth / 2,
                                 y: window.innerHeight / 2 - 70,
                                 color: "text-ink font-black text-sm"
@@ -1094,11 +1106,11 @@ export default function GameBoard({ onGoBack, onOpenSettings, gridSize = 8, game
                             setFloatingTexts(prev => [...prev, {
                                 id: Date.now() + 12,
                                 text: completion.firstClear
-                                    ? `STAGE ${campaignConfig.stage} CLEARED! +${completion.coinsAwarded} COINS`
-                                    : `STAGE ${campaignConfig.stage} CLEARED!`,
+                                    ? `Stage ${campaignConfig.stage} cleared +${completion.coinsAwarded} coins`
+                                    : `Stage ${campaignConfig.stage} cleared`,
                                 x: window.innerWidth / 2,
                                 y: window.innerHeight / 2 - 40,
-                                color: "text-success font-black text-2xl"
+                                color: "text-ink font-black text-2xl"
                             }]);
                             scheduleGameplayTimeout(() => {
                                 audio.stopMusic();
@@ -1135,7 +1147,7 @@ export default function GameBoard({ onGoBack, onOpenSettings, gridSize = 8, game
                         setPuzzleStatus(outcome);
                         if (outcome === 'solved') {
                             const res = completePuzzleStage(puzzleDef.stage, 120);
-                            addXp(180);
+                            if (res.firstSolve) addXp(180);
                             audio.playReward();
                             setFloatingTexts(prev => [...prev, {
                                 id: Date.now() + 15,
@@ -1259,7 +1271,7 @@ export default function GameBoard({ onGoBack, onOpenSettings, gridSize = 8, game
                 audio.playReward();
                 setGrid(createEmptyGrid(gridSize));
                 setBlocksInTray(getRandomBlocks(3, createEmptyGrid(gridSize), true, 0));
-                setFloatingTexts(prev => [...prev, { id: Date.now(), text: "Zen renewal", x: window.innerWidth / 2, y: window.innerHeight / 2, color: "text-success font-bold text-3xl" }]);
+                setFloatingTexts(prev => [...prev, { id: Date.now(), text: "Zen renewal", x: window.innerWidth / 2, y: window.innerHeight / 2, color: "text-ink font-bold text-3xl" }]);
                 setAlmostFullLines({ rows: [], cols: [] });
                 audio.setIntensity(0);
                 return;
@@ -1611,7 +1623,7 @@ export default function GameBoard({ onGoBack, onOpenSettings, gridSize = 8, game
                     if (gameMode === 'zen' && newTime > 0 && newTime % 60 === 0) {
                         addCoins(50);
                         setScore(s => s + 50);
-                        setFloatingTexts(ft => [...ft, { id: Date.now(), text: "+50 ZEN COINS", x: window.innerWidth / 2, y: window.innerHeight / 2 - 50, color: "text-ink font-bold opacity-80" }]);
+                        setFloatingTexts(ft => [...ft, { id: Date.now(), text: "+50 coins for a minute of Zen", x: window.innerWidth / 2, y: window.innerHeight / 2 - 50, color: "text-ink font-bold opacity-80" }]);
                     }
                     return newTime;
                 });
@@ -1637,7 +1649,8 @@ export default function GameBoard({ onGoBack, onOpenSettings, gridSize = 8, game
                 pressure,
                 multiplier,
                 stats,
-                sessionTime
+                sessionTime,
+                neonStep: gameMode === 'event' ? neonStep : undefined,
             });
             
             setShowSaveIndicator(true);
@@ -1646,7 +1659,7 @@ export default function GameBoard({ onGoBack, onOpenSettings, gridSize = 8, game
         } else if (isGameOver) {
             clearIsolatedSession(localStorage, gameMode, gridSize);
         }
-    }, [grid, score, blocksInTray, comboCount, turnsPlayed, momentum, pressure, multiplier, stats, sessionTime, isGameOver, gridSize, gameMode, clearingLines]);
+    }, [grid, score, blocksInTray, comboCount, turnsPlayed, momentum, pressure, multiplier, stats, sessionTime, isGameOver, gridSize, gameMode, clearingLines, neonStep]);
 
     // Handle Restart Intent
     const handleRestartIntent = () => {
@@ -1673,7 +1686,8 @@ export default function GameBoard({ onGoBack, onOpenSettings, gridSize = 8, game
                 pressure,
                 multiplier,
                 stats,
-                sessionTime
+                sessionTime,
+                neonStep: gameMode === 'event' ? neonStep : undefined,
             });
         }
         onGoBack();
@@ -2118,11 +2132,11 @@ export default function GameBoard({ onGoBack, onOpenSettings, gridSize = 8, game
                 {
                     id: Date.now() + 12,
                     text: completion.firstClear
-                        ? `STAGE ${campaignConfig.stage} CLEARED! +${completion.coinsAwarded} COINS`
-                        : `STAGE ${campaignConfig.stage} CLEARED!`,
+                        ? `Stage ${campaignConfig.stage} cleared +${completion.coinsAwarded} coins`
+                        : `Stage ${campaignConfig.stage} cleared`,
                     x: window.innerWidth / 2,
                     y: window.innerHeight / 2 - 40,
-                    color: 'text-success font-black text-2xl',
+                    color: 'text-ink font-black text-2xl',
                 },
             ]);
             scheduleGameplayTimeout(() => {
@@ -2141,7 +2155,7 @@ export default function GameBoard({ onGoBack, onOpenSettings, gridSize = 8, game
             if (outcome === 'solved') {
                 setPuzzleStatus('solved');
                 const pRes = completePuzzleStage(puzzleDef.stage, 120);
-                addXp(180);
+                if (pRes.firstSolve) addXp(180);
                 audio.playReward();
                 setFloatingTexts(prev => [
                     ...prev,
@@ -2459,11 +2473,11 @@ export default function GameBoard({ onGoBack, onOpenSettings, gridSize = 8, game
                             {
                                 id: Date.now() + 12,
                                 text: completion.firstClear
-                                    ? `STAGE ${campaignConfig.stage} CLEARED! +${completion.coinsAwarded} COINS`
-                                    : `STAGE ${campaignConfig.stage} CLEARED!`,
+                                    ? `Stage ${campaignConfig.stage} cleared +${completion.coinsAwarded} coins`
+                                    : `Stage ${campaignConfig.stage} cleared`,
                                 x: window.innerWidth / 2,
                                 y: window.innerHeight / 2 - 40,
-                                color: 'text-success font-black text-2xl',
+                                color: 'text-ink font-black text-2xl',
                             },
                         ]);
                         scheduleGameplayTimeout(() => {
@@ -2482,7 +2496,7 @@ export default function GameBoard({ onGoBack, onOpenSettings, gridSize = 8, game
                         if (outcome === 'solved') {
                             setPuzzleStatus('solved');
                             const pRes = completePuzzleStage(puzzleDef.stage, 120);
-                            addXp(180);
+                            if (pRes.firstSolve) addXp(180);
                             audio.playReward();
                             setFloatingTexts(prev => [
                                 ...prev,
@@ -2861,7 +2875,7 @@ export default function GameBoard({ onGoBack, onOpenSettings, gridSize = 8, game
                                          <div
                                              key={`empty-slot-${slotIdx}`}
                                              className="w-12 h-12 rounded-2xl border border-dashed border-line bg-surface-soft flex items-center justify-center text-[13px] font-bold text-ink-muted"
-                                             title="Empty Loadout Slot (Configure in Armory)"
+                                             title="Empty slot. Choose power-ups in the Power-ups screen."
                                          >
                                              S{slotIdx + 1}
                                          </div>
@@ -2901,8 +2915,8 @@ export default function GameBoard({ onGoBack, onOpenSettings, gridSize = 8, game
                          {gameMode !== 'zen' && (
                          <button 
                              type="button"
-                             aria-label={gameMode === 'survival' ? 'Purge Pressure (-1000 Score)' : 'Highlight Best Tactical Move'}
-                             title={gameMode === 'survival' ? 'Purge Pressure (-1,000 Score)' : 'Hint: Spotlight best placement'}
+                             aria-label={gameMode === 'survival' ? 'Purge: pressure −50% for 1,000 points' : 'Hint: show a good move'}
+                             title={gameMode === 'survival' ? 'Purge: pressure −50% for 1,000 points' : 'Hint: show a good move'}
                              onClick={handleTacticalHintOrPurge}
                              className={cn(
                                  "w-12 h-12 rounded-2xl flex items-center justify-center transition-all active:scale-95 group relative border",
@@ -2929,7 +2943,7 @@ export default function GameBoard({ onGoBack, onOpenSettings, gridSize = 8, game
                     <div className="lg:hidden w-full max-w-[360px] sm:max-w-[420px] mx-auto flex items-center justify-center px-4 mt-2 mb-1">
                         <div className="px-3 py-1 rounded-full bg-surface-soft border border-line text-[13px] font-black text-ink-muted flex items-center gap-1.5">
                             <Lock className="w-3 h-3 text-danger" />
-                            {gameMode === 'hardcore' ? 'Hardcore: no power-ups or preview' : 'No power-ups in the daily challenge'}
+                            {gameMode === 'hardcore' ? 'Hardcore: no power-ups or preview' : gameMode === 'puzzle' ? 'Puzzle lab: only the 3 pieces' : 'No power-ups in the daily challenge'}
                         </div>
                     </div>
                     )}
@@ -3250,16 +3264,19 @@ export default function GameBoard({ onGoBack, onOpenSettings, gridSize = 8, game
                 eventTokens={matchEventTokens}
                 onRevive={handleRevive}
                 onNextCampaignStage={() => {
-                    const nextStage = getCampaignStage();
-                    setCampaignStage(nextStage);
+                    setCampaignStage(Math.min(50, campaignConfig.stage + 1));
                     handleRetry();
                 }}
                 onNextPuzzleStage={() => {
-                    const nextP = getPuzzleStage();
-                    setPuzzleStage(nextP);
+                    setPuzzleStage(Math.min(PUZZLE_COUNT, puzzleDef.stage + 1));
                     handleRetry();
                 }}
-                onRetry={handleRetry}
+                onRetry={() => {
+                    // "Play again" replays the same stage or puzzle, even after it was cleared
+                    if (gameMode === 'level' || gameMode === 'campaign') setCampaignStage(campaignConfig.stage);
+                    if (gameMode === 'puzzle') setPuzzleStage(puzzleDef.stage);
+                    handleRetry();
+                }}
                 onGoBack={onGoBack}
             />
 

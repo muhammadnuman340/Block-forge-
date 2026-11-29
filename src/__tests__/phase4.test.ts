@@ -128,8 +128,8 @@ test('Phase 4.1: Comprehensive Game Mode Verification & Mode Invariants', () => 
     }
 
     // 3. Power-up permissions in competitive daily vs other modes
-    if (mode === 'daily') {
-      assert.equal(arePowerUpsAllowedInMode(mode), false, 'Daily seed mode must disallow power-ups for fairness');
+    if (mode === 'daily' || mode === 'puzzle') {
+      assert.equal(arePowerUpsAllowedInMode(mode), false, `${mode} must disallow power-ups (fair daily seed, puzzle uses only its 3 pieces)`);
     } else if (mode !== 'hardcore') {
       assert.equal(arePowerUpsAllowedInMode(mode), true, `${mode} should allow power-ups`);
     }

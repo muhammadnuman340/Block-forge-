@@ -2,7 +2,7 @@ import React, { useEffect, useState } from 'react';
 import { CalendarDays, Play, Sparkles, Ticket, Trophy } from 'lucide-react';
 import { audio } from './AudioEngine';
 import { getDailySeed } from './PRNG';
-import { getEventTokens, getTickets, spendTickets, subscribeToEconomyUpdates } from './EconomyManager';
+import { getEventTokens, getTickets, hasUsedDailyTry, spendTickets, subscribeToEconomyUpdates } from './EconomyManager';
 
 // Events are the game's real time-based modes: everything here is driven by the
 // clock (UTC) and by what the player has actually done on this device.
@@ -101,7 +101,7 @@ export default function EventsSystem({ onPlayGame }: { onPlayGame?: (size: numbe
 
   let dailyPlayed = false;
   try {
-    dailyPlayed = !!localStorage.getItem('nx_daily_played_' + getDailySeed());
+    dailyPlayed = hasUsedDailyTry(getDailySeed());
   } catch {
     /* storage blocked */
   }
@@ -122,7 +122,7 @@ export default function EventsSystem({ onPlayGame }: { onPlayGame?: (size: numbe
 
   return (
     <div className="flex flex-col gap-3 p-4">
-      <p className="text-[14px] text-ink-muted">Timed challenges that reset on a schedule. Times are in UTC.</p>
+      <p className="text-[14px] text-ink-muted">A new day starts at 00:00 UTC: the daily challenge, daily missions, daily reward and the store's free box all reset then. The weekly tournament resets on Monday at 00:00 UTC.</p>
 
       {notice && (
         <p role="status" className="p-3 rounded-xl bg-accent-soft border border-line text-ink text-[14px] font-semibold text-center">
@@ -135,9 +135,9 @@ export default function EventsSystem({ onPlayGame }: { onPlayGame?: (size: numbe
         Icon={CalendarDays}
         tag="Daily"
         title="Daily challenge"
-        body="Everyone gets the same pieces today. One try per day."
+        body="Same pieces for everyone today. One try: it starts with your first move."
         timeLeft={formatTimeLeft(msUntilNextUtcDay(now))}
-        status={dailyPlayed ? <span className="font-semibold text-success">Played today</span> : <span className="font-semibold">Ready</span>}
+        status={dailyPlayed ? <span className="font-semibold">Played today</span> : <span className="font-semibold">Ready</span>}
         action={dailyPlayed ? 'Played' : 'Play'}
         disabled={dailyPlayed}
         onPlay={() => play('daily')}

@@ -1,0 +1,154 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {
+  createPuzzleDefinition, evaluatePlacementMove, evaluatePuzzleOutcome, canPlaceBlock,
+  PUZZLE_COUNT, type BlockShape,
+} from '../GameEngine';
+
+/** Tries every order and every position of the tray pieces; returns a winning line or null. */
+function solvePuzzle(stage: number, size: number): string[] | null {
+  const def = createPuzzleDefinition(stage, size);
+  const dfs = (grid: number[][], tray: (BlockShape | null)[], moves: number, lines: number, path: string[]): string[] | null => {
+    for (let i = 0; i < tray.length; i++) {
+      const piece = tray[i];
+      if (!piece) continue;
+      for (let r = 0; r < size; r++) for (let c = 0; c < size; c++) {
+        if (!canPlaceBlock(grid, piece, r, c)) continue;
+        const res = evaluatePlacementMove({
+          grid, block: piece, row: r, col: c, gridSize: size, gameMode: 'puzzle', comboCount: 0,
+          turnsPlayed: 0, momentum: 0, pressure: 0, sessionTime: 0, multiplier: { active: false, duration: 0 },
+        });
+        const nextTray = tray.map((b, j) => (j === i ? null : b));
+        const nextLines = lines + res.linesCleared;
+        const step = [...path, `piece ${i} at ${r},${c}`];
+        const outcome = evaluatePuzzleOutcome(res.finalGrid, nextTray, moves - 1, nextLines, def.targetLines);
+        if (outcome === 'solved') return step;
+        if (outcome === 'in_progress') {
+          const found = dfs(res.finalGrid, nextTray, moves - 1, nextLines, step);
+          if (found) return found;
+        }
+      }
+    }
+    return null;
+  };
+  return dfs(def.initialGrid, def.tray, def.moveLimit, 0, []);
+}
+
+test('Puzzle Lab: every stage is solvable on every board size', () => {
+  for (const size of [6, 8, 10]) {
+    for (let stage = 1; stage <= PUZZLE_COUNT; stage++) {
+      assert.ok(solvePuzzle(stage, size), `puzzle ${stage} on ${size}x${size} has no solution`);
+    }
+  }
+});
+
+test('Puzzle Lab: no line starts complete, and the stages are all different', () => {
+  for (const size of [6, 8, 10]) {
+    const layouts = new Set<string>();
+    for (let stage = 1; stage <= PUZZLE_COUNT; stage++) {
+      const def = createPuzzleDefinition(stage, size);
+      const g = def.initialGrid;
+      for (let i = 0; i < size; i++) {
+        assert.ok(g[i].some(v => v === 0), `puzzle ${stage} row ${i} starts full`);
+        assert.ok(g.some(row => row[i] === 0), `puzzle ${stage} column ${i} starts full`);
+      }
+      assert.equal(def.moveLimit, def.tray.length);
+      layouts.add(JSON.stringify([g, def.tray.map(b => b.grid)]));
+    }
+    assert.equal(layouts.size, PUZZLE_COUNT, `${size}x${size}: some puzzles repeat`);
+  }
+});
+
+test('Puzzle Lab: stages past the last one show the last puzzle', () => {
+  assert.equal(createPuzzleDefinition(PUZZLE_COUNT + 5).stage, PUZZLE_COUNT);
+});
+
+test('Store packs never cost more than buying the same power-ups one by one', async () => {
+  const { POWER_UP_PACKS } = await import('../storeCatalog');
+  const { POWERUP_COIN_COST } = await import('../PowerUpsSystem');
+  for (const pack of POWER_UP_PACKS) {
+    for (const g of pack.grants) {
+      if (g.kind !== 'powerup') continue;
+      const single = POWERUP_COIN_COST[g.id];
+      assert.ok(single, `${g.id} has no single price`);
+      assert.ok(pack.price <= single * g.amount, `${pack.name}: ${pack.price} > ${single} × ${g.amount}`);
+    }
+  }
+});
+
+test('Power-ups are off in Daily, Hardcore and Puzzle lab', async () => {
+  const { arePowerUpsAllowedInMode } = await import('../GameEngine');
+  for (const m of ['daily', 'hardcore', 'puzzle']) assert.equal(arePowerUpsAllowedInMode(m), false, m);
+  for (const m of ['classic', 'endless', 'zen', 'time_attack', 'survival', 'level', 'ghost', 'event', 'weekly', 'dna']) assert.equal(arePowerUpsAllowedInMode(m), true, m);
+});
+
+test('Seeded deals do not depend on the board or momentum', async () => {
+  const E = await import('../GameEngine');
+  const { setUsePRNG } = await import('../PRNG');
+  const seq = (crowded: boolean) => {
+    setUsePRNG(true, 20261129);
+    const grid = E.createEmptyGrid(8);
+    if (crowded) for (let r = 0; r < 7; r++) for (let c = 0; c < 8; c++) grid[r][c] = 1;
+    const out = [0, 1, 2, 3].map(() => E.getRandomBlocks(3, grid, false, crowded ? 100 : 0).map(b => JSON.stringify(b.grid) + b.type).join('|'));
+    setUsePRNG(false);
+    return out;
+  };
+  assert.deepEqual(seq(true), seq(false));
+});
+
+test('Scoring matches How to play: 100 / 250 / 400 per clear, 10 per square, +50 per combo step, +2,000 board clear', async () => {
+  const E = await import('../GameEngine');
+  const score = (lines: number, combo = 0, stray = true) => {
+    const g = E.createEmptyGrid(8);
+    for (let r = 0; r < lines; r++) for (let c = 1; c < 8; c++) g[r][c] = 1;
+    if (stray) g[7][7] = 1;
+    const block = { id: 'b', grid: Array.from({ length: lines }, () => [1]), color: 1, rarity: 'common', type: 'standard' } as any;
+    return E.evaluatePlacementMove({ grid: g, block, row: 0, col: 0, gridSize: 8, gameMode: 'classic', comboCount: combo, turnsPlayed: 0, momentum: 0, pressure: 0, sessionTime: 0, multiplier: { active: false, duration: 0 } }).pointsEarned;
+  };
+  assert.equal(score(1), 100 + 10);
+  assert.equal(score(2), 250 + 20);
+  assert.equal(score(3), 400 + 30);
+  assert.equal(score(1, 1), 100 + 50 + 10);
+  assert.equal(score(1, 0, false), 100 + 10 + 2000);
+});
+
+test('Power-ups do what the Power-ups screen says', async () => {
+  const E = await import('../GameEngine');
+  const base = { score: 0, comboCount: 0, momentum: 0, pressure: 40, multiplier: { active: false, duration: 0 }, freezeTimeRemaining: 0, gameMode: 'classic' };
+  const g = E.createEmptyGrid(8);
+  for (let c = 0; c < 8; c++) g[3][c] = 1;
+  for (let r = 0; r < 8; r++) g[r][5] = 1;
+  const small = { id: 's', grid: [[1]], color: 1, rarity: 'common', type: 'standard' } as any;
+  const mid = { id: 'm', grid: [[1, 1]], color: 1, rarity: 'common', type: 'standard' } as any;
+  const big = { id: 'b', grid: [[1, 1, 1], [1, 1, 1]], color: 1, rarity: 'common', type: 'standard' } as any;
+  const tray = [mid, big, small];
+  const run = (id: string, extra: any = {}) => E.executePowerUpAction({ ...base, powerUpId: id, grid: g, tray, ...extra });
+  // Line blaster: the row AND the column through the tapped square
+  const lb = run('line_blaster', { targetRow: 3, targetCol: 5 });
+  assert.ok(lb.grid[3].every(v => v === 0) && lb.grid.every(r => r[5] === 0));
+  // Hammer: one block, +50
+  const hm = run('hammer', { targetRow: 0, targetCol: 5 });
+  assert.equal(hm.grid.flat().filter(Boolean).length, g.flat().filter(Boolean).length - 1);
+  assert.equal(hm.scoreDelta, 50);
+  // Bomb: 3x3 around the square
+  const bm = run('grid_bomb', { targetRow: 3, targetCol: 5 });
+  for (let r = 2; r <= 4; r++) for (let c = 4; c <= 6; c++) assert.equal(bm.grid[r][c], 0);
+  // Shuffle: 3 new pieces
+  assert.equal(run('shuffle').tray.filter(Boolean).length, 3);
+  // Freeze: 15 seconds, pressure -20%
+  const fr = run('freeze'); assert.equal(fr.freezeTimeRemaining, 15); assert.equal(fr.pressure, 20);
+  // Single block: replaces the biggest piece with a 1x1
+  const wd = run('wild'); assert.deepEqual(wd.tray[1]!.grid, [[1]]); assert.deepEqual(wd.tray[0]!.grid, [[1, 1]]);
+  // Clone: copies the smallest piece over the biggest one
+  const cl = run('clone'); assert.deepEqual(cl.tray[1]!.grid, [[1]]); assert.deepEqual(cl.tray[2]!.grid, [[1]]);
+  // Magnet: blocks fall to the bottom
+  const mg = run('magnet'); assert.ok(mg.valid);
+  // Combo boost: x2 for 3 moves and combo +2
+  const cb = run('combo_boost'); assert.deepEqual(cb.multiplier, { active: true, duration: 3 }); assert.equal(cb.comboCount, 2);
+  // Board wipe: empty board, +300
+  const rr = run('reality_reset'); assert.ok(rr.grid.flat().every(v => v === 0)); assert.equal(rr.scoreDelta, 300);
+  // Special tray: bomb, gold and x2
+  assert.deepEqual(run('dna_surge').tray.map(b => b!.type), ['bomb', 'gold', 'multiplier']);
+  // Gold rain: 120 coins
+  assert.equal(run('golden_rain').coinsDelta, 120);
+});

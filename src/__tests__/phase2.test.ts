@@ -298,7 +298,9 @@ test('Phase 2.5 - DNA Lab mutations (explosive_combos, double_gold, volatile_gra
     dnaMutation: 'explosive_combos',
   });
   const remainingCellsExp = expRes.finalGrid.flat().filter(v => v !== 0).length;
-  assert.equal(remainingCellsExp, 1, 'Explosive combos should vaporize 2 of the 3 remaining blocks, leaving 1');
+  // Only blocks right next to the cleared row go: (0,2) is removed, the two far blocks stay.
+  assert.equal(expRes.finalGrid[0][2], 0, 'Explosive combos removes the block next to the cleared row');
+  assert.equal(remainingCellsExp, 2, 'Blocks away from the cleared line are not touched');
 
   // 2. double_gold increases awarded coins on line clear
   const normalGoldRes = evaluatePlacementMove({

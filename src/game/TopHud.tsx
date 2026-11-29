@@ -4,10 +4,11 @@ import { Check, Crown, Dna, Flame, Ghost, Pause, Settings, Skull, Sparkles, Targ
 import { clsx, type ClassValue } from 'clsx';
 import { twMerge } from 'tailwind-merge';
 import { audio } from '../AudioEngine';
-import { isCountdownMode, createCampaignStageConfig, createPuzzleDefinition, doesModeDrainMomentumFatal, computeSimulatedGhostScore, type BlockShape } from '../GameEngine';
+import { isCountdownMode, createCampaignStageConfig, createPuzzleDefinition, doesModeDrainMomentumFatal, computeSimulatedGhostScore, PUZZLE_COUNT, type BlockShape } from '../GameEngine';
 import { getSelectedDnaMutation, DNA_MUTATIONS, MAX_EVENT_TOKENS_PER_MATCH } from '../EconomyManager';
 import { getRankTier, type GameSettings, type MatchStats } from './GameTypes';
 import { AnimatedCounter } from './GameVfx';
+import { POWER_UPS } from '../PowerUpsSystem';
 
 function cn(...inputs: ClassValue[]) {
   return twMerge(clsx(inputs));
@@ -88,12 +89,12 @@ export const TopHud = ({ gameMode, gridSize, onOpenSettings, activeTargetPowerUp
                     </button>
                 )}
             </div>
-            {/* Level Tracker (Hidden in Zen) */}
-            {gameMode !== 'zen' && (
+            {/* Hardcore drain level: the meter drains faster every 2,000 points */}
+            {gameMode === 'hardcore' && (
                 <div className="flex items-center gap-1.5 bg-surface border border-line-strong rounded-full px-2.5 py-1 w-max [@media(max-height:700px)]:hidden">
                 <Flame className="w-3 h-3 text-ink" />
                 <div className="flex flex-col ml-1">
-                     <span className="text-[13px] font-black text-ink-muted leading-none">Level {Math.floor(score / 2000) + 1}</span>
+                     <span className="text-[13px] font-black text-ink-muted leading-none">Drain level {Math.floor(score / 2000) + 1}</span>
                      <div className="w-16 h-1 mt-0.5 bg-surface-soft rounded-full overflow-hidden">
                          <div 
                               className="h-full transition-all duration-500 bg-accent" 
@@ -134,8 +135,8 @@ export const TopHud = ({ gameMode, gridSize, onOpenSettings, activeTargetPowerUp
                     </div>
                     ) : (
                         <div className="flex items-center gap-2 mb-0.5 opacity-80">
-                            <Sparkles className="w-3 h-3 text-success" />
-                            <span className="text-success text-[13px] font-bold">{Math.floor(sessionTime / 60)}m {(sessionTime % 60).toString().padStart(2, '0')}s</span>
+                            <Sparkles className="w-3 h-3 text-ink" />
+                            <span className="text-ink-muted text-[13px] font-bold">{Math.floor(sessionTime / 60)}m {(sessionTime % 60).toString().padStart(2, '0')}s</span>
                         </div>
                     )}
 
@@ -161,7 +162,7 @@ export const TopHud = ({ gameMode, gridSize, onOpenSettings, activeTargetPowerUp
                                         ) : comboCount >= 5 ? (
                                             <>Master combo</>
                                         ) : (
-                                            <><Flame className="w-5 h-5 fill-current" /> {comboCount}X STREAK</>
+                                            <><Flame className="w-5 h-5 fill-current" /> Combo ×{comboCount}</>
                                         )}
                                     </div>
                                 </motion.div>
@@ -216,7 +217,7 @@ export const TopHud = ({ gameMode, gridSize, onOpenSettings, activeTargetPowerUp
                     {(gameMode === 'level' || gameMode === 'campaign') && (
                     <div className="w-[125%] flex flex-col gap-1 mt-2 relative mb-1">
                         <div className="flex justify-between w-full items-center text-[13px] font-black">
-                            <span className="text-ink flex items-center gap-1"><Target className="w-3 h-3" /> STAGE {campaignConfig.stage}</span>
+                            <span className="text-ink flex items-center gap-1"><Target className="w-3 h-3" /> Stage {campaignConfig.stage} of 50</span>
                             <span className="text-ink tabular-nums">{Math.min(score, campaignConfig.targetScore).toLocaleString()} / {campaignConfig.targetScore.toLocaleString()}</span>
                         </div>
                         <div className="w-full h-1.5 bg-surface-soft rounded-full overflow-hidden border border-line">
@@ -232,11 +233,11 @@ export const TopHud = ({ gameMode, gridSize, onOpenSettings, activeTargetPowerUp
                     {gameMode === 'puzzle' && (
                     <div className="w-[125%] flex flex-col gap-1 mt-2 relative mb-1">
                         <div className="flex justify-between w-full items-center text-[13px] font-black">
-                            <span className="text-ink">PUZZLE #{puzzleDef.stage}</span>
-                            <span className="text-ink tabular-nums">{puzzleMovesLeft} MOVES LEFT</span>
+                            <span className="text-ink">Puzzle {puzzleDef.stage} of {PUZZLE_COUNT}</span>
+                            <span className="text-ink tabular-nums">{puzzleMovesLeft} {puzzleMovesLeft === 1 ? 'move' : 'moves'} left</span>
                         </div>
                         <div className="text-[13px] text-ink font-bold text-center">
-                            Goal: Clear {puzzleDef.targetLines}+ Line (Cleared: {stats.linesCleared})
+                            {puzzleDef.name}: clear {puzzleDef.targetLines} lines ({Math.min(stats.linesCleared, puzzleDef.targetLines)} done)
                         </div>
                     </div>
                     )}
@@ -289,7 +290,7 @@ export const TopHud = ({ gameMode, gridSize, onOpenSettings, activeTargetPowerUp
                             exit={{ scale: 0, opacity: 0 }}
                             className="bg-surface-soft text-ink border border-ink rounded-full px-2.5 py-0.5 text-[13px] font-bold flex items-center gap-1"
                         >
-                            <Zap className="w-2.5 h-2.5" /> 2X MULTI ({multiplier.duration})
+                            <Zap className="w-2.5 h-2.5" /> ×2 points, {multiplier.duration} {multiplier.duration === 1 ? 'move' : 'moves'}
                         </motion.span>
                     )}
                     {freezeTimeRemaining > 0 && (
@@ -299,7 +300,7 @@ export const TopHud = ({ gameMode, gridSize, onOpenSettings, activeTargetPowerUp
                             exit={{ scale: 0, opacity: 0 }}
                             className="bg-surface-soft text-ink border border-ink rounded-full px-2.5 py-0.5 text-[13px] font-bold flex items-center gap-1"
                         >
-                            FROZEN ({freezeTimeRemaining}s)
+                            Time frozen {freezeTimeRemaining}s
                         </motion.span>
                     )}
                     {activeTargetPowerUp && (
@@ -309,7 +310,7 @@ export const TopHud = ({ gameMode, gridSize, onOpenSettings, activeTargetPowerUp
                             exit={{ scale: 0.9, opacity: 0 }}
                             className="bg-accent-soft text-ink border border-ink rounded-full pl-3 pr-1.5 py-0.5 text-[13px] font-black flex items-center gap-2"
                         >
-                            <span>TARGET: {activeTargetPowerUp.replace('_', ' ')}</span>
+                            <span>Tap a square: {(POWER_UPS.find(p => p.id === activeTargetPowerUp)?.title ?? activeTargetPowerUp.replace('_', ' ')).toLowerCase()}</span>
                             <button
                                 type="button"
                                 onClick={() => {
@@ -335,14 +336,14 @@ export const TopHud = ({ gameMode, gridSize, onOpenSettings, activeTargetPowerUp
                 <div className="flex items-center gap-1.5 bg-surface-soft border border-line rounded-xl px-3 py-1.5 transition-all">
                     <Sparkles className="w-4 h-4 text-ink" />
                     <span className="text-[13px] font-black text-ink">
-                        Zen state
+                        Zen
                     </span>
                 </div>
             ) : gameMode === 'daily' ? (
                 <div className="flex items-center gap-1.5 bg-surface-soft border border-line rounded-xl px-3 py-1.5 transition-all">
                     <Crown className="w-4 h-4 text-ink" />
                     <span className="text-[13px] font-black text-ink">
-                        Daily seed
+                        Daily
                     </span>
                 </div>
             ) : gameMode === 'weekly' ? (
@@ -369,9 +370,9 @@ export const TopHud = ({ gameMode, gridSize, onOpenSettings, activeTargetPowerUp
                     );
                 })()
             ) : gameMode === 'dna' ? (
-                <div className="flex items-center gap-1.5 bg-success/10 border border-line rounded-xl px-3 py-1.5">
-                    <Dna className="w-4 h-4 text-success" />
-                    <span className="text-[13px] font-black text-success">
+                <div className="flex items-center gap-1.5 bg-sky-soft border border-line rounded-xl px-3 py-1.5">
+                    <Dna className="w-4 h-4 text-sky-ink" />
+                    <span className="text-[13px] font-black text-sky-ink">
                         {DNA_MUTATIONS[dnaMutation]?.name || 'DNA lab'}
                     </span>
                 </div>
@@ -381,22 +382,21 @@ export const TopHud = ({ gameMode, gridSize, onOpenSettings, activeTargetPowerUp
                     <span className="text-[13px] tabular-nums font-bold text-ink">{matchEventTokens} of {MAX_EVENT_TOKENS_PER_MATCH} tokens</span>
                 </div>
             ) : gameMode === 'hardcore' ? (
-                <div className="flex items-center gap-1.5 bg-danger/10 border border-danger rounded-xl px-3 py-1.5">
-                    <Skull className="w-4 h-4 text-danger" />
-                    <span className="text-[13px] font-black text-danger">Hardcore ×2</span>
+                <div className="flex items-center gap-1.5 bg-surface-soft border border-line rounded-xl px-3 py-1.5">
+                    <Skull className="w-4 h-4 text-ink" />
+                    <span className="text-[13px] font-black text-ink">Hardcore ×2</span>
                 </div>
-            ) : (
+            ) : (gameMode === 'survival' && pressure > 80) || (gameMode === 'classic' && momentum >= 90) ? (
             <div className={cn(
-                "flex items-center gap-1.5 bg-surface border border-line-strong rounded-xl px-3 py-1.5 transition-all",
-                gameMode === 'survival' && pressure > 80 ? "border-danger" : ""
+                "flex items-center gap-1.5 bg-surface border rounded-xl px-3 py-1.5 transition-all",
+                gameMode === 'survival' ? "border-danger" : "border-ink"
             )}>
-                <Flame className={cn("w-4 h-4", 
-                    gameMode === 'survival' && pressure > 80 ? "text-danger" : "text-ink")} />
+                <Flame className={cn("w-4 h-4", gameMode === 'survival' ? "text-danger" : "text-ink")} aria-hidden="true" />
                 <span className="text-[13px] font-black text-ink">
-                    {gameMode === 'survival' && pressure > 80 ? 'Danger ×1.5' : '×1.2 XP'}
+                    {gameMode === 'survival' ? 'High pressure ×1.5' : 'Fast play ×1.5'}
                 </span>
             </div>
-            )}
+            ) : null}
             <AnimatePresence>
                 {showSaveIndicator && (
                     <motion.div 

@@ -37,23 +37,24 @@ function applyGrants(grants: Grant[]): void {
 // --- Power-ups for coins ---------------------------------------------------------------
 
 export const POWER_UP_PACKS: StoreItem[] = [
-  { id: 'p1', name: 'Hammers', gives: '5 hammers. Break any single block.', price: 1000, grants: [{ kind: 'powerup', id: 'hammer', amount: 5 }] },
-  { id: 'p2', name: 'Shuffles', gives: '10 shuffles. Swap the pieces in your tray.', price: 1500, grants: [{ kind: 'powerup', id: 'shuffle', amount: 10 }] },
-  { id: 'p3', name: 'Combo boosts', gives: '3 combo boosts. Score ×2 for 3 turns and combo +2.', price: 2000, grants: [{ kind: 'powerup', id: 'combo_boost', amount: 3 }] },
-  { id: 'p4', name: 'Clone piece', gives: '1 clone. Copy a tray piece to play it twice.', price: 5000, grants: [{ kind: 'powerup', id: 'clone', amount: 1 }] },
+  // Packs cost 10% less than buying the same power-ups one by one on the Power-ups screen.
+  { id: 'p1', name: 'Hammers', gives: '5 hammers. Each removes one block you tap.', price: 450, grants: [{ kind: 'powerup', id: 'hammer', amount: 5 }] },
+  { id: 'p2', name: 'Shuffles', gives: '10 shuffles. Each swaps your pieces for 3 new ones.', price: 810, grants: [{ kind: 'powerup', id: 'shuffle', amount: 10 }] },
+  { id: 'p3', name: 'Combo boosts', gives: '3 combo boosts. Score ×2 for 3 moves and combo +2.', price: 430, grants: [{ kind: 'powerup', id: 'combo_boost', amount: 3 }] },
+  { id: 'p4', name: 'Clones', gives: '3 clones. Each copies your smallest piece over your biggest.', price: 540, grants: [{ kind: 'powerup', id: 'clone', amount: 3 }] },
   { id: 'p5', name: 'Tournament tickets', gives: '5 tickets. One ticket enters the weekly tournament.', price: 1000, grants: [{ kind: 'tickets', amount: 5 }] },
 ];
 
 // --- Event tokens ---------------------------------------------------------------------
-// Tokens come from Token hunt (5 per marked zone, at most 50 per game), so prices are set at
+// Tokens come from Token hunt (5 per marked square, at most 50 per game), so prices are set at
 // one to two good games each.
 
 export const TOKEN_SHOP: StoreItem[] = [
   { id: 'e_ticket', name: 'Tournament ticket', gives: '1 ticket for the weekly tournament.', price: 30, grants: [{ kind: 'tickets', amount: 1 }] },
-  { id: 'e_hammers', name: 'Hammers', gives: '3 hammers. Break any single block.', price: 40, grants: [{ kind: 'powerup', id: 'hammer', amount: 3 }] },
-  { id: 'e_shuffles', name: 'Shuffles', gives: '3 shuffles. Swap the pieces in your tray.', price: 40, grants: [{ kind: 'powerup', id: 'shuffle', amount: 3 }] },
+  { id: 'e_hammers', name: 'Hammers', gives: '3 hammers. Each removes one block you tap.', price: 40, grants: [{ kind: 'powerup', id: 'hammer', amount: 3 }] },
+  { id: 'e_shuffles', name: 'Shuffles', gives: '3 shuffles. Each swaps your pieces for 3 new ones.', price: 40, grants: [{ kind: 'powerup', id: 'shuffle', amount: 3 }] },
   { id: 'e_coins', name: 'Coins', gives: '250 coins.', price: 50, grants: [{ kind: 'coins', amount: 250 }] },
-  { id: 'e_phoenix', name: 'Phoenix save', gives: '1 phoenix. Saves your next game over once.', price: 100, grants: [{ kind: 'powerup', id: 'phoenix', amount: 1 }] },
+  { id: 'e_phoenix', name: 'Phoenix save', gives: '1 phoenix. Clears the middle of the board once when no piece fits.', price: 100, grants: [{ kind: 'powerup', id: 'phoenix', amount: 1 }] },
 ];
 
 export type BuyResult = { ok: true } | { ok: false; reason: string };

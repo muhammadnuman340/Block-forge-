@@ -50,14 +50,14 @@ const INITIAL_ACHIEVEMENTS: (Achievement & { metric: Metric })[] = [
     // Score (best score in any mode)
     { id: 'sc1', metric: 'bestScore', title: '1K club', description: 'Score 1,000 in one game.', progress: 0, target: 1000, state: 'locked', category: 'score', tier: 'Bronze', points: 10, reward: { type: 'coins', amount: 50 }, icon: Target, color: 'text-ink' },
     { id: 'sc2', metric: 'bestScore', title: 'Ten grand', description: 'Score 10,000 in one game.', progress: 0, target: 10000, state: 'locked', category: 'score', tier: 'Silver', points: 50, reward: { type: 'xp', amount: 500 }, icon: Target, color: 'text-ink' },
-    { id: 'sc3', metric: 'bestScore', title: 'Fifty thousand', description: 'Score 50,000 in one game.', progress: 0, target: 50000, state: 'locked', category: 'score', tier: 'Diamond', points: 500, reward: { type: 'title', amount: 1, name: 'High scorer' }, icon: Crown, color: 'text-ink' },
+    { id: 'sc3', metric: 'bestScore', title: 'Fifty thousand', description: 'Score 50,000 in one game.', progress: 0, target: 50000, state: 'locked', category: 'score', tier: 'Diamond', points: 500, reward: { type: 'shard', amount: 20 }, icon: Crown, color: 'text-ink' },
 
     // Combo (best combo in one game)
-    { id: 'cb1', metric: 'bestCombo', title: 'Momentum', description: 'Reach a ×5 combo.', progress: 0, target: 5, state: 'locked', category: 'combo', tier: 'Silver', points: 20, reward: { type: 'badge', amount: 1, name: 'Streak' }, icon: Flame, color: 'text-ink' },
-    { id: 'cb2', metric: 'bestCombo', title: 'Combo king', description: 'Reach a ×12 combo.', progress: 0, target: 12, state: 'locked', category: 'combo', tier: 'Gold', points: 100, reward: { type: 'badge', amount: 1, name: 'Combo king' }, icon: Flame, color: 'text-ink' },
+    { id: 'cb1', metric: 'bestCombo', title: 'Momentum', description: 'Reach a ×5 combo.', progress: 0, target: 5, state: 'locked', category: 'combo', tier: 'Silver', points: 20, reward: { type: 'coins', amount: 250 }, icon: Flame, color: 'text-ink' },
+    { id: 'cb2', metric: 'bestCombo', title: 'Combo king', description: 'Reach a ×12 combo.', progress: 0, target: 12, state: 'locked', category: 'combo', tier: 'Gold', points: 100, reward: { type: 'shard', amount: 10 }, icon: Flame, color: 'text-ink' },
 
     // Skill
-    { id: 'sk1', metric: 'lines', title: 'Line legend', description: 'Clear 1,000 lines in total.', progress: 0, target: 1000, state: 'locked', category: 'skill', tier: 'Gold', points: 150, reward: { type: 'frame', amount: 1, name: 'Legend frame' }, icon: Medal, color: 'text-ink' },
+    { id: 'sk1', metric: 'lines', title: 'Line legend', description: 'Clear 1,000 lines in total.', progress: 0, target: 1000, state: 'locked', category: 'skill', tier: 'Gold', points: 150, reward: { type: 'coins', amount: 1500 }, icon: Medal, color: 'text-ink' },
     { id: 'sk2', metric: 'lines', title: 'Getting started', description: 'Clear 50 lines in total.', progress: 0, target: 50, state: 'locked', category: 'skill', tier: 'Bronze', points: 10, reward: { type: 'coins', amount: 100 }, icon: Medal, color: 'text-ink' },
     { id: 'sk3', metric: 'longestGame', title: 'Survivor', description: 'Keep one game going for 10 minutes.', progress: 0, target: 10, state: 'locked', category: 'skill', tier: 'Silver', points: 50, reward: { type: 'coins', amount: 500 }, icon: Heart, color: 'text-ink' },
 
@@ -67,7 +67,7 @@ const INITIAL_ACHIEVEMENTS: (Achievement & { metric: Metric })[] = [
     { id: 'pr3', metric: 'games', title: 'Regular', description: 'Finish 50 games.', progress: 0, target: 50, state: 'locked', category: 'progression', tier: 'Silver', points: 50, reward: { type: 'coins', amount: 300 }, icon: Star, color: 'text-ink' },
 
     // Collection
-    { id: 'cl1', metric: 'themes', title: 'Decorator', description: `Own all ${ALL_THEMES.length} block themes.`, progress: 0, target: ALL_THEMES.length, state: 'locked', category: 'collection', tier: 'Gold', points: 100, reward: { type: 'theme', amount: 1, name: 'Surprise theme' }, icon: Image, color: 'text-ink' },
+    { id: 'cl1', metric: 'themes', title: 'Decorator', description: `Own all ${ALL_THEMES.length} block themes.`, progress: 0, target: ALL_THEMES.length, state: 'locked', category: 'collection', tier: 'Gold', points: 100, reward: { type: 'shard', amount: 50 }, icon: Image, color: 'text-ink' },
 ];
 
 const ACHIEVEMENT_ICON_MAP: Record<string, any> = Object.fromEntries(
@@ -514,18 +514,13 @@ export default function AchievementsSystem() {
                                   {ach.reward && !isSecretAndLocked && (
                                       <div className="flex flex-row sm:flex-col items-center gap-2 sm:gap-1 bg-surface-soft px-3 sm:px-2 py-1.5 sm:py-2 rounded-xl border border-line w-auto sm:w-full">
                                           <div className="flex items-center justify-center shrink-0">
-                                              {ach.reward.type === 'coins' && <Coins className="w-4 h-4 text-ink" />}
-                                              {ach.reward.type === 'shard' && <Diamond className="w-4 h-4 text-ink" />}
-                                              {ach.reward.type === 'badge' && <Shield className="w-4 h-4 text-success" />}
-                                              {ach.reward.type === 'title' && <Crown className="w-4 h-4 text-ink" />}
-                                              {ach.reward.type === 'xp' && <ArrowUpCircle className="w-4 h-4 text-ink" />}
-                                              {ach.reward.type === 'frame' && <LayoutGrid className="w-4 h-4 text-ink" />}
-                                              {ach.reward.type === 'theme' && <Image className="w-4 h-4 text-ink" />}
-                                              {ach.reward.type === 'dna' && <Dna className="w-4 h-4 text-success" />}
+                                              {ach.reward.type === 'coins' && <Coins className="w-4 h-4 text-tangerine-ink" aria-hidden="true" />}
+                                              {ach.reward.type === 'shard' && <Diamond className="w-4 h-4 text-sky-ink" aria-hidden="true" />}
+                                              {ach.reward.type === 'xp' && <ArrowUpCircle className="w-4 h-4 text-violet-ink" aria-hidden="true" />}
                                           </div>
                                           
                                           <span className="text-[13px] font-bold truncate w-full text-center text-ink">
-                                              {['coins', 'shard', 'xp', 'dna'].includes(ach.reward.type) ? `+${ach.reward.amount}` : ach.reward.name}
+                                              {ach.reward.type === 'coins' ? `${ach.reward.amount} coins` : ach.reward.type === 'shard' ? `${ach.reward.amount} gems` : ach.reward.type === 'xp' ? `${ach.reward.amount} XP` : `${ach.reward.amount}`}
                                           </span>
                                       </div>
                                   )}

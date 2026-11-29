@@ -1,6 +1,7 @@
 import React from 'react';
 import { Check, Lock } from 'lucide-react';
 import { isCampaignStageCompleted } from '../EconomyManager';
+import { createCampaignStageConfig } from '../GameEngine';
 
 const TOTAL_STAGES = 50;
 const PER_PAGE = 10;
@@ -29,7 +30,10 @@ export const CampaignMap = ({ selected, onSelect }: { selected: number; onSelect
         <span className="text-[13px] text-ink-muted tabular-nums">{doneCount} of {TOTAL_STAGES} cleared</span>
       </div>
       <p className="text-[14px] text-ink mb-3">
-        Reach <span className="font-semibold tabular-nums">{campaignTargetScore(selected).toLocaleString()}</span> points. Ice and stone blocks get in the way.
+        Reach <span className="font-semibold tabular-nums">{campaignTargetScore(selected).toLocaleString()}</span> points. Ice and stone blocks get in the way.{' '}
+        {completed[selected - 1]
+          ? 'Already cleared: no coins this time.'
+          : <>First clear: <span className="font-semibold tabular-nums">{createCampaignStageConfig(selected).rewardCoins}</span> coins.</>}
       </p>
 
       <ol className="grid grid-cols-5 gap-2" aria-label={`Stages ${start} to ${start + PER_PAGE - 1}`}>

@@ -238,15 +238,17 @@ function dealRandomBlocks(count: number, grid?: number[][], isEndless: boolean =
     let shapeTemplate;
     const rand = gameRandom();
     
-    // Calculate rare chance based on momentum (up to 15% with high momentum), disabled if endless
-    const rareChance = isEndless ? 0 : 0.02 + (safeMomentum / 100) * 0.13;
+    // Calculate rare chance based on momentum (up to 15% with high momentum), disabled if endless.
+    // Seeded runs (Daily, weekly) use a fixed chance and ignore the board, so every player gets the
+    // same pieces in the same order however they play.
+    const rareChance = isEndless ? 0 : seeded ? 0.02 : 0.02 + (safeMomentum / 100) * 0.13;
     
     if (rand < rareChance && !isEndless) {
        shapeTemplate = SPECIAL_BLOCKS[Math.floor(gameRandom() * SPECIAL_BLOCKS.length)];
     } else {
        // Filter previously size-filtered shapes based on crowdedness
        let availableShapes = sizeFilteredShapes;
-       if (isValidSquareGrid(grid) && emptyCount < (totalCells * 0.35)) {
+       if (!seeded && isValidSquareGrid(grid) && emptyCount < (totalCells * 0.35)) {
           // Crowded board -> strictly spawn small recovery shapes (<= 3 blocks) plus a slight chance for lines
           availableShapes = sizeFilteredShapes.filter(s => {
               const area = s.grid.flat().filter(v => v!==0).length;
@@ -614,15 +616,27 @@ export function evaluatePlacementMove(input: MoveEvaluationInput): MoveEvaluatio
       isMega = linesCleared >= 4;
       newCombo = comboCount + 1;
 
-      // DNA Lab: Explosive Combos vaporizes up to 2 extra occupied cells on combo >= 2
+      // DNA Lab: Explosive Combos removes up to 2 blocks right next to the cleared lines on combo >= 2
       if (gameMode === 'dna' && dnaMutation === 'explosive_combos' && newCombo >= 2) {
+        const nextTo: [number, number][] = [];
+        for (const r of clearedRows) {
+          for (const rr of [r - 1, r + 1]) {
+            if (rr < 0 || rr >= gridSize || clearedRows.includes(rr)) continue;
+            for (let c = 0; c < gridSize; c++) nextTo.push([rr, c]);
+          }
+        }
+        for (const c of clearedCols) {
+          for (const cc of [c - 1, c + 1]) {
+            if (cc < 0 || cc >= gridSize || clearedCols.includes(cc)) continue;
+            for (let r = 0; r < gridSize; r++) nextTo.push([r, cc]);
+          }
+        }
         let blasted = 0;
-        for (let r = 0; r < gridSize && blasted < 2; r++) {
-          for (let c = 0; c < gridSize && blasted < 2; c++) {
-            if (finalGrid[r][c] !== 0) {
-              finalGrid[r][c] = 0;
-              blasted++;
-            }
+        for (const [r, c] of nextTo) {
+          if (blasted >= 2) break;
+          if (finalGrid[r][c] !== 0) {
+            finalGrid[r][c] = 0;
+            blasted++;
           }
         }
       }
@@ -819,7 +833,8 @@ export function canShowGhostPreview(gameMode: string): boolean {
 }
 
 export function arePowerUpsAllowedInMode(gameMode: string): boolean {
-  return gameMode !== 'hardcore' && gameMode !== 'daily';
+  // Puzzle lab: only the 3 given pieces may be used, so no power-ups or hints there either.
+  return gameMode !== 'hardcore' && gameMode !== 'daily' && gameMode !== 'puzzle';
 }
 
 export function doesModeDrainMomentumFatal(gameMode: string): boolean {
@@ -902,91 +917,137 @@ export interface PuzzleDefinition {
   tray: BlockShape[];
 }
 
-export function createPuzzleDefinition(stage: number, gridSize: number = 8): PuzzleDefinition {
-  const cleanStage = Number.isFinite(stage) ? Math.max(1, Math.min(10, Math.floor(stage))) : 1;
-  const size = gridSize === 6 || gridSize === 8 || gridSize === 10 ? gridSize : 8;
-  const grid = createEmptyGrid(size);
-  const mid = Math.floor(size / 2);
+// Puzzle Lab: 10 hand-made puzzles. Each is built for any board size (6, 8 or 10) from
+// target lines with holes; the tray has exactly the pieces to fill them. A test solves every
+// stage on every board size (src/__tests__/phase13.test.ts).
+type Cell = [number, number];
+interface PuzzleSpec {
+  name: string;
+  description: string;
+  build: (s: number, m: number) => { rows: number[]; cols: number[]; holes: Cell[]; tray: number[][][]; targetLines?: number };
+}
 
-  if (cleanStage % 3 === 1) {
-    // Stage Type 1: Triple Row Sweep — 3 rows missing 2 cells each in the middle, tray has three 1x2 horizontal bars
-    const rows = [mid - 1, mid, mid + 1];
-    for (const r of rows) {
-      for (let c = 0; c < size; c++) {
-        if (c !== mid - 1 && c !== mid) {
-          grid[r][c] = ((r + c) % 5) + 1;
-        }
-      }
-    }
-    return {
-      stage: cleanStage,
-      name: `Precision Lock #${cleanStage}`,
-      description: 'Clear all 3 incomplete rows using exactly 3 moves to wipe the board clean.',
-      moveLimit: 3,
-      targetLines: 3,
-      gridSize: size,
-      initialGrid: grid,
-      tray: [
-        { id: `puz-${cleanStage}-0`, grid: [[1, 1]], color: 1, rarity: 'common', type: 'standard' },
-        { id: `puz-${cleanStage}-1`, grid: [[1, 1]], color: 2, rarity: 'common', type: 'standard' },
-        { id: `puz-${cleanStage}-2`, grid: [[1, 1]], color: 3, rarity: 'common', type: 'standard' },
-      ],
-    };
-  } else if (cleanStage % 3 === 2) {
-    // Stage Type 2: Twin Column + Row Cross — 2 rows missing a 2x2 square + 1 row missing 1x3 bar + 1x1 lock
-    const r0 = mid - 1;
-    const r1 = mid;
-    const r2 = mid + 1;
-    for (let c = 0; c < size; c++) {
-      if (c !== mid - 1 && c !== mid) {
-        grid[r0][c] = 4;
-        grid[r1][c] = 4;
-      }
-      if (c !== 0 && c !== 1 && c !== 2) {
-        grid[r2][c] = 5;
-      }
-    }
-    grid[r2][2] = 0; // 1x2 + 1x1 fills r2[0..2]
-    return {
-      stage: cleanStage,
-      name: `Core Breach #${cleanStage}`,
-      description: 'Slot the 2x2 core and seal the lower line within 3 moves.',
-      moveLimit: 3,
-      targetLines: 3,
-      gridSize: size,
-      initialGrid: grid,
-      tray: [
-        { id: `puz-${cleanStage}-0`, grid: [[1, 1], [1, 1]], color: 4, rarity: 'common', type: 'standard' },
-        { id: `puz-${cleanStage}-1`, grid: [[1, 1]], color: 5, rarity: 'common', type: 'standard' },
-        { id: `puz-${cleanStage}-2`, grid: [[1]], color: 6, rarity: 'common', type: 'standard' },
-      ],
-    };
-  } else {
-    // Stage Type 3: Parallel Pillars — 3 columns missing 1x2 vertical pieces at top, mid, and bottom
-    const cols = [mid - 1, mid, mid + 1];
-    for (let idx = 0; idx < cols.length; idx++) {
-      const col = cols[idx];
-      for (let r = 0; r < size; r++) {
-        if (r !== idx * 2 && r !== idx * 2 + 1) {
-          grid[r][col] = idx + 1;
-        }
-      }
-    }
-    return {
-      stage: cleanStage,
-      name: `Vertical Conduit #${cleanStage}`,
-      description: 'Complete all 3 vertical conduits in 3 moves.',
-      moveLimit: 3,
-      targetLines: 3,
-      gridSize: size,
-      initialGrid: grid,
-      tray: [
-        { id: `puz-${cleanStage}-0`, grid: [[1], [1]], color: 1, rarity: 'common', type: 'standard' },
-        { id: `puz-${cleanStage}-1`, grid: [[1], [1]], color: 2, rarity: 'common', type: 'standard' },
-        { id: `puz-${cleanStage}-2`, grid: [[1], [1]], color: 3, rarity: 'common', type: 'standard' },
-      ],
-    };
-  }
+export const PUZZLE_COUNT = 10;
+
+const PUZZLES: PuzzleSpec[] = [
+  {
+    name: 'Three rows',
+    description: 'Fill the gap in each row.',
+    build: (_s, m) => ({
+      rows: [m - 1, m, m + 1], cols: [],
+      holes: [m - 1, m, m + 1].flatMap(r => [[r, m - 1], [r, m]] as Cell[]),
+      tray: [[[1, 1]], [[1, 1]], [[1, 1]]],
+    }),
+  },
+  {
+    name: 'Square and bar',
+    description: 'One square, one bar, one single. Three rows to clear.',
+    build: (_s, m) => ({
+      rows: [m - 1, m, m + 1], cols: [],
+      holes: [[m - 1, m - 1], [m - 1, m], [m, m - 1], [m, m], [m + 1, 0], [m + 1, 1], [m + 1, 2]],
+      tray: [[[1, 1], [1, 1]], [[1, 1]], [[1]]],
+    }),
+  },
+  {
+    name: 'Three columns',
+    description: 'Fill the gap in each column.',
+    build: (_s, m) => ({
+      rows: [], cols: [m - 1, m, m + 1],
+      holes: [[0, m - 1], [1, m - 1], [2, m], [3, m], [4, m + 1], [5, m + 1]],
+      tray: [[[1], [1]], [[1], [1]], [[1], [1]]],
+    }),
+  },
+  {
+    name: 'Patch the gap',
+    description: 'Clearing one line breaks the other. Use the single block to repair it.',
+    build: (s, m) => ({
+      rows: [m], cols: [s - 1],
+      holes: [[m, 0], [m, 1], [0, s - 1], [1, s - 1]],
+      tray: [[[1, 1]], [[1], [1]], [[1]]],
+    }),
+  },
+  {
+    name: 'Cross',
+    description: 'Clear the row and the column with the same move.',
+    build: (_s, m) => ({
+      rows: [m], cols: [m],
+      holes: [[m - 1, m], [m, m - 1], [m, m], [m, m + 1], [m + 1, m]],
+      tray: [[[1, 1, 1]], [[1]], [[1]]],
+    }),
+  },
+  {
+    name: 'Corner',
+    description: 'Two rows on top, a corner below. Four lines to clear.',
+    build: s => ({
+      rows: [0, 1, s - 1], cols: [s - 1],
+      holes: [[0, 0], [0, 1], [1, 0], [1, 1], [s - 1, s - 3], [s - 1, s - 2], [s - 1, s - 1], [s - 2, s - 1], [s - 3, s - 1]],
+      tray: [[[1, 1], [1, 1]], [[0, 0, 1], [0, 0, 1], [1, 1, 1]], [[1], [1]]],
+    }),
+  },
+  {
+    name: 'Five rows',
+    description: 'Clear five rows with three pieces.',
+    build: (s, m) => ({
+      rows: [0, 1, m, s - 2, s - 1], cols: [],
+      holes: [[0, 1], [0, 2], [1, 0], [1, 1], [m, m - 1], [m, m], [m, m + 1], [s - 2, s - 2], [s - 2, s - 1], [s - 1, s - 2], [s - 1, s - 1]],
+      tray: [[[0, 1, 1], [1, 1, 0]], [[1, 1, 1]], [[1, 1], [1, 1]]],
+    }),
+  },
+  {
+    name: 'Five columns',
+    description: 'Clear five columns with three pieces.',
+    build: (s, m) => ({
+      rows: [], cols: [0, 1, 2, s - 2, s - 1],
+      holes: [[0, 0], [0, 1], [0, 2], [1, 1], [m - 1, s - 2], [m, s - 2], [s - 1, s - 1]],
+      tray: [[[1, 1, 1], [0, 1, 0]], [[1], [1]], [[1]]],
+    }),
+  },
+  {
+    name: 'Mirror',
+    description: 'Two corners finish the same two rows.',
+    build: (s, m) => ({
+      rows: [m - 1, m, m + 1], cols: [],
+      holes: [[m - 1, 0], [m - 1, 1], [m, 0], [m - 1, s - 1], [m, s - 2], [m, s - 1], [m + 1, m]],
+      tray: [[[1, 1], [1, 0]], [[0, 1], [1, 1]], [[1]]],
+    }),
+  },
+  {
+    name: 'Triple cross',
+    description: 'One row and two columns. Clear all three with the last move.',
+    build: (s, m) => ({
+      rows: [m], cols: [m - 1, m + 1],
+      holes: [[m, m - 1], [m, m], [m, m + 1], [0, m - 1], [s - 1, m + 1]],
+      tray: [[[1, 1, 1]], [[1]], [[1]]],
+    }),
+  },
+];
+
+export function createPuzzleDefinition(stage: number, gridSize: number = 8): PuzzleDefinition {
+  const cleanStage = Number.isFinite(stage) ? Math.max(1, Math.min(PUZZLE_COUNT, Math.floor(stage))) : 1;
+  const size = gridSize === 6 || gridSize === 8 || gridSize === 10 ? gridSize : 8;
+  const mid = Math.floor(size / 2);
+  const spec = PUZZLES[cleanStage - 1];
+  const { rows, cols, holes, tray, targetLines } = spec.build(size, mid);
+  const grid = createEmptyGrid(size);
+  for (const r of rows) for (let c = 0; c < size; c++) grid[r][c] = ((r + c) % 6) + 1;
+  for (const c of cols) for (let r = 0; r < size; r++) grid[r][c] = ((r + c) % 6) + 1;
+  for (const [r, c] of holes) grid[r][c] = 0;
+  return {
+    stage: cleanStage,
+    name: spec.name,
+    description: spec.description,
+    moveLimit: tray.length,
+    targetLines: targetLines ?? rows.length + cols.length,
+    gridSize: size,
+    initialGrid: grid,
+    tray: tray.map((shape, i) => ({
+      id: `puz-${cleanStage}-${i}`,
+      grid: shape.map(r => [...r]),
+      color: ((cleanStage + i) % 6) + 1,
+      rarity: 'common' as Rarity,
+      type: 'standard' as BlockType,
+    })),
+  };
 }
 
 export function evaluatePuzzleOutcome(
@@ -1184,13 +1245,13 @@ export function executePowerUpAction(input: PowerUpExecutionInput): PowerUpExecu
   });
 
   if (!arePowerUpsAllowedInMode(gameMode)) {
-    return fail(`Power-ups are disabled in ${gameMode.toUpperCase()} mode`);
+    return fail('Power-ups are off in this mode');
   }
 
   switch (powerUpId) {
     case 'hammer': {
       if (targetRow === undefined || targetCol === undefined) {
-        return fail('Select a filled block on the board to smash', true);
+        return fail('Tap a block to remove it', true);
       }
       if (
         !Number.isInteger(targetRow) ||
@@ -1203,7 +1264,7 @@ export function executePowerUpAction(input: PowerUpExecutionInput): PowerUpExecu
         return fail('Target out of bounds', true);
       }
       if (nextGrid[targetRow][targetCol] === 0) {
-        return fail('Cannot use Hammer on an empty cell', true);
+        return fail('That square is empty', true);
       }
       nextGrid[targetRow][targetCol] = 0;
       return {
@@ -1217,13 +1278,13 @@ export function executePowerUpAction(input: PowerUpExecutionInput): PowerUpExecu
         pressure,
         multiplier: { ...multiplier },
         freezeTimeRemaining,
-        bannerText: 'HAMMER SMASH! +50',
+        bannerText: 'Block removed +50',
       };
     }
 
     case 'line_blaster': {
       if (targetRow === undefined || targetCol === undefined) {
-        return fail('Tap a cell on the board to vaporize its row & column', true);
+        return fail('Tap a square to clear its row and column', true);
       }
       if (
         !Number.isInteger(targetRow) ||
@@ -1262,7 +1323,7 @@ export function executePowerUpAction(input: PowerUpExecutionInput): PowerUpExecu
         pressure: Math.max(0, pressure - 15),
         multiplier: { ...multiplier },
         freezeTimeRemaining,
-        bannerText: `LINE BLASTER! (${destroyed} CLEARED)`,
+        bannerText: `Line blaster: ${destroyed} blocks`,
       };
     }
 
@@ -1270,7 +1331,7 @@ export function executePowerUpAction(input: PowerUpExecutionInput): PowerUpExecu
     case 'plasma_bomb':
     case 'bomb': {
       if (targetRow === undefined || targetCol === undefined) {
-        return fail('Tap a cell on the board to detonate a 3x3 Plasma Bomb', true);
+        return fail('Tap a square for the 3×3 bomb', true);
       }
       if (
         !Number.isInteger(targetRow) ||
@@ -1307,7 +1368,7 @@ export function executePowerUpAction(input: PowerUpExecutionInput): PowerUpExecu
         pressure: Math.max(0, pressure - 10),
         multiplier: { ...multiplier },
         freezeTimeRemaining,
-        bannerText: `PLASMA BOMB! (${destroyed} BLASTED)`,
+        bannerText: `Bomb: ${destroyed} blocks`,
       };
     }
 
@@ -1422,7 +1483,7 @@ export function executePowerUpAction(input: PowerUpExecutionInput): PowerUpExecu
     case 'gravity_magnet': {
       const compacted = applyGravityCompaction(nextGrid);
       if (compacted.movedCount === 0) {
-        return fail('Blocks are already settled at the bottom edge');
+        return fail('The blocks are already at the bottom');
       }
       const lineCheck = checkLines(compacted.grid);
       const lines = lineCheck.clearedRows.length + lineCheck.clearedCols.length;
@@ -1437,7 +1498,7 @@ export function executePowerUpAction(input: PowerUpExecutionInput): PowerUpExecu
         pressure: Math.max(0, pressure - lines * 15),
         multiplier: { ...multiplier },
         freezeTimeRemaining,
-        bannerText: lines > 0 ? `MAGNET PULL + ${lines} LINE CLEAR!` : 'Blocks pulled together',
+        bannerText: lines > 0 ? `Blocks fell, ${lines} ${lines === 1 ? 'line' : 'lines'} cleared` : 'Blocks pulled together',
       };
     }
 
@@ -1494,7 +1555,7 @@ export function executePowerUpAction(input: PowerUpExecutionInput): PowerUpExecu
         pressure: Math.max(0, pressure - 15),
         multiplier: { ...multiplier },
         freezeTimeRemaining,
-        bannerText: 'GOLDEN RAIN! +120 COINS & +400 PTS',
+        bannerText: 'Gold rain +120 coins',
       };
     }
 
@@ -1594,7 +1655,7 @@ export function executePowerUpAction(input: PowerUpExecutionInput): PowerUpExecu
         pressure: 0,
         multiplier: { ...multiplier },
         freezeTimeRemaining,
-        bannerText: 'REALITY RESET! BOARD WIPED +300',
+        bannerText: 'Board wiped +300',
       };
     }
 
@@ -1615,7 +1676,7 @@ export function executePowerUpAction(input: PowerUpExecutionInput): PowerUpExecu
         pressure: Math.max(0, pressure - 25),
         multiplier: { active: true, duration: 3 },
         freezeTimeRemaining,
-        bannerText: 'DNA SURGE! SPECIAL TRAY UNLOCKED',
+        bannerText: 'Special tray',
       };
     }
 
@@ -1705,7 +1766,7 @@ export function executePowerUpAction(input: PowerUpExecutionInput): PowerUpExecu
         pressure: Math.max(0, pressure - 50),
         multiplier: { ...multiplier },
         freezeTimeRemaining,
-        bannerText: 'PHOENIX REBIRTH! +200',
+        bannerText: 'Phoenix: middle cleared +200',
       };
     }
 
@@ -1736,6 +1797,8 @@ export interface SavedGameSession {
     isNewBest: boolean;
   };
   sessionTime: number;
+  /** Token hunt: how many times the marked squares have moved */
+  neonStep?: number;
 }
 
 export function getSessionStorageKey(gameMode: string, gridSize: number): string {
@@ -1997,6 +2060,7 @@ export function loadIsolatedSession(
         typeof parsed.sessionTime === 'number' && Number.isFinite(parsed.sessionTime) && parsed.sessionTime >= 0
           ? Math.floor(parsed.sessionTime)
           : getInitialSessionTime(gameMode),
+      neonStep: gameMode === 'event' ? safeNonNeg(parsed.neonStep, 0) : undefined,
     };
   } catch {
     safeRemove(key);

@@ -22,7 +22,7 @@ import { clsx, type ClassValue } from 'clsx';
 import { twMerge } from 'tailwind-merge';
 import { AnimatedCounter } from './GameVfx';
 import { getRankTier, getTacticalCoachFeedback, type MatchStats } from './GameTypes';
-import { BLITZ_DURATION_SECONDS, isCountdownMode } from '../GameEngine';
+import { BLITZ_DURATION_SECONDS, isCountdownMode, PUZZLE_COUNT } from '../GameEngine';
 import { formatTimeLeft, msUntilNextUtcDay } from '../EventsSystem';
 
 function cn(...inputs: ClassValue[]) {
@@ -155,7 +155,7 @@ export const GameOverModal = React.memo((props: GameOverModalProps) => {
                         : `Stage ${campaignStage} not cleared`
                       : gameMode === 'puzzle'
                         ? puzzleStatus === 'solved'
-                          ? `Puzzle ${puzzleStage} solved`
+                          ? `Puzzle ${puzzleStage} of ${PUZZLE_COUNT} solved`
                           : 'Puzzle not solved'
                         : showNewBest
                           ? 'You beat your best'
@@ -164,11 +164,11 @@ export const GameOverModal = React.memo((props: GameOverModalProps) => {
               <p className="text-ink-muted text-[15px] mb-4 text-center">
                 {gameMode === 'puzzle'
                   ? puzzleStatus === 'solved'
-                    ? 'Solved within 3 moves.'
-                    : 'You ran out of moves before clearing the board.'
+                    ? puzzleStage < PUZZLE_COUNT ? 'The next puzzle is open.' : `That was the last puzzle. All ${PUZZLE_COUNT} can be replayed from the Puzzle lab screen.`
+                    : 'The target lines were not all cleared. Where you put each piece, and in what order, matters.'
                   : gameMode === 'level' || gameMode === 'campaign'
                     ? campaignWon
-                      ? `You reached the target of ${campaignTargetScore.toLocaleString()}.`
+                      ? campaignStage < 50 ? `You reached the target of ${campaignTargetScore.toLocaleString()}.` : 'That was the last stage. Any stage can be replayed from the map.'
                       : `The target was ${campaignTargetScore.toLocaleString()} points.`
                     : timeUp
                       ? 'The 3-minute clock ran out.'
@@ -181,10 +181,10 @@ export const GameOverModal = React.memo((props: GameOverModalProps) => {
                 <span className="text-6xl [@media(max-height:700px)]:text-5xl font-black font-display tracking-tight tabular-nums text-ink leading-none mt-1">
                   <AnimatedCounter value={score} />
                 </span>
-                <div className="mt-3 flex items-center gap-2 text-[14px] text-ink">
+                {gameMode !== 'puzzle' && <div className="mt-3 flex items-center gap-2 text-[14px] text-ink">
                   <span className="px-2.5 min-h-[26px] inline-flex items-center rounded-full border border-line font-semibold">{rankName}</span>
                   <span className="text-ink-muted">Best <span className="text-ink font-semibold tabular-nums">{bestScore.toLocaleString()}</span></span>
-                </div>
+                </div>}
               </div>
 
               {/* Short stats, divided by hairlines (no cards in cards) */}
@@ -226,7 +226,7 @@ export const GameOverModal = React.memo((props: GameOverModalProps) => {
                       Continue (clears the middle)
                     </button>
                   )}
-                {(gameMode === 'level' || gameMode === 'campaign') && campaignWon && (
+                {(gameMode === 'level' || gameMode === 'campaign') && campaignWon && campaignStage < 50 && (
                   <button
                     onClick={onNextCampaignStage}
                     type="button"
@@ -236,7 +236,7 @@ export const GameOverModal = React.memo((props: GameOverModalProps) => {
                     Play next stage
                   </button>
                 )}
-                {gameMode === 'puzzle' && puzzleStatus === 'solved' && (
+                {gameMode === 'puzzle' && puzzleStatus === 'solved' && puzzleStage < PUZZLE_COUNT && (
                   <button
                     onClick={onNextPuzzleStage}
                     type="button"
@@ -254,8 +254,8 @@ export const GameOverModal = React.memo((props: GameOverModalProps) => {
                     <Repeat className="w-5 h-5" />
                     {gameMode === 'weekly'
                       ? 'Play again (1 ticket)'
-                      : gameMode === 'puzzle'
-                        ? 'Reset puzzle'
+                      : gameMode === 'puzzle' && puzzleStatus !== 'solved'
+                        ? 'Try again'
                         : 'Play again'}
                   </button>
                 ) : (

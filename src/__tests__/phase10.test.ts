@@ -162,7 +162,7 @@ test('Phase 10.2: All 17 power-ups & passives (8 Core, 6 Advanced, 3 Passive; 14
 
   for (const id of allCatalogIds) {
     assert.equal(
-      powerUpsSource.includes(`id: '${id}'`),
+      powerUpsSource.includes(`pu('${id}'`),
       true,
       `PowerUpsSystem.tsx must register item '${id}'`
     );
@@ -181,11 +181,11 @@ test('Phase 10.2: All 17 power-ups & passives (8 Core, 6 Advanced, 3 Passive; 14
   }
 
   // Verify only hammer, line_blaster, and grid_bomb use 'Drag to Target' while wild & dna_surge use 'Instant Tap Use' and phoenix uses 'Auto Trigger'
-  const dragToTargetMatches = powerUpsSource.match(/usage:\s*'Drag to Target'/g) || [];
+  const dragToTargetMatches = powerUpsSource.match(/'Tap, then tap a square'\)/g) || [];
   assert.equal(
     dragToTargetMatches.length,
     3,
-    'Only the 3 board-targeted power-ups (hammer, line_blaster, grid_bomb) should list Drag to Target'
+    'Only the 3 board-targeted power-ups (hammer, line_blaster, grid_bomb) say "Tap, then tap a square"'
   );
 
   // Verify deterministic engine execution for hammer, reality_reset, and phoenix
@@ -649,13 +649,13 @@ test('Phase 10.2A: Mode Categories UI Restructure (4 visible categories, 9 featu
   );
   assert.deepEqual(
     MODE_CATEGORY_SECTIONS.map(s => s.title),
-    ['Casual', 'Challenge', 'Competitive & Events', 'Other Modes'],
+    ['Casual', 'Challenge', 'Competitive and events', 'Other modes'],
     'Category titles must match required display titles'
   );
   assert.equal(getCategoryTitle('casual'), 'Casual');
   assert.equal(getCategoryTitle('challenge'), 'Challenge');
-  assert.equal(getCategoryTitle('competitive'), 'Competitive & Events');
-  assert.equal(getCategoryTitle('other'), 'Other Modes');
+  assert.equal(getCategoryTitle('competitive'), 'Competitive and events');
+  assert.equal(getCategoryTitle('other'), 'Other modes');
 
   // 2. First three categories are featured sections and each contains exactly three modes (9 featured total)
   const featuredSections = MODE_CATEGORY_SECTIONS.slice(0, 3);
@@ -694,14 +694,14 @@ test('Phase 10.2A: Mode Categories UI Restructure (4 visible categories, 9 featu
   );
   assert.deepEqual(
     getModesByCategory('competitive').map(m => m.title),
-    ['Ghost Rival', 'Token hunt', 'Tournaments'],
+    ['Ghost rival', 'Token hunt', 'Weekly tournament'],
     'Competitive & Events mode titles must be Ghost Rival, Token hunt, Tournaments'
   );
 
   // 3. Fourth category (Other Modes) is a separate non-featured section containing the 4 remaining modes
   const otherSection = MODE_CATEGORY_SECTIONS[3];
   assert.equal(otherSection.id, 'other');
-  assert.equal(otherSection.title, 'Other Modes');
+  assert.equal(otherSection.title, 'Other modes');
   assert.equal(otherSection.isFeaturedSection, false, 'Other Modes must be a separate non-featured section');
   assert.equal(otherSection.modeIds.length, 4, 'Other Modes must contain exactly 4 modes');
   assert.deepEqual(
@@ -711,7 +711,7 @@ test('Phase 10.2A: Mode Categories UI Restructure (4 visible categories, 9 featu
   );
   assert.deepEqual(
     getModesByCategory('other').map(m => m.title),
-    ['Daily Seed', 'Puzzle Lab', 'DNA Lab', 'Hardcore'],
+    ['Daily challenge', 'Puzzle lab', 'DNA lab', 'Hardcore'],
     'Other Modes titles must be Daily Seed, Puzzle Lab, DNA Lab, Hardcore'
   );
 
@@ -1237,7 +1237,7 @@ test('Phase 10.7 Ultra Pro Max: Magnetic Snap, Tactical Hold/Swap, Forge Overdri
   assert.equal(dailyOd.bonusMultiplier, 1);
 
   // 4. Modular /src/game/ structure & Tactical Coach helpers
-  assert.equal(getRankTier(500000).name, 'LEGEND');
+  assert.equal(getRankTier(500000).name, 'Legend');
   assert.ok(
     getTacticalCoachFeedback({ linesCleared: 8, blocksPlaced: 12, maxCombo: 5, megaClears: 2, isNewBest: true }, 2).includes('multi-line clears')
   );

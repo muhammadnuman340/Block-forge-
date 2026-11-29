@@ -709,25 +709,25 @@ export interface DnaMutationMeta {
 export const DNA_MUTATIONS: Record<DnaMutationId, DnaMutationMeta> = {
   explosive_combos: {
     id: 'explosive_combos',
-    name: 'Explosive Combos',
-    tagline: 'Combo ≥ 2 blasts adjacent cells & +35% clear score',
-    description: 'Every line clear at Combo 2x or higher vaporizes up to 2 extra blocks and boosts line-clear points by 35%.',
+    name: 'Explosive combos',
+    tagline: 'From a ×2 combo, each clear also removes 2 blocks next to the line. +35% points on clears.',
+    description: 'From a ×2 combo, each clear also removes up to 2 blocks next to the cleared line. Clears score 35% more.',
     scoreMultiplier: 1.35,
     coinMultiplier: 1.0,
   },
   double_gold: {
     id: 'double_gold',
-    name: 'Double Gold',
-    tagline: '2x Coin drops & +250 bonus score on multi-line clears',
-    description: 'Doubles all dynamic coin rewards from clears/combos and grants +250 bonus points on 2+ line clears.',
+    name: 'Double gold',
+    tagline: 'Every clear pays coins (at least 10). +250 points for 2 or more lines at once, +15% points on clears.',
+    description: 'Every clear pays at least 10 coins, double the usual bonus plus 5 per line. Clearing 2 or more lines at once adds 250 points. Clears score 15% more.',
     scoreMultiplier: 1.15,
     coinMultiplier: 2.0,
   },
   volatile_gravity: {
     id: 'volatile_gravity',
-    name: 'Volatile Gravity',
-    tagline: 'Compacts floating blocks downward on clear & 1.5x Score',
-    description: 'Whenever a horizontal row is cleared, remaining blocks settle downward toward the bottom edge with a 1.5x score multiplier.',
+    name: 'Falling blocks',
+    tagline: 'When a row clears, every block above falls down. +50% points on clears.',
+    description: 'When a row clears, every block falls as far down as it can. Clears score 50% more and pay at least 3 coins per line.',
     scoreMultiplier: 1.5,
     coinMultiplier: 1.25,
   },
@@ -1104,4 +1104,14 @@ export function claimIdempotentReward(
 
   emitEconomyUpdate();
   return { claimed: true, awarded: cleanAmount };
+}
+
+/** Daily challenge: one try per UTC day. The try is used by the first piece placed, so leaving
+ * mid-game does not give a second try. */
+export function hasUsedDailyTry(seed: number, storage: Storage | null = hasLocalStorage() ? localStorage : null): boolean {
+  if (!storage) return false;
+  return safeGetItem(storage, `nx_daily_played_${seed}`) !== null || safeGetItem(storage, `nx_daily_started_${seed}`) !== null;
+}
+export function markDailyTryStarted(seed: number, storage: Storage | null = hasLocalStorage() ? localStorage : null): void {
+  if (storage) safeSetItem(storage, `nx_daily_started_${seed}`, '1');
 }

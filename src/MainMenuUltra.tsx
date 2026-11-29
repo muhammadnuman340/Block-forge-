@@ -1,3 +1,4 @@
+import { getRankProgress } from './game/GameTypes';
 import React, { useState, useEffect } from 'react';
 import { motion, AnimatePresence } from 'motion/react';
 import { 
@@ -78,16 +79,6 @@ function getUtcResetCountdown(): string {
   const mins = Math.floor((diffSec % 3600) / 60).toString().padStart(2, '0');
   const secs = (diffSec % 60).toString().padStart(2, '0');
   return `${hrs}:${mins}:${secs}`;
-}
-
-function getRankProgress(score: number): { tier: string; nextLabel: string } {
-  if (score >= 25000) return { tier: 'Grandmaster', nextLabel: 'Grandmaster Tier Unlocked' };
-  if (score >= 15000) return { tier: 'Master', nextLabel: `${(25000 - score).toLocaleString()} pts to Grandmaster` };
-  if (score >= 8000) return { tier: 'Diamond', nextLabel: `${(15000 - score).toLocaleString()} pts to Master` };
-  if (score >= 4000) return { tier: 'Platinum', nextLabel: `${(8000 - score).toLocaleString()} pts to Diamond` };
-  if (score >= 1500) return { tier: 'Gold', nextLabel: `${(4000 - score).toLocaleString()} pts to Platinum` };
-  if (score >= 500) return { tier: 'Silver', nextLabel: `${(1500 - score).toLocaleString()} pts to Gold` };
-  return { tier: 'Bronze', nextLabel: `${(500 - score).toLocaleString()} pts to Silver` };
 }
 
 export default function MainMenuUltra({ onOpenSettings, onPlayGame }: MainMenuProps) {
@@ -228,6 +219,10 @@ export default function MainMenuUltra({ onOpenSettings, onPlayGame }: MainMenuPr
   // Days claimed in a row (0 when the streak lapsed or nothing has been claimed yet)
   const streakCount = dailyStreak.lapsed ? 0 : Math.max(0, dailyStreak.day - 1);
   const rankProgress = getRankProgress(bestScoreVal);
+  // The inbox dot only shows while the welcome gift is still unclaimed.
+  const hasUnreadGift = (() => {
+    try { return localStorage.getItem('nx_claimed_reward_inbox_gift_1') !== 'true'; } catch { return false; }
+  })();
   const passTier = getPassProgress(xpNum).tier;
 
   return (
@@ -326,12 +321,12 @@ export default function MainMenuUltra({ onOpenSettings, onPlayGame }: MainMenuPr
                </button>
 
                <button 
-                  aria-label="Notifications"
+                  aria-label={hasUnreadGift ? 'Inbox: 1 gift to claim' : 'Inbox'}
                   onClick={() => openModal('inbox')}
                   className="w-11 h-11 min-w-[44px] min-h-[44px] rounded-xl bg-surface-soft hover:bg-surface-soft border border-line flex items-center justify-center relative transition-all active:scale-95 group shrink-0"
                >
                   <Bell className="w-4 h-4 text-ink group-hover:text-ink transition-colors" />
-                  <span className="absolute top-2 right-2 w-2 h-2 bg-ink rounded-full" />
+                  {hasUnreadGift && <span className="absolute top-2 right-2 w-2 h-2 bg-ink rounded-full" aria-hidden="true" />}
                </button>
 
                <button 
@@ -357,10 +352,15 @@ export default function MainMenuUltra({ onOpenSettings, onPlayGame }: MainMenuPr
                {/* Hero: the one NumanX yellow stage on this screen, holding the main action */}
                <div className="nx-stage w-full rounded-[32px] p-4 sm:p-6">
                   <div className="flex w-full items-center justify-between gap-2 mb-4">
-                     <span className="inline-flex items-center gap-1.5 bg-surface text-ink text-[13px] font-medium px-3 min-h-[32px] rounded-full">
+                     <button
+                        type="button"
+                        onClick={() => openModal('events')}
+                        aria-label={`New day in ${resetCountdown}: the daily challenge, daily missions, daily reward and the store's free box reset at 00:00 UTC`}
+                        className="inline-flex items-center gap-1.5 bg-surface text-ink text-[13px] font-medium px-3 min-h-[32px] rounded-full border border-transparent hover:border-ink transition-colors duration-150"
+                     >
                         <Calendar className="w-4 h-4 shrink-0" aria-hidden="true" />
-                        <span className="whitespace-nowrap"><span className="max-[380px]:sr-only">Daily reset </span><span className="tabular-nums">{resetCountdown}</span></span>
-                     </span>
+                        <span className="whitespace-nowrap">New day<span className="max-[380px]:sr-only"> in</span> <span className="tabular-nums">{resetCountdown}</span></span>
+                     </button>
                      <button
                         type="button"
                         onClick={() => openModal('ranks')}
@@ -393,7 +393,7 @@ export default function MainMenuUltra({ onOpenSettings, onPlayGame }: MainMenuPr
                             key={opt.size}
                             type="button"
                             aria-pressed={selectedGridSize === opt.size}
-                            aria-label={`Select ${opt.label} ${opt.desc} Grid`}
+                            aria-label={`${opt.label} board (${opt.desc.toLowerCase()})`}
                             onClick={() => {
                               audio.playTap();
                               setSelectedGridSize(opt.size);
@@ -401,12 +401,12 @@ export default function MainMenuUltra({ onOpenSettings, onPlayGame }: MainMenuPr
                             className={cn(
                               "flex flex-col items-center justify-center px-2 rounded-xl border transition-colors duration-150 cursor-pointer min-h-[52px]",
                               selectedGridSize === opt.size
-                                ? "bg-ink border-ink text-white"
-                                : "bg-surface border-line text-ink hover:border-ink"
+                                ? "bg-accent border-ink border-[1.5px] text-ink"
+                                : "bg-surface border-line border-[1.5px] text-ink hover:bg-accent-soft"
                             )}
                           >
                             <span className="font-display text-base font-extrabold tabular-nums">{opt.label}</span>
-                            <span className={cn("text-[13px]", selectedGridSize === opt.size ? "text-white/80" : "text-ink-muted")}>{opt.desc}</span>
+                            <span className={cn("text-[13px]", selectedGridSize === opt.size ? "text-ink" : "text-ink-muted")}>{opt.desc}</span>
                           </button>
                         ))}
                      </div>

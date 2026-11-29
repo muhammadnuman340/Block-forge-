@@ -39,7 +39,7 @@ const TIER_STYLE: Record<MissionTier, { label: string; tile: string; chip: strin
 const RewardLabel = ({ mission }: { mission: Mission }) => {
   const { rewardType: t, rewardAmount: n } = mission;
   const Icon = t === 'coins' ? Coins : t === 'xp' ? ArrowUpCircle : t === 'powerup' ? Zap : t === 'chest' ? Gift : Gem;
-  const text = t === 'coins' ? `${n} coins` : t === 'xp' ? `${n} XP` : t === 'powerup' ? `${n} hammer` : `${n} gems`;
+  const text = t === 'coins' ? `${n} coins` : t === 'xp' ? `${n} XP` : t === 'powerup' ? `${n} hammer + ${n} gem` : `${n} gems`;
   return (
     <span className="inline-flex items-center gap-1.5 text-[14px] font-bold text-ink">
       <Icon className="w-4 h-4" aria-hidden="true" />
