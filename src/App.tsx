@@ -47,7 +47,7 @@ export default function App() {
       if (t.globalBgColor) {
         document.documentElement.style.setProperty('--theme-bg-color', t.globalBgColor);
       } else {
-        document.documentElement.style.setProperty('--theme-bg-color', '#ffffff');
+        document.documentElement.style.setProperty('--theme-bg-color', 'var(--color-surface)');
       }
       // Guard custom/external CSS background images against unsafe javascript: or http: schemes
       if (

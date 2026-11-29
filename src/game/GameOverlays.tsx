@@ -230,7 +230,7 @@ export const GameOverModal = React.memo((props: GameOverModalProps) => {
                   <button
                     onClick={onNextCampaignStage}
                     type="button"
-                    className="w-full min-h-[52px] rounded-xl bg-ink hover:bg-[#2a2a2a] font-display font-bold text-white text-lg transition-colors flex items-center justify-center gap-2"
+                    className="w-full min-h-[52px] rounded-xl bg-ink hover:bg-ink/85 font-display font-bold text-white text-lg transition-colors flex items-center justify-center gap-2"
                   >
                     <CheckCircle2 className="w-5 h-5" aria-hidden="true" />
                     Play next stage
@@ -240,7 +240,7 @@ export const GameOverModal = React.memo((props: GameOverModalProps) => {
                   <button
                     onClick={onNextPuzzleStage}
                     type="button"
-                    className="w-full min-h-[52px] rounded-xl bg-ink hover:bg-[#2a2a2a] font-display font-bold text-white text-lg transition-colors flex items-center justify-center gap-2"
+                    className="w-full min-h-[52px] rounded-xl bg-ink hover:bg-ink/85 font-display font-bold text-white text-lg transition-colors flex items-center justify-center gap-2"
                   >
                     <CheckCircle2 className="w-5 h-5" aria-hidden="true" />
                     Next puzzle
@@ -249,7 +249,7 @@ export const GameOverModal = React.memo((props: GameOverModalProps) => {
                 {gameMode !== 'daily' ? (
                   <button
                     onClick={onRetry}
-                    className="w-full min-h-[52px] rounded-xl font-display font-bold text-white text-lg bg-ink hover:bg-[#2a2a2a] transition-colors flex items-center justify-center gap-2"
+                    className="w-full min-h-[52px] rounded-xl font-display font-bold text-white text-lg bg-ink hover:bg-ink/85 transition-colors flex items-center justify-center gap-2"
                   >
                     <Repeat className="w-5 h-5" />
                     {gameMode === 'weekly'

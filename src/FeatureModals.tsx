@@ -116,7 +116,7 @@ const PassView = () => {
                 <button
                   type="button"
                   onClick={() => handleUnlock('coins')}
-                  className="min-h-[48px] px-3 rounded-xl bg-ink text-white font-display font-bold text-[15px] hover:bg-[#2a2a2a] transition-colors"
+                  className="min-h-[48px] px-3 rounded-xl bg-ink text-white font-display font-bold text-[15px] hover:bg-ink/85 transition-colors"
                 >
                   {FORGE_PASS_CONFIG.costCoins.toLocaleString()} coins
                 </button>
@@ -142,21 +142,23 @@ const PassView = () => {
 // --- MAIN OVERLAY WRAPPER ---
 
 export default function FeatureModal({ type, onClose, onPlayGame }: { type: string, onClose: () => void, onPlayGame?: (size: number, mode?: string) => void }) {
-  const configs: Record<string, { title: string, icon: any, color: string, border: string, bg: string }> = {
-    dailyrewards: { title: "Daily rewards", icon: Gift, color: "text-ink", border: 'border-line', bg: 'bg-surface-soft' },
-    shop: { title: "Store", icon: ShoppingCart, color: "text-ink", border: 'border-line', bg: 'bg-surface-soft' },
-    pass: { title: "Forge pass", icon: Crown, color: "text-ink", border: 'border-line', bg: 'bg-accent-soft' },
-    theme: { title: "Block themes", icon: Palette, color: "text-ink", border: 'border-line', bg: 'bg-surface-soft' },
-    missions: { title: "Daily missions", icon: Target, color: "text-success", border: 'border-line', bg: 'bg-success/10' },
-    goals: { title: "Achievements", icon: Shield, color: "text-ink", border: 'border-line', bg: 'bg-surface-soft' },
-    events: { title: "Events", icon: Flame, color: "text-ink", border: 'border-line', bg: 'bg-accent-soft' },
-    ranks: { title: "Ranks", icon: Trophy, color: "text-ink", border: 'border-line', bg: 'bg-accent-soft' },
-    inbox: { title: "Inbox & gifts", icon: Mail, color: "text-ink", border: 'border-line-strong', bg: 'bg-surface-soft' },
-    modes: { title: "Game modes", icon: Gamepad2, color: "text-ink", border: 'border-line', bg: 'bg-surface-soft' },
-    inventory: { title: "Power-ups", icon: Zap, color: "text-ink", border: 'border-line', bg: 'bg-surface-soft' },
-    profile: { title: "Profile", icon: Users, color: "text-ink", border: 'border-line', bg: 'bg-surface-soft' },
-    tournaments: { title: "Tournaments", icon: Trophy, color: "text-ink", border: 'border-line', bg: 'bg-accent-soft' },
+  // Header tile colour follows the family meanings in DESIGN.md (one style for every screen).
+  const configs: Record<string, { title: string, icon: any, tile: string }> = {
+    dailyrewards: { title: "Daily rewards", icon: Gift, tile: 'bg-sky-soft text-sky-ink' },
+    shop: { title: "Store", icon: ShoppingCart, tile: 'bg-tangerine-soft text-tangerine-ink' },
+    pass: { title: "Forge pass", icon: Crown, tile: 'bg-violet-soft text-violet-ink' },
+    theme: { title: "Block themes", icon: Palette, tile: 'bg-violet-soft text-violet-ink' },
+    missions: { title: "Daily missions", icon: Target, tile: 'bg-mint-soft text-mint-ink' },
+    goals: { title: "Achievements", icon: Shield, tile: 'bg-coral-soft text-coral-ink' },
+    events: { title: "Events", icon: Flame, tile: 'bg-sky-soft text-sky-ink' },
+    ranks: { title: "Ranks", icon: Trophy, tile: 'bg-sky-soft text-sky-ink' },
+    inbox: { title: "Inbox", icon: Mail, tile: 'bg-tangerine-soft text-tangerine-ink' },
+    modes: { title: "Game modes", icon: Gamepad2, tile: 'bg-surface-soft text-ink border border-line' },
+    inventory: { title: "Power-ups", icon: Zap, tile: 'bg-surface-soft text-ink border border-line' },
+    profile: { title: "Profile", icon: Users, tile: 'bg-surface-soft text-ink border border-line' },
+    tournaments: { title: "Tournaments", icon: Trophy, tile: 'bg-violet-soft text-violet-ink' },
   };
+
 
   const config = configs[type] || configs.shop;
   const Icon = config.icon;
@@ -209,21 +211,19 @@ export default function FeatureModal({ type, onClose, onPlayGame }: { type: stri
           {/* Header */}
           <div className="flex items-center justify-between px-6 py-5 border-b border-line relative bg-surface-soft">
              <div className="flex items-center gap-3">
-                <div className={cn("w-10 h-10 rounded-xl flex items-center justify-center border", config.bg, config.border)}>
-                   <Icon className={cn("w-5 h-5", config.color)} />
+                <div className={cn("w-10 h-10 rounded-xl flex items-center justify-center", config.tile)}>
+                   <Icon className="w-5 h-5" aria-hidden="true" />
                 </div>
                 <h2 className="text-2xl font-display font-black text-ink tracking-wide">{config.title}</h2>
              </div>
              <button 
                 onClick={onClose}
-                aria-label="Close Modal"
+                aria-label="Close"
                 className="min-w-[44px] min-h-[44px] flex items-center justify-center p-2 bg-surface-soft hover:bg-surface-soft rounded-full text-ink hover:text-ink transition-colors"
              >
                 <X className="w-5 h-5" />
              </button>
-             
-             {/* Subtle top glow line based on theme */}
-             <div className={cn("absolute top-0 left-0 w-full h-[1px] opacity-50", config.color.replace('text-', 'bg-'))} />
+
           </div>
 
           {/* Scrollable Content Area */}

@@ -218,7 +218,7 @@ export const HowToPlayModal = React.memo(({ isOpen, onClose }: { isOpen: boolean
                 ref={primaryRef}
                 type="button"
                 onClick={() => (last ? onClose() : setStep(s => s + 1))}
-                className="flex-1 min-h-[52px] rounded-xl bg-ink text-white font-display font-bold text-base hover:bg-[#2a2a2a] transition-colors duration-150"
+                className="flex-1 min-h-[52px] rounded-xl bg-ink text-white font-display font-bold text-base hover:bg-ink/85 transition-colors duration-150"
               >
                 {last ? 'Start playing' : 'Next'}
               </button>

@@ -30,7 +30,7 @@ export const CampaignMap = ({ selected, onSelect }: { selected: number; onSelect
         <span className="text-[13px] text-ink-muted tabular-nums">{doneCount} of {TOTAL_STAGES} cleared</span>
       </div>
       <p className="text-[14px] text-ink mb-3">
-        Reach <span className="font-semibold tabular-nums">{campaignTargetScore(selected).toLocaleString()}</span> points. Ice and stone blocks get in the way.{' '}
+        Reach <span className="font-semibold tabular-nums">{campaignTargetScore(selected).toLocaleString()}</span> points. Stone goes with one clear, ice needs two.{' '}
         {completed[selected - 1]
           ? 'Already cleared: no coins this time.'
           : <>First clear: <span className="font-semibold tabular-nums">{createCampaignStageConfig(selected).rewardCoins}</span> coins.</>}
@@ -52,7 +52,7 @@ export const CampaignMap = ({ selected, onSelect }: { selected: number; onSelect
                 className={[
                   'w-full aspect-square min-h-[44px] rounded-xl border flex flex-col items-center justify-center font-display font-extrabold text-base tabular-nums transition-colors duration-150',
                   isSelected ? 'bg-accent border-ink border-2 text-ink'
-                    : done ? 'bg-ink border-ink text-white hover:bg-[#2a2a2a]'
+                    : done ? 'bg-ink border-ink text-white hover:bg-ink/85'
                     : playable ? 'bg-surface border-ink border-2 text-ink hover:bg-accent-soft'
                     : 'bg-surface-soft border-line text-ink-muted cursor-not-allowed',
                 ].join(' ')}

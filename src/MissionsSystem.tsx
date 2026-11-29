@@ -204,7 +204,7 @@ export default function MissionsSystem() {
                     onClick={() => handleClaim(mission)}
                     className={cn(
                       'min-h-[44px] px-5 rounded-xl font-display font-bold text-[15px] transition-colors inline-flex items-center gap-1.5',
-                      locked ? 'bg-surface border-[1.5px] border-ink text-ink hover:bg-accent-soft' : 'bg-ink text-white hover:bg-[#2a2a2a]'
+                      locked ? 'bg-surface border-[1.5px] border-ink text-ink hover:bg-accent-soft' : 'bg-ink text-white hover:bg-ink/85'
                     )}
                   >
                     {locked && <Lock className="w-4 h-4" aria-hidden="true" />}
@@ -227,7 +227,7 @@ export default function MissionsSystem() {
             <button
               type="button"
               onClick={handleUnlockPass}
-              className="min-h-[44px] px-5 rounded-xl bg-ink text-white font-display font-bold text-[15px] hover:bg-[#2a2a2a] transition-colors"
+              className="min-h-[44px] px-5 rounded-xl bg-ink text-white font-display font-bold text-[15px] hover:bg-ink/85 transition-colors"
             >
               Unlock for {FORGE_PASS_CONFIG.costCoins.toLocaleString()} coins
             </button>

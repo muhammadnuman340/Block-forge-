@@ -352,7 +352,7 @@ export default function AchievementsSystem() {
                       <button 
                           onClick={handleClaimAll}
                           type="button"
-                          className="min-h-[44px] px-4 bg-ink hover:bg-[#2a2a2a] text-white font-display font-bold text-[15px] rounded-xl transition-colors flex items-center gap-1.5 shrink-0 w-full sm:w-auto justify-center"
+                          className="min-h-[44px] px-4 bg-ink hover:bg-ink/85 text-white font-display font-bold text-[15px] rounded-xl transition-colors flex items-center gap-1.5 shrink-0 w-full sm:w-auto justify-center"
                       >
                           <Sparkles className="w-4 h-4 flex-shrink-0" aria-hidden="true" />
                           Claim all rewards

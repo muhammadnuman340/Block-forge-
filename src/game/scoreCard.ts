@@ -10,9 +10,30 @@ export interface ScoreCardData {
   maxCombo: number;
 }
 
-const INK = '#111111';
-const MUTED = '#5c5c5c';
-const YELLOW = '#ffc414';
+// Colours come from the NumanX tokens in index.css (a canvas cannot read CSS variables directly).
+const token = (name: string, fallback: string) => {
+  try {
+    const v = getComputedStyle(document.documentElement).getPropertyValue(name).trim();
+    return v || fallback;
+  } catch {
+    return fallback;
+  }
+};
+let INK = '#111111', MUTED = '#5c5c5c', YELLOW = '#ffc414', WHITE = '#ffffff', STAGE_FROM = '#ffd447', STAGE_TO = '#ffbf00';
+const loadTokens = () => {
+  INK = token('--color-ink', INK);
+  MUTED = token('--color-ink-muted', MUTED);
+  YELLOW = token('--color-accent', YELLOW);
+  WHITE = token('--color-surface', WHITE);
+  STAGE_FROM = token('--color-stage-from', STAGE_FROM);
+  STAGE_TO = token('--color-stage-to', STAGE_TO);
+};
+const withAlpha = (hex: string, a: number) => {
+  const m = /^#([0-9a-f]{6})$/i.exec(hex);
+  if (!m) return hex;
+  const n = parseInt(m[1], 16);
+  return `rgba(${(n >> 16) & 255},${(n >> 8) & 255},${n & 255},${a})`;
+};
 
 const roundRect = (ctx: CanvasRenderingContext2D, x: number, y: number, w: number, h: number, r: number) => {
   ctx.beginPath();
@@ -37,6 +58,7 @@ export async function renderScoreCard(d: ScoreCardData): Promise<Blob> {
     /* fall back to system fonts */
   }
 
+  loadTokens();
   const W = 1200, H = 630;
   const canvas = document.createElement('canvas');
   canvas.width = W;
@@ -46,11 +68,11 @@ export async function renderScoreCard(d: ScoreCardData): Promise<Blob> {
 
   // Yellow stage: two-stop gradient at 150° plus an ink dot grid
   const g = ctx.createLinearGradient(0, 0, W * 0.5, H);
-  g.addColorStop(0, '#ffd447');
-  g.addColorStop(1, '#ffbf00');
+  g.addColorStop(0, STAGE_FROM);
+  g.addColorStop(1, STAGE_TO);
   ctx.fillStyle = g;
   ctx.fillRect(0, 0, W, H);
-  ctx.fillStyle = 'rgba(17,17,17,0.13)';
+  ctx.fillStyle = withAlpha(INK, 0.13);
   for (let y = 9; y < H; y += 18) {
     for (let x = 9; x < W; x += 18) {
       ctx.beginPath();
@@ -62,11 +84,11 @@ export async function renderScoreCard(d: ScoreCardData): Promise<Blob> {
   // White card with the float shadow
   const cx = 60, cy = 60, cw = W - 120, ch = H - 120;
   ctx.save();
-  ctx.shadowColor = 'rgba(0,0,0,0.22)';
+  ctx.shadowColor = withAlpha(INK, 0.22);
   ctx.shadowBlur = 40;
   ctx.shadowOffsetY = 18;
   roundRect(ctx, cx, cy, cw, ch, 32);
-  ctx.fillStyle = '#ffffff';
+  ctx.fillStyle = WHITE;
   ctx.fill();
   ctx.restore();
 

@@ -425,7 +425,7 @@ export default function SettingsSystem({ onClose }: { onClose?: () => void }) {
     { id: 'audio', label: 'Audio and controls', icon: Volume2, color: 'text-ink' },
     { id: 'display', label: 'Display and access', icon: Eye, color: 'text-ink' },
     { id: 'gameplay', label: 'Gameplay', icon: Gamepad2, color: 'text-ink' },
-    { id: 'account', label: 'Progress and privacy', icon: Shield, color: 'text-success' },
+    { id: 'account', label: 'Progress and privacy', icon: Shield, color: 'text-mint-ink' },
     { id: 'support', label: 'Support and about', icon: HelpCircle, color: 'text-ink' },
   ];
 
@@ -570,11 +570,11 @@ export default function SettingsSystem({ onClose }: { onClose?: () => void }) {
                     <SettingRow icon={Target} title="Extra large buttons" desc="Enlarge all tap targets">
                       <Toggle enabled={extraLargeBtns} onChange={setExtraLargeBtns} color="nx-magenta" />
                     </SettingRow>
-                    <SettingRow icon={Eye} title="High contrast mode" desc="Maximize element visibility">
+                    <SettingRow icon={Eye} title="High contrast" desc="Stronger contrast everywhere and an ink edge on every board square">
                       <Toggle enabled={highContrast} onChange={setHighContrast} color="nx-magenta" />
                     </SettingRow>
-                    <SettingRow icon={Eye} title="Colour-blind presets" desc="Optimized block palettes">
-                       <SegmentedControl options={['Off', 'Protan', 'Deutan', 'Tritan']} selected={colorblind} onChange={setColorblind} />
+                    <SettingRow icon={Eye} title="Block patterns" desc="Each block colour gets its own pattern, so pieces differ without colour">
+                      <Toggle enabled={colorblind !== 'Off'} onChange={(v: boolean) => setColorblind(v ? 'Patterns' : 'Off')} color="nx-magenta" />
                     </SettingRow>
                     <SettingRow icon={AlertTriangle} title="Reduced flashing" desc="Disable strobes and flashes">
                       <Toggle enabled={reducedFlashing} onChange={setReducedFlashing} color="nx-magenta" />
@@ -658,7 +658,7 @@ export default function SettingsSystem({ onClose }: { onClose?: () => void }) {
                   <h3 className="text-[13px] font-semibold text-ink-muted mb-2 ml-1">Privacy and data</h3>
                   <div className="bg-surface rounded-2xl px-3 sm:px-4 py-1 border border-line space-y-2">
                     <SettingRow icon={Shield} title="No ads" desc="No ads, trackers or interruptions">
-                       <span className="text-success text-[13px] font-semibold bg-success/10 px-3 min-h-[28px] inline-flex items-center rounded-full whitespace-nowrap">100% Ad-Free</span>
+                       <span className="text-mint-ink text-[13px] font-semibold bg-mint-soft px-3 min-h-[28px] inline-flex items-center rounded-full whitespace-nowrap">Ad-free</span>
                     </SettingRow>
                     <SettingRow icon={AlertTriangle} title="Reset progress" desc="Erase scores, coins and unlocks on this device" danger>
                        <button
@@ -712,8 +712,6 @@ export default function SettingsSystem({ onClose }: { onClose?: () => void }) {
       {!onClose && (
           <div className="absolute inset-0 opacity-40">
             <div className="absolute inset-0 bg-surface" />
-            <div className="absolute inset-0 opacity-20" 
-                 style={{ backgroundImage: 'linear-gradient(rgba(0, 240, 255, 0.2) 1px, transparent 1px), linear-gradient(90deg, rgba(0, 240, 255, 0.2) 1px, transparent 1px)', backgroundSize: '40px 40px' }} />
             <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-64 h-64 bg-surface-soft hidden rounded-full" />
           </div>
       )}
@@ -794,7 +792,7 @@ export default function SettingsSystem({ onClose }: { onClose?: () => void }) {
                  </div>
                  
                  <div className="hidden md:block p-6 mt-auto border-t border-line">
-                     <button type="button" onClick={handleClose} className="w-full min-h-[52px] px-4 bg-ink text-white font-display font-bold rounded-xl hover:bg-[#2a2a2a] transition-colors">
+                     <button type="button" onClick={handleClose} className="w-full min-h-[52px] px-4 bg-ink text-white font-display font-bold rounded-xl hover:bg-ink/85 transition-colors">
                          Done
                      </button>
                  </div>
@@ -897,7 +895,7 @@ export default function SettingsSystem({ onClose }: { onClose?: () => void }) {
                  
                  {/* Mobile floating close button */}
                  <div className="md:hidden absolute bottom-4 left-4 right-4 z-30">
-                     <button type="button" onClick={handleClose} className="w-full min-h-[52px] px-4 bg-ink text-white font-display font-bold text-base rounded-xl hover:bg-[#2a2a2a] transition-colors">
+                     <button type="button" onClick={handleClose} className="w-full min-h-[52px] px-4 bg-ink text-white font-display font-bold text-base rounded-xl hover:bg-ink/85 transition-colors">
                          Done
                      </button>
                  </div>

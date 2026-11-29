@@ -56,7 +56,7 @@ export const AnimatedCounter = React.memo(({ value }: { value: number }) => {
 
 // Compositor-only particle bursts for cleared lines
 // Flat confetti in the block colours, each square outlined in ink
-const CONFETTI = ['#ffc414', '#ff5a4e', '#3b82f6', '#22c55e', '#8b5cf6', '#ff9f1c', '#111111'];
+const CONFETTI = ['var(--color-accent)', 'var(--color-coral)', 'var(--color-sky)', 'var(--color-mint)', 'var(--color-violet)', 'var(--color-tangerine)', 'var(--color-ink)'];
 
 export const LineClearParticles = React.memo(
   ({
@@ -131,10 +131,9 @@ export const ClearShine = React.memo(({ r, c, gridSize }: { r?: number; c?: numb
         opacity: [0, 1, 0],
         scaleX: r !== undefined ? [0, 1.15, 1] : 1,
         scaleY: c !== undefined ? [0, 1.15, 1] : 1,
-        backgroundColor: ['#fff8df', '#ffc414', '#fff8df'],
       }}
       transition={{ duration: 0.24, ease: 'easeOut' }}
-      className="absolute z-[110] pointer-events-none"
+      className="absolute z-[110] pointer-events-none bg-accent"
       style={{
         top: r !== undefined ? `${(r / gridSize) * 100}%` : 0,
         left: c !== undefined ? `${(c / gridSize) * 100}%` : 0,
@@ -224,7 +223,7 @@ export const OverdriveMeterBar = React.memo(
           <div
             className={cn(
               'h-full rounded-full transition-all duration-200 bg-accent',
-              isActive && 'shadow-[inset_0_0_0_1.5px_#111111]'
+              isActive && 'shadow-[inset_0_0_0_1.5px_var(--color-ink)]'
             )}
             style={{ width: `${isActive ? 100 : Math.min(100, Math.max(0, overdrive.charge))}%` }}
           />

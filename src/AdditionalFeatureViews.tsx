@@ -82,7 +82,7 @@ export const InboxView = () => {
             {msg.isGift && (msg.claimed ? (
               <span className="inline-flex items-center gap-1.5 text-[14px] font-semibold text-ink-muted px-2"><Check className="w-4 h-4" aria-hidden="true" /> Claimed</span>
             ) : (
-              <button type="button" onClick={() => claimGift(msg.id)} className="min-h-[44px] px-5 rounded-xl bg-ink text-white font-display font-bold text-[15px] hover:bg-[#2a2a2a] transition-colors">Claim 250 coins</button>
+              <button type="button" onClick={() => claimGift(msg.id)} className="min-h-[44px] px-5 rounded-xl bg-ink text-white font-display font-bold text-[15px] hover:bg-ink/85 transition-colors">Claim 250 coins</button>
             ))}
             {(!msg.isGift || msg.claimed) && (
               <button type="button" onClick={() => deleteMsg(msg.id)} className="min-h-[44px] px-4 rounded-xl text-ink-muted hover:text-danger hover:bg-danger/10 text-[14px] font-semibold transition-colors">Delete</button>

@@ -73,7 +73,7 @@ export default function TournamentSystem({ onPlayGame }: TournamentProps) {
         <button
           type="button"
           onClick={handlePlay}
-          className="min-h-[52px] w-full rounded-xl bg-ink text-white font-display font-bold text-[16px] inline-flex items-center justify-center gap-2 hover:bg-[#2a2a2a] transition-colors"
+          className="min-h-[52px] w-full rounded-xl bg-ink text-white font-display font-bold text-[16px] inline-flex items-center justify-center gap-2 hover:bg-ink/85 transition-colors"
         >
           <Play className="w-5 h-5 fill-current" aria-hidden="true" /> Enter (1 ticket)
         </button>

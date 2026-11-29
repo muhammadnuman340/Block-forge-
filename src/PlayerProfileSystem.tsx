@@ -12,7 +12,7 @@ import { getLifetimeStats, formatPlayTime, getRecentGames, HISTORY_MAX } from '.
 import { getRankTier } from './game/GameTypes';
 import { renderScoreCard } from './game/scoreCard';
 import { shareOrDownload } from './shareFile';
-import AchievementsSystem from './AchievementsSystem';
+import AchievementsSystem, { rehydrateAchievements } from './AchievementsSystem';
 import ThemesSystem from './ThemesSystem';
 import { clsx, type ClassValue } from 'clsx';
 import { twMerge } from 'tailwind-merge';
@@ -233,16 +233,23 @@ export default function PlayerProfileSystem() {
                         <StatCard icon={Clock} title="Time played" value={formatPlayTime(lifetime.secondsPlayed)} tile="bg-tangerine-soft text-tangerine-ink" />
                     </div>
 
-                    {/* Completion */}
+                    {/* Achievements earned, from the real achievement list */}
+                    {(() => {
+                        const all = rehydrateAchievements(localStorage.getItem('nx_achievements_data'));
+                        const earned = all.filter(x => x.state !== 'locked').length;
+                        const pct = all.length ? Math.round((earned / all.length) * 100) : 0;
+                        return (
                     <div className="bg-surface rounded-2xl border border-line p-4">
                         <div className="flex justify-between items-end mb-3">
-                            <span className="text-xs font-bold text-ink-muted flex items-center gap-1.5"><Shield className="w-4 h-4 text-success" /> Achievement Progress</span>
-                            <span className="text-sm font-black text-success">84%</span>
+                            <span className="text-[14px] font-bold text-ink flex items-center gap-1.5"><Shield className="w-4 h-4 text-ink" aria-hidden="true" /> Achievements</span>
+                            <span className="text-[14px] font-black text-ink tabular-nums">{earned} of {all.length}</span>
                         </div>
-                        <div className="w-full h-2 bg-surface rounded-full overflow-hidden border border-line">
-                            <div className="h-full bg-success w-[84%]" />
+                        <div className="w-full h-2 bg-line rounded-full overflow-hidden" role="progressbar" aria-label="Achievements earned" aria-valuemin={0} aria-valuemax={all.length} aria-valuenow={earned}>
+                            <div className="h-full bg-ink rounded-full" style={{ width: `${pct}%` }} />
                         </div>
                     </div>
+                        );
+                    })()}
                 </motion.div>
             )}
 
@@ -290,7 +297,7 @@ export default function PlayerProfileSystem() {
                         <button
                             type="button"
                             onClick={handleShareBest}
-                            className="w-full min-h-[52px] rounded-xl bg-ink text-white font-display font-bold flex items-center justify-center gap-2 hover:bg-[#2a2a2a] transition-colors"
+                            className="w-full min-h-[52px] rounded-xl bg-ink text-white font-display font-bold flex items-center justify-center gap-2 hover:bg-ink/85 transition-colors"
                         >
                             Share best score ({highestScore.toLocaleString()})
                         </button>

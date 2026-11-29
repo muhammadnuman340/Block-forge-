@@ -17,18 +17,19 @@ export interface BlockShape {
 
 export const GRID_SIZE = 10;
 
+// Fallback block styles (themes normally supply 1-6) and the special blocks 7-9, all NumanX tokens.
 export const COLORS = [
   'bg-transparent',
-  'bg-[#06b6d4] shadow-[inset_3px_3px_rgba(255,255,255,0.6),inset_-3px_-3px_rgba(0,0,0,0.4),0_8px_16px_rgba(0,0,0,0.4)] rounded-[4px] border border-[#0891b2] block-pop', // Cyan
-  'bg-[#ec4899] shadow-[inset_3px_3px_rgba(255,255,255,0.6),inset_-3px_-3px_rgba(0,0,0,0.4),0_8px_16px_rgba(0,0,0,0.4)] rounded-[4px] border border-[#db2777] block-pop', // Pink
-  'bg-[#eab308] shadow-[inset_3px_3px_rgba(255,255,255,0.7),inset_-3px_-3px_rgba(0,0,0,0.4),0_8px_16px_rgba(0,0,0,0.4)] rounded-[4px] border border-[#ca8a04] block-pop', // Yellow
-  'bg-[#10b981] shadow-[inset_3px_3px_rgba(255,255,255,0.6),inset_-3px_-3px_rgba(0,0,0,0.4),0_8px_16px_rgba(0,0,0,0.4)] rounded-[4px] border border-[#059669] block-pop', // Emerald
-  'bg-[#f97316] shadow-[inset_3px_3px_rgba(255,255,255,0.6),inset_-3px_-3px_rgba(0,0,0,0.4),0_8px_16px_rgba(0,0,0,0.4)] rounded-[4px] border border-[#ea580c] block-pop', // Orange
-  'bg-[#8b5cf6] shadow-[inset_3px_3px_rgba(255,255,255,0.6),inset_-3px_-3px_rgba(0,0,0,0.4),0_8px_16px_rgba(0,0,0,0.4)] rounded-[4px] border border-[#7c3aed] block-pop', // Purple
-  // Specials
-  'bg-red-600 shadow-[inset_3px_3px_rgba(255,255,255,0.7),inset_-3px_-3px_rgba(0,0,0,0.5),0_0_25px_rgba(225,29,72,0.8)] rounded-[4px] border border-red-800 bg-[url("data:image/svg+xml,%3Csvg xmlns=\'http://www.w3.org/2000/svg\' width=\'12\' height=\'12\' viewBox=\'0 0 24 24\' fill=\'none\' stroke=\'white\' stroke-width=\'2\' stroke-linecap=\'round\' stroke-linejoin=\'round\'%3E%3Cpath d=\'M12 22a8.5 8.5 0 0 0 8.5-8.5c0-4.2-3.1-7.8-7.3-8.4A2 2 0 0 0 11 3.2V2a1 1 0 0 1 2 0v1.2a2 2 0 0 0-2.2 2A8.5 8.5 0 0 0 3.5 13.5 8.5 8.5 0 0 0 12 22z\'/%3E%3C/svg%3E")] bg-center bg-no-repeat',
-  'bg-yellow-400 shadow-[inset_3px_3px_rgba(255,255,255,0.8),inset_-3px_-3px_rgba(0,0,0,0.4),0_0_25px_rgba(251,191,36,0.9)] rounded-[4px] border border-yellow-600 bg-[url("data:image/svg+xml,%3Csvg xmlns=\'http://www.w3.org/2000/svg\' width=\'24\' height=\'24\' viewBox=\'0 0 24 24\' fill=\'none\' stroke=\'rgba(255,255,255,0.8)\' stroke-width=\'2\' stroke-linecap=\'round\' stroke-linejoin=\'round\'%3E%3Cpath d=\'M12 2L15 9l8 1-6 5.5 2 8-7-4.5L5 23.5l2-8L1 10l8-1z\'/%3E%3C/svg%3E")] bg-center bg-no-repeat',
-  'bg-blue-500 shadow-[inset_3px_3px_rgba(255,255,255,0.8),inset_-3px_-3px_rgba(0,0,0,0.5),0_0_25px_rgba(56,189,248,0.8)] rounded-[4px] border border-blue-800 bg-[url("data:image/svg+xml,%3Csvg xmlns=\'http://www.w3.org/2000/svg\' width=\'16\' height=\'16\' viewBox=\'0 0 24 24\' fill=\'none\' stroke=\'white\' stroke-width=\'3\' stroke-linecap=\'round\' stroke-linejoin=\'round\'%3E%3Cpath d=\'M6 18L18 6M6 6l12 12\'/%3E%3C/svg%3E")] bg-center bg-no-repeat'
+  'bg-accent border-2 border-ink rounded-[4px] block-pop',
+  'bg-ink border-2 border-ink rounded-[4px] block-pop',
+  'bg-surface border-2 border-ink rounded-[4px] block-pop',
+  'bg-accent nx-block-dots border-2 border-ink rounded-[4px] block-pop',
+  'bg-accent-soft border-2 border-ink rounded-[4px] block-pop',
+  'bg-surface nx-block-stripes border-2 border-ink rounded-[4px] block-pop',
+  // Specials: bomb (coral, a bonus), gold (tangerine, like coins), x2 (violet). Each also has a text badge.
+  'bg-coral-soft border-2 border-ink rounded-[4px] block-pop',
+  'bg-tangerine-soft border-2 border-ink rounded-[4px] block-pop',
+  'bg-violet-soft border-2 border-ink rounded-[4px] block-pop',
 ];
 
 export const BASE_SHAPES: Omit<BlockShape, 'id'>[] = [

@@ -181,8 +181,8 @@ export const ALL_MODES: ModeProps[] = [
         description: 'No timer and no game over. Play at your own pace.',
         fullDescription: "No timer and no game over. When no piece fits, the board empties and you keep going.",
         icon: Sparkles,
-        color: 'text-success',
-        bgGradient: 'border-success',
+        color: 'text-ink',
+        bgGradient: 'border-ink',
         category: 'casual',
         difficulty: 1,
         tags: ["Relax", "Unlimited undo"],
@@ -217,8 +217,8 @@ export const ALL_MODES: ModeProps[] = [
         description: 'Pressure rises all the time. Clear lines to hold it back.',
         fullDescription: "Pressure rises every few seconds once you score. Clear lines to lower it. At 100% the game ends.",
         icon: Shield,
-        color: 'text-danger',
-        bgGradient: 'border-danger',
+        color: 'text-ink',
+        bgGradient: 'border-ink',
         category: 'challenge',
         difficulty: 5,
         tags: ["Pressure", "Virus blocks"],
@@ -240,7 +240,7 @@ export const ALL_MODES: ModeProps[] = [
         difficulty: 4,
         tags: ["50 stages"],
         featured: true,
-        rules: ["Reach the target score", "Every stage starts with ice and stone blocks; clear them for 120 points each", "Clear a stage to unlock the next"],
+        rules: ["Reach the target score", "Every stage starts with ice and stone blocks: stone goes with one clear, ice needs two; each scores 120", "Clear a stage to unlock the next"],
         systems: ["Stage map with your progress", "Target: 800 points, plus 450 for each stage"],
         progression: ["Coins the first time you clear a stage: 145 at stage 1, 25 more each stage", "250 XP each time you clear a stage"],
         entryCost: { type: 'free', amount: 0 }
@@ -340,8 +340,8 @@ export const ALL_MODES: ModeProps[] = [
         description: 'Pick one of 3 rule changes and play with it.',
         fullDescription: "Pick one of 3 rule changes before you start: explosive combos, double gold or falling blocks.",
         icon: Atom,
-        color: 'text-success',
-        bgGradient: 'border-success',
+        color: 'text-ink',
+        bgGradient: 'border-ink',
         category: 'other',
         difficulty: 4,
         tags: ["3 rule changes"],
@@ -357,8 +357,8 @@ export const ALL_MODES: ModeProps[] = [
         description: 'No undo, no hold, no power-ups. Double score.',
         fullDescription: "No undo, hold, power-ups or placement preview. A meter drains every second and the game ends when it is empty. Every point counts double.",
         icon: Skull,
-        color: 'text-danger',
-        bgGradient: 'border-danger',
+        color: 'text-ink',
+        bgGradient: 'border-ink',
         category: 'other',
         difficulty: 5,
         tags: ["Double score", "No help"],
@@ -801,7 +801,7 @@ export default function GameModesSystem({ onPlayGame }: { onPlayGame?: (size: nu
                                     audio.playTap();
                                     if (onPlayGame) onPlayGame(selectedGridSize, detailMode.id);
                                 }}
-                                className="w-full min-h-[56px] rounded-xl flex items-center justify-center gap-2 bg-ink text-white font-display hover:bg-[#2a2a2a] active:scale-[0.98] transition-[background-color,transform] duration-150 disabled:bg-surface-soft disabled:text-ink-muted disabled:border disabled:border-line focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ink focus-visible:ring-offset-2"
+                                className="w-full min-h-[56px] rounded-xl flex items-center justify-center gap-2 bg-ink text-white font-display hover:bg-ink/85 active:scale-[0.98] transition-[background-color,transform] duration-150 disabled:bg-surface-soft disabled:text-ink-muted disabled:border disabled:border-line focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ink focus-visible:ring-offset-2"
                             >
                                 <Play className="w-5 h-5 fill-current" aria-hidden="true" />
                                 {detailMode.id === 'daily' && hasUsedDailyTry(getDailySeed()) ? (

@@ -24,6 +24,8 @@
   --color-line-strong: #8c8c86;
   --color-accent: #ffc414;
   --color-accent-soft: #fff8df;
+  --color-stage-from: #ffd447;
+  --color-stage-to: #ffbf00;
   --color-focus: #111111;
   --color-success: #157a3f;
   --color-danger: #cc2f24;
@@ -110,7 +112,7 @@ h1, h2, h3, h4, .font-display {
 .nx-stage {
   background:
     radial-gradient(circle, rgba(17, 17, 17, 0.13) 1.3px, transparent 1.6px) 0 0 / 18px 18px,
-    linear-gradient(150deg, #ffd447, #ffbf00);
+    linear-gradient(150deg, var(--color-stage-from), var(--color-stage-to));
 }
 
 /* Custom scrollbar for web app */
@@ -188,9 +190,14 @@ html.high-contrast [role="gridcell"] {
    border-color: var(--color-ink) !important;
 }
 
-html[data-colorblind="Protan"] { filter: saturate(1.5) hue-rotate(10deg); }
-html[data-colorblind="Deutan"] { filter: saturate(1.5) hue-rotate(-10deg); }
-html[data-colorblind="Tritan"] { filter: saturate(1.5) hue-rotate(30deg); }
+/* Block patterns (Settings > Block patterns): every block colour gets its own pattern, on top
+   of whatever colour the theme uses, so pieces can be told apart without colour. */
+html[data-colorblind] .nx-cb-1 { background-image: none !important; }
+html[data-colorblind] .nx-cb-2 { background-image: radial-gradient(var(--color-line-strong) 28%, transparent 31%) !important; background-size: 8px 8px !important; }
+html[data-colorblind] .nx-cb-3 { background-image: repeating-linear-gradient(0deg, var(--color-line-strong) 0 2px, transparent 2px 6px) !important; background-size: auto !important; }
+html[data-colorblind] .nx-cb-4 { background-image: repeating-linear-gradient(45deg, var(--color-line-strong) 0 2px, transparent 2px 7px) !important; background-size: auto !important; }
+html[data-colorblind] .nx-cb-5 { background-image: linear-gradient(var(--color-line-strong) 2px, transparent 2px), linear-gradient(90deg, var(--color-line-strong) 2px, transparent 2px) !important; background-size: 8px 8px !important; }
+html[data-colorblind] .nx-cb-6 { background-image: repeating-linear-gradient(90deg, var(--color-line-strong) 0 2px, transparent 2px 6px) !important; background-size: auto !important; }
 
 html.simple-ui body {
    background-image: none !important;

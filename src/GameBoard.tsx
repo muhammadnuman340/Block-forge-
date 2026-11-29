@@ -198,11 +198,12 @@ export default function GameBoard({ onGoBack, onOpenSettings, gridSize = 8, game
 
     // Helper to get color for blocks dynamically based on theme
     const getBlockColor = (colorIndex: number) => {
+        // nx-cb-N adds a pattern per colour when Block patterns is on (see index.css)
         if (colorIndex >= 1 && colorIndex <= 6 && activeTheme.blockColors.length > 0) {
             // cycle through available colors in the theme
-            return activeTheme.blockColors[(colorIndex - 1) % activeTheme.blockColors.length];
+            return `${activeTheme.blockColors[(colorIndex - 1) % activeTheme.blockColors.length]} nx-cb-${colorIndex}`;
         }
-        return COLORS[colorIndex] || COLORS[0];
+        return colorIndex >= 1 && colorIndex <= 6 ? `${COLORS[colorIndex]} nx-cb-${colorIndex}` : (COLORS[colorIndex] || COLORS[0]);
     };
     
     // New stats & game over state
@@ -2316,7 +2317,7 @@ export default function GameBoard({ onGoBack, onOpenSettings, gridSize = 8, game
                 : value === STONE_CELL_VALUE
                     ? ', stone obstacle'
                     : value === ICE_CELL_VALUE
-                        ? ', ice obstacle (2 hits)'
+                        ? ', ice obstacle (needs 2 clears)'
                         : value === 99
                             ? ', virus hazard'
                             : value === 7
@@ -2537,17 +2538,17 @@ export default function GameBoard({ onGoBack, onOpenSettings, gridSize = 8, game
                 
                 {value === 7 && (
                     <div className="absolute inset-0 flex items-center justify-center pointer-events-none z-10">
-                        <span className="text-[11px] sm:text-[11px] font-black text-white bg-danger px-1 rounded border border-danger leading-none">BOMB</span>
+                        <span className="text-[11px] sm:text-[11px] font-black text-white bg-coral-ink px-1 rounded border border-coral-ink leading-none">BOMB</span>
                     </div>
                 )}
                 {value === 8 && (
                     <div className="absolute inset-0 flex items-center justify-center pointer-events-none z-10">
-                        <span className="text-[11px] sm:text-[11px] font-black text-ink bg-accent px-1 rounded border border-line-strong leading-none">GOLD</span>
+                        <span className="text-[11px] sm:text-[11px] font-black text-white bg-tangerine-ink px-1 rounded border border-tangerine-ink leading-none">GOLD</span>
                     </div>
                 )}
                 {value === 9 && (
                     <div className="absolute inset-0 flex items-center justify-center pointer-events-none z-10">
-                        <span className="text-[11px] sm:text-[11px] font-black text-white bg-ink px-1 rounded border border-ink leading-none">2×</span>
+                        <span className="text-[11px] sm:text-[11px] font-black text-white bg-violet-ink px-1 rounded border border-violet-ink leading-none">2×</span>
                     </div>
                 )}
                 {value === 99 && (
@@ -2598,34 +2599,6 @@ export default function GameBoard({ onGoBack, onOpenSettings, gridSize = 8, game
                 </div>
             )}
 
-            {/* Dynamic Ambient Graphics based on Theme and Score */}
-            <div className="absolute inset-0 pointer-events-none opacity-40">
-                {activeTheme.category === 'animated' && (
-                    <div className="absolute inset-0 bg-[url('data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 800 800%22%3E%3Cg fill=%22%23fff%22 opacity=%220.3%22%3E%3Ccircle cx=%22400%22 cy=%22400%22 r=%221%22/%3E%3Ccircle cx=%22200%22 cy=%22100%22 r=%222%22/%3E%3Ccircle cx=%22600%22 cy=%22700%22 r=%221.5%22/%3E%3Ccircle cx=%22750%22 cy=%22200%22 r=%221%22/%3E%3C/g%3E%3C/svg%3E')] bg-[length:100px_100px] animate-[pulse_8s_ease-in-out_infinite]" />
-                )}
-                {activeTheme.category === 'nature' && (
-                    <div className="absolute inset-0 bg-[url('data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 24 24%22 fill=%22none%22 stroke=%22rgba(74,222,128,0.2)%22 stroke-width=%221%22%3E%3Cpath d=%22M11 20A7 7 0 0 1 9.8 6.1C15.5 5 17 4.48 19 2c1 2 2 4.18 2 8 0 5.5-4.78 10-10 10Z%22/%3E%3Cpath d=%22M2 21c0-3 1.85-5.36 5.08-6C9.5 14.52 12 13 13 12%22/%3E%3C/svg%3E')] bg-[length:40px_40px] animate-[pulse_10s_ease-in-out_infinite] opacity-30 mix-blend-screen" />
-                )}
-                {activeTheme.category === 'scifi' && (
-                    <div className="absolute inset-0 bg-[length:100%_4px]" />
-                )}
-            </div>
-
-            {/* Score Evolution Background Shift */}
-            <div 
-                className="absolute inset-0 pointer-events-none transition-colors duration-[3000ms]" 
-                style={{
-                    backgroundColor: settings.gridContrast ? 'transparent' :
-                        score > 20000 ? 'rgba(234, 179, 8, 0.08)' :   // Gold/Yellow
-                        score > 10000 ? 'rgba(236, 72, 153, 0.08)' :  // Pink/Fuchsia
-                        score > 5000 ? 'rgba(168, 85, 247, 0.08)' :   // Purple
-                        score > 2000 ? 'rgba(59, 130, 246, 0.08)' :   // Blue
-                        score > 500 ? 'rgba(16, 185, 129, 0.08)' :    // Green
-                        'transparent',
-                    mixBlendMode: 'screen'
-                }} 
-            />
-
             {/* Combo/Energy Glow */}
             <div className={cn("absolute inset-0 transition-opacity duration-1000", comboCount >= 6 ? "opacity-100" : comboCount >= 3 ? "opacity-100" : "opacity-50")} />
             
@@ -2651,13 +2624,6 @@ export default function GameBoard({ onGoBack, onOpenSettings, gridSize = 8, game
             </div>
             )}
 
-            {/* Classic Mode Overlays */}
-            {gameMode === 'classic' && momentum >= 90 && !isGameOver && (
-               <div className="absolute inset-0 border-[3px] border-success pointer-events-none z-50 rounded-[inherit] transition-all duration-500 animate-[pulse_2s_ease-in-out_infinite]" />
-            )}
-            {gameMode === 'classic' && momentum <= 20 && momentum > 0 && score > 0 && !isGameOver && (
-               <div className="absolute inset-0 border-[3px] border-danger pointer-events-none z-50 rounded-[inherit] transition-all duration-300 animate-[pulse_0.4s_ease-in-out_infinite]" />
-            )}
             
             {/* Survival Intense Overlay */}
             {gameMode === 'survival' && pressure > 70 && !isGameOver && (
@@ -2672,7 +2638,7 @@ export default function GameBoard({ onGoBack, onOpenSettings, gridSize = 8, game
                <div className="absolute inset-0 pointer-events-none z-20 transition-opacity duration-300"
                     style={{ 
                         opacity: (Math.min(100, pressure) - 50) / 50,
-                        background: 'radial-gradient(ellipse at center, transparent 0%, rgba(0,0,0,0.9) 120%)'
+                        background: 'radial-gradient(ellipse at center, transparent 0%, color-mix(in srgb, var(--color-danger) 55%, transparent) 130%)'
                     }}
                />
             )}

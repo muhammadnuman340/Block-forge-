@@ -115,7 +115,7 @@ const BuyButton = ({ label, onClick, disabled }: { label: string; onClick: () =>
     type="button"
     onClick={onClick}
     disabled={disabled}
-    className="min-h-[44px] px-5 rounded-xl bg-ink text-white font-display font-bold text-[15px] hover:bg-[#2a2a2a] transition-colors disabled:bg-surface-soft disabled:text-ink-muted disabled:border disabled:border-line shrink-0"
+    className="min-h-[44px] px-5 rounded-xl bg-ink text-white font-display font-bold text-[15px] hover:bg-ink/85 transition-colors disabled:bg-surface-soft disabled:text-ink-muted disabled:border disabled:border-line shrink-0"
   >
     {label}
   </button>
@@ -389,7 +389,7 @@ export default function PremiumShop() {
                 ref={buyRef}
                 type="button"
                 onClick={confirm}
-                className="min-h-[48px] rounded-xl bg-ink text-white font-display font-bold text-[15px] hover:bg-[#2a2a2a] transition-colors"
+                className="min-h-[48px] rounded-xl bg-ink text-white font-display font-bold text-[15px] hover:bg-ink/85 transition-colors"
               >
                 Buy
               </button>

@@ -414,7 +414,7 @@ export default function MainMenuUltra({ onOpenSettings, onPlayGame }: MainMenuPr
                      <motion.button
                         whileTap={{ scale: 0.98 }}
                         onClick={handlePlayClick}
-                        className="w-full min-h-[52px] rounded-xl bg-ink text-white flex items-center justify-center gap-2.5 font-display font-bold text-lg transition-colors duration-150 hover:bg-[#2a2a2a] cursor-pointer"
+                        className="w-full min-h-[52px] rounded-xl bg-ink text-white flex items-center justify-center gap-2.5 font-display font-bold text-lg transition-colors duration-150 hover:bg-ink/85 cursor-pointer"
                      >
                         <Play className="w-5 h-5 fill-current" aria-hidden="true" />
                         <span className="tabular-nums">
