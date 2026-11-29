@@ -249,7 +249,7 @@ export const ALL_MODES: ModeProps[] = [
         entryCost: { type: 'free', amount: 0 }
     },
 
-    // Category 3 — Competitive & Events (3 Featured Modes: Ghost Rival, Neon Clash, Tournaments)
+    // Category 3 — Competitive & Events (3 Featured Modes: Ghost Rival, Token hunt, Tournaments)
     {
         id: 'ghost',
         title: 'Ghost Rival',
@@ -270,7 +270,7 @@ export const ALL_MODES: ModeProps[] = [
     },
     {
         id: 'event',
-        title: 'Neon Clash',
+        title: 'Token hunt',
         description: 'Seasonal event: clear the marked tiles for bonus tokens.',
         fullDescription: "Some squares on the board are marked. Clear a line through a marked square for 150 extra points and 5 event tokens.",
         icon: Flame,

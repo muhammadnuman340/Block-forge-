@@ -213,7 +213,9 @@ export default function GameBoard({ onGoBack, onOpenSettings, gridSize = 8, game
     const closeHowTo = useCallback(() => { markHowToPlaySeen(); setShowHowTo(false); }, []);
     const [showRestartConfirm, setShowRestartConfirm] = useState(false);
     const [sessionStartTime, setSessionStartTime] = useState(Date.now());
-    const [sessionTime, setSessionTime] = useState(0);
+    // Timed modes start at 3:00. Starting at 0 made the "time's up" check end Blitz and the
+    // weekly tournament on the very first render, before the clock was set.
+    const [sessionTime, setSessionTime] = useState(() => getInitialSessionTime(gameMode));
     const [showSaveIndicator, setShowSaveIndicator] = useState(false);
 
     const [continuesUsed, setContinuesUsed] = useState(0);
@@ -1066,7 +1068,7 @@ export default function GameBoard({ onGoBack, onOpenSettings, gridSize = 8, game
                         setNeonZones(generateNeonTargetZones(gridSize, nextStep));
                         setFloatingTexts(prev => [...prev, {
                             id: Date.now() + 9,
-                            text: `Zone cleared +${tokensToGrant} tokens`,
+                            text: `+${tokensToGrant} tokens`,
                             x: window.innerWidth / 2,
                             y: window.innerHeight / 2 - 90,
                             color: "text-ink font-black text-base"
@@ -2296,7 +2298,7 @@ export default function GameBoard({ onGoBack, onOpenSettings, gridSize = 8, game
 
         const cellTypeLabel =
             value === 0
-                ? (isNeonTarget ? ', empty neon target zone' : ', empty')
+                ? (isNeonTarget ? ', empty marked square' : ', empty')
                 : value === STONE_CELL_VALUE
                     ? ', stone obstacle'
                     : value === ICE_CELL_VALUE
@@ -2927,7 +2929,7 @@ export default function GameBoard({ onGoBack, onOpenSettings, gridSize = 8, game
                     <div className="lg:hidden w-full max-w-[360px] sm:max-w-[420px] mx-auto flex items-center justify-center px-4 mt-2 mb-1">
                         <div className="px-3 py-1 rounded-full bg-surface-soft border border-line text-[13px] font-black text-ink-muted flex items-center gap-1.5">
                             <Lock className="w-3 h-3 text-danger" />
-                            {gameMode === 'hardcore' ? 'Hardcore mode: power-ups & previews disabled' : 'competitive mode: power-ups locked'}
+                            {gameMode === 'hardcore' ? 'Hardcore: no power-ups or preview' : 'No power-ups in the daily challenge'}
                         </div>
                     </div>
                     )}
@@ -3025,8 +3027,8 @@ export default function GameBoard({ onGoBack, onOpenSettings, gridSize = 8, game
                                     No fit
                                 </span>
                             )}
-                            {/* Rarity Label */}
-                            {block.rarity !== 'common' && (
+                            {/* Rarity label (a special piece shows its BOMB / GOLD / 2× badge instead, so they never overlap) */}
+                            {block.rarity !== 'common' && (!block.type || block.type === 'standard') && (
                                 <span className={cn(
                                     "absolute -top-2.5 left-0 z-20 text-[12px] font-bold px-1.5 leading-[18px] rounded-md border pointer-events-none",
                                     block.rarity === 'rare' && "text-ink bg-surface border-line-strong",
@@ -3245,6 +3247,7 @@ export default function GameBoard({ onGoBack, onOpenSettings, gridSize = 8, game
                 puzzleStatus={puzzleStatus}
                 continuesUsed={continuesUsed}
                 maxContinuesAllowed={maxContinuesAllowed}
+                eventTokens={matchEventTokens}
                 onRevive={handleRevive}
                 onNextCampaignStage={() => {
                     const nextStage = getCampaignStage();

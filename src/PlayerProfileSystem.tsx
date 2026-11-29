@@ -23,7 +23,7 @@ function cn(...inputs: ClassValue[]) {
 
 const MODE_LABELS: Record<string, string> = {
   classic: 'Classic', endless: 'Endless', zen: 'Zen', time_attack: 'Blitz', survival: 'Survival',
-  level: 'Campaign', campaign: 'Campaign', ghost: 'Ghost rival', event: 'Neon clash', weekly: 'Tournament',
+  level: 'Campaign', campaign: 'Campaign', ghost: 'Ghost rival', event: 'Token hunt', weekly: 'Tournament',
   daily: 'Daily', puzzle: 'Puzzle lab', dna: 'DNA lab', hardcore: 'Hardcore',
 };
 

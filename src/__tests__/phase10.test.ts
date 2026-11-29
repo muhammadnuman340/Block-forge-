@@ -325,7 +325,7 @@ test('Phase 10.4: SettingsSystem, FeatureModals, App, and CSS enforce unique acc
 
   // SettingsSystem must inject ariaLabel into controls, disambiguate Mono Audio, and label Music Theme, Player Name, and Search settings
   assert.equal(settingsSource.includes('aria-label={ariaLabel || '), true);
-  assert.equal(settingsSource.includes('title="Mono audio (accessibility)"'), true);
+  assert.equal(settingsSource.includes('Mono audio'), false, 'Mono audio did nothing and was removed');
   assert.equal(settingsSource.includes('aria-label="Music theme"'), true);
   assert.equal(settingsSource.includes('aria-label="Player name"'), true);
   assert.equal(settingsSource.includes('aria-label="Search settings"'), true);
@@ -694,8 +694,8 @@ test('Phase 10.2A: Mode Categories UI Restructure (4 visible categories, 9 featu
   );
   assert.deepEqual(
     getModesByCategory('competitive').map(m => m.title),
-    ['Ghost Rival', 'Neon Clash', 'Tournaments'],
-    'Competitive & Events mode titles must be Ghost Rival, Neon Clash, Tournaments'
+    ['Ghost Rival', 'Token hunt', 'Tournaments'],
+    'Competitive & Events mode titles must be Ghost Rival, Token hunt, Tournaments'
   );
 
   // 3. Fourth category (Other Modes) is a separate non-featured section containing the 4 remaining modes
@@ -1115,7 +1115,8 @@ test('Phase 10.6 Polish: Live board telemetry, tactical hint engine, 1-tap mute 
   assert.equal(menuSource.includes('1 Win to Gold Rank'), false, 'MainMenuUltra must compute rank progression dynamically');
   assert.equal(menuSource.includes('Tier 12 Ready to Claim'), false, 'MainMenuUltra must compute Forge Pass tier from real XP');
   assert.equal(menuSource.includes('getUtcResetCountdown'), true, 'MainMenuUltra must compute live UTC reset countdown');
-  assert.equal(menuSource.includes('loadIsolatedSession'), true, 'MainMenuUltra must detect resumable saved matches');
+  assert.equal(menuSource.includes('peekIsolatedSession'), true, 'MainMenuUltra must detect resumable saved matches without deleting them');
+  assert.equal(menuSource.includes('loadIsolatedSession'), false, 'loadIsolatedSession consumes the save, so the menu must not call it');
 });
 
 test('Phase 10.7 Ultra Pro Max: Magnetic Snap, Tactical Hold/Swap, Forge Overdrive, and modular /src/game/ structure', () => {
@@ -1238,7 +1239,7 @@ test('Phase 10.7 Ultra Pro Max: Magnetic Snap, Tactical Hold/Swap, Forge Overdri
   // 4. Modular /src/game/ structure & Tactical Coach helpers
   assert.equal(getRankTier(500000).name, 'LEGEND');
   assert.ok(
-    getTacticalCoachFeedback({ linesCleared: 8, blocksPlaced: 12, maxCombo: 5, megaClears: 2, isNewBest: true }, 2).includes('Mega Clears')
+    getTacticalCoachFeedback({ linesCleared: 8, blocksPlaced: 12, maxCombo: 5, megaClears: 2, isNewBest: true }, 2).includes('multi-line clears')
   );
   const gameTypesPath = path.join(ROOT_DIR, 'src', 'game', 'GameTypes.ts');
   const gameVfxPath = path.join(ROOT_DIR, 'src', 'game', 'GameVfx.tsx');

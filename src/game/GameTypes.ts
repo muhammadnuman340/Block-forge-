@@ -88,19 +88,23 @@ export function getRankTier(s: number): RankTierInfo {
   return { name: 'BRONZE', color: 'text-orange-400', glow: 'shadow-none', bg: 'bg-orange-900/20' };
 }
 
-export function getTacticalCoachFeedback(stats: MatchStats, overdriveActivations: number): string {
+/** One short, true tip for the game-over screen. Only suggests tools the mode allows. */
+export function getTacticalCoachFeedback(stats: MatchStats, overdriveActivations: number, gameMode: string = 'classic'): string {
+  const holdAllowed = !['hardcore', 'daily', 'weekly', 'puzzle'].includes(gameMode);
   const efficiency = stats.blocksPlaced > 0 ? Math.round((stats.linesCleared / stats.blocksPlaced) * 100) : 0;
   if (stats.megaClears >= 2) {
-    return `Outstanding spatial setup — ${stats.megaClears} Mega Clears. Keep chaining cross-clears during Power meter for massive multipliers.`;
+    return `${stats.megaClears} big multi-line clears. Lining up gaps across rows and columns sets up more of them.`;
   }
   if (stats.maxCombo >= 4) {
-    return `Strong ${stats.maxCombo}× combo streak. Use the Hold (H) to stash awkward 3×3 or L-pieces until a line is ready.`;
+    return holdAllowed
+      ? `A ×${stats.maxCombo} combo. Use Hold to keep an awkward piece back until a line is ready.`
+      : `A ×${stats.maxCombo} combo. Keep a row or column nearly full so the next piece can finish it.`;
   }
-  if (overdriveActivations >= 1) {
-    return `You filled the power meter ${overdriveActivations}×. Clear several lines while it’s active to keep the ×1.5 going longer.`;
+  if (overdriveActivations >= 1 && gameMode !== 'hardcore') {
+    return `You filled the power meter ${overdriveActivations}×. Its ×1.5 score lasts 3 moves, so clear lines straight after.`;
   }
   if (efficiency >= 35) {
-    return `Sharp ${efficiency}% clear efficiency. Keep the center 4×4 clear so rare shapes always have landing room.`;
+    return `${efficiency}% of your pieces cleared a line. Keeping the middle open leaves room for big pieces.`;
   }
-  return 'Keep the center open and align pieces flush along edges to set up back-to-back combo clears and charge Power meter.';
+  return 'Keep the middle of the board open and fill along the edges first, so big pieces always have room.';
 }

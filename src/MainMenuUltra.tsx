@@ -22,7 +22,7 @@ import {
   getDailyStreakState,
 } from './EconomyManager';
 import { ALL_THEMES } from './ThemesSystem';
-import { loadIsolatedSession } from './GameEngine';
+import { peekIsolatedSession } from './GameEngine';
 
 import { clsx, type ClassValue } from 'clsx';
 import { twMerge } from 'tailwind-merge';
@@ -142,7 +142,7 @@ export default function MainMenuUltra({ onOpenSettings, onPlayGame }: MainMenuPr
 
       setDailyStreak(getDailyStreakState());
 
-      const savedRun = loadIsolatedSession(localStorage, 'endless', selectedGridSize);
+      const savedRun = peekIsolatedSession(localStorage, 'endless', selectedGridSize);
       setSavedSessionScore(savedRun && savedRun.score > 0 ? savedRun.score : null);
     };
 
@@ -219,7 +219,7 @@ export default function MainMenuUltra({ onOpenSettings, onPlayGame }: MainMenuPr
       if (sessionStorage.getItem('nx_auto_continued') === '1') return;
       sessionStorage.setItem('nx_auto_continued', '1');
     } catch { return; }
-    const saved = loadIsolatedSession(localStorage, 'endless', selectedGridSize);
+    const saved = peekIsolatedSession(localStorage, 'endless', selectedGridSize);
     if (saved && saved.score > 0) onPlayGame(selectedGridSize);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
@@ -412,7 +412,6 @@ export default function MainMenuUltra({ onOpenSettings, onPlayGame }: MainMenuPr
                      </div>
 
                      <motion.button
-                        aria-label={savedSessionScore !== null ? `Resume Saved Endless Match (${selectedGridSize}x${selectedGridSize}, Score ${savedSessionScore.toLocaleString()})` : `Play Endless Mode (${selectedGridSize}x${selectedGridSize})`}
                         whileTap={{ scale: 0.98 }}
                         onClick={handlePlayClick}
                         className="w-full min-h-[52px] rounded-xl bg-ink text-white flex items-center justify-center gap-2.5 font-display font-bold text-lg transition-colors duration-150 hover:bg-[#2a2a2a] cursor-pointer"

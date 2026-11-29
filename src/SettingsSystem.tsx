@@ -8,7 +8,7 @@ import {
 } from 'lucide-react';
 import { clsx, type ClassValue } from 'clsx';
 import { twMerge } from 'tailwind-merge';
-import { audio } from './AudioEngine';
+import { audio, MUSIC_THEMES } from './AudioEngine';
 import { getPlayerName, setPlayerName } from './playerName';
 import { shareOrDownload } from './shareFile';
 
@@ -218,16 +218,11 @@ export default function SettingsSystem({ onClose }: { onClose?: () => void }) {
   const [spatialMode, setSpatialMode] = useState(() => localStorage.getItem('nx_opt_spatialMode') === 'true');
   const [streamerSafe, setStreamerSafe] = useState(() => localStorage.getItem('nx_opt_streamerSafe') === 'true');
   const [lowDistraction, setLowDistraction] = useState(() => localStorage.getItem('nx_opt_lowDistraction') === 'true');
-  const [monoAudio, setMonoAudio] = useState(() => localStorage.getItem('nx_opt_monoAudio') === 'true');
 
   // New Music/Audio Settings
   const [dynamicMusic, setDynamicMusic] = useState(() => localStorage.getItem('nx_opt_dynamicMusic') !== 'false');
-  const [lowBatteryAudio, setLowBatteryAudio] = useState(() => localStorage.getItem('nx_opt_lowBatteryAudio') === 'true');
   const [calmOnlyMode, setCalmOnlyMode] = useState(() => localStorage.getItem('nx_opt_calmOnlyMode') === 'true');
   const [highEnergyMode, setHighEnergyMode] = useState(() => localStorage.getItem('nx_opt_highEnergyMode') === 'true');
-  const [shuffleSoundtrack, setShuffleSoundtrack] = useState(() => localStorage.getItem('nx_opt_shuffleSoundtrack') === 'true');
-  const [headphoneMode, setHeadphoneMode] = useState(() => localStorage.getItem('nx_opt_headphoneMode') === 'true');
-  const [reduceIntenseFreq, setReduceIntenseFreq] = useState(() => localStorage.getItem('nx_opt_reduceIntenseFreq') === 'true');
   const [softSensory, setSoftSensory] = useState(() => localStorage.getItem('nx_opt_softSensory') === 'true');
   const [lowerBass, setLowerBass] = useState(() => localStorage.getItem('nx_opt_lowerBass') === 'true');
 
@@ -343,16 +338,11 @@ export default function SettingsSystem({ onClose }: { onClose?: () => void }) {
     localStorage.setItem('nx_opt_spatialMode', spatialMode ? 'true' : 'false');
     localStorage.setItem('nx_opt_streamerSafe', streamerSafe ? 'true' : 'false');
     localStorage.setItem('nx_opt_lowDistraction', lowDistraction ? 'true' : 'false');
-    localStorage.setItem('nx_opt_monoAudio', monoAudio ? 'true' : 'false');
     
     // Audio Settings
     localStorage.setItem('nx_opt_dynamicMusic', dynamicMusic ? 'true' : 'false');
-    localStorage.setItem('nx_opt_lowBatteryAudio', lowBatteryAudio ? 'true' : 'false');
     localStorage.setItem('nx_opt_calmOnlyMode', calmOnlyMode ? 'true' : 'false');
     localStorage.setItem('nx_opt_highEnergyMode', highEnergyMode ? 'true' : 'false');
-    localStorage.setItem('nx_opt_shuffleSoundtrack', shuffleSoundtrack ? 'true' : 'false');
-    localStorage.setItem('nx_opt_headphoneMode', headphoneMode ? 'true' : 'false');
-    localStorage.setItem('nx_opt_reduceIntenseFreq', reduceIntenseFreq ? 'true' : 'false');
     localStorage.setItem('nx_opt_softSensory', softSensory ? 'true' : 'false');
     localStorage.setItem('nx_opt_lowerBass', lowerBass ? 'true' : 'false');
 
@@ -414,7 +404,7 @@ export default function SettingsSystem({ onClose }: { onClose?: () => void }) {
     const t = setTimeout(() => setShowSaving(false), 800);
     return () => clearTimeout(t);
   }, [
-    masterVol, sfx, music, voiceVol, ambienceVol, hapticIntensity, muteAll, nightMode, bassBoost, spatialMode, streamerSafe, musicTheme, reduceMotion, batterySaver, gridContrast, fullScreen, confirmRestart, autoContinue, hints, comboPopups, leftHanded, dragSens, inputResponsive, oneHandMode, touchVibration, largeText, colorblind, voiceCues, reducedFlashing, simpleUI, highContrast, extraLargeBtns, username, dynamicMusic, lowBatteryAudio, calmOnlyMode, highEnergyMode, shuffleSoundtrack, headphoneMode, reduceIntenseFreq, softSensory, lowerBass
+    masterVol, sfx, music, voiceVol, ambienceVol, hapticIntensity, muteAll, nightMode, bassBoost, spatialMode, streamerSafe, musicTheme, reduceMotion, batterySaver, gridContrast, fullScreen, confirmRestart, autoContinue, hints, comboPopups, leftHanded, dragSens, inputResponsive, oneHandMode, touchVibration, largeText, colorblind, voiceCues, reducedFlashing, simpleUI, highContrast, extraLargeBtns, username, dynamicMusic, calmOnlyMode, highEnergyMode, softSensory, lowerBass
   ]);
 
   // Intercept some values for 'recent' module
@@ -429,11 +419,11 @@ export default function SettingsSystem({ onClose }: { onClose?: () => void }) {
   };
 
   const tabs = [
-    { id: 'audio', label: 'Audio & Controls', icon: Volume2, color: 'text-ink' },
-    { id: 'display', label: 'Display & Access', icon: Eye, color: 'text-ink' },
+    { id: 'audio', label: 'Audio and controls', icon: Volume2, color: 'text-ink' },
+    { id: 'display', label: 'Display and access', icon: Eye, color: 'text-ink' },
     { id: 'gameplay', label: 'Gameplay', icon: Gamepad2, color: 'text-ink' },
-    { id: 'account', label: 'Account & Privacy', icon: Shield, color: 'text-success' },
-    { id: 'support', label: 'Support & About', icon: HelpCircle, color: 'text-ink' },
+    { id: 'account', label: 'Progress and privacy', icon: Shield, color: 'text-success' },
+    { id: 'support', label: 'Support and about', icon: HelpCircle, color: 'text-ink' },
   ];
 
   const renderContent = (tab: string = activeTab) => {
@@ -446,29 +436,29 @@ export default function SettingsSystem({ onClose }: { onClose?: () => void }) {
                     <SettingRow icon={Volume2} title="Master volume" desc="Overall game volume">
                       <Slider value={muteAll ? 0 : masterVol} onChange={(v) => { setMasterVol(v); audio.setVolumes(v/100, sfx/100, music/100, voiceVol/100, ambienceVol/100); audio.playTap(); }} />
                     </SettingRow>
-                    <SettingRow icon={Volume2} title="Music track" desc="In-game OST and themes">
+                    <SettingRow icon={Volume2} title="Music volume" desc="Background music">
                       <Slider value={muteAll ? 0 : music} onChange={(v) => { setMusic(v); audio.setVolumes(masterVol/100, sfx/100, v/100, voiceVol/100, ambienceVol/100); audio.playTap(); }} />
                     </SettingRow>
                     <SettingRow icon={Volume2} title="Sound effects" desc="Blocks, combos, UI clicks">
                       <Slider value={muteAll ? 0 : sfx} onChange={(v) => { setSfx(v); audio.setVolumes(masterVol/100, v/100, music/100, voiceVol/100, ambienceVol/100); audio.playReward(); }} />
                     </SettingRow>
-                    <SettingRow icon={MessageCircle} title="Voice announcer" desc="Epic combo callouts">
+                    <SettingRow icon={MessageCircle} title="Voice announcer" desc="Spoken combo callouts, using your device’s voice">
                       <Slider value={muteAll ? 0 : voiceVol} onChange={(v) => { setVoiceVol(v); audio.setVolumes(masterVol/100, sfx/100, music/100, v/100, ambienceVol/100); audio.announce('Voice active.'); }} />
                     </SettingRow>
-                    <SettingRow icon={Cloud} title="Ambience soundscape" desc="Background environments">
+                    <SettingRow icon={Cloud} title="Ambience" desc="A low background hum under the music">
                       <Slider value={muteAll ? 0 : ambienceVol} onChange={(v) => { setAmbienceVol(v); audio.setVolumes(masterVol/100, sfx/100, music/100, voiceVol/100, v/100); }} />
                     </SettingRow>
                     
                     <div className="h-px bg-surface-soft my-4" />
 
-                    <SettingRow icon={Volume2} title="Music enabled" desc="Toggle all background music">
+                    <SettingRow icon={Volume2} title="Music" desc="Turn background music on or off">
                         <Toggle enabled={!muteAll && music > 0} onChange={(v) => { if (v) { setMusic(60); audio.setVolumes(masterVol/100, sfx/100, 0.6, voiceVol/100, ambienceVol/100); } else { setMusic(0); audio.setVolumes(masterVol/100, sfx/100, 0, voiceVol/100, ambienceVol/100); } audio.playTap(); }} color="nx-cyan" />
                     </SettingRow>
 
-                    <SettingRow icon={Eye} title="Music theme" desc="Generative OS Tracks">
+                    <SettingRow icon={Eye} title="Music style" desc="Changes the key, tempo and sound of the music">
                       <select 
                         aria-label="Music theme"
-                        value={musicTheme}
+                        value={(MUSIC_THEMES as readonly string[]).includes(musicTheme) ? musicTheme : 'Block Forge Anthem'}
                         onChange={(e) => { 
                             setMusicTheme(e.target.value); 
                             audio.setMusicTheme(e.target.value); 
@@ -476,60 +466,40 @@ export default function SettingsSystem({ onClose }: { onClose?: () => void }) {
                         }}
                         className="bg-surface-soft border border-line text-ink text-sm rounded-lg py-1.5 px-3 focus:outline-none focus:border-ink"
                       >
-                         <option>Block Forge Anthem</option>
-                         <option>Cyber Neon Pack</option>
-                         <option>Retro Arcade Pack</option>
-                         <option>Royal Gold Pack</option>
-                         <option>Space Nexus Pack</option>
-                         <option>Winter Festival Pack</option>
-                         <option>Desert Forge Pack</option>
-                         <option>Lo-Fi Study Pack</option>
-                         <option>Orchestra Legends Pack</option>
+                         {MUSIC_THEMES.map(t => <option key={t}>{t}</option>)}
                       </select>
                     </SettingRow>
 
                     <div className="h-px bg-surface-soft my-4" />
 
-                    <SettingRow icon={Settings} title="Dynamic adaptive music" desc="Music changes in real-time based on gameplay">
+                    <SettingRow icon={Settings} title="Music follows the game" desc="Adds drums and layers as combos build and the board fills">
                       <Toggle enabled={dynamicMusic} onChange={(v) => { setDynamicMusic(v); audio.setDynamicMusic(v); audio.playTap(); }} color="nx-cyan" />
                     </SettingRow>
-                    <SettingRow icon={Headphones} title="Headphone enhancement mode" desc="Immersive stereo width and punchy bass for headphones">
-                      <Toggle enabled={headphoneMode} onChange={(v) => { setHeadphoneMode(v); audio.setHeadphoneMode(v); audio.playTap(); }} color="nx-cyan" />
-                    </SettingRow>
-                    <SettingRow icon={Battery} title="Low battery audio mode" desc="Battery efficient playback">
-                      <Toggle enabled={lowBatteryAudio} onChange={(v) => { setLowBatteryAudio(v); audio.setLowBatteryAudio(v); audio.playTap(); }} color="nx-cyan" />
-                    </SettingRow>
-                    <SettingRow icon={Cloud} title="Calm only mode" desc="Soft focus loop for thoughtful play">
+                    <SettingRow icon={Cloud} title="Calm music" desc="Only the soft background hum, no melody (uses the ambience volume)">
                       <Toggle enabled={calmOnlyMode} onChange={(v) => { setCalmOnlyMode(v); setHighEnergyMode(false); audio.setCalmOnlyMode(v); audio.setHighEnergyMode(false); audio.playTap(); }} color="nx-cyan" />
                     </SettingRow>
-                    <SettingRow icon={Flame} title="High energy mode" desc="Fast BPM urgency soundtrack">
+                    <SettingRow icon={Flame} title="Faster music" desc="Plays the music at a faster tempo">
                       <Toggle enabled={highEnergyMode} onChange={(v) => { setHighEnergyMode(v); setCalmOnlyMode(false); audio.setHighEnergyMode(v); audio.setCalmOnlyMode(false); audio.playTap(); }} color="nx-cyan" />
-                    </SettingRow>
-                    <SettingRow icon={RefreshCw} title="Shuffle soundtrack mode" desc="Avoid listener fatigue with smart variations">
-                      <Toggle enabled={shuffleSoundtrack} onChange={(v) => { setShuffleSoundtrack(v); audio.setShuffleSoundtrack(v); audio.playTap(); }} color="nx-cyan" />
                     </SettingRow>
 
                     <div className="h-px bg-surface-soft my-4" />
 
-                    <SettingRow icon={VolumeX} title="Mute all" desc="Instantly silence game">
+                    <SettingRow icon={VolumeX} title="Mute all" desc="Silence every sound">
                       <Toggle enabled={muteAll} onChange={(v) => { setMuteAll(v); audio.setVolumes(v ? 0 : masterVol/100, sfx/100, music/100, voiceVol/100, ambienceVol/100); if (!v) audio.playClear(2); }} color="nx-cyan" />
                     </SettingRow>
-                    <SettingRow icon={Moon} title="Night mode EQ" desc="Dims high audio frequencies">
+                    <SettingRow icon={Moon} title="Night mode EQ" desc="Cuts high notes and softens line clears for quiet listening">
                       <Toggle enabled={nightMode} onChange={(v) => { setNightMode(v); audio.setNightMode(v); audio.playClear(2); }} color="nx-cyan" />
                     </SettingRow>
-                    <SettingRow icon={Zap} title="Bass boost" desc="Enhances low-end frequencies">
+                    <SettingRow icon={Zap} title="Bass boost" desc="Louder low notes">
                       <Toggle enabled={bassBoost} onChange={(v) => { setBassBoost(v); audio.setBassBoost(v); audio.playClear(2); }} color="nx-cyan" />
                     </SettingRow>
-                    <SettingRow icon={Globe2} title="Headphone spatial mode" desc="Engaging 3D sound swirl">
+                    <SettingRow icon={Globe2} title="Spatial sound" desc="Sound drifts slowly between left and right. Best with headphones">
                       <Toggle enabled={spatialMode} onChange={(v) => { setSpatialMode(v); audio.setSpatialMode(v); audio.playTap(); }} color="nx-cyan" />
                     </SettingRow>
-                    <SettingRow icon={MonitorPlay} title="Streamer safe mode" desc="Ducks music, forces voice off">
+                    <SettingRow icon={MonitorPlay} title="Streamer safe mode" desc="Halves music volume and turns the voice announcer off">
                       <Toggle enabled={streamerSafe} onChange={(v) => { setStreamerSafe(v); audio.setStreamerSafe(v); audio.playTap(); }} color="nx-cyan" />
                     </SettingRow>
-                    <SettingRow icon={Volume2} title="Mono audio" desc="Combine left and right channels">
-                      <Toggle enabled={monoAudio} onChange={(v) => { setMonoAudio(v); audio.setMonoAudio(v); audio.playTap(); }} color="nx-cyan" />
-                    </SettingRow>
-                    <SettingRow icon={Eye} title="Low distraction mode" desc="Quieter notifications and clears">
+                    <SettingRow icon={Eye} title="Low distraction mode" desc="Quieter line-clear sounds">
                       <Toggle enabled={lowDistraction} onChange={(v) => { setLowDistraction(v); audio.setLowDistraction(v); audio.playTap(); }} color="nx-cyan" />
                     </SettingRow>
                   </div>
@@ -617,17 +587,11 @@ export default function SettingsSystem({ onClose }: { onClose?: () => void }) {
                     
                     <h4 className="text-[13px] font-bold text-ink-muted pl-1 pb-1">Sound accessibility</h4>
                     
-                    <SettingRow icon={Activity} title="Reduce intense frequencies" desc="Softer treble and high notes">
-                      <Toggle enabled={reduceIntenseFreq} onChange={(v) => { setReduceIntenseFreq(v); audio.setReduceIntenseFreq(v); audio.playTap(); }} color="nx-magenta" />
-                    </SettingRow>
-                    <SettingRow icon={Cloud} title="Soft sensory mode" desc="Calmer mix for sensory overload">
+                    <SettingRow icon={Cloud} title="Soft sensory mode" desc="No drums, and softer melody notes">
                       <Toggle enabled={softSensory} onChange={(v) => { setSoftSensory(v); audio.setSoftSensory(v); audio.playTap(); }} color="nx-magenta" />
                     </SettingRow>
-                    <SettingRow icon={Volume1} title="Lower bass mode" desc="Reduces sub-bass intensities">
+                    <SettingRow icon={Volume1} title="Lower bass" desc="Quieter low notes. Overrides bass boost">
                       <Toggle enabled={lowerBass} onChange={(v) => { setLowerBass(v); audio.setLowerBass(v); audio.playTap(); }} color="nx-magenta" />
-                    </SettingRow>
-                    <SettingRow icon={Radio} title="Mono audio (accessibility)" ariaLabel="Mono Audio (Accessibility)" desc="Force all audio to mono channel">
-                      <Toggle enabled={monoAudio} onChange={(v) => { setMonoAudio(v); audio.setMonoAudio(v); audio.playTap(); }} color="nx-magenta" />
                     </SettingRow>
                   </div>
                 </section>

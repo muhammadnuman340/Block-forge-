@@ -203,7 +203,7 @@ export const TopHud = ({ gameMode, gridSize, onOpenSettings, activeTargetPowerUp
                     <div className="w-[120%] flex flex-col gap-1 mt-2 relative mb-1">
                         <div className={cn("flex justify-between w-full items-center", sessionTime <= 15 && "")}>
                             <span className={cn("text-[13px] font-black flex items-center gap-1", sessionTime <= 15 ? "text-danger" : "text-ink")}>
-                                <Timer className="w-3 h-3" /> {gameMode === 'time_attack' ? 'Blitz clock' : 'tournament'}
+                                <Timer className="w-3 h-3" /> Time left
                             </span>
                             <span className={cn("text-xs tabular-nums font-black", sessionTime <= 15 ? "text-danger" : "text-ink")}>
                                 {formatTime(sessionTime)}
@@ -349,7 +349,7 @@ export const TopHud = ({ gameMode, gridSize, onOpenSettings, activeTargetPowerUp
                 <div className="flex items-center gap-1.5 bg-surface-soft border border-line rounded-xl px-3 py-1.5 transition-all">
                     <Trophy className="w-4 h-4 text-ink" />
                     <span className="text-[13px] font-black text-ink">
-                        Tournament
+                        Weekly
                     </span>
                 </div>
             ) : gameMode === 'ghost' ? (
@@ -377,13 +377,13 @@ export const TopHud = ({ gameMode, gridSize, onOpenSettings, activeTargetPowerUp
                 </div>
             ) : gameMode === 'event' ? (
                 <div className="flex flex-col items-end bg-surface-soft border border-line rounded-xl px-3 py-1.5">
-                    <span className="text-[13px] font-black text-ink">Neon clash</span>
-                    <span className="text-[13px] tabular-nums font-bold text-ink">+{matchEventTokens}/{MAX_EVENT_TOKENS_PER_MATCH} TOKENS</span>
+                    <span className="text-[13px] font-black text-ink">Token hunt</span>
+                    <span className="text-[13px] tabular-nums font-bold text-ink">{matchEventTokens} of {MAX_EVENT_TOKENS_PER_MATCH} tokens</span>
                 </div>
             ) : gameMode === 'hardcore' ? (
                 <div className="flex items-center gap-1.5 bg-danger/10 border border-danger rounded-xl px-3 py-1.5">
                     <Skull className="w-4 h-4 text-danger" />
-                    <span className="text-[13px] font-black text-danger">Hardcore 2x</span>
+                    <span className="text-[13px] font-black text-danger">Hardcore ×2</span>
                 </div>
             ) : (
             <div className={cn(

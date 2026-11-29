@@ -260,10 +260,10 @@ export const HoldSlotWidget = React.memo(
             'rounded-2xl border border-line bg-surface-soft flex items-center justify-center gap-1.5 text-ink-muted',
             compact ? 'w-12 h-12 flex-col' : 'w-full py-3 px-3'
           )}
-          title="Hold disabled in competitive/hardcore modes"
+          title="Hold is off in this mode"
         >
           <Lock className="w-3.5 h-3.5" />
-          <span className="text-[13px] tabular-nums font-bold">Locked</span>
+          <span className="text-[13px] tabular-nums font-bold">Off</span>
         </div>
       );
     }

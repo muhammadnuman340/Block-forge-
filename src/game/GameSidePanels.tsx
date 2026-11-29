@@ -15,7 +15,7 @@ function cn(...inputs: ClassValue[]) {
 
 const MODE_NAMES: Record<string, string> = {
   classic: 'Classic', endless: 'Endless', zen: 'Zen', time_attack: 'Blitz', survival: 'Survival',
-  level: 'Campaign', campaign: 'Campaign', ghost: 'Ghost rival', event: 'Neon clash', weekly: 'Tournament',
+  level: 'Campaign', campaign: 'Campaign', ghost: 'Ghost rival', event: 'Token hunt', weekly: 'Tournament',
   daily: 'Daily', puzzle: 'Puzzle lab', dna: 'DNA lab', hardcore: 'Hardcore',
 };
 
@@ -199,7 +199,7 @@ export const RightToolsPanel = ({
             ) : (
                 <div className="text-[13px] text-ink-muted flex items-center gap-2 py-2">
                     <Lock className="w-4 h-4 text-danger shrink-0" />
-                    <span>{gameMode === 'hardcore' ? 'Disabled in Hardcore' : 'Locked in Competitive'}</span>
+                    <span>{gameMode === 'hardcore' ? 'Off in Hardcore' : 'Off in the daily challenge'}</span>
                 </div>
             )}
         </div>

@@ -1807,6 +1807,21 @@ export function clearIsolatedSession(
   }
 }
 
+/**
+ * Reads a saved game without consuming it. loadIsolatedSession removes the saved copy (the game
+ * re-saves as you play), so screens that only want to know whether a game can be resumed must
+ * use this instead, or the save is lost before the player gets to it.
+ */
+export function peekIsolatedSession(
+  storage: Pick<Storage, 'getItem'> | null | undefined,
+  gameMode: string,
+  gridSize: number
+): SavedGameSession | null {
+  if (!storage || typeof storage.getItem !== 'function') return null;
+  const readOnly = { getItem: (k: string) => storage.getItem(k), removeItem: () => {} };
+  return loadIsolatedSession(readOnly, gameMode, gridSize);
+}
+
 export function loadIsolatedSession(
   storage: Pick<Storage, 'getItem' | 'removeItem'> | null | undefined,
   gameMode: string,

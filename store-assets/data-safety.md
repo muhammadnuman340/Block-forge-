@@ -7,7 +7,7 @@ and `public/privacy.html`. Update both if ads, purchases or online features are 
 | --- | --- |
 | Does your app collect or share any of the required user data types? | **No** |
 | Is all of the user data collected by your app encrypted in transit? | Not applicable (nothing is sent) |
-| Do you provide a way for users to request that their data is deleted? | Yes: Settings → Account & Privacy → Reset progress erases everything on the device |
+| Do you provide a way for users to request that their data is deleted? | Yes: Settings → Progress and privacy → Reset progress erases everything on the device |
 | Privacy policy URL | Host `public/privacy.html` at a public address (for example your website) and paste that URL |
 
 Why "No": all progress (scores, coins, settings, missions, achievements, recent games, player

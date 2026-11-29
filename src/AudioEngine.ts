@@ -1,5 +1,15 @@
 import { Capacitor } from '@capacitor/core';
 import { Haptics, ImpactStyle, NotificationType } from '@capacitor/haptics';
+/** Music themes the sequencer really plays differently. */
+export const MUSIC_THEMES = [
+  'Block Forge Anthem',
+  'Cyber Neon Pack',
+  'Retro Arcade Pack',
+  'Space Nexus Pack',
+  'Desert Forge Pack',
+  'Lo-Fi Study Pack',
+] as const;
+
 export class AudioEngine {
   private ctx: AudioContext | null = null;
   private masterGain: GainNode | null = null;
@@ -26,15 +36,10 @@ export class AudioEngine {
   private bassBoostEnabled = false;
   private spatialEnabled = false;
   private streamerSafeEnabled = false;
-  private monoAudioEnabled = false;
 
   private dynamicMusicEnabled = true;
-  private lowBatteryAudioEnabled = false;
   private calmOnlyModeEnabled = false;
   private highEnergyModeEnabled = false;
-  private shuffleSoundtrackEnabled = false;
-  private headphoneModeEnabled = false;
-  private reduceIntenseFreqEnabled = false;
   private softSensoryEnabled = false;
   private lowerBassEnabled = false;
 
@@ -136,24 +141,20 @@ export class AudioEngine {
      this.musicVol = getStoredNum('nx_opt_music', 30) / 100;
      this.voiceVol = getStoredNum('nx_opt_voice', 100) / 100;
      this.ambienceVol = getStoredNum('nx_opt_ambience', 20) / 100;
-     this.currentMusicTheme = getStoredStr('nx_opt_theme', 'Block Forge Anthem');
+     const storedTheme = getStoredStr('nx_opt_theme', 'Block Forge Anthem');
+     this.currentMusicTheme = (MUSIC_THEMES as readonly string[]).includes(storedTheme) ? storedTheme : 'Block Forge Anthem';
      this.nightModeEnabled = this.safeGetItem('nx_opt_nightMode') === 'true';
      this.bassBoostEnabled = this.safeGetItem('nx_opt_bassBoost') === 'true';
      this.spatialEnabled = this.safeGetItem('nx_opt_spatialMode') === 'true';
      this.streamerSafeEnabled = this.safeGetItem('nx_opt_streamerSafe') === 'true';
-     this.monoAudioEnabled = this.safeGetItem('nx_opt_monoAudio') === 'true';
      this.lowDistraction = this.safeGetItem('nx_opt_lowDistraction') === 'true';
      
      this.hapticIntensity = getStoredNum('nx_opt_haptics', 80);
      this.touchVibrationEnabled = this.safeGetItem('nx_opt_touchVibration') !== 'false';
      
      this.dynamicMusicEnabled = this.safeGetItem('nx_opt_dynamicMusic') !== 'false'; // default true
-     this.lowBatteryAudioEnabled = this.safeGetItem('nx_opt_lowBatteryAudio') === 'true';
      this.calmOnlyModeEnabled = this.safeGetItem('nx_opt_calmOnlyMode') === 'true';
      this.highEnergyModeEnabled = this.safeGetItem('nx_opt_highEnergyMode') === 'true';
-     this.shuffleSoundtrackEnabled = this.safeGetItem('nx_opt_shuffleSoundtrack') === 'true';
-     this.headphoneModeEnabled = this.safeGetItem('nx_opt_headphoneMode') === 'true';
-     this.reduceIntenseFreqEnabled = this.safeGetItem('nx_opt_reduceIntenseFreq') === 'true';
      this.softSensoryEnabled = this.safeGetItem('nx_opt_softSensory') === 'true';
      this.lowerBassEnabled = this.safeGetItem('nx_opt_lowerBass') === 'true';
   }
@@ -178,12 +179,10 @@ export class AudioEngine {
 
       this.nightModeFilter = this.ctx.createBiquadFilter();
       this.nightModeFilter.type = 'lowpass';
-      this.nightModeFilter.frequency.value = this.nightModeEnabled ? 1500 : 20000;
 
       this.bassBoostFilter = this.ctx.createBiquadFilter();
       this.bassBoostFilter.type = 'lowshelf';
       this.bassBoostFilter.frequency.value = 150;
-      this.bassBoostFilter.gain.value = this.bassBoostEnabled ? 6 : 0;
 
       this.spatialPanner = this.ctx.createStereoPanner();
       this.spatialPanner.pan.value = 0; // Will be animated if spatial is enabled
@@ -207,6 +206,9 @@ export class AudioEngine {
       this.spatialPanner.connect(this.nightModeFilter);
       this.nightModeFilter.connect(this.masterCompressor);
       this.masterCompressor.connect(this.ctx.destination);
+
+      this.applyEq(true);
+      this.applySpatial();
 
       this.updateVolumes();
     }
@@ -234,28 +236,62 @@ export class AudioEngine {
     this.hapticsEnabled = enabled;
   }
   
-  public setMonoAudio(enabled: boolean) {
-     // A simple software toggle for Mono Audio isn't straightforward without a Splitter/Merger node chain
-     // But we will respect the conceptual setting. A true Flagship edition might implement real downmixing
-     // but since all synthesized sounds here are already centrally panned mono inherently, we just note it.
-  }
+
   
   public setNightMode(enabled: boolean) {
     this.nightModeEnabled = enabled;
-    if (this.nightModeFilter && this.ctx) {
-      this.nightModeFilter.frequency.setTargetAtTime(enabled ? 1500 : 20000, this.ctx.currentTime, 0.5);
-    }
+    this.applyEq();
   }
 
   public setBassBoost(enabled: boolean) {
     this.bassBoostEnabled = enabled;
-    if (this.bassBoostFilter && this.ctx) {
-       this.bassBoostFilter.gain.setTargetAtTime(enabled ? 8 : 0, this.ctx.currentTime, 0.5);
+    this.applyEq();
+  }
+
+  /**
+   * One place for the EQ so every switch survives a restart and they combine predictably:
+   * night mode cuts the treble above 1.5 kHz;
+   * low shelf = lower bass (-10 dB) wins over bass boost (+8 dB).
+   */
+  private applyEq(immediate = false) {
+    if (!this.ctx || !this.nightModeFilter || !this.bassBoostFilter) return;
+    const cutoff = this.nightModeEnabled ? 1500 : 20000;
+    const shelf = this.lowerBassEnabled ? -10 : this.bassBoostEnabled ? 8 : 0;
+    if (immediate) {
+      this.nightModeFilter.frequency.value = cutoff;
+      this.bassBoostFilter.gain.value = shelf;
+    } else {
+      this.nightModeFilter.frequency.setTargetAtTime(cutoff, this.ctx.currentTime, 0.3);
+      this.bassBoostFilter.gain.setTargetAtTime(shelf, this.ctx.currentTime, 0.3);
+    }
+  }
+
+  private spatialLfo: OscillatorNode | null = null;
+  private spatialDepth: GainNode | null = null;
+
+  /** Spatial sound: the whole mix drifts slowly left and right (one sweep every 8 s). */
+  private applySpatial() {
+    if (!this.ctx || !this.spatialPanner) return;
+    if (this.spatialEnabled && !this.spatialLfo) {
+      this.spatialLfo = this.ctx.createOscillator();
+      this.spatialLfo.frequency.value = 0.125;
+      this.spatialDepth = this.ctx.createGain();
+      this.spatialDepth.gain.value = 0.6;
+      this.spatialLfo.connect(this.spatialDepth);
+      this.spatialDepth.connect(this.spatialPanner.pan);
+      this.spatialLfo.start();
+    } else if (!this.spatialEnabled && this.spatialLfo) {
+      try { this.spatialLfo.stop(); } catch { /* already stopped */ }
+      try { this.spatialLfo.disconnect(); this.spatialDepth?.disconnect(); } catch { /* ignore */ }
+      this.spatialLfo = null;
+      this.spatialDepth = null;
+      this.spatialPanner.pan.value = 0;
     }
   }
 
   public setSpatialMode(enabled: boolean) {
     this.spatialEnabled = enabled;
+    this.applySpatial();
   }
 
   public setStreamerSafe(enabled: boolean) {
@@ -265,36 +301,23 @@ export class AudioEngine {
   public setDynamicMusic(enabled: boolean) {
      this.dynamicMusicEnabled = enabled;
   }
-  public setLowBatteryAudio(enabled: boolean) {
-     this.lowBatteryAudioEnabled = enabled;
-  }
+
   public setCalmOnlyMode(enabled: boolean) {
      this.calmOnlyModeEnabled = enabled;
   }
   public setHighEnergyMode(enabled: boolean) {
      this.highEnergyModeEnabled = enabled;
   }
-  public setShuffleSoundtrack(enabled: boolean) {
-     this.shuffleSoundtrackEnabled = enabled;
-  }
-  public setHeadphoneMode(enabled: boolean) {
-     this.headphoneModeEnabled = enabled;
-  }
-  public setReduceIntenseFreq(enabled: boolean) {
-     this.reduceIntenseFreqEnabled = enabled;
-     if (this.ctx && this.nightModeFilter) {
-         this.nightModeFilter.frequency.setTargetAtTime(enabled ? 8000 : (this.nightModeEnabled ? 1500 : 20000), this.ctx.currentTime, 0.5);
-     }
-  }
+
+
   public setSoftSensory(enabled: boolean) {
      this.softSensoryEnabled = enabled;
   }
   public setLowerBass(enabled: boolean) {
      this.lowerBassEnabled = enabled;
-     if (this.ctx && this.bassBoostFilter) {
-         this.bassBoostFilter.gain.setTargetAtTime(enabled ? -10 : (this.bassBoostEnabled ? 8 : 0), this.ctx.currentTime, 0.5);
-     }
+     this.applyEq();
   }
+
 
   public setMusicTheme(theme: string) {
     this.currentMusicTheme = theme;
@@ -509,7 +532,7 @@ export class AudioEngine {
               
               // Filter out intense highs if setting enabled
               let targetOsc: AudioNode = arpOsc;
-              if (this.reduceIntenseFreqEnabled || this.softSensoryEnabled) {
+              if (this.softSensoryEnabled) {
                   const lpFilter = this.ctx.createBiquadFilter();
                   lpFilter.type = 'lowpass';
                   lpFilter.frequency.value = 1000;
@@ -546,10 +569,6 @@ export class AudioEngine {
           beatGain.gain.exponentialRampToValueAtTime(0.1, time + 0.1);
           beatGain.gain.exponentialRampToValueAtTime(0.001, time + 0.4);
 
-          // Spatial swirling
-          if (this.spatialEnabled && this.spatialPanner) {
-              this.spatialPanner.pan.setTargetAtTime(Math.sin(time * 5), time, 0.1);
-          }
 
           beatOsc.connect(beatGain);
           beatGain.connect(this.musicGain);

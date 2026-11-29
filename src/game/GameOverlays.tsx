@@ -22,6 +22,8 @@ import { clsx, type ClassValue } from 'clsx';
 import { twMerge } from 'tailwind-merge';
 import { AnimatedCounter } from './GameVfx';
 import { getRankTier, getTacticalCoachFeedback, type MatchStats } from './GameTypes';
+import { BLITZ_DURATION_SECONDS, isCountdownMode } from '../GameEngine';
+import { formatTimeLeft, msUntilNextUtcDay } from '../EventsSystem';
 
 function cn(...inputs: ClassValue[]) {
   return twMerge(clsx(inputs));
@@ -29,7 +31,7 @@ function cn(...inputs: ClassValue[]) {
 
 const MODE_LABELS: Record<string, string> = {
   classic: 'Classic', endless: 'Endless', zen: 'Zen', time_attack: 'Blitz', survival: 'Survival',
-  level: 'Campaign', campaign: 'Campaign', ghost: 'Ghost rival', event: 'Neon clash', weekly: 'Tournament',
+  level: 'Campaign', campaign: 'Campaign', ghost: 'Ghost rival', event: 'Token hunt', weekly: 'Tournament',
   daily: 'Daily', puzzle: 'Puzzle lab', dna: 'DNA lab', hardcore: 'Hardcore',
 };
 
@@ -55,6 +57,8 @@ export interface GameOverModalProps {
   onRetry: () => void;
   onGoBack: () => void;
   gridSize?: number;
+  /** Event tokens earned this game (Token hunt only). */
+  eventTokens?: number;
 }
 
 export const GameOverModal = React.memo((props: GameOverModalProps) => {
@@ -80,7 +84,14 @@ export const GameOverModal = React.memo((props: GameOverModalProps) => {
     onRetry,
     onGoBack,
     gridSize = 8,
+    eventTokens = 0,
   } = props;
+  const timeUp = isCountdownMode(gameMode) && sessionTime === 0;
+  // A failed puzzle or stage is not a moment to celebrate, even if the score is a record.
+  const failedGoal = (gameMode === 'puzzle' && puzzleStatus !== 'solved') || ((gameMode === 'level' || gameMode === 'campaign') && !campaignWon);
+  const showNewBest = Boolean(stats.isNewBest) && !failedGoal;
+  const playedSeconds = isCountdownMode(gameMode) ? Math.max(0, BLITZ_DURATION_SECONDS - sessionTime) : sessionTime;
+  const canContinue = continuesUsed < maxContinuesAllowed && !['daily', 'puzzle', 'hardcore'].includes(gameMode) && !timeUp && !campaignWon;
 
   const rankTier = getRankTier(score);
   const rankName = rankTier.name.charAt(0) + rankTier.name.slice(1).toLowerCase();
@@ -120,23 +131,23 @@ export const GameOverModal = React.memo((props: GameOverModalProps) => {
             tabIndex={-1}
             role="dialog"
             aria-modal="true"
-            aria-label="Game Over Summary"
+            aria-labelledby="game-over-title"
             initial={{ scale: 0.94, y: 24 }}
             animate={{ scale: 1, y: 0 }}
             transition={{ type: 'spring', stiffness: 420, damping: 28 }}
             className="w-full max-w-sm bg-surface border border-line rounded-3xl p-6 relative overflow-hidden focus:outline-none max-h-[92vh] overflow-y-auto thin-scrollbar"
           >
-            {stats.isNewBest && (
+            {showNewBest && (
               <div className="nx-stage -mx-6 -mt-6 mb-5 px-6 pt-6 pb-5 rounded-t-3xl flex items-center justify-center">
                 <span className="bg-surface text-ink font-display font-extrabold text-base px-3 py-1 rounded-xl border-2 border-ink">New best</span>
               </div>
             )}
 
             <div className="relative z-10 flex flex-col items-center">
-              <h2 className="text-[28px] leading-tight font-black font-display text-ink mb-1 text-center">
+              <h2 id="game-over-title" className="text-[28px] leading-tight font-black font-display text-ink mb-1 text-center">
                 {gameMode === 'daily'
                   ? 'Daily complete'
-                  : gameMode === 'time_attack' && sessionTime === 0
+                  : timeUp
                     ? "Time's up"
                     : gameMode === 'level' || gameMode === 'campaign'
                       ? campaignWon
@@ -146,7 +157,7 @@ export const GameOverModal = React.memo((props: GameOverModalProps) => {
                         ? puzzleStatus === 'solved'
                           ? `Puzzle ${puzzleStage} solved`
                           : 'Puzzle not solved'
-                        : stats.isNewBest
+                        : showNewBest
                           ? 'You beat your best'
                           : 'No more moves'}
               </h2>
@@ -159,7 +170,9 @@ export const GameOverModal = React.memo((props: GameOverModalProps) => {
                     ? campaignWon
                       ? `You reached the target of ${campaignTargetScore.toLocaleString()}.`
                       : `The target was ${campaignTargetScore.toLocaleString()} points.`
-                    : 'None of your pieces fit on the board.'}
+                    : timeUp
+                      ? 'The 3-minute clock ran out.'
+                      : 'None of your pieces fit on the board.'}
               </p>
 
               {/* Score */}
@@ -186,44 +199,50 @@ export const GameOverModal = React.memo((props: GameOverModalProps) => {
                 </div>
                 <div>
                   <dt className="text-[13px] text-ink-muted">Time</dt>
-                  <dd className="font-display text-xl font-extrabold tabular-nums">{Math.floor(sessionTime / 60)}:{String(sessionTime % 60).padStart(2, '0')}</dd>
+                  <dd className="font-display text-xl font-extrabold tabular-nums">{Math.floor(playedSeconds / 60)}:{String(playedSeconds % 60).padStart(2, '0')}</dd>
                 </div>
               </dl>
 
               <p className="w-full text-[14px] text-ink leading-relaxed mb-5 flex gap-2">
                 <Sparkles className="w-4 h-4 mt-0.5 shrink-0" aria-hidden="true" />
-                <span>{getTacticalCoachFeedback(stats, overdriveActivations)}</span>
+                <span>{getTacticalCoachFeedback(stats, overdriveActivations, gameMode)}</span>
               </p>
+              {gameMode === 'event' && (
+                <p className="w-full -mt-2 mb-5 text-[14px] text-ink flex items-center gap-2">
+                  <span className="px-2.5 min-h-[26px] inline-flex items-center rounded-full bg-mint-soft text-mint-ink font-semibold tabular-nums">+{eventTokens} tokens</span>
+                  <span className="text-ink-muted">Spend them in the Store, under Token shop.</span>
+                </p>
+              )}
 
               {/* Primary Actions */}
               <div className="w-full flex flex-col gap-2.5">
-                {continuesUsed < maxContinuesAllowed &&
-                  gameMode !== 'daily' &&
-                  gameMode !== 'puzzle' &&
-                  !campaignWon && (
+                {canContinue && (
                     <button
+                      type="button"
                       onClick={onRevive}
-                      className="w-full min-h-[52px] rounded-xl font-display font-bold text-white transition-colors flex items-center justify-center gap-2 border border-success bg-success"
+                      className="w-full min-h-[52px] rounded-xl font-display font-bold text-ink bg-accent-soft border-[1.5px] border-ink hover:bg-accent transition-colors flex items-center justify-center gap-2"
                     >
-                      <Zap className="w-4 h-4" />
-                      Continue (clears the centre)
+                      <Zap className="w-4 h-4" aria-hidden="true" />
+                      Continue (clears the middle)
                     </button>
                   )}
                 {(gameMode === 'level' || gameMode === 'campaign') && campaignWon && (
                   <button
                     onClick={onNextCampaignStage}
-                    className="w-full py-3.5 rounded-xl bg-success hover:bg-success font-black text-white text-base tracking-wide transition-all flex items-center justify-center gap-2 hover:text-ink hover:text-white"
+                    type="button"
+                    className="w-full min-h-[52px] rounded-xl bg-ink hover:bg-[#2a2a2a] font-display font-bold text-white text-lg transition-colors flex items-center justify-center gap-2"
                   >
-                    <CheckCircle2 className="w-5 h-5" />
+                    <CheckCircle2 className="w-5 h-5" aria-hidden="true" />
                     Play next stage
                   </button>
                 )}
                 {gameMode === 'puzzle' && puzzleStatus === 'solved' && (
                   <button
                     onClick={onNextPuzzleStage}
-                    className="w-full py-3.5 rounded-xl bg-ink hover:bg-ink font-black text-white text-base tracking-wide transition-all flex items-center justify-center gap-2 hover:text-ink hover:text-white"
+                    type="button"
+                    className="w-full min-h-[52px] rounded-xl bg-ink hover:bg-[#2a2a2a] font-display font-bold text-white text-lg transition-colors flex items-center justify-center gap-2"
                   >
-                    <CheckCircle2 className="w-5 h-5" />
+                    <CheckCircle2 className="w-5 h-5" aria-hidden="true" />
                     Next puzzle
                   </button>
                 )}
@@ -234,14 +253,14 @@ export const GameOverModal = React.memo((props: GameOverModalProps) => {
                   >
                     <Repeat className="w-5 h-5" />
                     {gameMode === 'weekly'
-                      ? 'Retry (1 ticket)'
+                      ? 'Play again (1 ticket)'
                       : gameMode === 'puzzle'
                         ? 'Reset puzzle'
                         : 'Play again'}
                   </button>
                 ) : (
                   <div className="w-full py-3.5 bg-accent-soft border border-line rounded-xl flex items-center justify-center gap-2 text-ink font-bold text-sm">
-                    Daily attempt completed
+                    Next daily in {formatTimeLeft(msUntilNextUtcDay()).replace(' left', '')}
                   </div>
                 )}
 

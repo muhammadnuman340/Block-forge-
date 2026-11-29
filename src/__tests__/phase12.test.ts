@@ -131,3 +131,32 @@ test('Phase 12: no invented content on Store, Tournaments, modes and menu', () =
   assert.equal(modals.includes('SpinView'), false, 'unreachable lucky spin removed');
   assert.equal(modals.includes('SocialView'), false, 'fake friends list removed');
 });
+
+test('Phase 12: the menu can check for a saved game without deleting it', async () => {
+  const { peekIsolatedSession, loadIsolatedSession, getSessionStorageKey } = await import('../GameEngine');
+  const store = new MemoryStorage();
+  const grid = Array.from({ length: 8 }, () => Array(8).fill(0));
+  store.setItem(getSessionStorageKey('endless', 8), JSON.stringify({ gameMode: 'endless', gridSize: 8, grid, score: 321, blocksInTray: [] }));
+  assert.equal(peekIsolatedSession(store, 'endless', 8)?.score, 321);
+  assert.equal(peekIsolatedSession(store, 'endless', 8)?.score, 321, 'peeking twice still finds it');
+  assert.equal(loadIsolatedSession(store, 'endless', 8)?.score, 321, 'the game can still resume it');
+});
+
+test('Phase 12: audio settings left in Settings each change the sound', () => {
+  const settings = src('SettingsSystem.tsx');
+  const engine = src('AudioEngine.ts');
+  // Removed because they changed nothing measurable (checked with an analyser on the game's output)
+  for (const gone of ['Mono audio', 'Headphone enhancement', 'Low battery audio', 'Shuffle soundtrack', 'Reduce intense frequencies']) {
+    assert.equal(settings.includes(gone), false, `"${gone}" was a no-op and is removed`);
+  }
+  // EQ is applied at start-up from saved settings, not only when a switch is flipped
+  assert.ok(engine.includes('this.applyEq(true)'));
+  assert.ok(engine.includes('this.lowerBassEnabled ? -10'));
+  // Spatial sound is a real stereo sweep
+  assert.ok(engine.includes('this.spatialDepth.connect(this.spatialPanner.pan)'));
+});
+
+test('Phase 12: timed modes start with the clock at 3:00, not 0:00', () => {
+  const board = src('GameBoard.tsx');
+  assert.ok(board.includes('useState(() => getInitialSessionTime(gameMode))'), 'Blitz and the weekly tournament must not end on the first render');
+});
