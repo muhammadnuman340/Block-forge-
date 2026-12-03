@@ -218,7 +218,8 @@ export default function MainMenuUltra({ onOpenSettings, onPlayGame }: MainMenuPr
   const bestScore = bestScoreVal > 0 ? bestScoreVal.toLocaleString() : '0';
   // Days claimed in a row (0 when the streak lapsed or nothing has been claimed yet)
   const streakCount = dailyStreak.lapsed ? 0 : Math.max(0, dailyStreak.day - 1);
-  const rankProgress = getRankProgress(bestScoreVal);
+  // Badge comes from the best score on any board, the same as the Ranks screen
+  const rankProgress = getRankProgress(getBestScore());
   // The inbox dot only shows while the welcome gift is still unclaimed.
   const hasUnreadGift = (() => {
     try { return localStorage.getItem('nx_claimed_reward_inbox_gift_1') !== 'true'; } catch { return false; }
@@ -272,7 +273,7 @@ export default function MainMenuUltra({ onOpenSettings, onPlayGame }: MainMenuPr
             >
                <div className="relative w-8 h-8 sm:w-9 sm:h-9 rounded-xl p-[1.5px] shrink-0 bg-ink">
                   <div className="w-full h-full bg-surface rounded-[10px] flex items-center justify-center relative overflow-hidden">
-                     <span className="font-display font-black text-xs sm:text-sm tracking-tight text-ink">
+                     <span className="font-display font-black text-[13px] sm:text-sm tracking-tight text-ink">
                         N<span className="text-ink">X</span>
                      </span>
                   </div>
@@ -283,7 +284,7 @@ export default function MainMenuUltra({ onOpenSettings, onPlayGame }: MainMenuPr
 
                <div className="flex flex-col items-start min-w-0">
                   <div className="flex items-center gap-1.5">
-                     <span className="text-ink font-display font-bold text-xs sm:text-sm tracking-tight truncate max-w-[84px] sm:max-w-[130px]">
+                     <span className="text-ink font-display font-bold text-[13px] sm:text-sm tracking-tight truncate max-w-[84px] sm:max-w-[130px]">
                         {username}
                      </span>
                   </div>
@@ -306,17 +307,17 @@ export default function MainMenuUltra({ onOpenSettings, onPlayGame }: MainMenuPr
                >
                   <div className="flex items-center gap-1" title="Coins">
                      <Hexagon className="w-3.5 h-3.5 text-tangerine fill-tangerine shrink-0" aria-hidden="true" />
-                     <span className="text-ink text-[13px] sm:text-xs tabular-nums font-bold tabular-nums">{coins}</span>
+                     <span className="text-ink text-[13px] sm:text-[13px] tabular-nums font-bold tabular-nums">{coins}</span>
                   </div>
                   <div className="w-px h-3.5 bg-surface-soft" />
                   <div className="flex items-center gap-1" title="Gems">
                      <Gem className="w-3.5 h-3.5 text-sky fill-sky shrink-0" aria-hidden="true" />
-                     <span className="text-ink text-[13px] sm:text-xs tabular-nums font-bold tabular-nums">{gems}</span>
+                     <span className="text-ink text-[13px] sm:text-[13px] tabular-nums font-bold tabular-nums">{gems}</span>
                   </div>
                   <div className="hidden xs:block w-px h-3.5 bg-surface-soft" />
                   <div className="hidden xs:flex items-center gap-1" title="Tickets">
                      <Ticket className="w-3.5 h-3.5 text-ink shrink-0" />
-                     <span className="text-ink text-[13px] sm:text-xs tabular-nums font-bold tabular-nums">{tickets}</span>
+                     <span className="text-ink text-[13px] sm:text-[13px] tabular-nums font-bold tabular-nums">{tickets}</span>
                   </div>
                </button>
 
@@ -487,7 +488,7 @@ export default function MainMenuUltra({ onOpenSettings, onPlayGame }: MainMenuPr
                            <div className={`w-10 h-10 rounded-xl flex items-center justify-center mb-1.5 ${action.tile}`}>
                               <action.icon className="w-5 h-5" aria-hidden="true" />
                            </div>
-                           <span className="font-display text-ink font-bold text-[13px] sm:text-xs tracking-tight leading-tight">
+                           <span className="font-display text-ink font-bold text-[13px] sm:text-[13px] tracking-tight leading-tight">
                               {action.label}
                            </span>
                            <span className="tabular-nums text-[13px] font-semibold text-ink-muted mt-0.5 truncate max-w-full">
@@ -517,8 +518,8 @@ export default function MainMenuUltra({ onOpenSettings, onPlayGame }: MainMenuPr
                            <Crown className="w-4 h-4 text-ink fill-ink" />
                         </div>
                         <div className="flex flex-col min-w-0">
-                           <span className="font-display font-black text-xs text-ink truncate">
-                              Forge Pass
+                           <span className="font-display font-black text-[13px] text-ink truncate">
+                              Forge pass
                            </span>
                            <span className="text-[13px] text-ink tabular-nums tabular-nums truncate">
                               Tier {passTier} • {xp} XP
@@ -603,7 +604,7 @@ export default function MainMenuUltra({ onOpenSettings, onPlayGame }: MainMenuPr
                                  <h3 className="font-display text-ink font-black text-xl sm:text-2xl tracking-tight">
                                     {CAROUSEL_CARDS[carouselIndex].title}
                                  </h3>
-                                 <p className="text-ink font-medium text-xs mt-0.5 flex items-center gap-1">
+                                 <p className="text-ink font-medium text-[13px] mt-0.5 flex items-center gap-1">
                                     <span>Open now</span>
                                     <ChevronRight className="w-3.5 h-3.5 text-ink group-hover:translate-x-0.5 transition-transform" />
                                  </p>

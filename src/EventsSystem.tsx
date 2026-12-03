@@ -59,7 +59,7 @@ const EventCard = ({
       </div>
       <div className="flex-1 min-w-0">
         <div className="flex items-center justify-between gap-2">
-          <span className={`text-[12px] font-semibold px-2 leading-[20px] rounded-full ${TONE[tone]}`}>{tag}</span>
+          <span className={`text-[13px] font-semibold px-2 leading-[20px] rounded-full ${TONE[tone]}`}>{tag}</span>
           <span className="text-[13px] font-semibold text-ink-muted tabular-nums">{timeLeft}</span>
         </div>
         <h3 className="font-display text-[18px] font-bold text-ink mt-1.5 leading-tight">{title}</h3>
@@ -148,7 +148,7 @@ export default function EventsSystem({ onPlayGame }: { onPlayGame?: (size: numbe
         Icon={Trophy}
         tag="Weekly"
         title="Weekly tournament"
-        body="A 3-minute run on this week's pieces. Rivals in the standings are simulated on this device."
+        body="A 3-minute run on this week's pieces. Your best is saved on this device; there is no online bracket."
         timeLeft={formatTimeLeft(msUntilNextUtcMonday(now))}
         status={
           <span className="inline-flex items-center gap-1.5 font-semibold tabular-nums">

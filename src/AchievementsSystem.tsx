@@ -470,7 +470,7 @@ export default function AchievementsSystem() {
                               </h3>
                               
                               <p className={cn(
-                                  "text-[13px] sm:text-xs mb-3 leading-snug break-words pr-2",
+                                  "text-[13px] sm:text-[13px] mb-3 leading-snug break-words pr-2",
                                   isSecretAndLocked ? "text-ink-muted" : "text-ink-muted font-medium"
                               )}>
                                   {isSecretAndLocked ? "Keep playing to discover how to unlock this hidden milestone." : ach.description}

@@ -118,13 +118,13 @@ export default function DailyRewardsSystem() {
                   'isBig' in reward && reward.isBig && !done && !isToday && 'border-ink'
                 )}
               >
-                <span className="text-[12px] font-semibold text-ink-muted">Day {i + 1}</span>
+                <span className={cn("text-[13px] font-semibold", isToday ? "text-ink" : "text-ink-muted")}>Day {i + 1}</span>
                 {done ? (
                   <Check className="w-5 h-5 my-1 text-ink" aria-hidden="true" />
                 ) : (
                   <RewardIcon type={reward.type} className={cn("w-5 h-5 my-1", isToday ? "text-ink" : reward.type === "gems" ? "text-sky-ink" : "text-tangerine-ink")} />
                 )}
-                <span className="text-[12px] font-bold text-ink tabular-nums leading-tight">
+                <span className="text-[13px] font-bold text-ink tabular-nums leading-tight">
                   {reward.amount >= 1000 ? `${reward.amount / 1000}k` : reward.amount}
                 </span>
               </li>

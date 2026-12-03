@@ -193,7 +193,7 @@ export const TopHud = ({ gameMode, gridSize, onOpenSettings, activeTargetPowerUp
                     
                         {/* Rank Badge */}
                         {gameMode !== 'zen' && (
-                        <div className="mt-1 mx-auto w-fit px-2.5 min-h-[22px] rounded-full border border-line bg-surface text-ink text-[12px] font-semibold flex items-center cursor-default">
+                        <div className="mt-1 mx-auto w-fit px-2.5 min-h-[22px] rounded-full border border-line bg-surface text-ink text-[13px] font-semibold flex items-center cursor-default">
                             {rank.name}
                         </div>
                         )}
@@ -206,7 +206,7 @@ export const TopHud = ({ gameMode, gridSize, onOpenSettings, activeTargetPowerUp
                             <span className={cn("text-[13px] font-black flex items-center gap-1", sessionTime <= 15 ? "text-danger" : "text-ink")}>
                                 <Timer className="w-3 h-3" /> Time left
                             </span>
-                            <span className={cn("text-xs tabular-nums font-black", sessionTime <= 15 ? "text-danger" : "text-ink")}>
+                            <span className={cn("text-[13px] tabular-nums font-black", sessionTime <= 15 ? "text-danger" : "text-ink")}>
                                 {formatTime(sessionTime)}
                             </span>
                         </div>
@@ -247,7 +247,7 @@ export const TopHud = ({ gameMode, gridSize, onOpenSettings, activeTargetPowerUp
                     <div className="w-[120%] flex flex-col gap-1 mt-2 relative mb-2">
                         <div className="flex justify-between w-full opacity-80 items-center">
                             <span className="text-[13px] font-black text-danger flex flex-row items-center gap-1">Survived</span>
-                            <span className="text-xs tabular-nums font-bold text-ink">{Math.floor(sessionTime / 60).toString().padStart(2, '0')}:{(sessionTime % 60).toString().padStart(2, '0')}</span>
+                            <span className="text-[13px] tabular-nums font-bold text-ink">{Math.floor(sessionTime / 60).toString().padStart(2, '0')}:{(sessionTime % 60).toString().padStart(2, '0')}</span>
                         </div>
                     </div>
                     )}
@@ -363,7 +363,7 @@ export const TopHud = ({ gameMode, gridSize, onOpenSettings, activeTargetPowerUp
                                 <Ghost className="w-3.5 h-3.5 text-ink" />
                                 <span className="text-[13px] font-black text-ink">Simulated ghost</span>
                             </div>
-                            <div className="text-xs tabular-nums font-black text-ink">
+                            <div className="text-[13px] tabular-nums font-black text-ink">
                                 {ghostScore.toLocaleString()} <span className={cn("text-[13px]", diff >= 0 ? "text-success" : "text-danger")}>({diff >= 0 ? `+${diff}` : diff})</span>
                             </div>
                         </div>

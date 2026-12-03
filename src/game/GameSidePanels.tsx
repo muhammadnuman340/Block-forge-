@@ -47,17 +47,17 @@ export const LeftStatusPanel = React.memo(({
                 <span className="text-[13px] tabular-nums font-bold text-ink-muted">This game</span>
                 <span className="text-[13px] tabular-nums font-black text-ink">{gridSize}×{gridSize}</span>
             </div>
-            <div className="flex items-center justify-between text-xs">
+            <div className="flex items-center justify-between text-[13px]">
                 <span className="text-ink-muted">Mode</span>
                 <span className="font-bold text-ink">{MODE_NAMES[gameMode] ?? gameMode}</span>
             </div>
-            <div className="flex items-center justify-between text-xs">
+            <div className="flex items-center justify-between text-[13px]">
                 <span className="text-ink-muted">Snap assist</span>
                 <span className={cn("tabular-nums text-[13px] font-bold flex items-center gap-1", canShowGhostPreview(gameMode) ? "text-success" : "text-danger")}>
                     <Magnet className="w-3 h-3" /> {canShowGhostPreview(gameMode) ? 'On' : 'Off'}
                 </span>
             </div>
-            <div className="flex items-center justify-between text-xs">
+            <div className="flex items-center justify-between text-[13px]">
                 <span className="text-ink-muted">Turns played</span>
                 <span className="tabular-nums font-bold text-ink tabular-nums">{turnsPlayed}</span>
             </div>
@@ -174,7 +174,7 @@ export const RightToolsPanel = ({
                             type="button"
                             onClick={handleTacticalHintOrPurge}
                             className={cn(
-                                "w-full min-h-[44px] px-3 py-2 rounded-xl border text-xs tabular-nums font-bold flex items-center justify-center gap-2 transition-all active:scale-95",
+                                "w-full min-h-[44px] px-3 py-2 rounded-xl border text-[13px] tabular-nums font-bold flex items-center justify-center gap-2 transition-all active:scale-95",
                                 gameMode === 'survival'
                                     ? "bg-danger/10 border-line text-danger hover:bg-danger/10"
                                     : tacticalHint

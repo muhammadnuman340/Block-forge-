@@ -400,7 +400,7 @@ export default function GameBoard({ onGoBack, onOpenSettings, gridSize = 8, game
                         if (adj.length > 0) {
                             const pick = adj[Math.floor(Math.random() * adj.length)];
                             newG[pick.r][pick.c] = 99;
-                            setFloatingTexts(ft => [...ft, { id: Date.now(), text: "Virus spread", x: window.innerWidth / 2, y: window.innerHeight / 2 - 80, color: "text-danger font-bold text-xs" }]);
+                            setFloatingTexts(ft => [...ft, { id: Date.now(), text: "Virus spread", x: window.innerWidth / 2, y: window.innerHeight / 2 - 80, color: "text-danger font-bold text-[13px]" }]);
                             audio.playTargetNearFail();
                         }
                     }
@@ -1393,7 +1393,7 @@ export default function GameBoard({ onGoBack, onOpenSettings, gridSize = 8, game
                         text: "Replay sync notice",
                         x: window.innerWidth / 2,
                         y: 120,
-                        color: "text-ink font-bold text-xs"
+                        color: "text-ink font-bold text-[13px]"
                     }]);
                 }
             }
@@ -1937,7 +1937,7 @@ export default function GameBoard({ onGoBack, onOpenSettings, gridSize = 8, game
                     text: (res.reason || 'Hold unavailable').toUpperCase(),
                     x: window.innerWidth / 2,
                     y: window.innerHeight / 2 - 40,
-                    color: 'text-ink font-bold text-xs',
+                    color: 'text-ink font-bold text-[13px]',
                 },
             ]);
             return;
@@ -2063,7 +2063,7 @@ export default function GameBoard({ onGoBack, onOpenSettings, gridSize = 8, game
                 text: res.reason || 'Cannot use now',
                 x: window.innerWidth / 2,
                 y: window.innerHeight / 2,
-                color: "text-danger font-bold text-xs"
+                color: "text-danger font-bold text-[13px]"
             }]);
             return;
         }
@@ -2220,7 +2220,7 @@ export default function GameBoard({ onGoBack, onOpenSettings, gridSize = 8, game
                 setFloatingTexts(prev => [...prev, { id: Date.now(), text: "Pressure cleared (−1,000 points)", x: window.innerWidth / 2, y: window.innerHeight / 2, color: "text-ink font-bold" }]);
             } else {
                 audio.playTap();
-                setFloatingTexts(prev => [...prev, { id: Date.now(), text: "Needs 1,000 points", x: window.innerWidth / 2, y: window.innerHeight / 2, color: "text-danger font-bold text-xs" }]);
+                setFloatingTexts(prev => [...prev, { id: Date.now(), text: "Needs 1,000 points", x: window.innerWidth / 2, y: window.innerHeight / 2, color: "text-danger font-bold text-[13px]" }]);
             }
             return;
         }
@@ -2230,7 +2230,7 @@ export default function GameBoard({ onGoBack, onOpenSettings, gridSize = 8, game
         if (!bestMove) {
             audio.playInvalid();
             setSrAnnouncement('No valid moves available on the current board.');
-            setFloatingTexts(prev => [...prev, { id: Date.now(), text: "No legal move found", x: window.innerWidth / 2, y: window.innerHeight / 2 - 40, color: "text-danger font-bold text-xs" }]);
+            setFloatingTexts(prev => [...prev, { id: Date.now(), text: "No legal move found", x: window.innerWidth / 2, y: window.innerHeight / 2 - 40, color: "text-danger font-bold text-[13px]" }]);
             return;
         }
         clearTacticalHint();
@@ -2406,7 +2406,7 @@ export default function GameBoard({ onGoBack, onOpenSettings, gridSize = 8, game
                             text: powerId === 'hammer' ? 'Tap a filled block' : (res.reason || 'Invalid target'),
                             x: window.innerWidth / 2,
                             y: window.innerHeight / 2 - 40,
-                            color: 'text-danger font-bold text-xs'
+                            color: 'text-danger font-bold text-[13px]'
                         }]);
                         return;
                     }
@@ -3003,14 +3003,14 @@ export default function GameBoard({ onGoBack, onOpenSettings, gridSize = 8, game
                         )}>
                             {/* Unplaceable indicator */}
                             {!isPlayable && (
-                                <span className="absolute -top-2.5 right-0 z-20 px-1.5 leading-[18px] rounded-md bg-surface border border-danger text-danger text-[12px] font-bold">
+                                <span className="absolute -top-2.5 right-0 z-20 px-1.5 leading-[18px] rounded-md bg-surface border border-danger text-danger text-[13px] font-bold">
                                     No fit
                                 </span>
                             )}
                             {/* Rarity label (a special piece shows its BOMB / GOLD / 2× badge instead, so they never overlap) */}
                             {block.rarity !== 'common' && (!block.type || block.type === 'standard') && (
                                 <span className={cn(
-                                    "absolute -top-2.5 left-0 z-20 text-[12px] font-bold px-1.5 leading-[18px] rounded-md border pointer-events-none",
+                                    "absolute -top-2.5 left-0 z-20 text-[13px] font-bold px-1.5 leading-[18px] rounded-md border pointer-events-none",
                                     block.rarity === 'rare' && "text-ink bg-surface border-line-strong",
                                     block.rarity === 'epic' && "text-ink bg-accent-soft border-ink",
                                     block.rarity === 'legendary' && "text-ink bg-accent border-ink"

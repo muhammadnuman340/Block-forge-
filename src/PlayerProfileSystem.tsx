@@ -116,7 +116,7 @@ export default function PlayerProfileSystem() {
                  </div>
                  
                  {/* Level Badge */}
-                 <div className="absolute -bottom-2 sm:-bottom-3 left-1/2 -translate-x-1/2 px-3 py-0.5 sm:py-1 rounded-full border-2 border-line text-[13px] sm:text-xs font-black text-white bg-ink">
+                 <div className="absolute -bottom-2 sm:-bottom-3 left-1/2 -translate-x-1/2 px-3 py-0.5 sm:py-1 rounded-full border-2 border-line text-[13px] sm:text-[13px] font-black text-white bg-ink">
                      LV {localStorage.getItem('nx_level') || '1'}
                  </div>
                  
@@ -197,7 +197,7 @@ export default function PlayerProfileSystem() {
       {/* Content Area */}
       <div className="flex-1 overflow-y-auto p-4 pb-24">
          {profileNotice && (
-           <div role="status" className="mb-3 p-3 rounded-xl bg-surface-soft border border-line text-ink text-xs font-bold text-center">
+           <div role="status" className="mb-3 p-3 rounded-xl bg-surface-soft border border-line text-ink text-[13px] font-bold text-center">
              {profileNotice}
            </div>
          )}
@@ -270,7 +270,7 @@ export default function PlayerProfileSystem() {
                                     <div className="min-w-0">
                                         <div className="text-[15px] font-semibold text-ink flex items-center gap-2">
                                             {MODE_LABELS[g.mode] ?? g.mode} · {g.gridSize}×{g.gridSize}
-                                            {g.isNewBest && <span className="text-[12px] font-bold bg-accent text-ink px-1.5 rounded border border-ink">Best</span>}
+                                            {g.isNewBest && <span className="text-[13px] font-bold bg-accent text-ink px-1.5 rounded border border-ink">Best</span>}
                                         </div>
                                         <div className="text-[13px] text-ink-muted">
                                             {formatWhen(g.at)} · {g.linesCleared} {g.linesCleared === 1 ? 'line' : 'lines'}{g.maxCombo > 1 ? ` · combo ×${g.maxCombo}` : ''} · {formatPlayTime(g.seconds)}

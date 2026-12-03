@@ -35,10 +35,10 @@ export default function GameDesignDocument() {
       {/* Header */}
       <div className="border-b border-line pb-12 mb-12">
         <div className="flex items-center gap-2 mb-4">
-          <span className="px-3 py-1 bg-surface-soft text-ink border border-line rounded-full text-xs tabular-nums font-bold">
+          <span className="px-3 py-1 bg-surface-soft text-ink border border-line rounded-full text-[13px] tabular-nums font-bold">
             Feature #9
           </span>
-          <span className="px-3 py-1 bg-surface-soft text-ink-muted border border-line rounded-full text-xs tabular-nums">
+          <span className="px-3 py-1 bg-surface-soft text-ink-muted border border-line rounded-full text-[13px] tabular-nums">
             Confidential
           </span>
         </div>
@@ -132,9 +132,9 @@ Events/
         <DocSection title="10. Future Upgrade Path" icon={FileText} color="nx-cyan">
           <p>The system is built on scalable principles (JSON serialization over limited `PlayerPrefs`). Future expansions include:</p>
           <div className="flex gap-2 flex-wrap mt-3">
-            <span className="px-3 py-1 bg-surface-soft border border-line rounded text-xs text-ink-muted">Cloud Save Integration (Google/Apple)</span>
-            <span className="px-3 py-1 bg-surface-soft border border-line rounded text-xs text-ink-muted">Custom UI Themes (Unlockables)</span>
-            <span className="px-3 py-1 bg-surface-soft border border-line rounded text-xs text-ink-muted">Detailed Gameplay Metrics toggle</span>
+            <span className="px-3 py-1 bg-surface-soft border border-line rounded text-[13px] text-ink-muted">Cloud Save Integration (Google/Apple)</span>
+            <span className="px-3 py-1 bg-surface-soft border border-line rounded text-[13px] text-ink-muted">Custom UI Themes (Unlockables)</span>
+            <span className="px-3 py-1 bg-surface-soft border border-line rounded text-[13px] text-ink-muted">Detailed Gameplay Metrics toggle</span>
           </div>
         </DocSection>
 

@@ -207,7 +207,7 @@ export default function App() {
         )}
         <Suspense
           fallback={
-            <div className="w-full h-full flex items-center justify-center bg-surface text-ink tabular-nums text-xs">
+            <div className="w-full h-full flex items-center justify-center bg-surface text-ink tabular-nums text-[13px]">
               Loading Forge Module...
             </div>
           }

@@ -335,7 +335,7 @@ test('Phase 10.4: SettingsSystem, FeatureModals, App, and CSS enforce unique acc
     false,
     'SettingsSystem must not contain a misleading Personalized Ads row in an ad-free game'
   );
-  assert.equal(settingsSource.includes('100% Ad-Free'), true);
+  assert.equal(settingsSource.includes('>Ad-free<'), true);
 
   // FeatureModals and SettingsSystem dialog semantics, focus restoration, and >=44px close button
   assert.equal(modalsSource.includes('role="dialog"'), true);
@@ -855,8 +855,10 @@ test('Phase 10.9: Full Functionality Audit & Verification — Apex QA (Themes cu
   assert.equal(profileSource.includes('handleShareProfile'), true);
   assert.equal(profileSource.includes('<AchievementsSystem />'), true);
   assert.equal(profileSource.includes('<ThemesSystem />'), true);
-  assert.equal(leaderboardSource.includes('Your Bracket Rank: #'), true);
-  assert.equal(leaderboardSource.includes('Cycle Grid Filter'), true);
+  // Ranks shows only the player's own records: no invented rivals or jargon
+  assert.equal(leaderboardSource.includes('getModeBestScore'), true);
+  assert.equal(leaderboardSource.includes('Bracket'), false);
+  assert.equal(leaderboardSource.includes('Viper_X'), false);
   assert.equal(dailyRewardsSource.includes('showCalendarPreview'), true);
 });
 
@@ -926,7 +928,7 @@ test('Phase 10.10: Final Release Gate — Behavioral Verification of F-AUDIT-01 
     setCoins(1000);
     const oceanFail = purchaseThemeById('theme_ocean');
     assert.equal(oceanFail.success, false, 'purchaseThemeById must reject theme_ocean when Coins < 5000');
-    assert.equal(oceanFail.error?.includes('Insufficient Coins!'), true);
+    assert.equal(oceanFail.error, 'You need 5,000 coins. You have 1,000.');
     assert.equal(getCoins(), 1000, 'Failed theme purchase must not deduct Coins');
     assert.equal(mockStorage.getItem('nx_theme_owned_theme_ocean'), null);
 
@@ -940,7 +942,7 @@ test('Phase 10.10: Final Release Gate — Behavioral Verification of F-AUDIT-01 
     setGems(200);
     const forestFail = purchaseThemeById('theme_forest');
     assert.equal(forestFail.success, false, 'purchaseThemeById must reject theme_forest when Gems < 800');
-    assert.equal(forestFail.error?.includes('Insufficient Gems!'), true);
+    assert.equal(forestFail.error, 'You need 800 gems. You have 200.');
     assert.equal(getGems(), 200, 'Failed Gem theme purchase must not deduct Gems');
     assert.equal(mockStorage.getItem('nx_theme_owned_theme_forest'), null);
 
@@ -950,10 +952,10 @@ test('Phase 10.10: Final Release Gate — Behavioral Verification of F-AUDIT-01 
     assert.equal(getGems(), 200, 'purchaseThemeById must deduct exact 800 Gems');
     assert.equal(mockStorage.getItem('nx_theme_owned_theme_forest'), 'true');
 
-    // Locked VIP theme without price: theme_royal
-    const royalLocked = purchaseThemeById('theme_royal');
-    assert.equal(royalLocked.success, false, 'VIP locked theme without price must not be purchasable directly');
-    assert.equal(royalLocked.error, 'VIP Rank 5 Required');
+    // Obsidian and gold costs 1,500 gems (there is no VIP lock); 200 gems left is not enough
+    const royalShort = purchaseThemeById('theme_royal');
+    assert.equal(royalShort.success, false, 'theme_royal needs 1,500 gems');
+    assert.equal(royalShort.error, 'You need 1,500 gems. You have 200.');
 
     // 3. F-AUDIT-03 Behavioral Verification:
     // Test grantAchievementReward across all supported reward types (coins, shard, xp, dna, badge, title, frame, theme) + duplicate claim prevention

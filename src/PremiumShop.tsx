@@ -316,7 +316,7 @@ export default function PremiumShop() {
               <li key={c} className={`rounded-xl px-3 py-2 flex items-center gap-2 ${CURRENCY_TONE[c]}`}>
                 <Icon className="w-4 h-4 shrink-0" aria-hidden="true" />
                 <span className="min-w-0 flex flex-col">
-                  <span className="text-[12px] font-semibold leading-none capitalize">{c}</span>
+                  <span className="text-[13px] font-semibold leading-none capitalize">{c}</span>
                   <span className="font-display font-bold text-[15px] tabular-nums leading-tight truncate">{balances[c].toLocaleString()}</span>
                 </span>
               </li>

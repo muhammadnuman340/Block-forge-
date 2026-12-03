@@ -80,7 +80,7 @@ export default function TournamentSystem({ onPlayGame }: TournamentProps) {
       </section>
 
       <p className="text-[13px] text-ink-muted px-1">
-        There is no online bracket. The game works offline and saves your scores on this device. Ranks, under Weekly, compares you with simulated rivals.
+        There is no online bracket. The game works offline and saves your scores on this device.
       </p>
     </div>
   );

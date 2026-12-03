@@ -165,7 +165,7 @@ export default function MissionsSystem() {
                 <div className="flex-1 min-w-0">
                   <div className="flex items-center gap-2 flex-wrap">
                     <h3 className="font-display text-[16px] font-bold text-ink leading-tight">{mission.title}</h3>
-                    <span className={cn('text-[12px] font-semibold px-2 leading-[20px] rounded-full', tier.chip)}>{tier.label}</span>
+                    <span className={cn('text-[13px] font-semibold px-2 leading-[20px] rounded-full', tier.chip)}>{tier.label}</span>
                   </div>
                   <p className="text-[14px] text-ink-muted mt-0.5 leading-snug">{mission.description}</p>
                 </div>

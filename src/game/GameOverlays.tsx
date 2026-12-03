@@ -431,7 +431,7 @@ export const PauseOverlayModal = React.memo((props: PauseOverlayModalProps) => {
                   {score.toLocaleString()}
                 </span>
                 <div className="w-full h-px bg-surface my-2" />
-                <div className="flex justify-between w-full text-xs font-bold px-2 tabular-nums">
+                <div className="flex justify-between w-full text-[13px] font-bold px-2 tabular-nums">
                   <span className="text-ink-muted">Best score</span>
                   <span className="text-ink">{bestScore.toLocaleString()}</span>
                 </div>

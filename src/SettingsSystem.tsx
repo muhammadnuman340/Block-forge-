@@ -836,7 +836,7 @@ export default function SettingsSystem({ onClose }: { onClose?: () => void }) {
                                               className="flex items-center gap-2 bg-surface-soft hover:bg-surface-soft border border-line rounded-lg px-3 py-1.5 transition-colors group"
                                             >
                                                 <Icon className="w-3.5 h-3.5 text-ink-muted group-hover:text-ink transition-colors" />
-                                                <span className="text-xs text-ink group-hover:text-ink font-medium">{change.title}</span>
+                                                <span className="text-[13px] text-ink group-hover:text-ink font-medium">{change.title}</span>
                                             </motion.button>
                                         )
                                     })}
@@ -856,7 +856,7 @@ export default function SettingsSystem({ onClose }: { onClose?: () => void }) {
                                </div>
                                <div className="flex-1">
                                  <h4 className="text-sm font-bold text-ink">Battery low</h4>
-                                 <p className="text-xs text-ink-muted">Turn on battery saver to reduce effects and play longer.</p>
+                                 <p className="text-[13px] text-ink-muted">Turn on battery saver to reduce effects and play longer.</p>
                                </div>
                                <button 
                                  onClick={() => { setBatterySaver(true); setActiveTab('display'); }}

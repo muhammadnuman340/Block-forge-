@@ -94,7 +94,7 @@ export const MODE_CATEGORY_SECTIONS: readonly ModeCategorySection[] = [
     {
         id: 'competitive',
         title: 'Competitive and events',
-        subtitle: 'A simulated rival, token hunts and a weekly run.',
+        subtitle: 'A simulated rival, a token hunt and a weekly run.',
         badge: '3 modes',
         isFeaturedSection: true,
         accentColor: 'text-ink',
@@ -295,7 +295,7 @@ export const ALL_MODES: ModeProps[] = [
         tags: ["Weekly", "1 ticket"],
         featured: true,
         rules: ["Costs 1 ticket", "3-minute clock", "Same piece order all week, new on Monday 00:00 UTC"],
-        systems: ["Power-ups allowed, no Hold. A shuffle draws the next pieces early", "Rivals in the standings are simulated on this device"],
+        systems: ["Power-ups allowed, no Hold. A shuffle draws the next pieces early", "Your best is saved on this device; there is no online bracket"],
         progression: ["Best score for each board size", "Coins at the end: 1 per 100 points, plus 15", "XP equal to your score"],
     },
 
@@ -762,7 +762,7 @@ export default function GameModesSystem({ onPlayGame }: { onPlayGame?: (size: nu
                                     <span className="text-[13px] font-bold text-ink">Free</span>
                                 ) : (
                                     <div className="flex items-center gap-1.5 px-2 py-0.5 rounded bg-surface-soft border border-line">
-                                        <span className="text-xs font-bold text-ink">{detailMode.entryCost.amount}</span>
+                                        <span className="text-[13px] font-bold text-ink">{detailMode.entryCost.amount}</span>
                                         {detailMode.entryCost.type === 'coins' ? <Coins className="w-3.5 h-3.5 text-ink" /> : <Ticket className="w-3.5 h-3.5 text-ink" />}
                                     </div>
                                 )}
@@ -884,7 +884,7 @@ export default function GameModesSystem({ onPlayGame }: { onPlayGame?: (size: nu
                     </h3>
                 </div>
 
-                <p className={cn("text-xs sm:text-sm font-medium leading-relaxed max-w-lg mb-3 text-ink")}>
+                <p className={cn("text-[13px] sm:text-sm font-medium leading-relaxed max-w-lg mb-3 text-ink")}>
                     {mode.description}
                 </p>
 

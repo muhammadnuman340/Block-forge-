@@ -1,8 +1,7 @@
 import React, { useState, useEffect } from 'react';
-import { motion, AnimatePresence } from 'motion/react';
 import { 
-    Palette, CheckCircle2, Lock, Gem, Crown, Flame, 
-    Star, StarHalf, Zap, Sun, Moon, Leaf, Grid, Layers, Sparkles
+    Palette, CheckCircle2, Gem, Crown, Flame, Coins, ChevronLeft,
+    Zap, Leaf, Grid, Layers, Sparkles
 } from 'lucide-react';
 import { audio } from './AudioEngine';
 import { getCoins, getGems, getEffectiveShopPrice, spendCoins, spendGems } from './EconomyManager';
@@ -59,8 +58,8 @@ export const ALL_THEMES: ThemeProps[] = [
     // CLASSIC
     {
         id: 'theme_default',
-        title: 'NumanX colour (Default)',
-        description: 'White board with six bright, flat block colours, each with a clean ink outline.',
+        title: 'NumanX colour',
+        description: 'White board with six bright, flat block colours, each with an ink outline.',
         category: 'classic',
         rarity: 'Common',
         designer: 'NumanX Studio',
@@ -107,8 +106,8 @@ export const ALL_THEMES: ThemeProps[] = [
     },
     {
         id: 'theme_peach',
-        title: 'Peachy Keen',
-        description: 'Warm pastel oranges and peaches with soft lighting and bubbly borders.',
+        title: 'Peach',
+        description: 'Peach and orange pastel blocks with a soft raised edge, on a light peach board.',
         category: 'classic',
         rarity: 'Rare',
         designer: 'NumanX Studios',
@@ -131,8 +130,8 @@ export const ALL_THEMES: ThemeProps[] = [
     },
     {
         id: 'theme_mint',
-        title: 'Minty Fresh',
-        description: 'Cool pastel greens and soft teals for a relaxing geometric experience.',
+        title: 'Mint',
+        description: 'Green and teal pastel blocks with a soft raised edge, on a pale mint board.',
         category: 'classic',
         rarity: 'Epic',
         designer: 'NumanX Studios',
@@ -155,8 +154,8 @@ export const ALL_THEMES: ThemeProps[] = [
     },
     {
         id: 'theme_cotton',
-        title: 'Cotton Candy',
-        description: 'Fluffy pinks and pale blues mixed with glossy highlights.',
+        title: 'Cotton candy',
+        description: 'Purple, lilac and pink pastel blocks with a soft raised edge, on a pale pink board.',
         category: 'classic',
         rarity: 'Legendary',
         designer: 'NumanX Studios',
@@ -179,8 +178,8 @@ export const ALL_THEMES: ThemeProps[] = [
     },
     {
         id: 'theme_lemon',
-        title: 'Lemon Drop',
-        description: 'Bright citrus vibes with soft yellows and creamy accents.',
+        title: 'Lemon',
+        description: 'Yellow and amber pastel blocks with a soft raised edge, on a cream board.',
         category: 'classic',
         rarity: 'Rare',
         designer: 'NumanX Studios',
@@ -203,8 +202,8 @@ export const ALL_THEMES: ThemeProps[] = [
     },
     {
         id: 'theme_retro',
-        title: 'Retro Arcade',
-        description: 'Pixel art style grids with 8-bit color palettes and chunky block shadows.',
+        title: 'Retro arcade',
+        description: 'Flat magenta, cyan and yellow blocks on a near-black board.',
         category: 'classic',
         rarity: 'Rare',
         designer: 'NumanX Retro Team',
@@ -221,8 +220,8 @@ export const ALL_THEMES: ThemeProps[] = [
     // NATURE
     {
         id: 'theme_forest',
-        title: 'Enchanted Forest',
-        description: 'Wooden textured blocks on a mossy grid with falling leaf particles.',
+        title: 'Forest',
+        description: 'Brown, green and lime blocks on a dark green board.',
         category: 'nature',
         rarity: 'Epic',
         designer: 'Elara Designs',
@@ -240,8 +239,8 @@ export const ALL_THEMES: ThemeProps[] = [
     },
     {
         id: 'theme_ocean',
-        title: 'Deep Ocean',
-        description: 'Bioluminescent blocks over a dark animated water background.',
+        title: 'Deep ocean',
+        description: 'Cyan, blue and indigo blocks on a dark navy board.',
         category: 'nature',
         rarity: 'Epic',
         designer: 'Aqva',
@@ -260,8 +259,8 @@ export const ALL_THEMES: ThemeProps[] = [
     // SCIFI
     {
         id: 'theme_neon_nexus',
-        title: 'Neon Nexus',
-        description: 'Cyberpunk cityscape with high-energy neon blocks and glowing energy cores.',
+        title: 'Neon',
+        description: 'Bright cyan, purple and blue blocks on a near-black board.',
         category: 'scifi',
         rarity: 'Legendary',
         designer: 'You',
@@ -272,14 +271,13 @@ export const ALL_THEMES: ThemeProps[] = [
         boardBg: 'bg-[#050510]',
         gridLine: 'border-blue-500/20',
         blockColors: ['bg-cyan-400', 'bg-purple-500', 'bg-blue-600', 'bg-cyan-300', 'bg-purple-300', 'bg-blue-500'],
-        backgroundImageUrl: '/assets/neon_nexus.jpg',
         isOwned: true,
         isEquipped: false,
     },
     {
         id: 'theme_matrix',
-        title: 'Data Stream',
-        description: 'High-contrast green terminal blocks raining down over a black grid.',
+        title: 'Terminal',
+        description: 'Green blocks in five shades on a black board.',
         category: 'scifi',
         rarity: 'Epic',
         designer: 'NumanX Tech',
@@ -298,8 +296,8 @@ export const ALL_THEMES: ThemeProps[] = [
     // LUXURY
     {
         id: 'theme_royal',
-        title: 'Obsidian & Gold',
-        description: 'Ultimate prestige. Matte black blocks trimmed with polished gold.',
+        title: 'Obsidian and gold',
+        description: 'Gold, pale yellow and dark grey blocks on a black board.',
         category: 'luxury',
         rarity: 'Legendary',
         designer: 'Maison NumanX',
@@ -312,13 +310,14 @@ export const ALL_THEMES: ThemeProps[] = [
         blockColors: ['bg-amber-400', 'bg-zinc-800', 'bg-yellow-200', 'bg-amber-300', 'bg-zinc-800/80', 'bg-yellow-200/80'],
         isOwned: false,
         isEquipped: false,
-        lockedReason: 'VIP Rank 5 Required'
+        price: 1500,
+        currencyType: 'gems'
     },
     // SEASONAL
     {
         id: 'theme_winter',
-        title: 'Frost Peak',
-        description: 'Ice blocks that shatter on clears, with a gentle snow ambient effect.',
+        title: 'Frost',
+        description: 'Pale blue, blue and white blocks on a dark blue board.',
         category: 'seasonal',
         rarity: 'Rare',
         designer: 'Winter Event 2026',
@@ -331,14 +330,15 @@ export const ALL_THEMES: ThemeProps[] = [
         blockColors: ['bg-sky-200', 'bg-blue-300', 'bg-white', 'bg-sky-200/80', 'bg-blue-300/80', 'bg-white/80'],
         isOwned: false,
         isEquipped: false,
-        lockedReason: 'Requires Frost Pass'
+        price: 4000,
+        currencyType: 'coins'
     },
     // ANIMATED
     {
         id: 'theme_nebula',
-        title: 'Infinity Nebula',
-        description: 'Blocks contain shifting galaxies. Grid is drawn from starlight.',
-        category: 'animated',
+        title: 'Nebula',
+        description: 'Magenta, indigo and rose blocks on a deep purple board.',
+        category: 'scifi',
         rarity: 'Mythic',
         designer: 'NumanX Mastercraft',
         coverGradient: 'from-fuchsia-900/40 to-indigo-950/40',
@@ -351,28 +351,7 @@ export const ALL_THEMES: ThemeProps[] = [
         isOwned: false,
         isEquipped: false,
         price: 2500,
-        currencyType: 'gems',
-        animated: true
-    },
-    // COLLAB / CUSTOM
-    {
-        id: 'theme_custom',
-        title: 'Creator Studio',
-        description: 'Fully customizable theme. Uses assets you provide for maximum expression.',
-        category: 'collab',
-        rarity: 'Legendary',
-        designer: 'You',
-        coverGradient: 'from-zinc-900/40 to-slate-950/40',
-        coverBorder: 'border-white/40',
-        icon: Palette,
-        iconColor: 'text-white',
-        boardBg: 'bg-[#111]',
-        gridLine: 'border-white/20',
-        blockColors: ['bg-white', 'bg-gray-300', 'bg-gray-500', 'bg-white/80', 'bg-gray-300/80', 'bg-gray-300'],
-        backgroundImageUrl: '', // To be filled by user input
-        blockTextureUrl: '',    // To be filled by user input
-        isOwned: true,
-        isEquipped: false,
+        currencyType: 'gems'
     }
 ];
 
@@ -393,7 +372,7 @@ export function purchaseThemeById(themeId: string): { success: boolean; error?: 
             if (!spendGems(basePrice)) {
                 return {
                     success: false,
-                    error: `Insufficient Gems! Need ${basePrice.toLocaleString()} Gems (Current: ${getGems().toLocaleString()}).`,
+                    error: `You need ${basePrice.toLocaleString()} gems. You have ${getGems().toLocaleString()}.`,
                 };
             }
         } else {
@@ -401,7 +380,7 @@ export function purchaseThemeById(themeId: string): { success: boolean; error?: 
             if (!spendCoins(effectiveCoins)) {
                 return {
                     success: false,
-                    error: `Insufficient Coins! Need ${effectiveCoins.toLocaleString()} Coins (Current: ${getCoins().toLocaleString()}).`,
+                    error: `You need ${effectiveCoins.toLocaleString()} coins. You have ${getCoins().toLocaleString()}.`,
                 };
             }
         }
@@ -418,357 +397,160 @@ export function purchaseThemeById(themeId: string): { success: boolean; error?: 
 // COMPONENT
 // ----------------------------------------------------------------------------
 
+const CATEGORY_LABEL: { id: ThemeCategory | 'all'; label: string }[] = [
+    { id: 'all', label: 'All' },
+    { id: 'classic', label: 'Classic' },
+    { id: 'nature', label: 'Nature' },
+    { id: 'scifi', label: 'Sci-fi' },
+    { id: 'luxury', label: 'Luxury' },
+    { id: 'seasonal', label: 'Seasonal' },
+];
+
+// A small board drawn with the theme's own board and block colours.
+const PREVIEW = [
+    '00000000', '00000000', '00011000', '00012200', '33000220', '34440000', '35556660', '33556616',
+];
+const ThemePreview = ({ theme, large = false }: { theme: ThemeProps; large?: boolean }) => (
+    <div className={cn('grid grid-cols-8 gap-[2px] p-1.5 rounded-xl border border-line', theme.boardBg, large ? 'w-full max-w-[280px] mx-auto aspect-square' : 'w-16 h-16 shrink-0')} aria-hidden="true">
+        {PREVIEW.join('').split('').map((ch, i) => {
+            const n = Number(ch);
+            return <div key={i} className={cn('rounded-[3px]', n ? theme.blockColors[(n - 1) % theme.blockColors.length] : 'bg-surface/10')} />;
+        })}
+    </div>
+);
+
+const Price = ({ theme }: { theme: ThemeProps }) =>
+    theme.currencyType === 'gems' ? (
+        <span className="inline-flex items-center gap-1 tabular-nums"><Gem className="w-4 h-4 text-sky-ink" aria-hidden="true" />{(theme.price ?? 0).toLocaleString()} gems</span>
+    ) : (
+        <span className="inline-flex items-center gap-1 tabular-nums"><Coins className="w-4 h-4 text-tangerine-ink" aria-hidden="true" />{(theme.price ?? 0).toLocaleString()} coins</span>
+    );
+
 export default function ThemesSystem() {
     const [activeCategory, setActiveCategory] = useState<ThemeCategory | 'all'>('all');
     const [detailTheme, setDetailTheme] = useState<ThemeProps | null>(null);
     const [ownedThemes, setOwnedThemes] = useState<Set<string>>(new Set());
+    const [activeId, setActiveId] = useState<string>('theme_default');
     const [purchaseError, setPurchaseError] = useState<string | null>(null);
 
     useEffect(() => {
         const owned = new Set<string>();
-        
-        // Load Custom Theme Assets from storage
-        const customTheme = ALL_THEMES.find(t => t.id === 'theme_custom');
-        if (customTheme) {
-            customTheme.backgroundImageUrl = localStorage.getItem('nx_theme_custom_bg') || '';
-            customTheme.blockTextureUrl = localStorage.getItem('nx_theme_custom_block') || '';
-        }
-
         ALL_THEMES.forEach(t => {
-            if (t.isOwned || localStorage.getItem(`nx_theme_owned_${t.id}`) === 'true') {
-                owned.add(t.id);
-            }
+            if (t.isOwned || localStorage.getItem(`nx_theme_owned_${t.id}`) === 'true') owned.add(t.id);
         });
         const active = localStorage.getItem('nx_active_theme') || 'theme_default';
-        ALL_THEMES.forEach(t => t.isEquipped = t.id === active);
+        const valid = ALL_THEMES.some(t => t.id === active) ? active : 'theme_default';
+        ALL_THEMES.forEach(t => (t.isEquipped = t.id === valid));
+        setActiveId(valid);
         setOwnedThemes(owned);
     }, []);
 
-    const isThemeOwned = (theme: ThemeProps) => ownedThemes.has(theme.id);
+    const displayedThemes = activeCategory === 'all' ? ALL_THEMES : ALL_THEMES.filter(t => t.category === activeCategory);
 
-    const categories: { id: ThemeCategory | 'all', label: string }[] = [
-        { id: 'all', label: 'All Themes' },
-        { id: 'classic', label: 'Classic' },
-        { id: 'collab', label: 'Custom' },
-        { id: 'nature', label: 'Nature' },
-        { id: 'scifi', label: 'Sci-Fi' },
-        { id: 'luxury', label: 'Luxury' },
-        { id: 'animated', label: 'Animated' },
-        { id: 'seasonal', label: 'Seasonal' },
-    ];
-
-    const displayedThemes = activeCategory === 'all' 
-        ? ALL_THEMES 
-        : ALL_THEMES.filter(t => t.category === activeCategory);
-
-    const getRarityColor = (rarity: string) => {
-        switch(rarity) {
-            case 'Common': return 'text-ink-muted bg-surface-soft border-line-strong';
-            case 'Rare': return 'text-ink bg-surface-soft border-line';
-            case 'Epic': return 'text-ink bg-surface-soft border-line';
-            case 'Legendary': return 'text-ink bg-accent-soft border-line';
-            case 'Mythic': return 'text-danger bg-danger/10 border-line';
-            default: return 'text-ink-muted bg-surface-soft border-line';
-        }
-    };
-
-    const handleThemeClick = (theme: ThemeProps) => {
+    const handleEquip = (theme: ThemeProps) => {
         audio.playTap();
+        localStorage.setItem('nx_active_theme', theme.id);
+        window.dispatchEvent(new Event('theme_changed'));
+        ALL_THEMES.forEach(t => (t.isEquipped = t.id === theme.id));
+        setActiveId(theme.id);
         setPurchaseError(null);
-        setDetailTheme(theme);
     };
 
-    const handleEquip = () => {
-        audio.playTap();
-        // Save the chosen theme
-        if (detailTheme?.id) {
-           localStorage.setItem('nx_active_theme', detailTheme.id);
-           window.dispatchEvent(new Event('theme_changed'));
-           
-           // Immediate update in UI
-           ALL_THEMES.forEach(t => t.isEquipped = t.id === detailTheme.id);
-        }
-        setPurchaseError(null);
-        setDetailTheme(null);
-    };
-
-    const handlePurchase = () => {
-        if (!detailTheme) return;
-        const result = purchaseThemeById(detailTheme.id);
+    const handlePurchase = (theme: ThemeProps) => {
+        const result = purchaseThemeById(theme.id);
         if (!result.success) {
             audio.playInvalid();
-            setPurchaseError(result.error || 'Unable to complete purchase.');
+            setPurchaseError(result.error || 'Could not buy this theme.');
             return;
         }
         audio.playReward();
         setPurchaseError(null);
-        setOwnedThemes(prev => new Set([...prev, detailTheme.id]));
-        setDetailTheme(null);
+        setOwnedThemes(prev => new Set([...prev, theme.id]));
     };
 
     if (detailTheme) {
+        const owned = ownedThemes.has(detailTheme.id);
+        const inUse = activeId === detailTheme.id;
         return (
-            <div className="flex flex-col h-full w-full">
-                {/* Back Button & Header Area */}
-                <div className={cn("px-6 py-6 pb-20 sm:pb-32 relative border-b border-line shrink-0 transition-colors duration-500", detailTheme.coverGradient)}>
-                    <div className="absolute inset-0 bg-surface-soft" />
-                    
-                    <div className="relative z-10 flex items-center justify-between mb-8">
-                        <button 
-                            onClick={() => { audio.playTap(); setDetailTheme(null); }}
-                            className="flex items-center gap-2 text-ink-muted hover:text-ink text-[13px] font-bold px-3 py-1.5 rounded-lg bg-surface-soft border border-line"
-                        >
-                            Back To Collection
+            <div className="flex flex-col gap-4 p-4">
+                <button
+                    type="button"
+                    onClick={() => { audio.playTap(); setPurchaseError(null); setDetailTheme(null); }}
+                    className="self-start min-h-[44px] px-3 -ml-1 rounded-xl flex items-center gap-1.5 text-[15px] font-semibold text-ink hover:bg-surface-soft"
+                >
+                    <ChevronLeft className="w-5 h-5" aria-hidden="true" /> All themes
+                </button>
+                <ThemePreview theme={detailTheme} large />
+                <div>
+                    <h3 className="font-display text-[22px] font-black text-ink leading-tight">{detailTheme.title}</h3>
+                    <p className="text-[15px] text-ink mt-1 leading-snug">{detailTheme.description}</p>
+                    <p className="text-[13px] text-ink-muted mt-2">Only the look changes: the board, pieces and rules stay the same.</p>
+                </div>
+                {purchaseError && (
+                    <p role="alert" className="p-3 rounded-xl bg-danger/10 text-danger text-[14px] font-semibold">{purchaseError}</p>
+                )}
+                {inUse ? (
+                    <p className="min-h-[52px] rounded-xl bg-accent border-[1.5px] border-ink flex items-center justify-center gap-2 font-display font-bold text-ink">
+                        <CheckCircle2 className="w-5 h-5" aria-hidden="true" /> In use
+                    </p>
+                ) : owned ? (
+                    <button type="button" onClick={() => handleEquip(detailTheme)} className="min-h-[52px] rounded-xl bg-ink text-white font-display font-bold text-[16px] hover:bg-ink/85 transition-colors">
+                        Use this theme
+                    </button>
+                ) : (
+                    <>
+                        <button type="button" onClick={() => handlePurchase(detailTheme)} className="min-h-[52px] rounded-xl bg-ink text-white font-display font-bold text-[16px] hover:bg-ink/85 transition-colors flex items-center justify-center gap-2">
+                            Buy for {(detailTheme.price ?? 0).toLocaleString()} {detailTheme.currencyType === 'gems' ? 'gems' : 'coins'}
                         </button>
-                        
-                        <div className={cn("px-3 py-1 rounded border text-[13px] font-black", getRarityColor(detailTheme.rarity))}>
-                            {detailTheme.rarity}
-                        </div>
-                    </div>
-
-                    <div className="relative z-10 flex flex-col sm:flex-row gap-6 items-start sm:items-end">
-                        <div className={cn("w-20 h-20 sm:w-28 sm:h-28 rounded-2xl flex items-center justify-center shrink-0 border bg-surface-soft", detailTheme.coverBorder)}>
-                             <detailTheme.icon className={cn("w-10 h-10 sm:w-12 sm:h-12", detailTheme.iconColor, "")} />
-                        </div>
-                        <div>
-                            <h2 className="text-3xl sm:text-4xl font-black text-ink mb-2">
-                                {detailTheme.title}
-                            </h2>
-                            <p className="text-ink-muted text-[13px] font-bold flex items-center gap-2">
-                                Designed by <span className="text-ink">{detailTheme.designer}</span>
-                                {detailTheme.animated && <span className="bg-danger/10 text-danger border border-line px-1.5 py-0.5 rounded text-[13px]">Animated</span>}
-                            </p>
-                        </div>
-                    </div>
-                </div>
-
-                {/* Content Area */}
-                <div className="flex-1 p-6 relative overflow-y-auto">
-                    {/* The Board Preview Preview (Overlaps header) */}
-                    <div className="absolute top-[-50px] sm:top-[-80px] right-6 w-32 sm:w-64 aspect-square rounded-xl border flex flex-col overflow-hidden transform rotate-2 sm:rotate-3 transition-transform hover:rotate-0 duration-500"
-                         style={{ backgroundColor: '#000', borderColor: 'rgba(255,255,255,0.1)' }}
-                    >
-                        <div className={cn("absolute inset-0", detailTheme.boardBg)} />
-                        {/* Grid Lines */}
-                        <div className="absolute inset-0 flex flex-wrap" style={{ gap: '1px' }}>
-                            {Array.from({length: 64}).map((_, i) => (
-                                <div key={i} className={cn("w-[calc(12.5%-1px)] h-[calc(12.5%-1px)] border-[0.5px]", detailTheme.gridLine)} />
-                            ))}
-                        </div>
-                        {/* Blocks Overlay */}
-                        <div className="absolute inset-0 p-4 sm:p-8 flex items-center justify-center">
-                            <div className="grid grid-cols-3 gap-1">
-                                {detailTheme.blockColors.map((color, i) => (
-                                    <div key={i} className={cn("w-6 h-6 sm:w-10 sm:h-10 rounded border border-line-strong", color)} />
-                                ))}
-                            </div>
-                        </div>
-                    </div>
-
-                    <div className="max-w-md sm:max-w-xl pr-36 sm:pr-0 mt-4 sm:mt-12">
-                        <p className="text-sm sm:text-base text-ink leading-relaxed font-medium mb-8">
-                            {detailTheme.description}
+                        <p className="text-[13px] text-ink-muted text-center tabular-nums">
+                            You have {getCoins().toLocaleString()} coins and {getGems().toLocaleString()} gems.
                         </p>
-
-                        <div className="bg-surface border border-line rounded-2xl p-6">
-                            {isThemeOwned(detailTheme) ? (
-                                <div className="flex flex-col gap-4">
-                                    <div className="flex items-center gap-3 bg-surface-soft p-3 rounded-lg border border-line">
-                                        <CheckCircle2 className="w-5 h-5 text-ink" />
-                                        <span className="text-sm font-bold text-ink">Already Owned</span>
-                                    </div>
-                                    
-                                    {detailTheme.id === 'theme_custom' && (
-                                        <div className="flex flex-col gap-3 my-2 p-4 bg-surface-soft border border-line rounded-xl">
-                                            <h4 className="text-xs font-bold text-ink mb-1">Asset URLs</h4>
-                                            
-                                            <input 
-                                                type="text" 
-                                                placeholder="Background Image URL"
-                                                defaultValue={detailTheme.backgroundImageUrl}
-                                                onChange={(e) => {
-                                                    const val = e.target.value;
-                                                    detailTheme.backgroundImageUrl = val;
-                                                    localStorage.setItem('nx_theme_custom_bg', val);
-                                                    if (detailTheme.isEquipped) {
-                                                        window.dispatchEvent(new Event('theme_changed'));
-                                                    }
-                                                }}
-                                                className="w-full bg-surface-soft border border-line text-ink text-xs p-2 rounded focus:outline-none focus:border-ink"
-                                            />
-                                            
-                                            <input 
-                                                type="text" 
-                                                placeholder="Block Texture Image URL"
-                                                defaultValue={detailTheme.blockTextureUrl}
-                                                onChange={(e) => {
-                                                    const val = e.target.value;
-                                                    detailTheme.blockTextureUrl = val;
-                                                    localStorage.setItem('nx_theme_custom_block', val);
-                                                    if (detailTheme.isEquipped) {
-                                                        window.dispatchEvent(new Event('theme_changed'));
-                                                    }
-                                                }}
-                                                className="w-full bg-surface-soft border border-line text-ink text-xs p-2 rounded focus:outline-none focus:border-ink"
-                                            />
-                                            
-                                            <p className="text-[13px] text-ink-muted leading-tight mt-1">Provide direct image URLs (.png, .jpg) to customize your board and blocks.</p>
-                                        </div>
-                                    )}
-
-                                    <button 
-                                        onClick={handleEquip}
-                                        className={cn(
-                                            "w-full py-4 rounded-xl font-black transition-all",
-                                            detailTheme.isEquipped 
-                                                ? "bg-surface-soft text-ink-muted cursor-default border border-line" 
-                                                : "bg-ink text-white hover:bg-ink border border-ink hover:text-ink hover:text-white"
-                                        )}
-                                        disabled={detailTheme.isEquipped}
-                                    >
-                                        {detailTheme.isEquipped ? 'Equipped Active' : 'Equip Theme'}
-                                    </button>
-                                </div>
-                            ) : detailTheme.lockedReason ? (
-                                <div className="flex flex-col gap-4">
-                                    <div className="flex items-center gap-3 bg-danger/10 p-3 rounded-lg border border-line">
-                                        <Lock className="w-5 h-5 text-danger" />
-                                        <span className="text-sm font-bold text-danger">Locked</span>
-                                    </div>
-                                    <p className="text-xs text-ink-muted text-center font-bold">
-                                        {detailTheme.lockedReason}
-                                    </p>
-                                </div>
-                            ) : (
-                                <div className="flex flex-col gap-6">
-                                    <div className="flex items-center justify-between px-2">
-                                        <span className="text-[13px] font-bold text-ink-muted">Unlock Price</span>
-                                        <div className="flex items-center gap-2">
-                                            {detailTheme.currencyType === 'gems' ? (
-                                                <Gem className="w-5 h-5 text-ink" />
-                                            ) : (
-                                                <div className="w-5 h-5 bg-accent rounded-full flex items-center justify-center border border-ink">
-                                                    <span className="text-ink text-[13px] font-black">C</span>
-                                                </div>
-                                            )}
-                                            <span className="text-2xl font-black text-ink">{detailTheme.price?.toLocaleString()}</span>
-                                        </div>
-                                    </div>
-                                    {purchaseError && (
-                                        <div role="alert" className="p-3 rounded-xl bg-danger/10 border border-line text-danger text-xs font-bold text-center">
-                                            {purchaseError}
-                                        </div>
-                                    )}
-                                    <button 
-                                        onClick={handlePurchase}
-                                        className="w-full py-4 rounded-xl bg-surface text-ink font-black hover:bg-surface transition-colors"
-                                    >
-                                        Purchase Theme
-                                    </button>
-                                </div>
-                            )}
-                        </div>
-                    </div>
-                </div>
+                    </>
+                )}
             </div>
         );
     }
 
     return (
-        <div className="flex flex-col h-full w-full pb-8 sm:pb-0">
-             {/* Category Tabs */}
-             <div className="px-4 py-3 border-b border-line shrink-0">
-                <div className="nx-tabbar">
-                    {categories.map((cat) => (
-                        <button
-                            key={cat.id}
-                            type="button"
-                            aria-pressed={activeCategory === cat.id}
-                            ref={activeCategory === cat.id ? (el) => el?.scrollIntoView({ block: 'nearest', inline: 'nearest' }) : undefined}
-                            onClick={() => { audio.playTap(); setActiveCategory(cat.id); }}
-                            className="nx-tab"
-                        >
-                            {cat.label}
-                        </button>
-                    ))}
-                </div>
+        <div className="flex flex-col gap-4 p-4">
+            <p className="text-[14px] text-ink-muted">Change how the blocks and board look. The rules stay the same.</p>
+            <div className="nx-tabbar" role="group" aria-label="Filter themes">
+                {CATEGORY_LABEL.filter(c => c.id === 'all' || ALL_THEMES.some(t => t.category === c.id)).map(c => (
+                    <button key={c.id} type="button" aria-pressed={activeCategory === c.id} onClick={() => { audio.playTap(); setActiveCategory(c.id); }} className="nx-tab">
+                        {c.label}
+                    </button>
+                ))}
             </div>
-
-            {/* Grid */}
-            <div className="flex-1 p-4 sm:p-6 overflow-y-auto">
-                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
-                    <AnimatePresence mode="popLayout">
-                        {displayedThemes.map((theme, idx) => (
-                            <motion.div
-                                key={theme.id}
-                                layout
-                                initial={{ opacity: 0, scale: 0.9 }}
-                                animate={{ opacity: 1, scale: 1 }}
-                                exit={{ opacity: 0, scale: 0.9 }}
-                                transition={{ delay: idx * 0.05 }}
-                                onClick={() => handleThemeClick(theme)}
-                                className={cn(
-                                    "relative overflow-hidden rounded-2xl border p-4 flex flex-col gap-4 cursor-pointer group transition-all duration-300",
-                                    "bg-surface-soft hover:bg-surface",
-                                    theme.isEquipped ? "border-ink" : "border-line hover:border-line-strong",
-                                    !isThemeOwned(theme) && "opacity-80 grayscale-[30%]"
-                                )}
+            <ul className="flex flex-col gap-2">
+                {displayedThemes.map(theme => {
+                    const owned = ownedThemes.has(theme.id);
+                    const inUse = activeId === theme.id;
+                    return (
+                        <li key={theme.id}>
+                            <button
+                                type="button"
+                                onClick={() => { audio.playTap(); setPurchaseError(null); setDetailTheme(theme); }}
+                                className={cn('w-full flex items-center gap-3 p-3 rounded-2xl border text-left transition-colors', inUse ? 'border-ink border-[1.5px]' : 'border-line hover:border-ink')}
                             >
-                                {/* Header / Cover */}
-                                <div className={cn("h-24 sm:h-28 rounded-xl relative overflow-hidden flex items-center justify-center border transition-all duration-500 group-hover:scale-[1.02]", theme.coverGradient, theme.coverBorder)}>
-                                     <div className="absolute inset-0 bg-surface-soft" />
-                                     <theme.icon className={cn("relative z-10 w-10 h-10 opacity-80", theme.iconColor)} />
-                                     
-                                     {/* Mini Blocks Preview in Background */}
-                                     {theme.animated && <div className="absolute inset-0 bg-surface-soft" />}
-                                     <div className="absolute right-0 bottom-0 opacity-40 translate-x-1/4 translate-y-1/4 rotate-12 flex gap-1 p-2 border border-line rounded-lg bg-surface-soft">
-                                         {theme.blockColors.slice(0, 2).map((c, i) => <div key={i} className={cn("w-6 h-6 rounded-sm", c)} />)}
-                                     </div>
-                                </div>
-
-                                {/* Details */}
-                                <div>
-                                    <div className="flex justify-between items-start mb-1">
-                                        <h3 className="font-bold text-ink tracking-wide truncate pr-2">{theme.title}</h3>
-                                        {theme.isEquipped && (
-                                            <span className="bg-ink text-white px-1.5 py-0.5 rounded text-[13px] font-black shrink-0">
-                                                Active
-                                            </span>
+                                <ThemePreview theme={theme} />
+                                <div className="min-w-0 flex-1">
+                                    <div className="text-[15px] font-bold text-ink">{theme.title}</div>
+                                    <div className="text-[13px] text-ink-muted leading-snug line-clamp-2">{theme.description}</div>
+                                    <div className="mt-1 text-[13px] font-semibold text-ink">
+                                        {inUse ? (
+                                            <span className="inline-flex items-center gap-1 px-2 min-h-[24px] rounded-full bg-accent border border-ink">In use</span>
+                                        ) : owned ? (
+                                            'Owned'
+                                        ) : (
+                                            <Price theme={theme} />
                                         )}
                                     </div>
-                                    <p className="text-[13px] text-ink-muted">{theme.category} • {theme.rarity}</p>
                                 </div>
-
-                                {/* Status Footer */}
-                                <div className="mt-auto pt-3 border-t border-line flex items-center justify-between">
-                                    {isThemeOwned(theme) ? (
-                                        <div className="flex items-center gap-1.5 text-[13px] text-success font-bold">
-                                            <CheckCircle2 className="w-3.5 h-3.5" /> Owned
-                                        </div>
-                                    ) : theme.lockedReason ? (
-                                        <div className="flex items-center gap-1.5 text-[13px] text-danger font-bold">
-                                            <Lock className="w-3.5 h-3.5" /> Locked
-                                        </div>
-                                    ) : (
-                                        <div className="flex items-center gap-1 text-ink font-bold">
-                                            {theme.currencyType === 'gems' ? (
-                                                <Gem className="w-3 h-3 text-ink" />
-                                            ) : (
-                                                <div className="w-3 h-3 bg-accent rounded-full border border-ink" />
-                                            )}
-                                            <span className="text-[12px]">{theme.price?.toLocaleString()}</span>
-                                        </div>
-                                    )}
-
-                                    <div className="text-[13px] font-bold text-ink-muted group-hover:text-ink transition-colors">
-                                        View Detail
-                                    </div>
-                                </div>
-                            </motion.div>
-                        ))}
-                    </AnimatePresence>
-                </div>
-            </div>
+                            </button>
+                        </li>
+                    );
+                })}
+            </ul>
         </div>
     );
 }
