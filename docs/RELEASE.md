@@ -151,6 +151,10 @@ older one as well. Tick each line.
 
 **Switching ads on (in this order):**
 
+- [ ] Switch the plugin from the direct Unity Ads SDK to the **LevelPlay** Android SDK (Unity Ads as
+      a bidder): Unity says direct integrations may earn less from 1 April 2026. No AdMob network.
+      See `docs/MARKET-RESEARCH.md` section 5.
+
 - [ ] Create the game in the Unity dashboard (Monetization), copy the Android game ID into
       `UNITY_ADS.gameIdAndroid`, and check the three ad unit IDs match.
 - [ ] Set `bfUnityAds=true` in `android/gradle.properties`, then `npx cap sync android` and a Gradle
