@@ -220,10 +220,12 @@ public class LevelPlayAdsPlugin extends Plugin {
                     banner.setBannerListener(new LevelPlayBannerAdViewListener() {
                         @Override
                         public void onAdLoaded(LevelPlayAdInfo info) {
+                            notifyBanner(true);
                         }
 
                         @Override
                         public void onAdLoadFailed(LevelPlayAdError error) {
+                            notifyBanner(false);
                         }
                     });
                     ViewGroup root = (ViewGroup) activity.findViewById(android.R.id.content);
@@ -254,9 +256,17 @@ public class LevelPlayAdsPlugin extends Plugin {
                     banner.destroy();
                     banner = null;
                 }
+                notifyBanner(false);
                 call.resolve();
             }
         });
+    }
+
+    /** Tells the page whether a banner is loaded, so it only makes room when there is an ad. */
+    private void notifyBanner(boolean loaded) {
+        JSObject state = new JSObject();
+        state.put("loaded", loaded);
+        notifyListeners("bannerState", state);
     }
 
     private static void resolveShow(PluginCall call, boolean shown, boolean completed) {

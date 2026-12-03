@@ -178,7 +178,9 @@ test('Ads are prepared but off: no reserved space, no rewarded offer, no network
   const ads = await import('../ads');
   const fs = await import('node:fs');
   assert.equal(ads.ADS_ENABLED, false, 'ADS_ENABLED stays false until ads are approved');
-  assert.equal(ads.shouldReserveBanner(), false);
+  assert.equal(ads.shouldReserveBanner('menu-banner'), false);
+  assert.equal(ads.shouldReserveBanner('gameover-banner'), false);
+  assert.deepEqual([...ads.BANNER_PLACEMENTS], ['menu-banner', 'gameover-banner'], 'banners only on the menu and game over, never during play');
   assert.equal(ads.canOfferRewarded(), false);
   assert.equal(await ads.showRewarded('continue'), false);
   await ads.noteGameFinished();

@@ -1,4 +1,6 @@
 import { getRankProgress } from './game/GameTypes';
+import { AdSlot } from './game/AdSlot';
+import { onAdStateChange, shouldReserveBanner } from './ads';
 import React, { useState, useEffect } from 'react';
 import { motion, AnimatePresence } from 'motion/react';
 import { 
@@ -220,6 +222,15 @@ export default function MainMenuUltra({ onOpenSettings, onPlayGame }: MainMenuPr
   const streakCount = dailyStreak.lapsed ? 0 : Math.max(0, dailyStreak.day - 1);
   // Badge comes from the best score on any board, the same as the Ranks screen
   const rankProgress = getRankProgress(getBestScore());
+  // Extra room at the bottom of the menu while a banner is showing above the bottom bar
+  const [menuBannerShown, setMenuBannerShown] = useState(() => shouldReserveBanner('menu-banner'));
+  useEffect(() => {
+    const sync = () => setMenuBannerShown(shouldReserveBanner('menu-banner'));
+    const off = onAdStateChange(sync);
+    window.addEventListener('online', sync);
+    window.addEventListener('offline', sync);
+    return () => { off(); window.removeEventListener('online', sync); window.removeEventListener('offline', sync); };
+  }, []);
   // The inbox dot only shows while the welcome gift is still unclaimed.
   const hasUnreadGift = (() => {
     try { return localStorage.getItem('nx_claimed_reward_inbox_gift_1') !== 'true'; } catch { return false; }
@@ -255,7 +266,7 @@ export default function MainMenuUltra({ onOpenSettings, onPlayGame }: MainMenuPr
       )}
 
       {/* Main Scrollable Content */}
-      <div className="flex-1 overflow-y-auto overflow-x-hidden relative z-10 pb-[calc(7.5rem+env(safe-area-inset-bottom))] thin-scrollbar">
+      <div className={cn("flex-1 overflow-y-auto overflow-x-hidden relative z-10 thin-scrollbar", menuBannerShown ? "pb-[calc(11rem+env(safe-area-inset-bottom))]" : "pb-[calc(7.5rem+env(safe-area-inset-bottom))]")}>
          {/* COMPACT SINGLE-ROW TOP HUD BAR */}
          <motion.header 
             initial={{ y: -12, opacity: 0 }} 
@@ -623,6 +634,11 @@ export default function MainMenuUltra({ onOpenSettings, onPlayGame }: MainMenuPr
             </footer>
 
          </div>
+      </div>
+
+      {/* Banner above the bottom bar: only with ads on, online, and once an ad has loaded */}
+      <div className="fixed left-0 right-0 z-40 pointer-events-none" style={{ bottom: 'calc(0.75rem + 4.25rem + env(safe-area-inset-bottom))' }}>
+         <AdSlot placement="menu-banner" atScreenEdge={false} />
       </div>
 
       {/* BOTTOM NAVIGATION DOCK */}

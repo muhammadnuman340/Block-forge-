@@ -30,8 +30,7 @@ import {
   getEventTokens, setEventTokens, addEventTokens, MAX_EVENT_TOKENS_PER_MATCH, subscribeToEconomyUpdates
 } from './EconomyManager';
 import { POWER_UPS } from './PowerUpsSystem';
-import { AdSlot } from './game/AdSlot';
-import { noteGameFinished, shouldReserveBanner } from './ads';
+import { noteGameFinished } from './ads';
 import {
   DEFAULT_GAME_SETTINGS,
   loadGameSettings,
@@ -282,8 +281,6 @@ export default function GameBoard({ onGoBack, onOpenSettings, gridSize = 8, game
         setClearingLines({ rows: [], cols: [] });
     };
 
-    // With a banner on short phones, the small board-space row hides so the board keeps its size
-    const adSpaceReserved = shouldReserveBanner();
     const rank = getRankTier(score);
     const prevRank = useRef(rank.name);
     const lastMilestone = useRef(0);
@@ -2920,10 +2917,10 @@ export default function GameBoard({ onGoBack, onOpenSettings, gridSize = 8, game
                     )}
 
                     {/* TRAY */}
-                    <div className={cn("w-full max-w-[420px] lg:max-w-[464px] mx-auto mt-1 relative z-20 pointer-events-auto transition-all duration-500 shrink-0", adSpaceReserved ? "mb-1" : "mb-4", (isPaused || isGameOver) && "opacity-20 pointer-events-none blur-sm")}>
+                    <div className={cn("w-full max-w-[420px] lg:max-w-[464px] mx-auto mt-1 mb-4 relative z-20 pointer-events-auto transition-all duration-500 shrink-0", (isPaused || isGameOver) && "opacity-20 pointer-events-none blur-sm")}>
                     
                        {/* Live Tactical Telemetry, Clear Preview & Projected Points Bar */}
-                       <div className={cn("flex justify-between items-center px-2 mb-1 min-h-[22px] gap-2", adSpaceReserved && "[@media(max-height:700px)]:hidden")}>
+                       <div className="flex justify-between items-center px-2 mb-1 min-h-[22px] gap-2">
                           {(() => {
                               const pendingClearCount = potentialClears.rows.length + potentialClears.cols.length;
                               if (canShowGhostPreview(gameMode) && draggingBlock && pendingClearCount > 0) {
@@ -3138,8 +3135,6 @@ export default function GameBoard({ onGoBack, onOpenSettings, gridSize = 8, game
 
             </div>
 
-            {/* Reserved banner space: renders nothing while ads are off (see src/ads.ts) */}
-            <AdSlot placement="game-banner" />
 
             {/* DRAGGING CLONE (Direct-DOM 120Hz position tracking for zero lag) */}
             <AnimatePresence>

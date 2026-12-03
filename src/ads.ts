@@ -44,7 +44,14 @@ export const BANNER_HEIGHT = 50;
 /** Show an interstitial at most once every this many finished games, never during play. */
 export const INTERSTITIAL_EVERY_GAMES = 3;
 
-export type AdPlacement = 'game-banner';
+export type AdPlacement = 'menu-banner' | 'gameover-banner';
+
+/**
+ * Where banners may appear. Never during play (decided 3 Dec 2026): only the menu and the
+ * game-over screen. If banners earn too little in LevelPlay's reports, set this to [] and no
+ * banner space is ever shown; interstitials and rewarded ads are not affected.
+ */
+export const BANNER_PLACEMENTS: readonly AdPlacement[] = ['menu-banner', 'gameover-banner'];
 export type RewardedPlacement = 'continue' | 'hint' | 'double-coins';
 
 /** The bridge the rest of this file talks to. Tests or other platforms can set window.BlockForgeAds. */
@@ -62,6 +69,7 @@ interface LevelPlayNative {
   showFullScreen(o: { kind: 'interstitial' | 'rewarded' }): Promise<{ shown: boolean; completed: boolean }>;
   openTestSuite(): Promise<void>;
   setConsent(o: { personalisedAds: boolean }): Promise<void>;
+  addListener(event: 'bannerState', fn: (e: { loaded: boolean }) => void): Promise<{ remove: () => void }>;
 }
 
 let nativeReady = false;
@@ -74,6 +82,7 @@ function levelPlay(): AdsBridge | undefined {
   if (nativeBridge) return nativeBridge;
   const native = registerPlugin<LevelPlayNative>('LevelPlayAds');
   nativePlugin = native;
+  void native.addListener('bannerState', e => setBannerLoaded(Boolean(e?.loaded))).catch(() => {});
   nativeBridge = {
     showBanner: (_p, bottomOffset) => { if (nativeReady) void native.showBanner({ bottomOffset }).catch(() => {}); },
     hideBanner: () => { void native.hideBanner().catch(() => {}); },
@@ -118,7 +127,33 @@ export function initAds(): void {
 export const isAdLayoutPreview = (): boolean =>
   typeof window !== 'undefined' && (window as unknown as { __BF_AD_PREVIEW?: boolean }).__BF_AD_PREVIEW === true;
 
-export const shouldReserveBanner = (): boolean => ADS_ENABLED || isAdLayoutPreview();
+/** Online right now? Offline, no banner is asked for and no space is shown. */
+export const isOnline = (): boolean => typeof navigator === 'undefined' || navigator.onLine !== false;
+
+// Whether the native side has a banner loaded (set by the LevelPlay plugin's "bannerState" event).
+let bannerLoaded = false;
+const bannerListeners = new Set<() => void>();
+export function onAdStateChange(fn: () => void): () => void {
+  bannerListeners.add(fn);
+  return () => { bannerListeners.delete(fn); };
+}
+function setBannerLoaded(v: boolean): void {
+  if (bannerLoaded === v) return;
+  bannerLoaded = v;
+  bannerListeners.forEach(fn => fn());
+}
+
+/** Ask the network for a banner here? Only with ads on, at an allowed place, and online. */
+export const shouldRequestBanner = (placement: AdPlacement): boolean =>
+  ADS_ENABLED && BANNER_PLACEMENTS.includes(placement) && isOnline();
+
+/**
+ * Show the banner space? Only once a banner has actually loaded, so offline or with no ad to
+ * show, the screen looks exactly as it does without ads. (The layout preview used by tests
+ * always shows it.)
+ */
+export const shouldReserveBanner = (placement: AdPlacement): boolean =>
+  (isAdLayoutPreview() && BANNER_PLACEMENTS.includes(placement)) || (shouldRequestBanner(placement) && bannerLoaded);
 
 let finishedGames = 0;
 /** Call once when a game ends. Shows an interstitial every few games once ads are on. */
@@ -139,5 +174,8 @@ export async function showRewarded(placement: RewardedPlacement): Promise<boolea
 /** bottomOffset: CSS pixels between the bottom of the banner and the bottom of the screen. */
 export function setBannerVisible(placement: AdPlacement, visible: boolean, bottomOffset = 0): void {
   if (!ADS_ENABLED) return;
-  try { visible ? bridge()?.showBanner?.(placement, bottomOffset) : bridge()?.hideBanner?.(placement); } catch { /* ignore */ }
+  try {
+    if (visible) bridge()?.showBanner?.(placement, bottomOffset);
+    else { bridge()?.hideBanner?.(placement); setBannerLoaded(false); }
+  } catch { /* ignore */ }
 }

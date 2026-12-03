@@ -137,10 +137,12 @@ older one as well. Tick each line.
 - `src/ads.ts`: `ADS_ENABLED = false` and `LEVELPLAY` settings (app key and three ad unit IDs empty,
   test suite on). A 320×50 banner, an interstitial every 3 finished games (never during play) and
   rewarded hooks (continue, hint, double coins; not shown in the game yet).
-- `<AdSlot placement="game-banner" />` at the bottom of the game screen: no space while ads are off;
-  with ads on it reserves 50 px plus the phone's bottom edge and tells the native banner where to sit.
-  On short phones (under 700 px tall) the small "board space" row hides so the board keeps its size.
-  To preview the layout without ads, set `window.__BF_AD_PREVIEW = true` in a test.
+- Banners **only on the menu (above the bottom bar) and the game-over screen, never during play**
+  (`BANNER_PLACEMENTS` in `src/ads.ts`). A banner is asked for only when ads are on and the phone is
+  **online**, and the space appears only once an ad has actually loaded: offline, or with no ad to
+  show, the screens look exactly as they do without ads. If banners earn too little in LevelPlay's
+  reports, set `BANNER_PLACEMENTS = []`: no banner space anywhere, interstitials and rewarded ads
+  unchanged. To preview the layout without ads, set `window.__BF_AD_PREVIEW = true` in a test.
 - Native plugin `android/app/src/levelplay/java/com/numanx/blockforge/LevelPlayAdsPlugin.java`
   (Capacitor plugin "LevelPlayAds"): starts LevelPlay with consent, loads the interstitial and
   rewarded ads ahead of time so they show at once (or are skipped if not ready), shows the banner,
@@ -168,11 +170,12 @@ older one as well. Tick each line.
       If the table says otherwise, change the two versions in `android/app/build.gradle`.
 - [ ] Set `bfAds=true` in `android/gradle.properties`, then `npx cap sync android` and a Gradle sync
       in Android Studio (it downloads the SDKs).
-- [ ] Set `ADS_ENABLED = true` in `src/ads.ts`, build, and test on a real phone: the banner sits on the
-      reserved space in every mode, an interstitial shows after every 3rd game, never mid-game, and
-      the game carries on when there is no ad (airplane mode). The test suite can be opened from
+- [ ] Set `ADS_ENABLED = true` in `src/ads.ts`, build, and test on a real phone: the banner sits just
+      above the menu's bottom bar and under the game-over card, never during play; in airplane mode
+      no banner space appears; an interstitial shows after every 3rd game, never mid-game. The test suite can be opened from
       the plugin (`openTestSuite`) while `testSuite` is true.
-- [ ] Decide: banner during play (bottom of the game screen) or only on menu and game over.
+- [ ] After a few weeks, compare banner income with interstitials in LevelPlay. If banners earn little,
+      set `BANNER_PLACEMENTS = []`.
 - [ ] Check the consent prompt on a phone (first launch, then Settings → Personalised ads). If you
       add another ad network to LevelPlay, add it to `AD_PARTNERS` and raise `CONSENT_VERSION`.
 - [ ] Before EU/UK release, check whether Google Play needs a certified consent tool (CMP) for your

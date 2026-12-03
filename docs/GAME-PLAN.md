@@ -360,6 +360,11 @@ centre in all 13 modes at 360, 390 and 430 px, also left-handed. Pause and mute 
 areas (home hero, daily rewards, Forge pass, game over, profile, share image) is gone; blocks that
 had dots now have a thin grid (still a colour-blind pattern); page indicators are short bars.
 
+**Banners: menu and game over only, only online (decided 3 Dec 2026).** No banner during play. A
+banner is requested only when the phone is online and its space appears only after an ad has loaded,
+so the offline game looks unchanged. Keep banners only if they earn well in LevelPlay's reports;
+otherwise `BANNER_PLACEMENTS = []` in `src/ads.ts`. The game screen gets its full board size back.
+
 ### Earning money: decisions (29 Nov 2026)
 
 - **AdMob and AdSense are not available** (both accounts banned). Do not suggest them, do not add

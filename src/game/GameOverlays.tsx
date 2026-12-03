@@ -23,6 +23,7 @@ import { twMerge } from 'tailwind-merge';
 import { AnimatedCounter } from './GameVfx';
 import { getRankTier, getTacticalCoachFeedback, type MatchStats } from './GameTypes';
 import { BLITZ_DURATION_SECONDS, isCountdownMode, PUZZLE_COUNT } from '../GameEngine';
+import { AdSlot } from './AdSlot';
 import { formatTimeLeft, msUntilNextUtcDay } from '../EventsSystem';
 
 function cn(...inputs: ClassValue[]) {
@@ -124,8 +125,9 @@ export const GameOverModal = React.memo((props: GameOverModalProps) => {
           animate={{ opacity: 1 }}
           exit={{ opacity: 0 }}
           transition={{ duration: 0.22 }}
-          className="absolute inset-0 z-50 flex flex-col items-center justify-center p-4 sm:p-6 bg-ink/40"
+          className="absolute inset-0 z-50 flex flex-col items-center bg-ink/40"
         >
+          <div className="flex-1 min-h-0 w-full flex flex-col items-center justify-center p-4 sm:p-6">
           <motion.div
             ref={dialogRef}
             tabIndex={-1}
@@ -135,7 +137,7 @@ export const GameOverModal = React.memo((props: GameOverModalProps) => {
             initial={{ scale: 0.94, y: 24 }}
             animate={{ scale: 1, y: 0 }}
             transition={{ type: 'spring', stiffness: 420, damping: 28 }}
-            className="w-full max-w-sm bg-surface border border-line rounded-3xl p-6 [@media(max-height:700px)]:p-5 relative overflow-hidden focus:outline-none max-h-[92vh] overflow-y-auto thin-scrollbar"
+            className="w-full max-w-sm bg-surface border border-line rounded-3xl p-6 [@media(max-height:700px)]:p-5 relative overflow-hidden focus:outline-none max-h-full overflow-y-auto thin-scrollbar"
           >
             {showNewBest && (
               <div className="nx-stage -mx-6 -mt-6 mb-5 px-6 pt-6 pb-5 [@media(max-height:700px)]:-mx-5 [@media(max-height:700px)]:-mt-5 [@media(max-height:700px)]:mb-3 [@media(max-height:700px)]:pt-3 [@media(max-height:700px)]:pb-3 rounded-t-3xl flex items-center justify-center">
@@ -298,6 +300,9 @@ export const GameOverModal = React.memo((props: GameOverModalProps) => {
               </div>
             </div>
           </motion.div>
+          </div>
+          {/* Banner only here and on the menu, only online and only once an ad has loaded */}
+          <AdSlot placement="gameover-banner" />
         </motion.div>
       )}
     </AnimatePresence>
