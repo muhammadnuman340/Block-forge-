@@ -7,8 +7,31 @@
 //   2. the native side draws the banner over the reserved <AdSlot> space (BANNER_HEIGHT tall)
 //      and implements window.BlockForgeAds (see AdsBridge below).
 // Until then the slot takes no space and every call below does nothing.
+//
+// The native side is ready: android/app/src/unityads/.../UnityAdsPlugin.java (a Capacitor plugin
+// named "UnityAds"), compiled only with the Gradle property bfUnityAds=true.
+
+import { Capacitor, registerPlugin } from '@capacitor/core';
 
 export const ADS_ENABLED = false;
+
+/**
+ * Unity Ads settings. Fill in the Android game ID from the Unity dashboard (Monetization →
+ * Ad units). The placement IDs are Unity's default ad units; change them if yours differ.
+ * Keep testMode true until the first release with ads is live.
+ */
+export const UNITY_ADS = {
+  gameIdAndroid: '',
+  testMode: true,
+  placements: {
+    banner: 'Banner_Android',
+    interstitial: 'Interstitial_Android',
+    rewarded: 'Rewarded_Android',
+  },
+} as const;
+
+/** Personalised ads only after the player says yes (stored on the device). Default: no. */
+export const PERSONALISED_ADS_KEY = 'nx_ads_personalised';
 
 /** Standard phone banner: 320×50. The slot reserves this height plus the bottom safe area. */
 export const BANNER_HEIGHT = 50;
@@ -19,15 +42,50 @@ export const INTERSTITIAL_EVERY_GAMES = 3;
 export type AdPlacement = 'game-banner';
 export type RewardedPlacement = 'continue' | 'hint' | 'double-coins';
 
-/** What the native Android bridge will provide later. Not present today. */
+/** The bridge the rest of this file talks to. Tests or other platforms can set window.BlockForgeAds. */
 interface AdsBridge {
-  showBanner?(placement: AdPlacement): void;
+  showBanner?(placement: AdPlacement, bottomOffset: number): void;
   hideBanner?(placement: AdPlacement): void;
   showInterstitial?(): Promise<void>;
   showRewarded?(placement: RewardedPlacement): Promise<boolean>;
 }
+
+interface UnityAdsNative {
+  initialize(o: { gameId: string; testMode: boolean; personalisedAds: boolean }): Promise<void>;
+  showBanner(o: { placementId: string; bottomOffset: number }): Promise<void>;
+  hideBanner(): Promise<void>;
+  showFullScreen(o: { placementId: string }): Promise<{ shown: boolean; completed: boolean }>;
+}
+
+let unityReady = false;
+let unityBridge: AdsBridge | undefined;
+/** The Unity Ads bridge, only on Android, only with ads on and a game ID set. */
+function unity(): AdsBridge | undefined {
+  if (!ADS_ENABLED || !UNITY_ADS.gameIdAndroid || Capacitor.getPlatform() !== 'android' || !Capacitor.isPluginAvailable('UnityAds')) return undefined;
+  if (unityBridge) return unityBridge;
+  const native = registerPlugin<UnityAdsNative>('UnityAds');
+  unityBridge = {
+    showBanner: (_p, bottomOffset) => { if (unityReady) void native.showBanner({ placementId: UNITY_ADS.placements.banner, bottomOffset }).catch(() => {}); },
+    hideBanner: () => { void native.hideBanner().catch(() => {}); },
+    showInterstitial: async () => { if (unityReady) await native.showFullScreen({ placementId: UNITY_ADS.placements.interstitial }); },
+    showRewarded: async () => (unityReady ? (await native.showFullScreen({ placementId: UNITY_ADS.placements.rewarded })).completed : false),
+  };
+  let personalised = false;
+  try { personalised = localStorage.getItem(PERSONALISED_ADS_KEY) === 'true'; } catch { /* storage blocked: stay non-personalised */ }
+  void native
+    .initialize({ gameId: UNITY_ADS.gameIdAndroid, testMode: UNITY_ADS.testMode, personalisedAds: personalised })
+    .then(() => { unityReady = true; })
+    .catch(() => { unityReady = false; });
+  return unityBridge;
+}
+
 const bridge = (): AdsBridge | undefined =>
-  typeof window !== 'undefined' ? (window as unknown as { BlockForgeAds?: AdsBridge }).BlockForgeAds : undefined;
+  (typeof window !== 'undefined' ? (window as unknown as { BlockForgeAds?: AdsBridge }).BlockForgeAds : undefined) ?? unity();
+
+/** Call once at start-up. Starts Unity Ads when ads are on; does nothing otherwise. */
+export function initAds(): void {
+  if (ADS_ENABLED) bridge();
+}
 
 /**
  * Layout preview for testing only: set window.__BF_AD_PREVIEW = true (for example from a test
@@ -54,7 +112,8 @@ export async function showRewarded(placement: RewardedPlacement): Promise<boolea
   try { return Boolean(await bridge()!.showRewarded!(placement)); } catch { return false; }
 }
 
-export function setBannerVisible(placement: AdPlacement, visible: boolean): void {
+/** bottomOffset: CSS pixels between the bottom of the banner and the bottom of the screen. */
+export function setBannerVisible(placement: AdPlacement, visible: boolean, bottomOffset = 0): void {
   if (!ADS_ENABLED) return;
-  try { visible ? bridge()?.showBanner?.(placement) : bridge()?.hideBanner?.(placement); } catch { /* ignore */ }
+  try { visible ? bridge()?.showBanner?.(placement, bottomOffset) : bridge()?.hideBanner?.(placement); } catch { /* ignore */ }
 }

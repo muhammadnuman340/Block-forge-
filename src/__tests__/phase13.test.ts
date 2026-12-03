@@ -195,3 +195,19 @@ test('New themes: Night board has dark empty squares, Soft raised uses the raise
   assert.ok(raised.blockColors.every(c => c.includes('block-raised')));
   assert.equal(night.isOwned && raised.isOwned, true, 'both are free');
 });
+
+test('Unity Ads is prepared but left out of builds: Gradle switch off, test mode on, no game ID', async () => {
+  const fs = await import('node:fs');
+  const ads = await import('../ads');
+  assert.equal(ads.UNITY_ADS.testMode, true);
+  assert.equal(ads.UNITY_ADS.gameIdAndroid, '', 'game ID is filled in only when ads are approved');
+  assert.match(fs.readFileSync('android/gradle.properties', 'utf8'), /^bfUnityAds=false$/m);
+  const gradle = fs.readFileSync('android/app/build.gradle', 'utf8');
+  assert.ok(gradle.includes("if (unityAdsEnabled) implementation 'com.unity3d.ads:unity-ads:"), 'SDK only with the switch');
+  assert.ok(gradle.includes("if (unityAdsEnabled) java.srcDirs += 'src/unityads/java'"), 'plugin source only with the switch');
+  assert.ok(!fs.existsSync('android/app/src/main/java/com/numanx/blockforge/UnityAdsPlugin.java'), 'plugin must not sit in the default source set');
+  assert.ok(fs.existsSync('android/app/src/unityads/java/com/numanx/blockforge/UnityAdsPlugin.java'));
+  const main = fs.readFileSync('android/app/src/main/java/com/numanx/blockforge/MainActivity.java', 'utf8');
+  assert.ok(main.includes('Class.forName("com.numanx.blockforge.UnityAdsPlugin")'), 'registered by name so builds without ads compile');
+  assert.ok(!main.includes('import com.unity3d'), 'MainActivity must not import the ad SDK');
+});

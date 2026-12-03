@@ -2,6 +2,10 @@ import {StrictMode} from 'react';
 import {createRoot} from 'react-dom/client';
 import App from './App.tsx';
 import './index.css';
+import { initAds } from './ads';
+
+// Starts Unity Ads only when ADS_ENABLED is true (it is false); otherwise does nothing.
+initAds();
 
 createRoot(document.getElementById('root')!).render(
   <StrictMode>

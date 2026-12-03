@@ -7,14 +7,23 @@ import { BANNER_HEIGHT, isAdLayoutPreview, setBannerVisible, shouldReserveBanner
  */
 export const AdSlot = ({ placement }: { placement: AdPlacement }) => {
   const reserve = shouldReserveBanner();
+  const ref = React.useRef<HTMLDivElement>(null);
   React.useEffect(() => {
     if (!reserve) return;
-    setBannerVisible(placement, true);
-    return () => setBannerVisible(placement, false);
+    // The native banner sits on top of this box: tell it how far up from the screen bottom.
+    const place = () => {
+      const r = ref.current?.getBoundingClientRect();
+      const bottomOffset = r ? Math.max(0, window.innerHeight - r.top - BANNER_HEIGHT) : 0;
+      setBannerVisible(placement, true, bottomOffset);
+    };
+    place();
+    window.addEventListener('resize', place);
+    return () => { window.removeEventListener('resize', place); setBannerVisible(placement, false); };
   }, [placement, reserve]);
   if (!reserve) return null;
   return (
     <div
+      ref={ref}
       data-ad-slot={placement}
       aria-hidden="true"
       className="w-full shrink-0 flex items-start justify-center"

@@ -129,17 +129,40 @@ older one as well. Tick each line.
 
 ## 4. When you add ads or in-app purchases
 
-**Already prepared in the app (ads are off):** `src/ads.ts` holds `ADS_ENABLED = false`, the banner
-size (320×50), an interstitial every 3 finished games (never during play) and rewarded hooks
-(continue, hint, double coins). `<AdSlot placement="game-banner" />` at the bottom of the game
-screen takes no space while ads are off; when they are on it reserves 50 px plus the phone's bottom
-safe area, and on short phones (under 700 px tall) the small "board space" row hides so the board
-keeps its size. The native Unity Ads bridge must provide `window.BlockForgeAds` with
-`showBanner`, `hideBanner`, `showInterstitial` and `showRewarded` (see the comments in
-`src/ads.ts`). To preview the layout without ads, set `window.__BF_AD_PREVIEW = true` in a test.
+**Already prepared (ads are off):**
 
-- [ ] Write the native Android bridge (Unity Ads) that draws the banner over the reserved space.
-- [ ] Flip `ADS_ENABLED` to `true` only after every item below is done.
+- `src/ads.ts`: `ADS_ENABLED = false`, Unity settings (`UNITY_ADS`: game ID empty, test mode on,
+  Unity's default ad units `Banner_Android`, `Interstitial_Android`, `Rewarded_Android`), a banner
+  of 320×50, an interstitial every 3 finished games (never during play) and rewarded hooks
+  (continue, hint, double coins; not shown in the game yet).
+- `<AdSlot placement="game-banner" />` at the bottom of the game screen: no space while ads are off;
+  with ads on it reserves 50 px plus the phone's bottom edge and tells the native banner where to sit.
+  On short phones (under 700 px tall) the small "board space" row hides so the board keeps its size.
+  To preview the layout without ads, set `window.__BF_AD_PREVIEW = true` in a test.
+- Native plugin `android/app/src/unityads/java/com/numanx/blockforge/UnityAdsPlugin.java`
+  (Capacitor plugin "UnityAds": initialize with consent, banner, full-screen ads). It and the Unity
+  Ads SDK (`com.unity3d.ads:unity-ads:4.16.6`) are only built when `bfUnityAds=true` in
+  `android/gradle.properties`; it is `false`, so 1.0 has no ad SDK and no advertising-ID
+  permission. MainActivity registers the plugin by name only if it was built.
+- Consent: until the player says yes, Unity gets `gdpr.consent = false` and `privacy.consent = false`,
+  so only non-personalised ads are served. The yes/no prompt itself is not built yet.
+- Checked in the cloud session: the plugin compiles against the real Unity Ads 4.16.6 classes.
+  It has not run on a phone yet.
+
+**Switching ads on (in this order):**
+
+- [ ] Create the game in the Unity dashboard (Monetization), copy the Android game ID into
+      `UNITY_ADS.gameIdAndroid`, and check the three ad unit IDs match.
+- [ ] Set `bfUnityAds=true` in `android/gradle.properties`, then `npx cap sync android` and a Gradle
+      sync in Android Studio (it downloads the Unity SDK).
+- [ ] Set `ADS_ENABLED = true` in `src/ads.ts`, build, and test on a real phone with test mode on:
+      the banner sits on the reserved space in every mode, an interstitial shows after every 3rd
+      game, never mid-game, and the game carries on when there is no ad (airplane mode).
+- [ ] Decide: banner during play (bottom of the game screen) or only on menu and game over.
+- [ ] Build the consent prompt (personalised ads yes/no, stored in `nx_ads_personalised`), or use
+      a consent tool, before releasing in the EU/UK.
+- [ ] Every item below (texts, privacy policy, data safety, "Contains ads").
+- [ ] Set `UNITY_ADS.testMode = false` only in the release build you upload.
 
 Do these in the same release that adds them, before it goes to production.
 
