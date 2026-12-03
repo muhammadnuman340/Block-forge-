@@ -240,3 +240,21 @@ test('Ad consent: not asked while ads are off, stored per version, no answer mea
   const btn = (label: string) => { const i = prompt.indexOf(label); return prompt.slice(prompt.lastIndexOf('className=', i), i); };
   assert.equal(btn('No, thanks'), btn('Yes, personalise'), 'both answers look the same');
 });
+
+test('Privacy policy matches the build: no ads now, an ads version ready to swap in', async () => {
+  const fs = await import('node:fs');
+  const ads = await import('../ads');
+  const live = fs.readFileSync('public/privacy.html', 'utf8');
+  const withAds = fs.readFileSync('docs/privacy-with-ads.html', 'utf8');
+  if (!ads.ADS_ENABLED) {
+    assert.ok(live.includes('no ads'), 'while ads are off the live policy says there are no ads');
+    assert.ok(!live.includes('Unity'), 'live policy must not describe ad partners that are not in the app');
+  } else {
+    assert.ok(live.includes('Unity LevelPlay'), 'with ads on, the live policy must be the ads version');
+  }
+  assert.ok(!live.includes('Rivals in Ranks'), 'Ranks no longer shows rivals');
+  for (const must of ['Unity LevelPlay', 'Unity Ads', 'advertising ID', 'Settings → Progress and privacy → Personalised ads', 'https://unity.com/legal/game-player-and-app-user-privacy-policy', 'If you say no']) {
+    assert.ok(withAds.includes(must), `ads policy must mention: ${must}`);
+  }
+  assert.ok(fs.existsSync('store-assets/data-safety-with-ads.md'));
+});

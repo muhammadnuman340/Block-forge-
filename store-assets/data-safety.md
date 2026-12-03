@@ -1,7 +1,8 @@
 # Google Play Data safety answers
 
-Answers for the Play Console "Data safety" form, matching the code as of 28 Nov 2026
-and `public/privacy.html`. Update both if ads, purchases or online features are added.
+Answers for the Play Console "Data safety" form for builds **without ads** (`bfAds=false`),
+matching `public/privacy.html`. For the release that turns ads on, use
+`data-safety-with-ads.md` and `docs/privacy-with-ads.html` instead.
 
 | Question | Answer |
 | --- | --- |

@@ -177,7 +177,12 @@ older one as well. Tick each line.
       add another ad network to LevelPlay, add it to `AD_PARTNERS` and raise `CONSENT_VERSION`.
 - [ ] Before EU/UK release, check whether Google Play needs a certified consent tool (CMP) for your
       setup; the built-in prompt covers LevelPlay's GDPR/CCPA flags but is not IAB TCF certified.
-- [ ] Every item below (texts, privacy policy, data safety, "Contains ads").
+- [ ] Privacy policy: copy `docs/privacy-with-ads.html` over `public/privacy.html`, fill in the date
+      at the top, and update the hosted copy at the same time.
+- [ ] Data safety: answer the Play form with `store-assets/data-safety-with-ads.md` (check it
+      against Unity's current tables), declare the advertising ID, set "Contains ads" to Yes, and
+      keep the target audience 13+.
+- [ ] Every item below (texts that promise no ads).
 - [ ] Set `LEVELPLAY.testSuite = false` only in the release build you upload.
 
 Do these in the same release that adds them, before it goes to production.
