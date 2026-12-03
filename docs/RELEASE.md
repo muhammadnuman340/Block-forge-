@@ -129,6 +129,18 @@ older one as well. Tick each line.
 
 ## 4. When you add ads or in-app purchases
 
+**Already prepared in the app (ads are off):** `src/ads.ts` holds `ADS_ENABLED = false`, the banner
+size (320×50), an interstitial every 3 finished games (never during play) and rewarded hooks
+(continue, hint, double coins). `<AdSlot placement="game-banner" />` at the bottom of the game
+screen takes no space while ads are off; when they are on it reserves 50 px plus the phone's bottom
+safe area, and on short phones (under 700 px tall) the small "board space" row hides so the board
+keeps its size. The native Unity Ads bridge must provide `window.BlockForgeAds` with
+`showBanner`, `hideBanner`, `showInterstitial` and `showRewarded` (see the comments in
+`src/ads.ts`). To preview the layout without ads, set `window.__BF_AD_PREVIEW = true` in a test.
+
+- [ ] Write the native Android bridge (Unity Ads) that draws the banner over the reserved space.
+- [ ] Flip `ADS_ENABLED` to `true` only after every item below is done.
+
 Do these in the same release that adds them, before it goes to production.
 
 **Privacy and Play Console**

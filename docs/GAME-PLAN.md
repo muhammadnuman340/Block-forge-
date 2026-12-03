@@ -322,6 +322,20 @@ mode's HUD and pause with axe-core (0 violations), no console errors. 105 tests 
   nothing is sent anywhere. Code in `src/backupRestore.ts`, tested in `phase13` (round trip, wrong
   files, only progress keys restored) and in the browser (coins and a saved game came back).
 
+**New themes and ad space (3 Dec 2026, your decisions):**
+
+- **Night board** (free): the six NumanX block colours and patterns on a dark board with dark
+  empty squares, still flat. **Soft raised** (free): the same colours with a lighter top edge and
+  a soft bottom shade. The dark-board themes (Retro arcade, Forest, Deep ocean, Neon, Terminal,
+  Obsidian and gold, Frost, Nebula) now have dark empty squares too; they showed white squares
+  on a dark board.
+- **Ad space prepared, ads off.** `src/ads.ts` (`ADS_ENABLED = false`) and `<AdSlot>` at the
+  bottom of the game screen; no SDK, no network code (a test checks). With a banner reserved,
+  nothing overlaps in any mode at 360×640 or 390×844. On a 360×640 phone the board is 226–322 px
+  in most modes and 192 px in Survival (its top panel is taller); on 390×844 it stays 325–352 px.
+  The plan said ads never during play; a bottom banner during play is now your choice. Steps to
+  switch ads on are in `docs/RELEASE.md` section 4.
+
 ### Earning money: decisions (29 Nov 2026)
 
 - **AdMob and AdSense are not available** (both accounts banned). Do not suggest them, do not add

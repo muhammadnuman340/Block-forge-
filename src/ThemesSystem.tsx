@@ -38,6 +38,8 @@ export interface ThemeProps {
     globalBgImage?: string;
     gridLine: string;
     blockColors: string[];
+    /** Empty squares; defaults to the white well. Dark boards use a dark well. */
+    cellWell?: string;
     
     // Custom Assets (User provided)
     backgroundImageUrl?: string; // e.g., '/assets/theme_bg.png'
@@ -79,6 +81,55 @@ export const ALL_THEMES: ThemeProps[] = [
   ], globalBgColor: '#ffffff',
         isOwned: true,
         isEquipped: true,
+    },
+    {
+        id: 'theme_night',
+        title: 'Night board',
+        description: 'The six NumanX block colours and patterns on a dark board with dark empty squares. Still flat.',
+        category: 'classic',
+        rarity: 'Common',
+        designer: 'NumanX Studio',
+        coverGradient: '',
+        coverBorder: '',
+        icon: Palette,
+        iconColor: 'text-ink',
+        boardBg: 'bg-[#1b1d24]',
+        gridLine: 'border-[#2a2d36]',
+        cellWell: 'bg-[#23262f] border-[#30343e]',
+        blockColors: [
+            'bg-[#ffc414] border-2 border-[#111111]',
+            'bg-[#ff5a4e] border-2 border-[#111111]',
+            'bg-[#3b82f6] border-2 border-[#111111]',
+            'bg-[#22c55e] nx-block-dots border-2 border-[#111111]',
+            'bg-[#8b5cf6] nx-block-stripes-light border-2 border-[#111111]',
+            'bg-[#ff9f1c] nx-block-lines border-2 border-[#111111]',
+        ],
+        isOwned: true,
+        isEquipped: false,
+    },
+    {
+        id: 'theme_raised',
+        title: 'Soft raised',
+        description: 'The six NumanX block colours with a light top edge and a soft shadow at the bottom, so blocks look raised. White board.',
+        category: 'classic',
+        rarity: 'Common',
+        designer: 'NumanX Studio',
+        coverGradient: '',
+        coverBorder: '',
+        icon: Palette,
+        iconColor: 'text-ink',
+        boardBg: 'bg-[#e9e8e2]',
+        gridLine: 'border-[#ececea]',
+        blockColors: [
+            'bg-[#ffc414] border-2 border-[#111111] block-raised',
+            'bg-[#ff5a4e] border-2 border-[#111111] block-raised',
+            'bg-[#3b82f6] border-2 border-[#111111] block-raised',
+            'bg-[#22c55e] nx-block-dots border-2 border-[#111111] block-raised',
+            'bg-[#8b5cf6] nx-block-stripes-light border-2 border-[#111111] block-raised',
+            'bg-[#ff9f1c] nx-block-lines border-2 border-[#111111] block-raised',
+        ],
+        isOwned: true,
+        isEquipped: false,
     },
     {
         id: 'theme_numanx_mono',
@@ -213,6 +264,7 @@ export const ALL_THEMES: ThemeProps[] = [
         iconColor: 'text-purple-400',
         boardBg: 'bg-[#111]',
         gridLine: 'border-purple-500/20',
+        cellWell: 'bg-white/[0.06] border-white/10',
         blockColors: ['bg-[#ff00ff]', 'bg-[#00ffff]', 'bg-[#ffff00]', 'bg-[#ff00ff]/80', 'bg-[#00ffff]/80', 'bg-[#ffff00]/80'],
         isOwned: true,
         isEquipped: false,
@@ -231,6 +283,7 @@ export const ALL_THEMES: ThemeProps[] = [
         iconColor: 'text-emerald-400',
         boardBg: 'bg-[#0f1f14]',
         gridLine: 'border-emerald-500/10',
+        cellWell: 'bg-black/25 border-white/10',
         blockColors: ['bg-amber-700', 'bg-green-600', 'bg-lime-500', 'bg-amber-600', 'bg-green-500', 'bg-lime-300'],
         isOwned: false,
         isEquipped: false,
@@ -250,6 +303,7 @@ export const ALL_THEMES: ThemeProps[] = [
         iconColor: 'text-cyan-400',
         boardBg: 'bg-[#001020]',
         gridLine: 'border-cyan-500/10',
+        cellWell: 'bg-black/25 border-white/10',
         blockColors: ['bg-cyan-400', 'bg-blue-500', 'bg-indigo-500', 'bg-cyan-300', 'bg-blue-300', 'bg-indigo-300'],
         isOwned: false,
         isEquipped: false,
@@ -270,6 +324,7 @@ export const ALL_THEMES: ThemeProps[] = [
         iconColor: 'text-fuchsia-400',
         boardBg: 'bg-[#050510]',
         gridLine: 'border-blue-500/20',
+        cellWell: 'bg-white/[0.05] border-white/10',
         blockColors: ['bg-cyan-400', 'bg-purple-500', 'bg-blue-600', 'bg-cyan-300', 'bg-purple-300', 'bg-blue-500'],
         isOwned: true,
         isEquipped: false,
@@ -287,6 +342,7 @@ export const ALL_THEMES: ThemeProps[] = [
         iconColor: 'text-green-500',
         boardBg: 'bg-black',
         gridLine: 'border-green-500/20',
+        cellWell: 'bg-white/[0.05] border-green-500/20',
         blockColors: ['bg-green-400', 'bg-green-600', 'bg-emerald-300', 'bg-green-300', 'bg-green-500', 'bg-emerald-300/80'],
         isOwned: false,
         isEquipped: false,
@@ -307,6 +363,7 @@ export const ALL_THEMES: ThemeProps[] = [
         iconColor: 'text-amber-400',
         boardBg: 'bg-[#0a0a0a]',
         gridLine: 'border-amber-500/10',
+        cellWell: 'bg-white/[0.05] border-white/10',
         blockColors: ['bg-amber-400', 'bg-zinc-800', 'bg-yellow-200', 'bg-amber-300', 'bg-zinc-800/80', 'bg-yellow-200/80'],
         isOwned: false,
         isEquipped: false,
@@ -327,6 +384,7 @@ export const ALL_THEMES: ThemeProps[] = [
         iconColor: 'text-sky-300',
         boardBg: 'bg-[#0c1620]',
         gridLine: 'border-sky-300/10',
+        cellWell: 'bg-white/[0.06] border-white/10',
         blockColors: ['bg-sky-200', 'bg-blue-300', 'bg-white', 'bg-sky-200/80', 'bg-blue-300/80', 'bg-white/80'],
         isOwned: false,
         isEquipped: false,
@@ -347,6 +405,7 @@ export const ALL_THEMES: ThemeProps[] = [
         iconColor: 'text-fuchsia-400',
         boardBg: 'bg-[#050010]',
         gridLine: 'border-fuchsia-500/10',
+        cellWell: 'bg-white/[0.05] border-white/10',
         blockColors: ['bg-fuchsia-500', 'bg-indigo-500', 'bg-rose-400', 'bg-fuchsia-300', 'bg-indigo-300', 'bg-rose-300'],
         isOwned: false,
         isEquipped: false,
@@ -414,7 +473,7 @@ const ThemePreview = ({ theme, large = false }: { theme: ThemeProps; large?: boo
     <div className={cn('grid grid-cols-8 gap-[2px] p-1.5 rounded-xl border border-line', theme.boardBg, large ? 'w-full max-w-[280px] mx-auto aspect-square' : 'w-16 h-16 shrink-0 nx-preview-small')} aria-hidden="true">
         {PREVIEW.join('').split('').map((ch, i) => {
             const n = Number(ch);
-            return <div key={i} className={cn('rounded-[3px]', n ? theme.blockColors[(n - 1) % theme.blockColors.length] : 'bg-surface/10')} />;
+            return <div key={i} className={cn('rounded-[3px] border', n ? theme.blockColors[(n - 1) % theme.blockColors.length] : (theme.cellWell ?? 'bg-surface border-line'))} />;
         })}
     </div>
 );

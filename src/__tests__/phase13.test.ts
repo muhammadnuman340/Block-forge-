@@ -173,3 +173,25 @@ test('Backup and restore: round trip, rejects other files, keeps only progress k
   assert.equal(parseBackup(JSON.stringify({ app: 'other', data: { nx_coins: '5' } })).ok, false);
   assert.equal(parseBackup(JSON.stringify({ app: 'block-forge', data: { evil: 'x' } })).ok, false);
 });
+
+test('Ads are prepared but off: no reserved space, no rewarded offer, no network code', async () => {
+  const ads = await import('../ads');
+  const fs = await import('node:fs');
+  assert.equal(ads.ADS_ENABLED, false, 'ADS_ENABLED stays false until ads are approved');
+  assert.equal(ads.shouldReserveBanner(), false);
+  assert.equal(ads.canOfferRewarded(), false);
+  assert.equal(await ads.showRewarded('continue'), false);
+  await ads.noteGameFinished();
+  const src = fs.readFileSync('src/ads.ts', 'utf8');
+  for (const bad of ['fetch(', 'XMLHttpRequest', '<script', 'import(']) assert.equal(src.includes(bad), false, `ads.ts must not contain ${bad}`);
+});
+
+test('New themes: Night board has dark empty squares, Soft raised uses the raised style', async () => {
+  const { ALL_THEMES } = await import('../ThemesSystem');
+  const night = ALL_THEMES.find(t => t.id === 'theme_night')!;
+  const raised = ALL_THEMES.find(t => t.id === 'theme_raised')!;
+  assert.ok(night && raised);
+  assert.ok(night.cellWell, 'dark board needs dark empty squares');
+  assert.ok(raised.blockColors.every(c => c.includes('block-raised')));
+  assert.equal(night.isOwned && raised.isOwned, true, 'both are free');
+});

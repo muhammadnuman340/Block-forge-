@@ -58,6 +58,9 @@ Both are self-hosted in `public/fonts/` (SIL OFL) because the game runs offline.
   The patterns cover the pairs that look alike to colour-blind players (yellow/tangerine,
   blue/violet, coral/green). "NumanX mono" uses yellow, ink and white with dots and stripes.
   Settings → Block patterns adds a pattern to every colour in every theme. No bevels, gloss or glow.
+  Exception: the optional "Soft raised" theme (`.block-raised`) adds a light top edge and a soft
+  bottom shade, still flat colour, no gloss. "Night board" is the same flat blocks on a dark board.
+  Dark-board themes set `cellWell` so empty squares are dark too.
 - No full-screen tints during normal play. Survival mode keeps its red pressure cue.
 - A row or column about to clear gets a 3px `accent` inset ring; hint cells pulse between
   ink and accent rings (static when motion is reduced).
