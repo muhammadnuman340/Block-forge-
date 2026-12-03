@@ -1,5 +1,6 @@
 import { Capacitor } from '@capacitor/core';
 import { Haptics, ImpactStyle, NotificationType } from '@capacitor/haptics';
+import { VOICE_CLIP_URLS, voiceClipUrlsFor } from './voiceClips';
 /** Music themes the sequencer really plays differently. */
 export const MUSIC_THEMES = [
   'Block Forge Anthem',
@@ -111,6 +112,8 @@ export class AudioEngine {
       clearTimeout(id);
     }
     this.sfxTimeouts.clear();
+    this.voiceToken++;
+    this.stopVoiceClips();
     if (typeof window !== 'undefined' && 'speechSynthesis' in window) {
       try {
         window.speechSynthesis.cancel();
@@ -211,6 +214,7 @@ export class AudioEngine {
       this.applySpatial();
 
       this.updateVolumes();
+      this.preloadVoiceClips();
     }
     if (this.ctx && this.ctx.state === 'suspended' && !this.isMuted()) {
       this.ctx.resume().catch(() => {});
@@ -672,30 +676,110 @@ export class AudioEngine {
   }
 
 
-  // --- Spoken Voice Announcer (Replaced with soft pleasant tones) --- //
+  // --- Announcer: recorded clips first, then text-to-speech, then a soft tone --- //
+  private voiceBuffers = new Map<string, Promise<AudioBuffer | null>>();
+  private voiceNodes: { src: AudioBufferSourceNode; gain: GainNode }[] = [];
+  private voiceEndsAt = 0;
+  private voiceToken = 0;
+
+  private loadVoiceBuffer(url: string): Promise<AudioBuffer | null> {
+    const cached = this.voiceBuffers.get(url);
+    if (cached) return cached;
+    const ctx = this.ctx;
+    if (!ctx || typeof fetch !== 'function') return Promise.resolve(null);
+    const job = fetch(url)
+      .then((res) => (res.ok ? res.arrayBuffer() : null))
+      .then((data) => (data ? ctx.decodeAudioData(data) : null))
+      .catch(() => null);
+    this.voiceBuffers.set(url, job);
+    return job;
+  }
+
+  private preloadVoiceClips() {
+    for (const url of Object.values(VOICE_CLIP_URLS)) void this.loadVoiceBuffer(url);
+  }
+
+  private stopVoiceClips() {
+    const ctx = this.ctx;
+    for (const { src, gain } of this.voiceNodes) {
+      try {
+        if (ctx) {
+          gain.gain.setTargetAtTime(0, ctx.currentTime, 0.015);
+          src.stop(ctx.currentTime + 0.06);
+        } else {
+          src.stop();
+        }
+      } catch {}
+    }
+    this.voiceNodes = [];
+    this.voiceEndsAt = 0;
+  }
+
+  private async playVoiceClips(urls: string[], text: string) {
+    const token = ++this.voiceToken;
+    const buffers = await Promise.all(urls.map((url) => this.loadVoiceBuffer(url)));
+    if (token !== this.voiceToken) return; // a newer line was asked for
+    const ctx = this.ctx;
+    const out = this.voiceGain;
+    if (!ctx || !out || buffers.some((b) => !b)) {
+      this.speakWithDevice(text);
+      return;
+    }
+    // Let a line that is nearly finished end, otherwise fade it out and start the new one.
+    const now = ctx.currentTime;
+    let t = now + 0.01;
+    if (this.voiceEndsAt - now > 0 && this.voiceEndsAt - now < 0.6) t = this.voiceEndsAt + 0.02;
+    else this.stopVoiceClips();
+    for (const buffer of buffers as AudioBuffer[]) {
+      const src = ctx.createBufferSource();
+      const gain = ctx.createGain();
+      src.buffer = buffer;
+      src.connect(gain);
+      gain.connect(out);
+      const node = { src, gain };
+      src.onended = () => {
+        this.voiceNodes = this.voiceNodes.filter((n) => n !== node);
+        try {
+          src.disconnect();
+          gain.disconnect();
+        } catch {}
+      };
+      src.start(t);
+      this.voiceNodes.push(node);
+      t += buffer.duration;
+    }
+    this.voiceEndsAt = t;
+  }
+
+  private speakWithDevice(text: string) {
+    this.playTone(600, 'sine', 0.1, 0.3);
+    if (typeof window !== 'undefined' && 'speechSynthesis' in window) {
+      try {
+        window.speechSynthesis.cancel();
+        const utterance = new SpeechSynthesisUtterance(text);
+        utterance.volume = Math.min(1, Math.max(0, this.voiceVol * this.masterVol));
+        utterance.rate = 1.1;
+        utterance.pitch = 1.2;
+        const voices = window.speechSynthesis.getVoices();
+        const goodVoice =
+          voices.find((v) => v.name.includes('Google') || v.name.includes('Samantha') || v.name.includes('Siri')) ||
+          voices.find((v) => v.lang.startsWith('en'));
+        if (goodVoice) utterance.voice = goodVoice;
+        window.speechSynthesis.speak(utterance);
+      } catch {}
+    }
+  }
+
   public announce(text: string, force: boolean = false) {
-     if (this.isMuted() || this.masterVol <= 0 || this.voiceVol <= 0.05) return;
-     if (this.streamerSafeEnabled && !force) return; 
-     this.init();
-
-     this.playTone(600, 'sine', 0.1, 0.3);
-
-     if (typeof window !== 'undefined' && 'speechSynthesis' in window) {
-         try {
-             window.speechSynthesis.cancel();
-             const utterance = new SpeechSynthesisUtterance(text);
-             utterance.volume = Math.min(1, Math.max(0, this.voiceVol * this.masterVol));
-             utterance.rate = 1.1;
-             utterance.pitch = 1.2;
-             
-             // Try to find a pleasant female voice or English voice
-             const voices = window.speechSynthesis.getVoices();
-             const goodVoice = voices.find(v => v.name.includes('Google') || v.name.includes('Samantha') || v.name.includes('Siri')) || voices.find(v => v.lang.startsWith('en'));
-             if (goodVoice) utterance.voice = goodVoice;
-             
-             window.speechSynthesis.speak(utterance);
-         } catch(e) {}
-     }
+    if (this.isMuted() || this.masterVol <= 0 || this.voiceVol <= 0.05) return;
+    if (this.streamerSafeEnabled && !force) return;
+    this.init();
+    const urls = voiceClipUrlsFor(text);
+    if (urls && this.ctx && this.voiceGain) {
+      void this.playVoiceClips(urls, text);
+      return;
+    }
+    this.speakWithDevice(text);
   }
 
   public playNumanXStartup() {

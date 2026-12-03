@@ -365,6 +365,11 @@ banner is requested only when the phone is online and its space appears only aft
 so the offline game looks unchanged. Keep banners only if they earn well in LevelPlay's reports;
 otherwise `BANNER_PLACEMENTS = []` in `src/ads.ts`. The game screen gets its full board size back.
 
+**Recorded announcer (3 Dec 2026).** The announcer ("Good move!", "Excellent!" and 16 more lines)
+was text-to-speech only, which the Android WebView probably lacks. It now plays recorded clips from
+`src/assets/voice/` first, then text-to-speech, then a tone. No clips are recorded yet; the owner
+will record them. List, recording tips and the preparation script: `docs/VOICE-LINES.md`.
+
 ### Earning money: decisions (29 Nov 2026)
 
 - **AdMob and AdSense are not available** (both accounts banned). Do not suggest them, do not add

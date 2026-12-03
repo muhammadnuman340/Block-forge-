@@ -260,3 +260,28 @@ test('Privacy policy matches the build: no ads now, an ads version ready to swap
   }
   assert.ok(fs.existsSync('store-assets/data-safety-with-ads.md'));
 });
+
+test('Announcer: every spoken game line has a recording slot, missing clips fall back to the device voice', async () => {
+  const fs = await import('node:fs');
+  const v = await import('../voiceClips');
+  const ids = v.VOICE_LINES.map((l) => l.id);
+  assert.equal(new Set(ids).size, ids.length, 'line ids are unique');
+  for (const id of ids) assert.match(id, /^[a-z]+(-[a-z]+)*$/, `file-friendly id: ${id}`);
+  // Every fixed line the game says must have a slot, so a full set of clips covers all of them.
+  const board = fs.readFileSync('src/GameBoard.tsx', 'utf8');
+  const engine = fs.readFileSync('src/AudioEngine.ts', 'utf8');
+  const spoken = [...board.matchAll(/voiceMsg = "([^"]+)"/g), ...engine.matchAll(/this\.announce\("([^"]+)"\)/g)].map((m) => m[1]);
+  assert.ok(spoken.length >= 15);
+  for (const text of spoken) assert.ok(v.voiceLineIdsFor(text), `no recording slot for "${text}"`);
+  assert.deepEqual(v.voiceLineIdsFor('Great! Nice comeback!'), ['great', 'nice-comeback'], 'two-part lines play two clips');
+  assert.equal(v.voiceLineIdsFor('Classic tab'), null, 'menu tab names stay with the device voice');
+  const urls = { great: '/a/great.mp3', 'nice-comeback': '/a/nc.mp3' };
+  assert.deepEqual(v.voiceClipUrlsFor('Great! Nice comeback!', urls), ['/a/great.mp3', '/a/nc.mp3']);
+  assert.equal(v.voiceClipUrlsFor('Excellent!', urls), null, 'no clip means device voice');
+  assert.equal(v.voiceClipUrlsFor('Excellent! Nice comeback!', urls), null, 'never half clip, half device voice');
+  // The recording list in the docs matches the code.
+  const doc = fs.readFileSync('docs/VOICE-LINES.md', 'utf8');
+  for (const id of ids) assert.ok(doc.includes(`${id}.`), `docs/VOICE-LINES.md lists ${id}`);
+  const script = fs.readFileSync('scripts/prepare-voice.sh', 'utf8');
+  for (const id of ids) assert.ok(new RegExp(`\\b${id}\\b`).test(script), `prepare-voice.sh knows ${id}`);
+});
