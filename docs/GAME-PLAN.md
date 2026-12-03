@@ -229,6 +229,91 @@ modes, store, profile, events and all five settings tabs; 86 tests pass.
 **Still for you:** pick where to host the privacy policy (see `docs/RELEASE.md`), build the AAB
 in Android Studio, run the phone checklist. Backup has no restore yet: decide before 1.0.
 
+### Quality pass: content, mechanics, colour and screens (29 Nov – 3 Dec 2026)
+
+#### Playable content per mode (counted from the code)
+
+| Mode | What makes one game different from the next | Distinct levels / layouts | Can be beaten | Best score saved |
+| --- | --- | --- | --- | --- |
+| Classic | Random pieces (gentle start for the first 3 games) | Endless, 1 board per size (6, 8, 10) | No, ends when no piece fits | Yes, per board size |
+| Endless | Random standard pieces only | Endless | No | Yes, per board size |
+| Zen | Random standard pieces; board empties when stuck | Endless, no game over | No | Yes, per board size |
+| Blitz | Random pieces, 3-minute clock | Endless within 3 minutes | No, ends at 0:00 or no fit | Yes, per board size |
+| Survival | Random pieces, rising pressure, virus blocks | Endless | No, ends at 100% pressure or no fit | Yes, per board size |
+| Campaign | Fixed stage layouts of ice and stone, rising target | **50 stages** (one formula: target 800 + 450 per stage) | Yes, each stage (bot clears stage 1, 25 and 50 on 8×8) | Yes (mode `level`), per board size |
+| Ghost rival | Random pieces; a formula rival (points per second and per move) | Endless | You can pass the rival; game ends on no fit | Yes, per board size |
+| Token hunt | Random pieces; 4 marked squares that move after each clear | Endless | No | Yes, per board size |
+| Weekly tournament | One seed per week (Monday 00:00 UTC), 3-minute clock | **1 seeded game per week** | No | Yes, per board size |
+| Daily challenge | One seed per UTC day, one try | **1 seeded game per day** | No | Yes, per board size |
+| Puzzle lab | Hand-made board + 3 fixed pieces | **10 puzzles**, each on every board size | Yes, each puzzle (test solves all 30) | Score saved (Ranks), solved puzzles saved |
+| DNA lab | Random pieces + 1 of **3 rule changes** | Endless | No | Yes, one best per board size for all 3 rules |
+| Hardcore | Random pieces, ×2 points, draining meter | Endless | No, ends on no fit or empty meter | Yes, per board size |
+
+After stage 50 or puzzle 10 the game says it was the last one; every cleared stage and solved
+puzzle can be replayed from its map or picker (no coins the second time).
+
+#### What changed
+
+- **Puzzle lab:** the layout only depended on `stage % 3`, so 3 puzzles repeated. Now 10 hand-made
+  puzzles (Three rows, Square and bar, Three columns, Patch the gap, Cross, Corner, Five rows,
+  Five columns, Mirror, Triple cross); several need the right order. `phase13` solves every
+  puzzle on 6×6, 8×8 and 10×10 and checks no line starts full. The picker unlocks them in order
+  (it offered 1–5 only, all open). XP is paid only on the first solve (it paid every replay).
+  Power-ups and hints are off in Puzzle lab (Shuffle dealt random pieces into a fixed puzzle).
+- **Daily and weekly:** the deal depended on the board and momentum, so after the first tray two
+  players got different pieces. Seeded deals now ignore both: the same pieces in the same order
+  for everyone (verified in the browser: the score shown equals the engine's score for the same
+  moves). The daily try starts with the first move; leaving or restarting no longer gives a second
+  try (Pause has no Restart in the daily, and Quit says the try is used).
+- **Campaign:** a stronger bot clears stage 1, 25 and 50 on 8×8 (10/10 each), and on 6×6 and
+  10×10 sometimes. Map shows the first-clear coins; texts say ice needs two clears. "Play again"
+  replays the same stage, "Play next stage" goes to stage + 1 (both jumped to your furthest stage).
+- **Mode screens** rewritten from the engine: Hardcore's draining meter (it ends the game) and
+  ×2, Survival's 100% game over, virus blocks above 40%, Purge −50% for 1,000 points, Zen's
+  fade every 15 s, coins at the end (1 per 100 points + 10, Blitz and weekly + 15), Campaign
+  coins. Invented play times ("10m" for a 3-minute run) removed. DNA "Explosive combos" now
+  removes blocks next to the cleared line (it removed the top-left blocks); "Volatile gravity"
+  is called "Falling blocks".
+- **Fair deals:** the simulation now runs for all 10 random-deal modes (180 games each): 0 trays
+  that cannot fit while the board has room.
+- **Scoring:** the drag preview chip used a rough formula; it now calls the real scoring function.
+  A test checks 100 / 250 / 400 for 1 / 2 / 3 lines, +10 per square, +50 per combo step and
+  +2,000 for a board clear. How to play has a fourth card for points and badges.
+- **Power-ups:** plain names, descriptions checked by a test against the engine (Line blaster
+  clears a row and a column, Shuffle deals 3 new pieces, Clone copies the smallest piece...).
+  Store packs cost up to 25× the single price; now 10% less than buying singles (test). Charms
+  that are never used up cannot be bought (they cost 150 for nothing).
+- **Rewards:** achievements promised a "Legend frame", a title, badges and a "Surprise theme" that
+  did not exist; they now pay coins or gems. Mission "1 hammer" says "1 hammer + 1 gem" (what it
+  pays). Profile showed a fixed "84%" achievement progress; now the real count.
+- **HUD:** removed the fake "×1.2 XP" chip; "Level" (a score band) only in Hardcore as
+  "Drain level"; power meter only in modes where it boosts the score; caps labels to sentence
+  case; Token hunt resume keeps the marked squares (they jumped on reload).
+- **Menu:** board size uses the yellow selected style; "Daily reset" is now "New day in …" and
+  opens Events, which lists what resets; the inbox dot shows only while the gift is unclaimed;
+  one badge table everywhere (the menu used different thresholds from the game).
+- **Ranks:** the leaderboard listed invented players (1.4 M scores), Friends, Country and Guild
+  tabs, a frozen timer and chest rewards. It now shows only your records: badge progress, best
+  score per mode and board, and top games.
+- **Themes:** descriptions say what each theme shows (no leaves, snow, animated water or
+  galaxies); "VIP Rank 5" and "Frost pass" locks replaced by prices (1,500 gems, 4,000 coins);
+  invented designer credits removed; Creator Studio removed because it loaded images from
+  typed URLs, a network request in an offline game.
+- **Colour:** no raw colours left in UI code (themes' block colours excepted); special blocks use
+  coral / tangerine / violet; full-screen score tints and pulsing borders removed; modal
+  header tiles follow the families. Colour-blind presets only hue-rotated the page: replaced by
+  **Block patterns**, a distinct pattern per block colour. High contrast measurably changes the
+  board.
+- **Consistency:** one back button, one close button, one confirm style (Settings reset no longer
+  uses the browser dialog), 13 px minimum text everywhere, sentence case.
+
+Checked: every mode to game over or win at 390×844 and 360×640 (main button visible), all 10
+puzzles solved in the browser, save and resume in the 10 saving modes, every screen and every
+mode's HUD and pause with axe-core (0 violations), no console errors. 105 tests pass.
+
+**Still for you:** Backup has no restore (not built, waiting for your decision). The menu's main
+Play button starts Endless while the modes screen recommends Classic: say which you want.
+
 ### Earning money: decisions (29 Nov 2026)
 
 - **AdMob and AdSense are not available** (both accounts banned). Do not suggest them, do not add

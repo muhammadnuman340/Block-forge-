@@ -31,9 +31,17 @@ They mark *kinds* of things; yellow still means "selected", "active" or "the her
 | `coral` | #ff5a4e / #ffece9 / #b42318 | bonus, combos, Challenge modes |
 | `violet` | #8b5cf6 / #f1ecfe / #6d28d9 | Forge pass, level, Competitive modes, Themes |
 | `mint` | #22c55e / #e6f7ec / #166534 | always-on, lines cleared, Casual modes, Missions, privacy |
-| `tangerine` | #ff9f1c / #fff1dd / #9a4a06 | coins, gifts, Store, time played |
+| `tangerine` | #ff9f1c / #fff1dd / #9a4a06 | coins, gifts, Store, time played, gold blocks |
 
-Selected tabs, chips and options everywhere use `.nx-tab` / yellow with an ink edge.
+Also fixed: Achievements use `coral`, daily rewards and Events `sky`, the Inbox `tangerine`.
+Special blocks on the board: bomb `coral-soft`, gold `tangerine-soft`, ×2 `violet-soft`, each with
+its text badge. Power-ups, Game modes and Profile use the neutral `surface-soft` tile.
+
+Selected tabs, chips and options everywhere use `.nx-tab` / yellow with an ink edge, including
+the board-size picker.
+
+The stage gradient is `--color-stage-from` / `--color-stage-to`. Canvas drawing (the share card)
+reads the tokens with `getComputedStyle`.
 
 Older names (`nx-cyan`, `nx-bg`, `nx-panel`, ...) still exist and resolve to these values.
 Use the new names in new code. Never hard-code another colour in UI code.
@@ -71,6 +79,11 @@ and a white floating card (`.nx-float`) with the board size and the single prima
 ## Rules
 
 - Sentence case for headings, buttons and labels. No exclamation marks.
+- One back button (chevron + "All …", plain, 44px) and one close button (plain X, 44px).
+  Confirmations are in-app (never `window.confirm`): Cancel is secondary, the action is black
+  (red only for erasing progress).
+- Block patterns (Settings): `nx-cb-1..6` give every block colour its own pattern on top of any
+  theme; `getBlockColor` adds the class.
 - Exception: the tiny non-colour block badges (`BOMB`, `GOLD`, `NO FIT`) stay in capitals for
   legibility at 11px; tests check them.
 - Flat by default. Only floating things get `shadow-float`. No glows, gradients (except the stage),
