@@ -234,7 +234,7 @@ export const TopHud = ({ gameMode, gridSize, onOpenSettings, activeTargetPowerUp
                     {/* Puzzle Lab Move Budget */}
                     {gameMode === 'puzzle' && (
                     <div className="max-w-[200px] flex flex-col gap-0.5 mt-1 mb-1 text-center text-[13px] text-ink">
-                        <span className="font-black">Puzzle {puzzleDef.stage} of {PUZZLE_COUNT} · {puzzleMovesLeft} {puzzleMovesLeft === 1 ? 'move' : 'moves'} left</span>
+                        <span className="font-black">Puzzle {puzzleDef.stage} of {PUZZLE_COUNT}, {puzzleMovesLeft} {puzzleMovesLeft === 1 ? 'move' : 'moves'} left</span>
                         <span className="font-semibold">{puzzleDef.name}: clear {puzzleDef.targetLines} lines ({Math.min(stats.linesCleared, puzzleDef.targetLines)} done)</span>
                     </div>
                     )}

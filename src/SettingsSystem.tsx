@@ -682,7 +682,7 @@ export default function SettingsSystem({ onClose }: { onClose?: () => void }) {
                         <p id="restore-title" className="text-[15px] font-bold text-ink">Replace your progress with this backup?</p>
                         <p className="text-[14px] text-ink mt-1">
                           {pendingRestore.exportedAt ? `Backup from ${new Date(pendingRestore.exportedAt).toLocaleString()}` : 'Backup'}
-                          {(() => { const c = pendingRestore.data['nx_coins']; const x = pendingRestore.data['nx_xp']; return c || x ? ` · ${c ? `${Number(c).toLocaleString()} coins` : ''}${c && x ? ', ' : ''}${x ? `${Number(x).toLocaleString()} XP` : ''}` : ''; })()}.
+                          {(() => { const c = pendingRestore.data['nx_coins']; const x = pendingRestore.data['nx_xp']; return c || x ? `, ${c ? `${Number(c).toLocaleString()} coins` : ''}${c && x ? ', ' : ''}${x ? `${Number(x).toLocaleString()} XP` : ''}` : ''; })()}.
                           {' '}Everything you have now on this device is replaced. The game restarts.
                         </p>
                         <div className="flex gap-2 mt-3">

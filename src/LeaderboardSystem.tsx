@@ -47,7 +47,7 @@ export default function LeaderboardSystem() {
           <div className="rounded-2xl border border-line p-4">
             <p className="text-[13px] text-ink-muted">Your badge, from your best score on any board</p>
             <h3 id="rank-now" className="font-display text-[28px] font-black text-ink leading-tight">{progress.tier}</h3>
-            <p className="text-[14px] text-ink mt-1 tabular-nums">Best score {best.toLocaleString()} · {progress.nextLabel}</p>
+            <p className="text-[14px] text-ink mt-1 tabular-nums">Best score {best.toLocaleString()}, {progress.nextLabel}</p>
           </div>
           <ol className="flex flex-col divide-y divide-line rounded-2xl border border-line">
             {[...RANK_TIERS].reverse().map(t => {
@@ -108,7 +108,7 @@ export default function LeaderboardSystem() {
                 <li key={`${g.at}-${i}`} className="flex items-center gap-3 px-4 min-h-[56px]">
                   <span className="w-6 text-[15px] font-black text-ink tabular-nums">{i + 1}</span>
                   <span className="flex-1 min-w-0">
-                    <span className="block text-[15px] font-semibold text-ink truncate">{modeName(g.mode)} · {g.gridSize}×{g.gridSize}</span>
+                    <span className="block text-[15px] font-semibold text-ink truncate">{modeName(g.mode)}, {g.gridSize}×{g.gridSize}</span>
                     <span className="block text-[13px] text-ink-muted">{new Date(g.at).toLocaleDateString()}</span>
                   </span>
                   <span className="text-[15px] font-bold text-ink tabular-nums">{g.score.toLocaleString()}</span>

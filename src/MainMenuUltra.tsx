@@ -290,8 +290,7 @@ export default function MainMenuUltra({ onOpenSettings, onPlayGame }: MainMenuPr
                   </div>
                   <div className="flex items-center gap-1 text-[13px] text-ink-muted tabular-nums whitespace-nowrap">
                      <Flame className="w-3 h-3 text-ink fill-ink shrink-0" />
-                     <span className="text-ink font-bold" aria-label={`${streakCount}-day streak`}>{streakCount}d</span>
-                     <span className="text-ink-muted max-[380px]:hidden">•</span>
+                     <span className="text-ink font-bold" aria-label={`${streakCount}-day streak`}>{streakCount}d<span className="max-[380px]:hidden">,</span></span>
                      <span className="text-ink font-semibold max-[380px]:hidden">{xp} XP</span>
                   </div>
                </div>
@@ -378,7 +377,7 @@ export default function MainMenuUltra({ onOpenSettings, onPlayGame }: MainMenuPr
                      Place pieces on the board. Fill a row or column to clear it.
                   </p>
                   <span className="mt-3 inline-flex items-center bg-surface text-ink text-[13px] font-medium px-3 min-h-[28px] rounded-full">
-                     {rankProgress.tier} · {rankProgress.nextLabel}
+                     {rankProgress.tier}, {rankProgress.nextLabel}
                   </span>
 
                   <div className="mt-5 bg-surface rounded-2xl p-3 sm:p-4 nx-float">
@@ -521,7 +520,7 @@ export default function MainMenuUltra({ onOpenSettings, onPlayGame }: MainMenuPr
                               Forge pass
                            </span>
                            <span className="text-[13px] text-ink tabular-nums tabular-nums truncate">
-                              Tier {passTier} • {xp} XP
+                              Tier {passTier}, {xp} XP
                            </span>
                         </div>
                      </div>

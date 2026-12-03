@@ -43,7 +43,7 @@ export default function GameDesignDocument() {
           </span>
         </div>
         <h1 className="text-5xl font-display font-extrabold text-ink mb-4 tracking-tight">Settings System – Flagship Edition</h1>
-        <p className="text-xl text-ink-muted font-medium">NumanX Studios • Block Forge • Architecture & GDD</p>
+        <p className="text-xl text-ink-muted font-medium">NumanX Studios, Block Forge, Architecture & GDD</p>
       </div>
 
       <div className="grid grid-cols-1 gap-8">

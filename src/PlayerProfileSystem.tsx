@@ -67,7 +67,7 @@ export default function PlayerProfileSystem() {
   const handleShareProfile = () => {
     audio.playTap();
     const username = getPlayerName();
-    const summary = `${username} in Block Forge · best score ${highestScore.toLocaleString()}`;
+    const summary = `${username} in Block Forge, best score ${highestScore.toLocaleString()}`;
     try {
       if (typeof navigator !== 'undefined' && navigator.clipboard) {
         navigator.clipboard.writeText(summary).catch(() => {});
@@ -269,11 +269,11 @@ export default function PlayerProfileSystem() {
                                 <li key={`${g.at}-${i}`} className="flex items-center justify-between gap-3 px-4 py-3">
                                     <div className="min-w-0">
                                         <div className="text-[15px] font-semibold text-ink flex items-center gap-2">
-                                            {MODE_LABELS[g.mode] ?? g.mode} · {g.gridSize}×{g.gridSize}
+                                            {MODE_LABELS[g.mode] ?? g.mode}, {g.gridSize}×{g.gridSize}
                                             {g.isNewBest && <span className="text-[13px] font-bold bg-accent text-ink px-1.5 rounded border border-ink">Best</span>}
                                         </div>
                                         <div className="text-[13px] text-ink-muted">
-                                            {formatWhen(g.at)} · {g.linesCleared} {g.linesCleared === 1 ? 'line' : 'lines'}{g.maxCombo > 1 ? ` · combo ×${g.maxCombo}` : ''} · {formatPlayTime(g.seconds)}
+                                            {formatWhen(g.at)}, {g.linesCleared} {g.linesCleared === 1 ? 'line' : 'lines'}{g.maxCombo > 1 ? `, combo ×${g.maxCombo}` : ''}, {formatPlayTime(g.seconds)}
                                         </div>
                                     </div>
                                     <div className="font-display text-lg font-extrabold tabular-nums text-ink shrink-0">{g.score.toLocaleString()}</div>

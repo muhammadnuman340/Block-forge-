@@ -2983,8 +2983,7 @@ export default function GameBoard({ onGoBack, onOpenSettings, gridSize = 8, game
                                       ? "bg-accent-soft border-line text-ink"
                                       : "bg-surface-soft border-line text-ink"
                           )}>
-                              <span>{boardTelemetry.occupancyPct}% full</span>
-                              <span className="text-ink-muted">•</span>
+                              <span>{boardTelemetry.occupancyPct}% full,</span>
                               <span>{boardTelemetry.emptyCells} open</span>
                           </div>
                        </div>

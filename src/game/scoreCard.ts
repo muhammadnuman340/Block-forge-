@@ -135,7 +135,7 @@ export async function renderScoreCard(d: ScoreCardData): Promise<Blob> {
   ctx.font = '400 30px Inter, system-ui, sans-serif';
   const parts = [`${d.modeLabel}`, `${d.gridSize}×${d.gridSize}`, `${d.linesCleared} ${d.linesCleared === 1 ? 'line' : 'lines'}`];
   if (d.maxCombo > 1) parts.push(`combo ×${d.maxCombo}`);
-  ctx.fillText(parts.join('  ·  '), px, cy + 420);
+  ctx.fillText(parts.join(', '), px, cy + 420);
 
   // Site address
   ctx.fillStyle = MUTED;

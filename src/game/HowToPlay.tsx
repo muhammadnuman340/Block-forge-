@@ -169,7 +169,7 @@ export const HowToPlayModal = React.memo(({ isOpen, onClose }: { isOpen: boolean
           >
             <div className="flex items-center justify-between mb-2">
               <p className="text-[13px] font-semibold text-ink-muted">
-                How to play · {step + 1} of {STEPS.length}
+                How to play, {step + 1} of {STEPS.length}
               </p>
               <button
                 type="button"
