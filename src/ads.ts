@@ -1,33 +1,35 @@
 // Ads: prepared, switched OFF. Nothing here loads an SDK or makes a network request.
 //
-// Plan (docs/GAME-PLAN.md, "Earning money"): publish 1.0 with no ads, then add Unity Ads through a
-// small native Android bridge. When that bridge exists:
+// Plan (docs/GAME-PLAN.md, "Earning money"): publish 1.0 with no ads, then add Unity Ads through
+// Unity LevelPlay (Unity says direct Unity Ads integrations may earn less from 1 April 2026).
+// When switching on:
 //   1. set ADS_ENABLED = true (and only then), after the ad-free texts listed in docs/RELEASE.md
 //      are changed and the privacy policy and Play "Contains ads" answer are updated;
 //   2. the native side draws the banner over the reserved <AdSlot> space (BANNER_HEIGHT tall)
 //      and implements window.BlockForgeAds (see AdsBridge below).
 // Until then the slot takes no space and every call below does nothing.
 //
-// The native side is ready: android/app/src/unityads/.../UnityAdsPlugin.java (a Capacitor plugin
-// named "UnityAds"), compiled only with the Gradle property bfUnityAds=true.
+// The native side is ready: android/app/src/levelplay/.../LevelPlayAdsPlugin.java (a Capacitor
+// plugin named "LevelPlayAds"), compiled only with the Gradle property bfAds=true.
 
 import { Capacitor, registerPlugin } from '@capacitor/core';
 
 export const ADS_ENABLED = false;
 
 /**
- * Unity Ads settings. Fill in the Android game ID from the Unity dashboard (Monetization →
- * Ad units). The placement IDs are Unity's default ad units; change them if yours differ.
- * Keep testMode true until the first release with ads is live.
+ * LevelPlay settings. Fill these in from the LevelPlay dashboard (unity.com → Grow → LevelPlay):
+ * the Android app key, and one ad unit each for banner, interstitial and rewarded. Add Unity Ads
+ * as the network; never AdMob. Keep testSuite true until the first release with ads is live
+ * (it also lets you open LevelPlay's test suite), and register your phone as a test device.
  */
-export const UNITY_ADS = {
-  gameIdAndroid: '',
-  testMode: true,
-  placements: {
-    banner: 'Banner_Android',
-    interstitial: 'Interstitial_Android',
-    rewarded: 'Rewarded_Android',
+export const LEVELPLAY = {
+  appKeyAndroid: '',
+  adUnits: {
+    banner: '',
+    interstitial: '',
+    rewarded: '',
   },
+  testSuite: true,
 } as const;
 
 /** Personalised ads only after the player says yes (stored on the device). Default: no. */
@@ -50,39 +52,47 @@ interface AdsBridge {
   showRewarded?(placement: RewardedPlacement): Promise<boolean>;
 }
 
-interface UnityAdsNative {
-  initialize(o: { gameId: string; testMode: boolean; personalisedAds: boolean }): Promise<void>;
-  showBanner(o: { placementId: string; bottomOffset: number }): Promise<void>;
+interface LevelPlayNative {
+  initialize(o: { appKey: string; bannerUnit: string; interstitialUnit: string; rewardedUnit: string; personalisedAds: boolean; testSuite: boolean }): Promise<void>;
+  showBanner(o: { bottomOffset: number }): Promise<void>;
   hideBanner(): Promise<void>;
-  showFullScreen(o: { placementId: string }): Promise<{ shown: boolean; completed: boolean }>;
+  showFullScreen(o: { kind: 'interstitial' | 'rewarded' }): Promise<{ shown: boolean; completed: boolean }>;
+  openTestSuite(): Promise<void>;
 }
 
-let unityReady = false;
-let unityBridge: AdsBridge | undefined;
-/** The Unity Ads bridge, only on Android, only with ads on and a game ID set. */
-function unity(): AdsBridge | undefined {
-  if (!ADS_ENABLED || !UNITY_ADS.gameIdAndroid || Capacitor.getPlatform() !== 'android' || !Capacitor.isPluginAvailable('UnityAds')) return undefined;
-  if (unityBridge) return unityBridge;
-  const native = registerPlugin<UnityAdsNative>('UnityAds');
-  unityBridge = {
-    showBanner: (_p, bottomOffset) => { if (unityReady) void native.showBanner({ placementId: UNITY_ADS.placements.banner, bottomOffset }).catch(() => {}); },
+let nativeReady = false;
+let nativeBridge: AdsBridge | undefined;
+/** The LevelPlay bridge, only on Android, only with ads on and an app key set. */
+function levelPlay(): AdsBridge | undefined {
+  if (!ADS_ENABLED || !LEVELPLAY.appKeyAndroid || Capacitor.getPlatform() !== 'android' || !Capacitor.isPluginAvailable('LevelPlayAds')) return undefined;
+  if (nativeBridge) return nativeBridge;
+  const native = registerPlugin<LevelPlayNative>('LevelPlayAds');
+  nativeBridge = {
+    showBanner: (_p, bottomOffset) => { if (nativeReady) void native.showBanner({ bottomOffset }).catch(() => {}); },
     hideBanner: () => { void native.hideBanner().catch(() => {}); },
-    showInterstitial: async () => { if (unityReady) await native.showFullScreen({ placementId: UNITY_ADS.placements.interstitial }); },
-    showRewarded: async () => (unityReady ? (await native.showFullScreen({ placementId: UNITY_ADS.placements.rewarded })).completed : false),
+    showInterstitial: async () => { if (nativeReady) await native.showFullScreen({ kind: 'interstitial' }); },
+    showRewarded: async () => (nativeReady ? (await native.showFullScreen({ kind: 'rewarded' })).completed : false),
   };
   let personalised = false;
   try { personalised = localStorage.getItem(PERSONALISED_ADS_KEY) === 'true'; } catch { /* storage blocked: stay non-personalised */ }
   void native
-    .initialize({ gameId: UNITY_ADS.gameIdAndroid, testMode: UNITY_ADS.testMode, personalisedAds: personalised })
-    .then(() => { unityReady = true; })
-    .catch(() => { unityReady = false; });
-  return unityBridge;
+    .initialize({
+      appKey: LEVELPLAY.appKeyAndroid,
+      bannerUnit: LEVELPLAY.adUnits.banner,
+      interstitialUnit: LEVELPLAY.adUnits.interstitial,
+      rewardedUnit: LEVELPLAY.adUnits.rewarded,
+      personalisedAds: personalised,
+      testSuite: LEVELPLAY.testSuite,
+    })
+    .then(() => { nativeReady = true; })
+    .catch(() => { nativeReady = false; });
+  return nativeBridge;
 }
 
 const bridge = (): AdsBridge | undefined =>
-  (typeof window !== 'undefined' ? (window as unknown as { BlockForgeAds?: AdsBridge }).BlockForgeAds : undefined) ?? unity();
+  (typeof window !== 'undefined' ? (window as unknown as { BlockForgeAds?: AdsBridge }).BlockForgeAds : undefined) ?? levelPlay();
 
-/** Call once at start-up. Starts Unity Ads when ads are on; does nothing otherwise. */
+/** Call once at start-up. Starts LevelPlay when ads are on; does nothing otherwise. */
 export function initAds(): void {
   if (ADS_ENABLED) bridge();
 }

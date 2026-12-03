@@ -1,9 +1,11 @@
 apply plugin: 'com.android.application'
 
-// Unity Ads is left out of the app unless you build with -PbfUnityAds=true (or set it in
-// android/gradle.properties). Leaving it out keeps the ad SDK and its advertising-ID permission
-// out of builds that have no ads, such as 1.0.
-def unityAdsEnabled = (project.findProperty('bfUnityAds') ?: 'false').toString() == 'true'
+// Ads (Unity LevelPlay with the Unity Ads network) are left out of the app unless you build with
+// -PbfAds=true (or set it in android/gradle.properties). Leaving them out keeps the ad SDKs and the
+// advertising-ID permission out of builds that have no ads, such as 1.0.
+// Never add Google's own ad network adapter (Google Mobile Ads): that account is not available
+// (docs/GAME-PLAN.md, "Earning money").
+def adsEnabled = (project.findProperty('bfAds') ?: 'false').toString() == 'true'
 
 android {
     namespace = "com.numanx.blockforge"
@@ -59,13 +61,16 @@ repositories {
 android {
     sourceSets {
         main {
-            if (unityAdsEnabled) java.srcDirs += 'src/unityads/java'
+            if (adsEnabled) java.srcDirs += 'src/levelplay/java'
         }
     }
 }
 
 dependencies {
-    if (unityAdsEnabled) implementation 'com.unity3d.ads:unity-ads:4.16.6'
+    if (adsEnabled) {
+        implementation 'com.unity3d.ads-mediation:mediation-sdk:9.8.0'
+        implementation 'com.unity3d.ads-mediation:unityads-adapter:5.16.0' // brings Unity Ads 4.21.0
+    }
     implementation fileTree(include: ['*.jar'], dir: 'libs')
     implementation "androidx.appcompat:appcompat:$androidxAppCompatVersion"
     implementation "androidx.coordinatorlayout:coordinatorlayout:$androidxCoordinatorLayoutVersion"

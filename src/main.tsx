@@ -4,7 +4,7 @@ import App from './App.tsx';
 import './index.css';
 import { initAds } from './ads';
 
-// Starts Unity Ads only when ADS_ENABLED is true (it is false); otherwise does nothing.
+// Starts LevelPlay ads only when ADS_ENABLED is true (it is false); otherwise does nothing.
 initAds();
 
 createRoot(document.getElementById('root')!).render(

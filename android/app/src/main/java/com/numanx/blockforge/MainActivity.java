@@ -9,7 +9,7 @@ import com.getcapacitor.Plugin;
 public class MainActivity extends BridgeActivity {
     @Override
     protected void onCreate(Bundle savedInstanceState) {
-        registerUnityAdsIfBuilt();
+        registerAdsIfBuilt();
         super.onCreate(savedInstanceState);
 
         getOnBackPressedDispatcher().addCallback(this, new OnBackPressedCallback(true) {
@@ -30,12 +30,12 @@ public class MainActivity extends BridgeActivity {
     }
 
     /**
-     * The Unity Ads plugin only exists in builds made with -PbfUnityAds=true. Look it up by name so
+     * The ads plugin (LevelPlay) only exists in builds made with -PbfAds=true. Look it up by name so
      * builds without ads compile and contain no ad code.
      */
-    private void registerUnityAdsIfBuilt() {
+    private void registerAdsIfBuilt() {
         try {
-            Class<?> plugin = Class.forName("com.numanx.blockforge.UnityAdsPlugin");
+            Class<?> plugin = Class.forName("com.numanx.blockforge.LevelPlayAdsPlugin");
             registerPlugin(plugin.asSubclass(Plugin.class));
         } catch (ClassNotFoundException ignored) {
             // Built without ads

@@ -196,18 +196,22 @@ test('New themes: Night board has dark empty squares, Soft raised uses the raise
   assert.equal(night.isOwned && raised.isOwned, true, 'both are free');
 });
 
-test('Unity Ads is prepared but left out of builds: Gradle switch off, test mode on, no game ID', async () => {
+test('LevelPlay ads are prepared but left out of builds: switch off, no keys, no AdMob', async () => {
   const fs = await import('node:fs');
   const ads = await import('../ads');
-  assert.equal(ads.UNITY_ADS.testMode, true);
-  assert.equal(ads.UNITY_ADS.gameIdAndroid, '', 'game ID is filled in only when ads are approved');
-  assert.match(fs.readFileSync('android/gradle.properties', 'utf8'), /^bfUnityAds=false$/m);
+  assert.equal(ads.LEVELPLAY.testSuite, true);
+  assert.equal(ads.LEVELPLAY.appKeyAndroid, '', 'app key is filled in only when ads are approved');
+  assert.match(fs.readFileSync('android/gradle.properties', 'utf8'), /^bfAds=false$/m);
   const gradle = fs.readFileSync('android/app/build.gradle', 'utf8');
-  assert.ok(gradle.includes("if (unityAdsEnabled) implementation 'com.unity3d.ads:unity-ads:"), 'SDK only with the switch');
-  assert.ok(gradle.includes("if (unityAdsEnabled) java.srcDirs += 'src/unityads/java'"), 'plugin source only with the switch');
-  assert.ok(!fs.existsSync('android/app/src/main/java/com/numanx/blockforge/UnityAdsPlugin.java'), 'plugin must not sit in the default source set');
-  assert.ok(fs.existsSync('android/app/src/unityads/java/com/numanx/blockforge/UnityAdsPlugin.java'));
+  assert.ok(gradle.includes("implementation 'com.unity3d.ads-mediation:mediation-sdk:"), 'LevelPlay SDK');
+  assert.ok(gradle.includes("implementation 'com.unity3d.ads-mediation:unityads-adapter:"), 'Unity Ads through LevelPlay');
+  assert.ok(gradle.includes('if (adsEnabled) {'), 'ad SDKs only with the switch');
+  assert.ok(gradle.includes("if (adsEnabled) java.srcDirs += 'src/levelplay/java'"), 'plugin source only with the switch');
+  assert.ok(!/admob|play-services-ads|googlemobileads/i.test(gradle), 'no Google ad network in the build');
+  assert.ok(!gradle.includes("'com.unity3d.ads:unity-ads:"), 'no direct Unity Ads integration');
+  assert.ok(!fs.existsSync('android/app/src/main/java/com/numanx/blockforge/LevelPlayAdsPlugin.java'), 'plugin must not sit in the default source set');
+  assert.ok(fs.existsSync('android/app/src/levelplay/java/com/numanx/blockforge/LevelPlayAdsPlugin.java'));
   const main = fs.readFileSync('android/app/src/main/java/com/numanx/blockforge/MainActivity.java', 'utf8');
-  assert.ok(main.includes('Class.forName("com.numanx.blockforge.UnityAdsPlugin")'), 'registered by name so builds without ads compile');
-  assert.ok(!main.includes('import com.unity3d'), 'MainActivity must not import the ad SDK');
+  assert.ok(main.includes('Class.forName("com.numanx.blockforge.LevelPlayAdsPlugin")'), 'registered by name so builds without ads compile');
+  assert.ok(!/import com\.unity3d|import com\.ironsource/.test(main), 'MainActivity must not import an ad SDK');
 });

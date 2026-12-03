@@ -131,42 +131,46 @@ older one as well. Tick each line.
 
 **Already prepared (ads are off):**
 
-- `src/ads.ts`: `ADS_ENABLED = false`, Unity settings (`UNITY_ADS`: game ID empty, test mode on,
-  Unity's default ad units `Banner_Android`, `Interstitial_Android`, `Rewarded_Android`), a banner
-  of 320×50, an interstitial every 3 finished games (never during play) and rewarded hooks
-  (continue, hint, double coins; not shown in the game yet).
+- Ads go through **Unity LevelPlay** with **Unity Ads** as the network (Unity says direct Unity Ads
+  integrations may earn less from 1 April 2026). Never add the AdMob network: that account is not
+  available.
+- `src/ads.ts`: `ADS_ENABLED = false` and `LEVELPLAY` settings (app key and three ad unit IDs empty,
+  test suite on). A 320×50 banner, an interstitial every 3 finished games (never during play) and
+  rewarded hooks (continue, hint, double coins; not shown in the game yet).
 - `<AdSlot placement="game-banner" />` at the bottom of the game screen: no space while ads are off;
   with ads on it reserves 50 px plus the phone's bottom edge and tells the native banner where to sit.
   On short phones (under 700 px tall) the small "board space" row hides so the board keeps its size.
   To preview the layout without ads, set `window.__BF_AD_PREVIEW = true` in a test.
-- Native plugin `android/app/src/unityads/java/com/numanx/blockforge/UnityAdsPlugin.java`
-  (Capacitor plugin "UnityAds": initialize with consent, banner, full-screen ads). It and the Unity
-  Ads SDK (`com.unity3d.ads:unity-ads:4.16.6`) are only built when `bfUnityAds=true` in
-  `android/gradle.properties`; it is `false`, so 1.0 has no ad SDK and no advertising-ID
+- Native plugin `android/app/src/levelplay/java/com/numanx/blockforge/LevelPlayAdsPlugin.java`
+  (Capacitor plugin "LevelPlayAds"): starts LevelPlay with consent, loads the interstitial and
+  rewarded ads ahead of time so they show at once (or are skipped if not ready), shows the banner,
+  and can open LevelPlay's test suite. It and the SDKs (`com.unity3d.ads-mediation:mediation-sdk:9.8.0`
+  and `unityads-adapter:5.16.0`, which brings Unity Ads 4.21.0) are only built when `bfAds=true`
+  in `android/gradle.properties`; it is `false`, so 1.0 has no ad SDK and no advertising-ID
   permission. MainActivity registers the plugin by name only if it was built.
-- Consent: until the player says yes, Unity gets `gdpr.consent = false` and `privacy.consent = false`,
-  so only non-personalised ads are served. The yes/no prompt itself is not built yet.
-- Checked in the cloud session: the plugin compiles against the real Unity Ads 4.16.6 classes.
+- Consent: until the player says yes, LevelPlay gets GDPR consent = no and CCPA "do not sell" = yes.
+  The yes/no prompt itself is not built yet.
+- Checked in the cloud session: the plugin compiles against the real LevelPlay 9.8.0 classes.
   It has not run on a phone yet.
 
 **Switching ads on (in this order):**
 
-- [ ] Switch the plugin from the direct Unity Ads SDK to the **LevelPlay** Android SDK (Unity Ads as
-      a bidder): Unity says direct integrations may earn less from 1 April 2026. No AdMob network.
-      See `docs/MARKET-RESEARCH.md` section 5.
-
-- [ ] Create the game in the Unity dashboard (Monetization), copy the Android game ID into
-      `UNITY_ADS.gameIdAndroid`, and check the three ad unit IDs match.
-- [ ] Set `bfUnityAds=true` in `android/gradle.properties`, then `npx cap sync android` and a Gradle
-      sync in Android Studio (it downloads the Unity SDK).
-- [ ] Set `ADS_ENABLED = true` in `src/ads.ts`, build, and test on a real phone with test mode on:
-      the banner sits on the reserved space in every mode, an interstitial shows after every 3rd
-      game, never mid-game, and the game carries on when there is no ad (airplane mode).
+- [ ] In the LevelPlay dashboard (unity.com → Grow → LevelPlay): add the Android app, add Unity Ads as
+      the network (bidding), create banner, interstitial and rewarded ad units. Copy the app key and
+      the three ad unit IDs into `LEVELPLAY` in `src/ads.ts`. Register your phone as a test device.
+- [ ] Check LevelPlay's adapter compatibility table: mediation SDK 9.8.0 with Unity Ads adapter 5.16.0.
+      If the table says otherwise, change the two versions in `android/app/build.gradle`.
+- [ ] Set `bfAds=true` in `android/gradle.properties`, then `npx cap sync android` and a Gradle sync
+      in Android Studio (it downloads the SDKs).
+- [ ] Set `ADS_ENABLED = true` in `src/ads.ts`, build, and test on a real phone: the banner sits on the
+      reserved space in every mode, an interstitial shows after every 3rd game, never mid-game, and
+      the game carries on when there is no ad (airplane mode). The test suite can be opened from
+      the plugin (`openTestSuite`) while `testSuite` is true.
 - [ ] Decide: banner during play (bottom of the game screen) or only on menu and game over.
 - [ ] Build the consent prompt (personalised ads yes/no, stored in `nx_ads_personalised`), or use
       a consent tool, before releasing in the EU/UK.
 - [ ] Every item below (texts, privacy policy, data safety, "Contains ads").
-- [ ] Set `UNITY_ADS.testMode = false` only in the release build you upload.
+- [ ] Set `LEVELPLAY.testSuite = false` only in the release build you upload.
 
 Do these in the same release that adds them, before it goes to production.
 

@@ -336,6 +336,11 @@ mode's HUD and pause with axe-core (0 violations), no console errors. 105 tests 
   The plan said ads never during play; a bottom banner during play is now your choice. Steps to
   switch ads on are in `docs/RELEASE.md` section 4.
 
+**Ads through LevelPlay (3 Dec 2026):** the native ad plugin uses Unity LevelPlay with the Unity Ads
+network, not the direct Unity Ads SDK (Unity says direct integrations may earn less from April 2026).
+Still off: `bfAds=false` in `android/gradle.properties` and `ADS_ENABLED = false` in `src/ads.ts`.
+Research behind it: `docs/MARKET-RESEARCH.md`.
+
 ### Earning money: decisions (29 Nov 2026)
 
 - **AdMob and AdSense are not available** (both accounts banned). Do not suggest them, do not add

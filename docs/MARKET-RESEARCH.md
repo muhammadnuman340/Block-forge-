@@ -77,7 +77,7 @@ What they praise: stress relief and **playing offline**. [JustUseApp], [Complain
    biggest complaint is ad load. Start with menu and game-over only, or a short test.
 7. **Offer "Remove ads"** (Play billing): players ask for it in reviews of the top games.
 8. **Never let an ad crash or lose a game**: the game already saves after every move; keep it.
-9. **Use LevelPlay, not the direct Unity Ads SDK** (see section 5).
+9. **Use LevelPlay, not the direct Unity Ads SDK** (done; see section 5).
 
 ### More content (keeps day-7 players)
 
@@ -101,9 +101,9 @@ Ads network now works through **bidding** (LevelPlay mediation). Fill continues 
 integrations, so ads still show, but earnings may be lower. [Unity LevelPlay migration],
 [Unity monetization strategy]
 
-The plugin added on 3 Dec 2026 uses the direct Unity Ads SDK. Before ads go live, switch it to
-the **LevelPlay** Android SDK (Unity Ads as a bidder). Do not add AdMob as a LevelPlay network:
-the AdMob account is not available (see GAME-PLAN "Earning money").
+**Done (3 Dec 2026):** the ad plugin now uses the **LevelPlay** Android SDK 9.8.0 with the Unity Ads
+adapter (Unity Ads as a bidder). Do not add AdMob as a LevelPlay network: the AdMob account is not
+available (see GAME-PLAN "Earning money"). Steps to switch ads on: `docs/RELEASE.md` section 4.
 
 ## Sources
 
