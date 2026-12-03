@@ -17,7 +17,7 @@ type InboxMessage = { id: string; title: string; desc: string; isGift: boolean; 
 // Real messages only: a one-time welcome gift and where to read the privacy policy.
 const DEFAULT_INBOX: InboxMessage[] = [
   { id: '1', title: 'Welcome to Block Forge', desc: 'A starter gift of 250 coins. Spend them on themes and power-ups in the Store.', isGift: true, time: 'Welcome' },
-  { id: 'privacy', title: 'Your privacy', desc: 'No accounts, no ads, no tracking. Your progress stays on this device.', isGift: false, time: 'Info', link: { href: '/privacy.html', label: 'Read the privacy policy' } },
+  { id: 'privacy', title: 'Your privacy', desc: 'No accounts, no ads, no tracking. Your progress stays on this device.', isGift: false, time: 'Info', link: { href: '/privacy.html', label: 'Privacy policy' } },
 ];
 
 export const InboxView = () => {

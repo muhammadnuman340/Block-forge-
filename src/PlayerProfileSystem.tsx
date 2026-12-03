@@ -116,8 +116,8 @@ export default function PlayerProfileSystem() {
                  </div>
                  
                  {/* Level Badge */}
-                 <div className="absolute -bottom-2 sm:-bottom-3 left-1/2 -translate-x-1/2 px-3 py-0.5 sm:py-1 rounded-full border-2 border-line text-[13px] sm:text-[13px] font-black text-white bg-ink">
-                     LV {localStorage.getItem('nx_level') || '1'}
+                 <div className="absolute -bottom-2 sm:-bottom-3 left-1/2 -translate-x-1/2 px-3 py-0.5 sm:py-1 rounded-full border-2 border-surface text-[13px] font-black text-white bg-ink whitespace-nowrap">
+                     Level {localStorage.getItem('nx_level') || '1'}
                  </div>
                  
                  <button
@@ -195,7 +195,7 @@ export default function PlayerProfileSystem() {
       </div>
 
       {/* Content Area */}
-      <div className="flex-1 overflow-y-auto p-4 pb-24">
+      <div className="flex-1 p-4 pb-24">
          {profileNotice && (
            <div role="status" className="mb-3 p-3 rounded-xl bg-surface-soft border border-line text-ink text-[13px] font-bold text-center">
              {profileNotice}

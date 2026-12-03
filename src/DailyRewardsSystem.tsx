@@ -100,7 +100,7 @@ export default function DailyRewardsSystem() {
       {/* This week */}
       <section aria-labelledby="week-title">
         <h3 id="week-title" className="font-display text-[17px] font-bold text-ink mb-2">This week</h3>
-        <ol className="grid grid-cols-7 gap-1.5">
+        <ol className="grid grid-cols-7 gap-1">
           {Array.from({ length: 7 }).map((_, i) => {
             const day = weekStart + i;
             const reward = rewardFor(day);
@@ -111,14 +111,14 @@ export default function DailyRewardsSystem() {
                 key={day}
                 aria-label={`Day ${day}: ${reward.label}${done ? ', claimed' : isToday ? ', today' : ''}`}
                 className={cn(
-                  'relative rounded-xl border flex flex-col items-center justify-center text-center py-2 px-0.5 min-h-[76px]',
+                  'relative rounded-xl border flex flex-col items-center justify-center text-center py-2 px-0 min-h-[76px]',
                   done && 'bg-surface-soft border-line',
                   isToday && 'bg-accent border-ink border-2',
                   !done && !isToday && 'bg-surface border-line',
                   'isBig' in reward && reward.isBig && !done && !isToday && 'border-ink'
                 )}
               >
-                <span className={cn("text-[13px] font-semibold", isToday ? "text-ink" : "text-ink-muted")}>Day {i + 1}</span>
+                <span className={cn("text-[13px] font-semibold whitespace-nowrap leading-tight", isToday ? "text-ink" : "text-ink-muted")}><span className="max-[400px]:sr-only">Day </span>{i + 1}</span>
                 {done ? (
                   <Check className="w-5 h-5 my-1 text-ink" aria-hidden="true" />
                 ) : (

@@ -108,7 +108,7 @@ export default function MissionsSystem() {
       <div className="px-4 py-4 border-b border-line shrink-0 grid grid-cols-2 gap-3">
         <div className="bg-sky-soft rounded-2xl p-3">
           <p className="flex items-center gap-1.5 text-[13px] font-semibold text-sky-ink">
-            <Clock className="w-4 h-4" aria-hidden="true" /> New missions in
+            <Clock className="w-4 h-4" aria-hidden="true" /> New in
           </p>
           <p className="font-display text-xl font-black text-ink tabular-nums mt-0.5">{formatCountdown(resetIn)}</p>
         </div>
@@ -138,7 +138,7 @@ export default function MissionsSystem() {
       </div>
 
       {/* List */}
-      <div className="flex-1 p-4 overflow-y-auto space-y-3 pb-8">
+      <div className="flex-1 p-4 space-y-3 pb-8">
         {missionNotice && (
           <div role="status" className="p-3 rounded-xl bg-accent-soft border border-line text-ink text-[14px] font-semibold text-center">
             {missionNotice}

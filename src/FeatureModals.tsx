@@ -206,7 +206,7 @@ export default function FeatureModal({ type, onClose, onPlayGame }: { type: stri
          animate={{ scale: 1, opacity: 1, y: 0 }} 
          exit={{ scale: 0.9, opacity: 0, y: 20 }} 
          transition={{ type: "spring", damping: 25, stiffness: 300 }}
-         className="relative bg-surface border border-line rounded-[2rem] w-full max-w-lg overflow-hidden flex flex-col max-h-[85vh]"
+         className="relative bg-surface border border-line rounded-[2rem] w-full max-w-lg overflow-hidden flex flex-col h-[85vh] max-h-[85vh]"
        >
           {/* Header */}
           <div className="flex items-center justify-between px-6 py-5 border-b border-line relative bg-surface-soft">

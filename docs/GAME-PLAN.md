@@ -341,6 +341,17 @@ network, not the direct Unity Ads SDK (Unity says direct integrations may earn l
 Still off: `bfAds=false` in `android/gradle.properties` and `ADS_ENABLED = false` in `src/ads.ts`.
 Research behind it: `docs/MARKET-RESEARCH.md`.
 
+**Target audience: 13+ (decided 3 Dec 2026).** Play Console target audience stays 13 and older, as
+the ads privacy policy says; no Families / child-directed ad setup.
+
+**Alignment pass (3 Dec 2026):** every screen re-checked at 360×640 and 390×844 with an automatic
+check for overlapping tap targets, cut-off text, uneven rows and off-centre labels, plus a visual
+review. Fixed: all feature windows now the same height so headers line up; menu reward card and
+footer no longer wrap raggedly; mode-card rewards chip follows the other chips; Missions "New in"
+on one line; Daily rewards strip fits 360 px; Profile "Level 1" badge on one line; Achievements
+header fits (and "Prestige" is now "Points"); Inbox button on one line; two nested scroll areas
+removed (keyboard users could not reach them); two Settings descriptions without jargon.
+
 ### Earning money: decisions (29 Nov 2026)
 
 - **AdMob and AdSense are not available** (both accounts banned). Do not suggest them, do not add

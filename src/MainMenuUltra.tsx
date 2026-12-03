@@ -538,15 +538,15 @@ export default function MainMenuUltra({ onOpenSettings, onPlayGame }: MainMenuPr
                      onClick={() => openModal('dailyrewards')}
                      className="col-span-4 flex items-center justify-between gap-2 p-2.5 rounded-2xl border border-line hover:border-ink transition-all group cursor-pointer text-left bg-surface-soft"
                   >
-                     <div className="w-8 h-8 rounded-xl bg-surface-soft border border-line flex items-center justify-center shrink-0">
-                        <Gift className="w-4 h-4 text-ink group-hover:scale-110 transition-transform" />
+                     <div className="w-8 h-8 rounded-xl bg-surface-soft border border-line flex items-center justify-center shrink-0 max-[400px]:hidden">
+                        <Gift className="w-4 h-4 text-ink group-hover:scale-110 transition-transform" aria-hidden="true" />
                      </div>
                      <div className="flex flex-col min-w-0 flex-1">
                         <span className="font-display font-bold text-[13px] text-ink leading-tight truncate">
-                           Daily
+                           Reward
                         </span>
-                        <span className={`tabular-nums text-[13px] font-bold ${dailyClaimedToday ? 'text-ink-muted' : 'text-ink'}`}>
-                           {dailyClaimedToday ? `Day ${Math.max(1, dailyStreak.day - 1)} · claimed` : `Day ${dailyStreak.day} · ready`}
+                        <span className={`tabular-nums text-[13px] font-bold whitespace-nowrap ${dailyClaimedToday ? 'text-ink-muted' : 'text-ink'}`}>
+                           {dailyClaimedToday ? `Day ${Math.max(1, dailyStreak.day - 1)} done` : `Day ${dailyStreak.day}`}
                         </span>
                      </div>
                   </motion.button>
@@ -619,10 +619,9 @@ export default function MainMenuUltra({ onOpenSettings, onPlayGame }: MainMenuPr
                </motion.section>
             </div>
 
-            <footer className="mt-6 mb-2 flex items-center justify-center gap-2 text-[13px] text-ink-muted">
-               <a href="/privacy.html" className="min-h-[44px] inline-flex items-center px-2 whitespace-nowrap font-semibold text-ink underline underline-offset-4 decoration-line-strong hover:decoration-ink">Privacy policy</a>
-               <span aria-hidden="true">·</span>
+            <footer className="mt-6 mb-2 flex flex-col items-center text-center text-[13px] text-ink-muted">
                <span>No ads, no tracking, saved on this device</span>
+               <a href="/privacy.html" className="min-h-[44px] inline-flex items-center px-3 whitespace-nowrap font-semibold text-ink underline underline-offset-4 decoration-line-strong hover:decoration-ink">Privacy policy</a>
             </footer>
 
          </div>

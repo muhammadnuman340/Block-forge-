@@ -538,7 +538,7 @@ export default function SettingsSystem({ onClose }: { onClose?: () => void }) {
                 <section>
                   <h3 className="text-[13px] font-semibold text-ink-muted mb-2 ml-1">Display and theme</h3>
                   <div className="bg-surface rounded-2xl px-3 sm:px-4 py-1 border border-line">
-                    <SettingRow icon={Zap} title="Battery saver" desc="Reduces VFX to save power">
+                    <SettingRow icon={Zap} title="Battery saver" desc="Fewer effects, to save battery">
                       <Toggle enabled={batterySaver} onChange={setBatterySaver} color="nx-magenta" />
                     </SettingRow>
                     <SettingRow icon={LayoutGrid} title="Grid contrast" desc="Darker grid background">
@@ -558,7 +558,7 @@ export default function SettingsSystem({ onClose }: { onClose?: () => void }) {
                         }
                       }} color="nx-magenta" />
                     </SettingRow>}
-                    <SettingRow icon={MonitorOff} title="Reduce motion" desc="Disable parallax and floating">
+                    <SettingRow icon={MonitorOff} title="Reduce motion" desc="Turns off moving and shaking effects">
                       <Toggle enabled={reduceMotion} onChange={setReduceMotion} color="nx-magenta" />
                     </SettingRow>
                   </div>

@@ -310,15 +310,15 @@ export default function AchievementsSystem() {
              </div>
 
              <div className="flex-1 min-w-0 flex flex-col justify-center">
-                 <h2 className="font-display text-xl sm:text-2xl font-black flex items-center gap-2 leading-tight">
+                 <h2 className="font-display text-[19px] sm:text-2xl font-black flex items-center gap-2 leading-tight min-w-0">
                      <Award className="w-5 h-5 sm:w-6 sm:h-6 text-ink shrink-0" aria-hidden="true" />
-                     Achievements
+                     <span className="truncate">Achievements</span>
                  </h2>
 
                  <div className="flex items-center flex-wrap gap-x-3 gap-y-1 mt-2 text-[13px]">
                      <span className="font-semibold text-ink-muted">Done <span className="font-black text-ink tabular-nums">{completionPct}%</span></span>
                      <span className="font-semibold text-ink-muted flex items-center gap-1">
-                         <Hexagon className="w-3.5 h-3.5 text-ink" aria-hidden="true" /> Prestige <span className="font-black text-ink tabular-nums">{totalPrestigePoints.toLocaleString()}</span>
+                         <Hexagon className="w-3.5 h-3.5 text-ink" aria-hidden="true" /> Points <span className="font-black text-ink tabular-nums">{totalPrestigePoints.toLocaleString()}</span>
                      </span>
                  </div>
                  

@@ -914,7 +914,7 @@ export default function GameModesSystem({ onPlayGame }: { onPlayGame?: (size: nu
                         </span>
                     ))}
 
-                    <div className="flex items-center gap-1.5 ml-auto border border-line bg-surface-soft px-2.5 py-1 rounded-lg">
+                    <div className="flex items-center gap-1.5 border border-line bg-surface-soft px-2.5 py-1 rounded-lg">
                         <span className="text-[13px] text-ink-muted font-semibold">Rewards</span>
                         <span className="text-[13px] font-bold text-ink">{mode.id === 'event' ? 'Coins, XP, tokens' : mode.id === 'zen' ? 'Coins' : 'Coins + XP'}</span>
                     </div>
@@ -990,7 +990,7 @@ export default function GameModesSystem({ onPlayGame }: { onPlayGame?: (size: nu
                     onClick={() => { audio.playMenuHover(); setShowMoreModes(v => !v); setActiveTab('all'); }}
                     className="w-full min-h-[52px] rounded-xl border-[1.5px] border-ink bg-surface text-ink font-display font-bold text-base flex items-center justify-center gap-2 hover:bg-surface-soft transition-colors duration-150"
                 >
-                    {showMoreModes ? 'Back to the top 3' : `More modes (${ALL_MODES.length - START_HERE_MODE_IDS.length})`}
+                    {showMoreModes ? 'Show fewer modes' : `More modes (${ALL_MODES.length - START_HERE_MODE_IDS.length})`}
                 </button>
 
                 {showMoreModes && (<>
