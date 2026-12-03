@@ -381,7 +381,7 @@ export default function AchievementsSystem() {
               >
                   {cat.label}
                   {cat.id !== 'all' && cat.id !== 'near' && achievements.some(a => a.category === cat.id && a.state === 'unlocked') && (
-                      <div className="absolute top-0 right-0 w-2 h-2 bg-danger rounded-full -mt-0.5 -mr-0.5 border border-line" />
+                      <span className="sr-only"> (reward to claim)</span>
                   )}
               </button>
           ))}

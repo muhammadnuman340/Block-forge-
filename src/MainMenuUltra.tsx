@@ -327,7 +327,6 @@ export default function MainMenuUltra({ onOpenSettings, onPlayGame }: MainMenuPr
                   className="w-11 h-11 min-w-[44px] min-h-[44px] rounded-xl bg-surface-soft hover:bg-surface-soft border border-line flex items-center justify-center relative transition-all active:scale-95 group shrink-0"
                >
                   <Bell className="w-4 h-4 text-ink group-hover:text-ink transition-colors" />
-                  {hasUnreadGift && <span className="absolute top-2 right-2 w-2 h-2 bg-ink rounded-full" aria-hidden="true" />}
                </button>
 
                <button 
