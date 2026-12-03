@@ -31,7 +31,7 @@ export const LeftStatusPanel = React.memo(({
   turnsPlayed: number;
 }) => (
     <aside aria-label="Game status" className={cn("hidden lg:flex flex-col gap-3 transition-opacity duration-300", dimmed && "opacity-25 pointer-events-none")}>
-        {gameMode !== 'zen' && (
+        {gameMode !== 'zen' && overdriveBoostAllowed && (
             <div className="rounded-2xl bg-surface-soft border border-line p-3.5">
                 <OverdriveMeterBar overdrive={overdrive} boostAllowed={overdriveBoostAllowed} />
                 <p className="text-[13px] text-ink-muted mt-2 leading-relaxed">

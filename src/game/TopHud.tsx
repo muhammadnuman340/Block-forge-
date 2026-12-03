@@ -128,7 +128,7 @@ export const TopHud = ({ gameMode, gridSize, onOpenSettings, activeTargetPowerUp
                 />
             
                 <div className="relative z-10 flex flex-col items-center">
-                    {gameMode !== 'zen' ? (
+                    {gameMode === 'puzzle' ? null : gameMode !== 'zen' ? (
                     <div className="flex items-center gap-2 mb-0.5 opacity-80">
                         <Trophy className="w-3 h-3 text-ink" />
                         <span className="text-ink-muted text-[13px] font-bold">Best <AnimatedCounter value={bestScore} /></span>
@@ -192,7 +192,7 @@ export const TopHud = ({ gameMode, gridSize, onOpenSettings, activeTargetPowerUp
                         </motion.span>
                     
                         {/* Rank Badge */}
-                        {gameMode !== 'zen' && (
+                        {gameMode !== 'zen' && gameMode !== 'puzzle' && (
                         <div className="mt-1 mx-auto w-fit px-2.5 min-h-[22px] rounded-full border border-line bg-surface text-ink text-[13px] font-semibold flex items-center cursor-default">
                             {rank.name}
                         </div>
@@ -231,14 +231,9 @@ export const TopHud = ({ gameMode, gridSize, onOpenSettings, activeTargetPowerUp
 
                     {/* Puzzle Lab Move Budget */}
                     {gameMode === 'puzzle' && (
-                    <div className="w-[125%] flex flex-col gap-1 mt-2 relative mb-1">
-                        <div className="flex justify-between w-full items-center text-[13px] font-black">
-                            <span className="text-ink">Puzzle {puzzleDef.stage} of {PUZZLE_COUNT}</span>
-                            <span className="text-ink tabular-nums">{puzzleMovesLeft} {puzzleMovesLeft === 1 ? 'move' : 'moves'} left</span>
-                        </div>
-                        <div className="text-[13px] text-ink font-bold text-center">
-                            {puzzleDef.name}: clear {puzzleDef.targetLines} lines ({Math.min(stats.linesCleared, puzzleDef.targetLines)} done)
-                        </div>
+                    <div className="max-w-[200px] flex flex-col gap-0.5 mt-1 mb-1 text-center text-[13px] text-ink">
+                        <span className="font-black">Puzzle {puzzleDef.stage} of {PUZZLE_COUNT} · {puzzleMovesLeft} {puzzleMovesLeft === 1 ? 'move' : 'moves'} left</span>
+                        <span className="font-semibold">{puzzleDef.name}: clear {puzzleDef.targetLines} lines ({Math.min(stats.linesCleared, puzzleDef.targetLines)} done)</span>
                     </div>
                     )}
 
@@ -246,7 +241,7 @@ export const TopHud = ({ gameMode, gridSize, onOpenSettings, activeTargetPowerUp
                     {gameMode === 'survival' && (
                     <div className="w-[120%] flex flex-col gap-1 mt-2 relative mb-2">
                         <div className="flex justify-between w-full opacity-80 items-center">
-                            <span className="text-[13px] font-black text-danger flex flex-row items-center gap-1">Survived</span>
+                            <span className="text-[13px] font-black text-ink flex flex-row items-center gap-1">Survived</span>
                             <span className="text-[13px] tabular-nums font-bold text-ink">{Math.floor(sessionTime / 60).toString().padStart(2, '0')}:{(sessionTime % 60).toString().padStart(2, '0')}</span>
                         </div>
                     </div>
@@ -256,7 +251,7 @@ export const TopHud = ({ gameMode, gridSize, onOpenSettings, activeTargetPowerUp
                     {gameMode === 'survival' && (
                     <div className="w-[120%] flex flex-col gap-1 mt-0 relative mb-2">
                         <div className="flex justify-between w-full opacity-80">
-                            <span className="text-[13px] font-black text-danger flex flex-row items-center gap-1"><Flame className="w-3 h-3" /> Pressure</span>
+                            <span className={cn("text-[13px] font-black flex flex-row items-center gap-1", pressure >= 80 ? "text-danger" : "text-ink")}><Flame className="w-3 h-3" aria-hidden="true" /> Pressure</span>
                             <span className="text-[13px] font-bold text-ink">{pressure}%</span>
                         </div>
                         <div className="w-full h-2 bg-surface-soft rounded-full overflow-hidden relative border border-line">
@@ -269,11 +264,11 @@ export const TopHud = ({ gameMode, gridSize, onOpenSettings, activeTargetPowerUp
                     {doesModeDrainMomentumFatal(gameMode) && (
                     <div className="w-[120%] flex flex-col gap-1 mt-2 relative mb-2">
                         <div className={cn("flex justify-between w-full opacity-80", momentum < 30 && "")}>
-                            <span className={cn("text-[13px] font-black flex flex-row items-center gap-1", momentum < 30 ? "text-danger" : "text-danger")}><Skull className="w-3 h-3" /> {momentum < 30 ? "Low momentum" : "Momentum"}</span>
+                            <span className={cn("text-[13px] font-black flex flex-row items-center gap-1", momentum < 30 ? "text-danger" : "text-ink")}><Skull className="w-3 h-3" /> {momentum < 30 ? "Meter low" : "Meter"}</span>
                             <span className="text-[13px] font-bold text-ink">{Math.ceil(momentum)}%</span>
                         </div>
                         <div className="w-full h-2 bg-surface-soft rounded-full overflow-hidden relative border border-line">
-                            <div className={cn("absolute inset-y-0 left-0 rounded-full transition-all duration-500", momentum < 30 ? 'bg-danger' : 'bg-danger')} style={{ width: `${momentum}%` }} />
+                            <div className={cn("absolute inset-y-0 left-0 rounded-full transition-all duration-500", momentum < 30 ? 'bg-danger' : 'bg-ink')} style={{ width: `${momentum}%` }} />
                         </div>
                     </div>
                     )}
@@ -384,7 +379,7 @@ export const TopHud = ({ gameMode, gridSize, onOpenSettings, activeTargetPowerUp
             ) : gameMode === 'hardcore' ? (
                 <div className="flex items-center gap-1.5 bg-surface-soft border border-line rounded-xl px-3 py-1.5">
                     <Skull className="w-4 h-4 text-ink" />
-                    <span className="text-[13px] font-black text-ink">Hardcore ×2</span>
+                    <span className="text-[13px] font-black text-ink whitespace-nowrap"><span className="max-[400px]:sr-only">Hardcore </span>×2</span>
                 </div>
             ) : (gameMode === 'survival' && pressure > 80) || (gameMode === 'classic' && momentum >= 90) ? (
             <div className={cn(
