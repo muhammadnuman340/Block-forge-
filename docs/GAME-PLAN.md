@@ -311,8 +311,16 @@ Checked: every mode to game over or win at 390×844 and 360×640 (main button vi
 puzzles solved in the browser, save and resume in the 10 saving modes, every screen and every
 mode's HUD and pause with axe-core (0 violations), no console errors. 105 tests pass.
 
-**Still for you:** Backup has no restore (not built, waiting for your decision). The menu's main
-Play button starts Endless while the modes screen recommends Classic: say which you want.
+**Follow-up (3 Dec 2026, your decisions):**
+
+- The menu's Play button starts **Classic** (it started Endless), and says so: "Play Classic 8×8".
+  Resume, the best score on the hero and *Continue on launch* follow Classic. An old Endless save
+  still resumes from the Endless mode card.
+- **Restore from backup** (Settings → Progress and privacy): pick a backup file; the game checks it
+  is a Block Forge backup, shows its date and coins, and asks before replacing everything. Backups
+  now include saved games (`savedSession_*`) as well as `nx_*`. The file is read on the device;
+  nothing is sent anywhere. Code in `src/backupRestore.ts`, tested in `phase13` (round trip, wrong
+  files, only progress keys restored) and in the browser (coins and a saved game came back).
 
 ### Earning money: decisions (29 Nov 2026)
 

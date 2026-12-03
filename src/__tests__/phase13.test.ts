@@ -152,3 +152,24 @@ test('Power-ups do what the Power-ups screen says', async () => {
   // Gold rain: 120 coins
   assert.equal(run('golden_rain').coinsDelta, 120);
 });
+
+test('Backup and restore: round trip, rejects other files, keeps only progress keys', async () => {
+  const { buildBackup, parseBackup, applyBackup } = await import('../backupRestore');
+  const mk = () => { const m = new Map<string, string>(); return { get length() { return m.size; }, key: (i: number) => [...m.keys()][i] ?? null, getItem: (k: string) => m.get(k) ?? null, setItem: (k: string, v: string) => { m.set(k, String(v)); }, removeItem: (k: string) => { m.delete(k); }, clear: () => m.clear(), m } as any; };
+  const a = mk();
+  a.setItem('nx_coins', '1234'); a.setItem('savedSession_classic_8', '{"score":5}'); a.setItem('other_app', 'x');
+  const file = JSON.stringify(buildBackup(a, new Date('2026-12-01T10:00:00Z')));
+  const parsed = parseBackup(file);
+  assert.equal(parsed.ok, true);
+  const b = mk();
+  b.setItem('nx_coins', '1'); b.setItem('nx_gems', '99'); b.setItem('keep_me', 'y');
+  assert.equal(applyBackup(b, (parsed as any).backup), true);
+  assert.equal(b.getItem('nx_coins'), '1234');
+  assert.equal(b.getItem('nx_gems'), null, 'progress not in the backup is cleared');
+  assert.equal(b.getItem('savedSession_classic_8'), '{"score":5}');
+  assert.equal(b.getItem('keep_me'), 'y', 'non-game keys are untouched');
+  assert.equal(b.getItem('other_app'), null, 'only progress keys are restored');
+  assert.equal(parseBackup('not json').ok, false);
+  assert.equal(parseBackup(JSON.stringify({ app: 'other', data: { nx_coins: '5' } })).ok, false);
+  assert.equal(parseBackup(JSON.stringify({ app: 'block-forge', data: { evil: 'x' } })).ok, false);
+});

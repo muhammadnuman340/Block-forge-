@@ -4,13 +4,14 @@ import {
   Volume2, VolumeX, Vibrate, Globe2, Bell, Shield, 
   MonitorOff, MonitorPlay, Zap, Eye, AlertTriangle, X,
   Gamepad2, Check, ChevronRight, Cloud, Moon, Sun, Monitor,
-  Accessibility, User, Users, ArrowRight, Save, LogOut, MessageCircle, HelpCircle, Bug, Star, LayoutGrid, Target, Flame, Settings, Search, Download, RefreshCw, Gift, Headphones, Battery, Activity, Volume1, Radio, Smartphone
+  Accessibility, User, Users, ArrowRight, Save, LogOut, MessageCircle, HelpCircle, Bug, Star, LayoutGrid, Target, Flame, Settings, Search, Download, Upload, RefreshCw, Gift, Headphones, Battery, Activity, Volume1, Radio, Smartphone
 } from 'lucide-react';
 import { clsx, type ClassValue } from 'clsx';
 import { twMerge } from 'tailwind-merge';
 import { audio, MUSIC_THEMES } from './AudioEngine';
 import { getPlayerName, setPlayerName } from './playerName';
 import { shareOrDownload } from './shareFile';
+import { buildBackup, parseBackup, applyBackup, type BackupFile } from './backupRestore';
 
 function cn(...inputs: ClassValue[]) {
   return twMerge(clsx(inputs));
@@ -166,13 +167,9 @@ const SettingRow = ({ icon: Icon, title, desc, children, danger, highlight, aria
 // --- Main Settings ---
 // Real local data tools (the game has no accounts or cloud).
 function exportProgressFile() {
-  const data: Record<string, string> = {};
-  for (let i = 0; i < localStorage.length; i++) {
-    const k = localStorage.key(i);
-    if (k && k.startsWith('nx_')) data[k] = localStorage.getItem(k) ?? '';
-  }
-  const blob = new Blob([JSON.stringify({ app: 'block-forge', exportedAt: new Date().toISOString(), data }, null, 2)], { type: 'application/json' });
-  void shareOrDownload(blob, `block-forge-progress-${new Date().toISOString().slice(0, 10)}.json`, 'Block Forge progress backup');
+  const backup = buildBackup(localStorage);
+  const blob = new Blob([JSON.stringify(backup, null, 2)], { type: 'application/json' });
+  void shareOrDownload(blob, `block-forge-progress-${backup.exportedAt.slice(0, 10)}.json`, 'Block Forge progress backup');
 }
 
 function resetLocalProgress() {
@@ -278,6 +275,8 @@ export default function SettingsSystem({ onClose }: { onClose?: () => void }) {
   const [reducedFlashing, setReducedFlashing] = useState(() => localStorage.getItem('nx_opt_reducedFlashing') === 'true');
   const [simpleUI, setSimpleUI] = useState(() => localStorage.getItem('nx_opt_simpleUI') === 'true');
   const [confirmReset, setConfirmReset] = useState(false);
+  const [pendingRestore, setPendingRestore] = useState<BackupFile | null>(null);
+  const [restoreError, setRestoreError] = useState<string | null>(null);
   const [highContrast, setHighContrast] = useState(() => localStorage.getItem('nx_opt_highContrast') === 'true');
   const [extraLargeBtns, setExtraLargeBtns] = useState(() => localStorage.getItem('nx_opt_extraLargeBtns') === 'true');
 
@@ -643,7 +642,7 @@ export default function SettingsSystem({ onClose }: { onClose?: () => void }) {
                     <SettingRow icon={Save} title="Saved on this device" desc="Progress, coins and themes are stored in this app. There is no account or cloud save.">
                        <span className="text-ink text-[13px] font-semibold bg-accent-soft px-3 min-h-[28px] inline-flex items-center rounded-full border border-line whitespace-nowrap">Local</span>
                     </SettingRow>
-                    <SettingRow icon={Download} title="Back up progress" desc="Download a file with your progress">
+                    <SettingRow icon={Download} title="Back up progress" desc="Save a file with your progress and saved games">
                        <button
                          type="button"
                          onClick={() => { exportProgressFile(); audio.playTap(); }}
@@ -652,6 +651,52 @@ export default function SettingsSystem({ onClose }: { onClose?: () => void }) {
                         Download
                        </button>
                     </SettingRow>
+                    <SettingRow icon={Upload} title="Restore from backup" desc="Pick a backup file. It replaces the progress on this device.">
+                       <label className="min-h-[44px] px-4 bg-surface text-ink border-[1.5px] border-ink rounded-xl text-sm font-bold hover:bg-surface-soft transition-colors whitespace-nowrap inline-flex items-center cursor-pointer focus-within:outline focus-within:outline-2 focus-within:outline-ink">
+                        Choose file
+                        <input
+                          type="file"
+                          accept="application/json,.json"
+                          className="sr-only"
+                          onChange={async e => {
+                            const file = e.target.files?.[0];
+                            e.target.value = '';
+                            if (!file) return;
+                            setRestoreError(null);
+                            if (file.size > 5_000_000) { setRestoreError('This file is too big to be a Block Forge backup.'); return; }
+                            const res = parseBackup(await file.text());
+                            if (!res.ok) { audio.playInvalid(); setRestoreError(res.reason); return; }
+                            setPendingRestore(res.backup);
+                          }}
+                        />
+                       </label>
+                    </SettingRow>
+                    {restoreError && (
+                      <p role="alert" className="mb-2 p-3 rounded-xl bg-danger/10 text-danger text-[14px] font-semibold">{restoreError}</p>
+                    )}
+                    {pendingRestore && (
+                      <div role="alertdialog" aria-labelledby="restore-title" className="mb-2 p-3 rounded-xl border-[1.5px] border-ink bg-accent-soft">
+                        <p id="restore-title" className="text-[15px] font-bold text-ink">Replace your progress with this backup?</p>
+                        <p className="text-[14px] text-ink mt-1">
+                          {pendingRestore.exportedAt ? `Backup from ${new Date(pendingRestore.exportedAt).toLocaleString()}` : 'Backup'}
+                          {(() => { const c = pendingRestore.data['nx_coins']; const x = pendingRestore.data['nx_xp']; return c || x ? ` · ${c ? `${Number(c).toLocaleString()} coins` : ''}${c && x ? ', ' : ''}${x ? `${Number(x).toLocaleString()} XP` : ''}` : ''; })()}.
+                          {' '}Everything you have now on this device is replaced. The game restarts.
+                        </p>
+                        <div className="flex gap-2 mt-3">
+                          <button type="button" autoFocus onClick={() => setPendingRestore(null)} className="flex-1 min-h-[44px] rounded-xl bg-surface border-[1.5px] border-ink font-bold text-ink hover:bg-surface-soft">Cancel</button>
+                          <button
+                            type="button"
+                            onClick={() => {
+                              if (applyBackup(localStorage, pendingRestore)) window.location.reload();
+                              else { setPendingRestore(null); setRestoreError('The backup could not be saved on this device. Your progress was not changed.'); }
+                            }}
+                            className="flex-1 min-h-[44px] rounded-xl bg-ink text-white font-bold hover:bg-ink/85"
+                          >
+                            Restore
+                          </button>
+                        </div>
+                      </div>
+                    )}
                   </div>
                 </section>
 

@@ -14,7 +14,7 @@ export default function App() {
   );
   const [prevView, setPrevView] = useState<"menu" | "game">("menu");
   const [gameGridSize, setGameGridSize] = useState<number>(8);
-  const [gameMode, setGameMode] = useState<string>("endless");
+  const [gameMode, setGameMode] = useState<string>("classic");
 
   useEffect(() => {
     migrateEconomyStorage();
@@ -200,7 +200,7 @@ export default function App() {
                 window.history.pushState({ bfView: "game" }, "");
               }
               setGameGridSize(size);
-              setGameMode(mode || "endless");
+              setGameMode(mode || "classic");
               setView("game");
             }}
           />

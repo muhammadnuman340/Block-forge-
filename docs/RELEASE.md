@@ -105,7 +105,8 @@ older one as well. Tick each line.
 
 **Backup**
 - [ ] Settings → Progress and privacy → *Back up progress* opens the share sheet with a `.json` file; save it to Files or Drive and check it opens.
-- [ ] Note: there is no *Restore* yet. The file is a record, not a way back in. Decide whether to add restore before 1.0.
+- [ ] Settings → Progress and privacy → Restore from backup → Choose file: pick the backup, check
+      the date and coins it shows, tap Restore. The game restarts with that progress and saved games.
 - [ ] *Reset progress* asks first, then really clears coins, bests and missions.
 
 **Drag smoothness**

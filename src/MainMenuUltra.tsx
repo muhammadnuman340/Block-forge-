@@ -123,7 +123,7 @@ export default function MainMenuUltra({ onOpenSettings, onPlayGame }: MainMenuPr
       setXp(currentXp.toLocaleString());
       setXpNum(currentXp);
       setTickets(getTickets().toString());
-      setBestScoreVal(getModeBestScore('endless', selectedGridSize)); // the Play button starts Endless
+      setBestScoreVal(getModeBestScore('classic', selectedGridSize)); // the Play button starts Classic
       setLevel(localStorage.getItem('nx_level') || '1');
       setUsername(getPlayerName());
 
@@ -133,7 +133,7 @@ export default function MainMenuUltra({ onOpenSettings, onPlayGame }: MainMenuPr
 
       setDailyStreak(getDailyStreakState());
 
-      const savedRun = peekIsolatedSession(localStorage, 'endless', selectedGridSize);
+      const savedRun = peekIsolatedSession(localStorage, 'classic', selectedGridSize);
       setSavedSessionScore(savedRun && savedRun.score > 0 ? savedRun.score : null);
     };
 
@@ -200,7 +200,7 @@ export default function MainMenuUltra({ onOpenSettings, onPlayGame }: MainMenuPr
 
   const handlePlayClick = () => {
     audio.playPickup();
-    onPlayGame(selectedGridSize);
+    onPlayGame(selectedGridSize, 'classic');
   };
 
   // "Continue on launch": open the saved game once per app start, if the player turned it on.
@@ -210,8 +210,8 @@ export default function MainMenuUltra({ onOpenSettings, onPlayGame }: MainMenuPr
       if (sessionStorage.getItem('nx_auto_continued') === '1') return;
       sessionStorage.setItem('nx_auto_continued', '1');
     } catch { return; }
-    const saved = peekIsolatedSession(localStorage, 'endless', selectedGridSize);
-    if (saved && saved.score > 0) onPlayGame(selectedGridSize);
+    const saved = peekIsolatedSession(localStorage, 'classic', selectedGridSize);
+    if (saved && saved.score > 0) onPlayGame(selectedGridSize, 'classic');
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
@@ -421,7 +421,7 @@ export default function MainMenuUltra({ onOpenSettings, onPlayGame }: MainMenuPr
                         <span className="tabular-nums">
                            {savedSessionScore !== null
                              ? `Resume game (${savedSessionScore.toLocaleString()} pts)`
-                             : `Play ${selectedGridSize}×${selectedGridSize}`}
+                             : `Play Classic ${selectedGridSize}×${selectedGridSize}`}
                         </span>
                      </motion.button>
                   </div>
