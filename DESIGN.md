@@ -51,12 +51,15 @@ Both are self-hosted in `public/fonts/` (SIL OFL) because the game runs offline.
 
 ## Game screen
 
+- Top bar: three columns (controls, score panel, mode chip). The score panel and the board are always
+  exactly centred; pause and mute stack under 420 px wide.
 - Board: white with a 1px `line` border. Empty cells are `surface-soft` with a hairline.
 - Blocks (default "NumanX colour" theme): six flat colours, each with a 2px ink outline: yellow,
-  coral, blue, green with dots (`.nx-block-dots`), violet with light stripes
+  coral, blue, green with a thin ink grid (`.nx-block-grid`), violet with light stripes
   (`.nx-block-stripes-light`) and tangerine with thin ink lines the other way (`.nx-block-lines`).
   The patterns cover the pairs that look alike to colour-blind players (yellow/tangerine,
-  blue/violet, coral/green). "NumanX mono" uses yellow, ink and white with dots and stripes.
+  blue/violet, coral/green). "NumanX mono" uses yellow, ink and white with grid and stripe patterns.
+  No dot textures anywhere (decided 3 Dec 2026): the yellow stage is a plain gradient.
   Settings → Block patterns adds a pattern to every colour in every theme. No bevels, gloss or glow.
   Exception: the optional "Soft raised" theme (`.block-raised`) adds a light top edge and a soft
   bottom shade, still flat colour, no gloss. "Night board" is the same flat blocks on a dark board.

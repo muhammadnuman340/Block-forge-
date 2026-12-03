@@ -23,7 +23,7 @@ export const COLORS = [
   'bg-accent border-2 border-ink rounded-[4px] block-pop',
   'bg-ink border-2 border-ink rounded-[4px] block-pop',
   'bg-surface border-2 border-ink rounded-[4px] block-pop',
-  'bg-accent nx-block-dots border-2 border-ink rounded-[4px] block-pop',
+  'bg-accent nx-block-grid border-2 border-ink rounded-[4px] block-pop',
   'bg-accent-soft border-2 border-ink rounded-[4px] block-pop',
   'bg-surface nx-block-stripes border-2 border-ink rounded-[4px] block-pop',
   // Specials: bomb (coral, a bonus), gold (tangerine, like coins), x2 (violet). Each also has a text badge.

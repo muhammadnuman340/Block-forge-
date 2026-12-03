@@ -54,14 +54,16 @@ export const TopHud = ({ gameMode, gridSize, onOpenSettings, activeTargetPowerUp
        initial={{ y: -50, opacity: 0 }}
        animate={{ y: 0, opacity: 1 }}
        className={cn(
-           "w-full max-w-lg mx-auto flex items-start justify-between px-3 pt-2 pb-1 sm:p-4 pointer-events-auto relative z-20 transition-opacity duration-300 shrink-0", 
+           // Three columns: the score panel is always exactly centred, whatever sits left and right
+           "w-full max-w-lg mx-auto grid grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] items-start gap-2 px-3 pt-2 pb-1 sm:p-4 pointer-events-auto relative z-20 transition-opacity duration-300 shrink-0", 
            draggingBlock ? "opacity-30" : "opacity-100",
-           settings.leftHanded && "flex-row-reverse"
+           false
        )}
     >
         {/* Left: Controls & Context */}
-        <div className="flex flex-col gap-2">
-            <div className="flex gap-2">
+        <div className={cn("flex flex-col gap-2 min-w-0", settings.leftHanded ? "order-3 justify-self-end items-end" : "order-1 justify-self-start")}>
+            {/* Stacked on narrow phones so the centred score panel never overlaps them */}
+            <div className="flex gap-2 max-[420px]:flex-col">
                 <button onClick={() => setIsPaused(true)} aria-label="Pause" className="min-w-[44px] min-h-[44px] w-11 h-11 sm:w-12 sm:h-12 rounded-[1.2rem] bg-accent-soft border-[1.5px] border-ink hover:bg-accent flex items-center justify-center transition-all active:scale-95 group">
                     <Pause className="w-5 h-5 sm:w-6 sm:h-6 text-ink group-hover:text-ink transition-colors" />
                 </button>
@@ -107,7 +109,7 @@ export const TopHud = ({ gameMode, gridSize, onOpenSettings, activeTargetPowerUp
         </div>
     
         {/* Center: Score Area */}
-        <div className={cn("flex flex-col items-center transition-all duration-1000", gameMode === 'zen' && "opacity-30 hover:opacity-100")}>
+        <div className={cn("order-2 flex flex-col items-center transition-all duration-1000", gameMode === 'zen' && "opacity-30 hover:opacity-100")}>
             <div className="bg-surface border-[1.5px] border-ink px-5 py-1.5 [@media(max-height:700px)]:py-1 rounded-[1.5rem] flex flex-col items-center relative group overflow-hidden">
                 <div className="absolute inset-0 pointer-events-none bg-surface-soft" />
             
@@ -237,29 +239,19 @@ export const TopHud = ({ gameMode, gridSize, onOpenSettings, activeTargetPowerUp
                     </div>
                     )}
 
-                    {/* Survival UI Stats */}
+                    {/* Survival: pressure and time survived on one line, then the pressure bar */}
                     {gameMode === 'survival' && (
-                    <div className="w-[120%] flex flex-col gap-1 mt-2 relative mb-2">
-                        <div className="flex justify-between w-full opacity-80 items-center">
-                            <span className="text-[13px] font-black text-ink flex flex-row items-center gap-1">Survived</span>
-                            <span className="text-[13px] tabular-nums font-bold text-ink">{Math.floor(sessionTime / 60).toString().padStart(2, '0')}:{(sessionTime % 60).toString().padStart(2, '0')}</span>
-                        </div>
-                    </div>
-                    )}
-
-                    {/* Pressure Progress Bar (Survival Only) */}
-                    {gameMode === 'survival' && (
-                    <div className="w-[120%] flex flex-col gap-1 mt-0 relative mb-2">
-                        <div className="flex justify-between w-full opacity-80">
-                            <span className={cn("text-[13px] font-black flex flex-row items-center gap-1", pressure >= 80 ? "text-danger" : "text-ink")}><Flame className="w-3 h-3" aria-hidden="true" /> Pressure</span>
-                            <span className="text-[13px] font-bold text-ink">{pressure}%</span>
+                    <div className="w-[120%] flex flex-col gap-1 mt-2 relative mb-1">
+                        <div className="flex justify-between w-full items-center gap-2">
+                            <span className={cn("text-[13px] font-black flex flex-row items-center gap-1 whitespace-nowrap", pressure >= 80 ? "text-danger" : "text-ink")}><Flame className="w-3 h-3" aria-hidden="true" /> Pressure {pressure}%</span>
+                            <span className="text-[13px] tabular-nums font-bold text-ink-muted" aria-label={`Survived ${Math.floor(sessionTime / 60)} minutes ${sessionTime % 60} seconds`}>{Math.floor(sessionTime / 60).toString().padStart(2, '0')}:{(sessionTime % 60).toString().padStart(2, '0')}</span>
                         </div>
                         <div className="w-full h-2 bg-surface-soft rounded-full overflow-hidden relative border border-line">
                             <div className={cn("absolute inset-y-0 left-0 rounded-full transition-all duration-300", pressure >= 80 ? 'bg-danger' : 'bg-accent')} style={{ width: `${pressure}%` }} />
                         </div>
                     </div>
                     )}
-                
+
                     {/* Fatal Draining Momentum Bar (Hardcore Only) */}
                     {doesModeDrainMomentumFatal(gameMode) && (
                     <div className="w-[120%] flex flex-col gap-1 mt-2 relative mb-2">
@@ -325,8 +317,8 @@ export const TopHud = ({ gameMode, gridSize, onOpenSettings, activeTargetPowerUp
             </div>
         </div>
 
-        {/* Right: XP and local save indicator */}
-        <div className="flex flex-col items-end gap-2">
+        {/* Right: mode chip and local save indicator */}
+        <div className={cn("flex flex-col gap-2 min-w-0", settings.leftHanded ? "order-1 justify-self-start items-start" : "order-3 justify-self-end items-end")}>
             {gameMode === 'zen' ? (
                 <div className="flex items-center gap-1.5 bg-surface-soft border border-line rounded-xl px-3 py-1.5 transition-all">
                     <Sparkles className="w-4 h-4 text-ink" />
@@ -356,7 +348,7 @@ export const TopHud = ({ gameMode, gridSize, onOpenSettings, activeTargetPowerUp
                         <div className="flex flex-col items-end bg-surface-soft border border-line rounded-xl px-3 py-1.5">
                             <div className="flex items-center gap-1">
                                 <Ghost className="w-3.5 h-3.5 text-ink" />
-                                <span className="text-[13px] font-black text-ink">Simulated ghost</span>
+                                <span className="text-[13px] font-black text-ink">Simulated rival</span>
                             </div>
                             <div className="text-[13px] tabular-nums font-black text-ink">
                                 {ghostScore.toLocaleString()} <span className={cn("text-[13px]", diff >= 0 ? "text-success" : "text-danger")}>({diff >= 0 ? `+${diff}` : diff})</span>

@@ -567,12 +567,12 @@ export default function MainMenuUltra({ onOpenSettings, onPlayGame }: MainMenuPr
                         {CAROUSEL_CARDS.map((_, idx) => (
                            <button
                               key={idx}
-                              aria-label={`Slide ${idx + 1}`}
+                              aria-label={`Featured card ${idx + 1} of ${CAROUSEL_CARDS.length}`}
                               onClick={() => setCarouselIndex(idx)}
                               aria-current={idx === carouselIndex ? 'true' : undefined}
                               className="h-6 min-w-6 px-1 flex items-center justify-center cursor-pointer group"
                            >
-                              <span className={`block h-1.5 rounded-full transition-all duration-150 ${idx === carouselIndex ? 'bg-ink w-5' : 'bg-line-strong w-2 group-hover:bg-ink'}`} />
+                              <span className={`block h-1 rounded-sm transition-all duration-150 ${idx === carouselIndex ? 'bg-ink w-5' : 'bg-line-strong w-3.5 group-hover:bg-ink'}`} />
                            </button>
                         ))}
                      </div>

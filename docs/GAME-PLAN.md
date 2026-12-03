@@ -352,6 +352,14 @@ on one line; Daily rewards strip fits 360 px; Profile "Level 1" badge on one lin
 header fits (and "Prestige" is now "Points"); Inbox button on one line; two nested scroll areas
 removed (keyboard users could not reach them); two Settings descriptions without jargon.
 
+**Game screens and dots (3 Dec 2026):** the score panel was off centre in most modes (up to ~45 px at
+360 px wide); the top bar is now three columns, so the score panel and the board sit exactly in the
+centre in all 13 modes at 360, 390 and 430 px, also left-handed. Pause and mute stack on phones under
+420 px so the panel never overlaps them. Survival's pressure and time share one line (board 210 →
+232 px at 360×640). Ghost chip says "Simulated rival". **No dots:** the dot texture on the yellow
+areas (home hero, daily rewards, Forge pass, game over, profile, share image) is gone; blocks that
+had dots now have a thin grid (still a colour-blind pattern); page indicators are short bars.
+
 ### Earning money: decisions (29 Nov 2026)
 
 - **AdMob and AdSense are not available** (both accounts banned). Do not suggest them, do not add

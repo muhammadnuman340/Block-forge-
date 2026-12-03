@@ -111,7 +111,6 @@ h1, h2, h3, h4, .font-display {
 /* The yellow stage: one per screen, in the hero */
 .nx-stage {
   background:
-    radial-gradient(circle, rgba(17, 17, 17, 0.13) 1.3px, transparent 1.6px) 0 0 / 18px 18px,
     linear-gradient(150deg, var(--color-stage-from), var(--color-stage-to));
 }
 
@@ -193,7 +192,7 @@ html.high-contrast [role="gridcell"] {
 /* Block patterns (Settings > Block patterns): every block colour gets its own pattern, on top
    of whatever colour the theme uses, so pieces can be told apart without colour. */
 html[data-colorblind] .nx-cb-1 { background-image: none !important; }
-html[data-colorblind] .nx-cb-2 { background-image: radial-gradient(var(--color-line-strong) 28%, transparent 31%) !important; background-size: 8px 8px !important; }
+html[data-colorblind] .nx-cb-2 { background-image: repeating-linear-gradient(45deg, var(--color-line-strong) 0 1.5px, transparent 1.5px 7px), repeating-linear-gradient(-45deg, var(--color-line-strong) 0 1.5px, transparent 1.5px 7px) !important; background-size: auto !important; }
 html[data-colorblind] .nx-cb-3 { background-image: repeating-linear-gradient(0deg, var(--color-line-strong) 0 2px, transparent 2px 6px) !important; background-size: auto !important; }
 html[data-colorblind] .nx-cb-4 { background-image: repeating-linear-gradient(45deg, var(--color-line-strong) 0 2px, transparent 2px 7px) !important; background-size: auto !important; }
 html[data-colorblind] .nx-cb-5 { background-image: linear-gradient(var(--color-line-strong) 2px, transparent 2px), linear-gradient(90deg, var(--color-line-strong) 2px, transparent 2px) !important; background-size: 8px 8px !important; }
@@ -294,8 +293,12 @@ html.extra-large-btns button {
 }
 
 /* Default NumanX block patterns: tell pieces apart without relying on colour */
+.nx-block-grid,
 .nx-block-dots {
-  background-image: radial-gradient(circle, color-mix(in srgb, var(--color-ink) 55%, transparent) 1.2px, transparent 1.6px);
+  /* Thin ink grid. (.nx-block-dots is the old name, kept so nothing breaks; it no longer draws dots.) */
+  background-image:
+    linear-gradient(color-mix(in srgb, var(--color-ink) 45%, transparent) 1.5px, transparent 1.5px),
+    linear-gradient(90deg, color-mix(in srgb, var(--color-ink) 45%, transparent) 1.5px, transparent 1.5px);
   background-size: 7px 7px;
   background-position: center;
 }

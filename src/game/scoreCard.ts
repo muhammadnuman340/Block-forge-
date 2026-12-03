@@ -66,20 +66,12 @@ export async function renderScoreCard(d: ScoreCardData): Promise<Blob> {
   const ctx = canvas.getContext('2d');
   if (!ctx) throw new Error('Canvas not available');
 
-  // Yellow stage: two-stop gradient at 150° plus an ink dot grid
+  // Yellow stage: two-stop gradient at 150° (no dot texture)
   const g = ctx.createLinearGradient(0, 0, W * 0.5, H);
   g.addColorStop(0, STAGE_FROM);
   g.addColorStop(1, STAGE_TO);
   ctx.fillStyle = g;
   ctx.fillRect(0, 0, W, H);
-  ctx.fillStyle = withAlpha(INK, 0.13);
-  for (let y = 9; y < H; y += 18) {
-    for (let x = 9; x < W; x += 18) {
-      ctx.beginPath();
-      ctx.arc(x, y, 1.3, 0, Math.PI * 2);
-      ctx.fill();
-    }
-  }
 
   // White card with the float shadow
   const cx = 60, cy = 60, cw = W - 120, ch = H - 120;

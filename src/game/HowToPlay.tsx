@@ -192,7 +192,7 @@ export const HowToPlayModal = React.memo(({ isOpen, onClose }: { isOpen: boolean
 
             <div className="mt-5 flex items-center gap-2" aria-hidden="true">
               {STEPS.map((_, i) => (
-                <span key={i} className={`h-1.5 rounded-full transition-all duration-150 ${i === step ? 'w-6 bg-ink' : 'w-2 bg-line-strong'}`} />
+                <span key={i} className={`h-1 rounded-sm transition-all duration-150 ${i === step ? 'w-6 bg-ink' : 'w-3.5 bg-line-strong'}`} />
               ))}
             </div>
 
