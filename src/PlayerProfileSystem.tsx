@@ -88,17 +88,17 @@ export default function PlayerProfileSystem() {
          <div className="absolute top-4 right-4 flex gap-2 z-20">
              <button
                  onClick={() => { audio.playTap(); setActiveTab('cosmetics'); }}
-                 aria-label="Customize Profile Themes"
+                 aria-label="Change block theme"
                  className="p-2 bg-surface-soft hover:bg-surface-soft rounded-xl border border-line transition-colors"
-                 title="Customize Profile Themes"
+                 title="Change block theme"
              >
                  <Settings className="w-4 h-4 text-ink" />
              </button>
              <button
                  onClick={handleShareProfile}
-                 aria-label="Share Profile"
+                 aria-label="Share profile"
                  className="p-2 bg-surface-soft hover:bg-surface-soft rounded-xl border border-line transition-colors"
-                 title="Share Profile"
+                 title="Share profile"
              >
                  <Share2 className="w-4 h-4 text-ink" />
              </button>
@@ -122,7 +122,7 @@ export default function PlayerProfileSystem() {
                  
                  <button
                     onClick={() => { audio.playTap(); setActiveTab('cosmetics'); }}
-                    aria-label="Open Cosmetics"
+                    aria-label="Open themes"
                     className="absolute top-0 right-0 w-8 h-8 bg-surface rounded-full border border-line-strong flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity transform hover:scale-110"
                  >
                     <LayoutGrid className="w-4 h-4 text-ink" />

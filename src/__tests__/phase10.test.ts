@@ -741,7 +741,7 @@ test('Phase 10.2A: Mode Categories UI Restructure (4 visible categories, 9 featu
   assert.equal(modesSource.includes('aria-labelledby="mode-category-heading-other"'), true);
   assert.equal(modesSource.includes('data-mode-id={mode.id}'), true);
   assert.equal(modesSource.includes('data-mode-category={mode.category}'), true);
-  assert.equal(modesSource.includes('aria-label="Mode Categories"'), true);
+  assert.equal(modesSource.includes('aria-label="Mode categories"'), true);
 
   // 6. Verify every mode ID maps to its original engine rules and isolated session save compatibility, including 'campaign' alias for 'level'
   const store = new Map<string, string>();

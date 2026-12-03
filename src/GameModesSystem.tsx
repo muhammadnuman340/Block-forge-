@@ -439,11 +439,11 @@ export default function GameModesSystem({ onPlayGame }: { onPlayGame?: (size: nu
     const otherSection = visibleSections.find(section => !section.isFeaturedSection) || null;
 
     const categories: { id: CategoryFilter; label: string; count: number }[] = [
-        { id: 'all', label: 'All Categories', count: ALL_MODES.length },
+        { id: 'all', label: 'All', count: ALL_MODES.length },
         { id: 'casual', label: 'Casual', count: 3 },
         { id: 'challenge', label: 'Challenge', count: 3 },
-        { id: 'competitive', label: 'Competitive & Events', count: 3 },
-        { id: 'other', label: 'Other Modes', count: 4 },
+        { id: 'competitive', label: 'Competitive', count: 3 },
+        { id: 'other', label: 'Other', count: 4 },
     ];
 
     const GRID_OPTIONS = [
@@ -471,9 +471,9 @@ export default function GameModesSystem({ onPlayGame }: { onPlayGame?: (size: nu
                         <button 
                             onClick={() => { audio.playTap(); setDetailMode(null); }}
                             type="button"
-                            className="flex items-center gap-1.5 text-ink mb-5 text-[14px] font-bold transition-colors w-fit pl-2 pr-4 min-h-[40px] rounded-xl bg-accent-soft border-[1.5px] border-ink hover:bg-accent"
+                            className="flex items-center gap-1.5 text-ink mb-5 text-[15px] font-semibold w-fit px-3 -ml-1 min-h-[44px] rounded-xl hover:bg-surface"
                         >
-                            <ChevronLeft className="w-4 h-4" aria-hidden="true" /> All modes
+                            <ChevronLeft className="w-5 h-5" aria-hidden="true" /> All modes
                         </button>
 
                         <div className="flex items-center gap-4 sm:gap-6 mb-4">
@@ -954,7 +954,7 @@ export default function GameModesSystem({ onPlayGame }: { onPlayGame?: (size: nu
             <div
 
                 role="navigation"
-                aria-label="Mode Categories"
+                aria-label="Mode categories"
                 className="px-3 lg:px-4 py-2 sm:py-2.5 bg-surface border-b border-line shrink-0 overflow-x-auto no-scrollbar flex gap-2"
             >
                 {categories.map(cat => (

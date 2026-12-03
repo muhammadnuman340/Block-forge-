@@ -62,7 +62,7 @@ export const TopHud = ({ gameMode, gridSize, onOpenSettings, activeTargetPowerUp
         {/* Left: Controls & Context */}
         <div className="flex flex-col gap-2">
             <div className="flex gap-2">
-                <button onClick={() => setIsPaused(true)} aria-label="Pause Game" className="min-w-[44px] min-h-[44px] w-11 h-11 sm:w-12 sm:h-12 rounded-[1.2rem] bg-accent-soft border-[1.5px] border-ink hover:bg-accent flex items-center justify-center transition-all active:scale-95 group">
+                <button onClick={() => setIsPaused(true)} aria-label="Pause" className="min-w-[44px] min-h-[44px] w-11 h-11 sm:w-12 sm:h-12 rounded-[1.2rem] bg-accent-soft border-[1.5px] border-ink hover:bg-accent flex items-center justify-center transition-all active:scale-95 group">
                     <Pause className="w-5 h-5 sm:w-6 sm:h-6 text-ink group-hover:text-ink transition-colors" />
                 </button>
                 <button
@@ -72,7 +72,7 @@ export const TopHud = ({ gameMode, gridSize, onOpenSettings, activeTargetPowerUp
                         setIsAudioMuted(muted);
                         setSrAnnouncement(muted ? 'Audio muted.' : 'Audio unmuted.');
                     }}
-                    aria-label={isAudioMuted ? 'Unmute Audio' : 'Mute Audio'}
+                    aria-label={isAudioMuted ? 'Unmute' : 'Mute'}
                     aria-pressed={isAudioMuted}
                     className={cn(
                         "min-w-[44px] min-h-[44px] w-11 h-11 sm:w-12 sm:h-12 rounded-[1.2rem] flex items-center justify-center transition-all active:scale-95 group",
@@ -84,7 +84,7 @@ export const TopHud = ({ gameMode, gridSize, onOpenSettings, activeTargetPowerUp
                     {isAudioMuted ? <VolumeX className="w-5 h-5" /> : <Volume2 className="w-5 h-5" />}
                 </button>
                 {onOpenSettings && (
-                    <button onClick={onOpenSettings} aria-label="Open Settings" className="min-w-[44px] min-h-[44px] w-11 h-11 sm:w-12 sm:h-12 rounded-[1.2rem] bg-accent-soft border-[1.5px] border-ink hover:bg-accent flex items-center justify-center transition-all active:scale-95 hidden sm:flex group">
+                    <button onClick={onOpenSettings} aria-label="Settings" className="min-w-[44px] min-h-[44px] w-11 h-11 sm:w-12 sm:h-12 rounded-[1.2rem] bg-accent-soft border-[1.5px] border-ink hover:bg-accent flex items-center justify-center transition-all active:scale-95 hidden sm:flex group">
                         <Settings className="w-5 h-5 sm:w-6 sm:h-6 text-ink group-hover:text-ink transition-transform group-hover:rotate-45" />
                     </button>
                 )}

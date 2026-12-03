@@ -375,3 +375,6 @@ html.battery-saver .hint-cell-glow {
 /* Settings search: hide sections with no matching rows, and the empty message when there are matches */
 .settings-search section:not(:has([data-setting-row])) { display: none; }
 .settings-search:has([data-setting-row]) .settings-noresults { display: none; }
+
+/* Theme list thumbnails: thin outlines so the small cells still show their colour */
+.nx-preview-small > div { border-width: 1px !important; }

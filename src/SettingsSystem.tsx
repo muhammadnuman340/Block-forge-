@@ -277,6 +277,7 @@ export default function SettingsSystem({ onClose }: { onClose?: () => void }) {
   const [voiceCues, setVoiceCues] = useState(() => localStorage.getItem('nx_opt_voiceCues') === 'true');
   const [reducedFlashing, setReducedFlashing] = useState(() => localStorage.getItem('nx_opt_reducedFlashing') === 'true');
   const [simpleUI, setSimpleUI] = useState(() => localStorage.getItem('nx_opt_simpleUI') === 'true');
+  const [confirmReset, setConfirmReset] = useState(false);
   const [highContrast, setHighContrast] = useState(() => localStorage.getItem('nx_opt_highContrast') === 'true');
   const [extraLargeBtns, setExtraLargeBtns] = useState(() => localStorage.getItem('nx_opt_extraLargeBtns') === 'true');
 
@@ -661,18 +662,26 @@ export default function SettingsSystem({ onClose }: { onClose?: () => void }) {
                        <span className="text-mint-ink text-[13px] font-semibold bg-mint-soft px-3 min-h-[28px] inline-flex items-center rounded-full whitespace-nowrap">Ad-free</span>
                     </SettingRow>
                     <SettingRow icon={AlertTriangle} title="Reset progress" desc="Erase scores, coins and unlocks on this device" danger>
+                       {!confirmReset && (
                        <button
                          type="button"
-                         onClick={() => {
-                           if (window.confirm('Reset all progress on this device? Scores, coins, gems and unlocks will be erased. This can’t be undone.')) {
-                             resetLocalProgress();
-                           }
-                         }}
-                         className="min-h-[44px] px-4 bg-surface text-danger border-[1.5px] border-danger rounded-xl text-sm font-bold hover:bg-danger hover:text-white transition-colors whitespace-nowrap"
+                         onClick={() => setConfirmReset(true)}
+                         className="min-h-[44px] px-4 bg-surface text-danger border-[1.5px] border-danger rounded-xl text-sm font-bold hover:bg-danger/10 transition-colors whitespace-nowrap"
                        >
                          Reset
                        </button>
+                       )}
                     </SettingRow>
+                    {confirmReset && (
+                      <div role="alertdialog" aria-labelledby="reset-title" className="mb-2 p-3 rounded-xl border-[1.5px] border-danger bg-danger/10">
+                        <p id="reset-title" className="text-[15px] font-bold text-ink">Erase all progress on this device?</p>
+                        <p className="text-[14px] text-ink mt-1">Scores, coins, gems, power-ups and unlocks are deleted. This cannot be undone. Save a backup first if you may want it back.</p>
+                        <div className="flex gap-2 mt-3">
+                          <button type="button" autoFocus onClick={() => setConfirmReset(false)} className="flex-1 min-h-[44px] rounded-xl bg-surface border-[1.5px] border-ink font-bold text-ink hover:bg-surface-soft">Cancel</button>
+                          <button type="button" onClick={() => { setConfirmReset(false); resetLocalProgress(); }} className="flex-1 min-h-[44px] rounded-xl bg-danger text-white font-bold hover:bg-danger/85">Erase</button>
+                        </div>
+                      </div>
+                    )}
                   </div>
                 </section>
               </div>
@@ -760,7 +769,7 @@ export default function SettingsSystem({ onClose }: { onClose?: () => void }) {
                             )}
                          </h2>
                      </div>
-                     <button type="button" onClick={handleClose} aria-label="Close settings" className="md:hidden min-w-[44px] min-h-[44px] flex items-center justify-center rounded-xl bg-accent-soft border-[1.5px] border-ink hover:bg-accent text-ink transition-colors shrink-0 ml-4">
+                     <button type="button" onClick={handleClose} aria-label="Close settings" className="md:hidden min-w-[44px] min-h-[44px] flex items-center justify-center rounded-xl hover:bg-surface-soft text-ink transition-colors shrink-0 ml-4">
                         <X className="w-5 h-5" />
                      </button>
                  </div>

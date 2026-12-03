@@ -219,7 +219,7 @@ export default function FeatureModal({ type, onClose, onPlayGame }: { type: stri
              <button 
                 onClick={onClose}
                 aria-label="Close"
-                className="min-w-[44px] min-h-[44px] flex items-center justify-center p-2 bg-surface-soft hover:bg-surface-soft rounded-full text-ink hover:text-ink transition-colors"
+                className="min-w-[44px] min-h-[44px] flex items-center justify-center rounded-xl hover:bg-surface text-ink transition-colors"
              >
                 <X className="w-5 h-5" />
              </button>

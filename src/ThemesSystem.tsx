@@ -411,7 +411,7 @@ const PREVIEW = [
     '00000000', '00000000', '00011000', '00012200', '33000220', '34440000', '35556660', '33556616',
 ];
 const ThemePreview = ({ theme, large = false }: { theme: ThemeProps; large?: boolean }) => (
-    <div className={cn('grid grid-cols-8 gap-[2px] p-1.5 rounded-xl border border-line', theme.boardBg, large ? 'w-full max-w-[280px] mx-auto aspect-square' : 'w-16 h-16 shrink-0')} aria-hidden="true">
+    <div className={cn('grid grid-cols-8 gap-[2px] p-1.5 rounded-xl border border-line', theme.boardBg, large ? 'w-full max-w-[280px] mx-auto aspect-square' : 'w-16 h-16 shrink-0 nx-preview-small')} aria-hidden="true">
         {PREVIEW.join('').split('').map((ch, i) => {
             const n = Number(ch);
             return <div key={i} className={cn('rounded-[3px]', n ? theme.blockColors[(n - 1) % theme.blockColors.length] : 'bg-surface/10')} />;

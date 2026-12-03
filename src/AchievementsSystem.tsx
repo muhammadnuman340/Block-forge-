@@ -203,9 +203,9 @@ export default function AchievementsSystem() {
       .reduce((acc, a) => acc + a.points, 0);
 
   const getPrestigeTitle = (points: number) => {
-      if (points >= 50000) return { title: 'Legend Status', color: 'text-ink', blur: 'bg-surface-soft' };
-      if (points >= 10000) return { title: 'Elite Grinder', color: 'text-ink', blur: 'bg-surface-soft' };
-      if (points >= 1000) return { title: 'Bronze Collector', color: 'text-ink', blur: 'bg-accent-soft' };
+      if (points >= 50000) return { title: 'Legend status', color: 'text-ink', blur: 'bg-surface-soft' };
+      if (points >= 10000) return { title: 'Elite grinder', color: 'text-ink', blur: 'bg-surface-soft' };
+      if (points >= 1000) return { title: 'Bronze collector', color: 'text-ink', blur: 'bg-accent-soft' };
       return { title: 'Rookie', color: 'text-ink-muted', blur: 'bg-surface-soft' };
   };
 
@@ -466,7 +466,7 @@ export default function AchievementsSystem() {
                                   isUnlocked ? "text-ink" : 
                                   isSecretAndLocked ? "text-ink-muted" : "text-ink"
                               )}>
-                                  {isSecretAndLocked ? "Secret Achievement" : ach.title}
+                                  {isSecretAndLocked ? "Secret achievement" : ach.title}
                               </h3>
                               
                               <p className={cn(
@@ -485,7 +485,7 @@ export default function AchievementsSystem() {
                               ) : (
                                   <div className="space-y-1.5 max-w-full sm:max-w-[240px]">
                                       <div className="flex justify-between text-[13px] font-bold tabular-nums text-ink-muted">
-                                          <span>{isUnlocked ? "Goal Reached" : "Progress"}</span>
+                                          <span>{isUnlocked ? "Goal reached" : "Progress"}</span>
                                           <span className={cn(isUnlocked ? "text-ink" : "text-ink")}>
                                               {ach.progress.toLocaleString()} / {ach.target.toLocaleString()}
                                           </span>
@@ -549,7 +549,7 @@ export default function AchievementsSystem() {
                       className="flex flex-col items-center justify-center p-10 mt-8 text-center space-y-4 text-ink-muted bg-surface rounded-3xl border border-line"
                   >
                       <Medal className="w-12 h-12 mb-2 opacity-30" />
-                      <h3 className="text-lg font-black text-ink-muted">No Achievements Found</h3>
+                      <h3 className="text-lg font-black text-ink-muted">No achievements found</h3>
                       <p className="text-sm max-w-sm">Keep playing or change your category filter to discover more objectives.</p>
                   </motion.div>
               )}

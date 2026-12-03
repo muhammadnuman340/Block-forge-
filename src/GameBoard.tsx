@@ -1337,7 +1337,7 @@ export default function GameBoard({ onGoBack, onOpenSettings, gridSize = 8, game
                     setScore(s => s + phoenixRes.scoreDelta);
                     setMomentum(phoenixRes.momentum);
                     setPressure(phoenixRes.pressure);
-                    setSrAnnouncement('Phoenix Save auto-triggered! Board center cleared.');
+                    setSrAnnouncement('Phoenix used: the middle of the board was cleared.');
                     setFloatingTexts(prev => [
                         ...prev,
                         {
@@ -2965,7 +2965,7 @@ export default function GameBoard({ onGoBack, onOpenSettings, gridSize = 8, game
                                       <span className="text-[13px] text-ink-muted font-bold">
                                           {boardTelemetry.playableCount > 0
                                               ? `${boardTelemetry.playableCount} playable piece${boardTelemetry.playableCount === 1 ? '' : 's'}`
-                                              : 'No Direct Fit'}
+                                              : 'No fit'}
                                       </span>
                                   </div>
                               );

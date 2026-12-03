@@ -359,7 +359,7 @@ export const PauseOverlayModal = React.memo((props: PauseOverlayModalProps) => {
               tabIndex={-1}
               role="dialog"
               aria-modal="true"
-              aria-label="Confirm Restart"
+              aria-label="Confirm restart"
               initial={{ scale: 0.94, opacity: 0 }}
               animate={{ scale: 1, opacity: 1 }}
               transition={{ duration: 0.16 }}
@@ -367,33 +367,35 @@ export const PauseOverlayModal = React.memo((props: PauseOverlayModalProps) => {
             >
               <ShieldAlert className="w-12 h-12 text-danger mb-4" />
               <h2 className="text-2xl font-black text-ink mb-2">
-                {gameMode === 'daily' ? 'FORFEIT DAILY?' : 'RESTART RUN?'}
+                {gameMode === 'puzzle' ? 'Reset this puzzle?' : 'Restart this game?'}
               </h2>
               <p className="text-ink-muted text-sm mb-6">
                 {gameMode === 'zen' ? (
-                  'Are you sure you want to end your current session?'
-                ) : gameMode === 'daily' ? (
-                  'You will lose your daily attempt. Are you sure?'
+                  'Your Zen board starts again from empty.'
+                ) : gameMode === 'puzzle' ? (
+                  'The board and your 3 pieces go back to the start.'
+                ) : gameMode === 'weekly' ? (
+                  'This game ends and a new one starts. It uses 1 ticket.'
                 ) : (
                   <>
                     You will lose your current score of{' '}
                     <span className="text-ink font-bold tabular-nums">{score.toLocaleString()}</span> and all
-                    progress. Are you sure?
+                    progress.
                   </>
                 )}
               </p>
               <div className="flex gap-3 w-full">
                 <button
                   onClick={onCancelRestart}
-                  className="flex-1 py-3 rounded-xl bg-surface hover:bg-surface font-bold text-ink transition-all border border-line"
+                  className="flex-1 min-h-[48px] rounded-xl bg-surface hover:bg-surface-soft font-bold text-ink transition-colors border-[1.5px] border-ink"
                 >
                   Cancel
                 </button>
                 <button
                   onClick={onConfirmRestart}
-                  className="flex-1 py-3 rounded-xl bg-danger hover:bg-danger font-bold text-white transition-all hover:text-ink hover:text-white"
+                  className="flex-1 min-h-[48px] rounded-xl bg-ink hover:bg-ink/85 font-bold text-white transition-colors"
                 >
-                  Yes, Restart
+                  {gameMode === 'puzzle' ? 'Reset' : 'Restart'}
                 </button>
               </div>
             </motion.div>
@@ -403,7 +405,7 @@ export const PauseOverlayModal = React.memo((props: PauseOverlayModalProps) => {
               tabIndex={-1}
               role="dialog"
               aria-modal="true"
-              aria-label="Game Paused"
+              aria-label="Game paused"
               initial={{ scale: 0.94, y: 16 }}
               animate={{ scale: 1, y: 0 }}
               transition={{ type: 'spring', stiffness: 420, damping: 28 }}
@@ -440,24 +442,26 @@ export const PauseOverlayModal = React.memo((props: PauseOverlayModalProps) => {
               <div className="flex flex-col gap-2.5">
                 <button
                   onClick={onResume}
-                  className="w-full py-3.5 rounded-xl bg-ink hover:bg-ink font-black text-white text-base tracking-wide transition-all flex items-center justify-center gap-2 hover:text-ink hover:text-white"
+                  className="w-full min-h-[52px] rounded-xl bg-ink hover:bg-ink/85 font-black text-white text-base transition-colors flex items-center justify-center gap-2"
                 >
-                  <Play className="w-5 h-5 fill-ink" />
+                  <Play className="w-5 h-5 fill-current" aria-hidden="true" />
                   Resume
                 </button>
+                {gameMode !== 'daily' && (
                 <button
                   onClick={onRestartIntent}
-                  className="w-full py-3 rounded-xl bg-surface hover:bg-surface font-bold text-ink transition-all flex items-center justify-center gap-2 border border-line"
+                  className="w-full min-h-[48px] rounded-xl bg-surface hover:bg-surface-soft font-bold text-ink transition-colors flex items-center justify-center gap-2 border-[1.5px] border-ink"
                 >
-                  <Repeat className="w-4 h-4 text-ink" />
-                  Restart run
+                  <Repeat className="w-4 h-4 text-ink" aria-hidden="true" />
+                  {gameMode === 'puzzle' ? 'Reset puzzle' : gameMode === 'weekly' ? 'Restart (1 ticket)' : 'Restart'}
                 </button>
+                )}
                 <button
                   onClick={onSaveAndExit}
-                  className="w-full py-3 rounded-xl bg-surface hover:bg-surface font-bold text-ink transition-all flex items-center justify-center gap-2 border border-line"
+                  className="w-full min-h-[48px] rounded-xl bg-surface hover:bg-surface-soft font-bold text-ink transition-colors flex items-center justify-center gap-2 border-[1.5px] border-ink"
                 >
-                  <Home className="w-4 h-4 text-ink" />
-                  Save and quit
+                  <Home className="w-4 h-4 text-ink" aria-hidden="true" />
+                  {gameMode === 'daily' ? "Quit (today's try is used)" : gameMode === 'weekly' || gameMode === 'puzzle' ? 'Quit (not saved)' : 'Save and quit'}
                 </button>
                 {onOpenHowToPlay && (
                   <button
