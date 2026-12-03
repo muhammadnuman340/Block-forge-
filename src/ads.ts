@@ -32,8 +32,11 @@ export const LEVELPLAY = {
   testSuite: true,
 } as const;
 
-/** Personalised ads only after the player says yes (stored on the device). Default: no. */
-export const PERSONALISED_ADS_KEY = 'nx_ads_personalised';
+import { getAdConsent, onAdConsentChange, PERSONALISED_ADS_KEY } from './adConsent';
+export { PERSONALISED_ADS_KEY };
+
+/** The consent question is asked only when ads are on (or in the layout preview used by tests). */
+export const shouldAskAdConsent = (): boolean => (ADS_ENABLED || isAdLayoutPreview()) && getAdConsent() === null;
 
 /** Standard phone banner: 320×50. The slot reserves this height plus the bottom safe area. */
 export const BANNER_HEIGHT = 50;
@@ -58,23 +61,26 @@ interface LevelPlayNative {
   hideBanner(): Promise<void>;
   showFullScreen(o: { kind: 'interstitial' | 'rewarded' }): Promise<{ shown: boolean; completed: boolean }>;
   openTestSuite(): Promise<void>;
+  setConsent(o: { personalisedAds: boolean }): Promise<void>;
 }
 
 let nativeReady = false;
 let nativeBridge: AdsBridge | undefined;
-/** The LevelPlay bridge, only on Android, only with ads on and an app key set. */
+let nativePlugin: LevelPlayNative | undefined;
+/** The LevelPlay bridge, only on Android, only with ads on, an app key set and the consent question answered. */
 function levelPlay(): AdsBridge | undefined {
+  if (getAdConsent() === null) return undefined;
   if (!ADS_ENABLED || !LEVELPLAY.appKeyAndroid || Capacitor.getPlatform() !== 'android' || !Capacitor.isPluginAvailable('LevelPlayAds')) return undefined;
   if (nativeBridge) return nativeBridge;
   const native = registerPlugin<LevelPlayNative>('LevelPlayAds');
+  nativePlugin = native;
   nativeBridge = {
     showBanner: (_p, bottomOffset) => { if (nativeReady) void native.showBanner({ bottomOffset }).catch(() => {}); },
     hideBanner: () => { void native.hideBanner().catch(() => {}); },
     showInterstitial: async () => { if (nativeReady) await native.showFullScreen({ kind: 'interstitial' }); },
     showRewarded: async () => (nativeReady ? (await native.showFullScreen({ kind: 'rewarded' })).completed : false),
   };
-  let personalised = false;
-  try { personalised = localStorage.getItem(PERSONALISED_ADS_KEY) === 'true'; } catch { /* storage blocked: stay non-personalised */ }
+  const personalised = getAdConsent() === 'yes';
   void native
     .initialize({
       appKey: LEVELPLAY.appKeyAndroid,
@@ -92,9 +98,17 @@ function levelPlay(): AdsBridge | undefined {
 const bridge = (): AdsBridge | undefined =>
   (typeof window !== 'undefined' ? (window as unknown as { BlockForgeAds?: AdsBridge }).BlockForgeAds : undefined) ?? levelPlay();
 
-/** Call once at start-up. Starts LevelPlay when ads are on; does nothing otherwise. */
+/**
+ * Call once at start-up. With ads on, starts LevelPlay once the player has answered the consent
+ * question (right away if they already have). Does nothing while ads are off.
+ */
 export function initAds(): void {
-  if (ADS_ENABLED) bridge();
+  if (!ADS_ENABLED) return;
+  bridge();
+  onAdConsentChange(c => {
+    if (!nativePlugin) { bridge(); return; }
+    void nativePlugin.setConsent({ personalisedAds: c === 'yes' }).catch(() => {});
+  });
 }
 
 /**

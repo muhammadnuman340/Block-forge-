@@ -148,8 +148,14 @@ older one as well. Tick each line.
   and `unityads-adapter:5.16.0`, which brings Unity Ads 4.21.0) are only built when `bfAds=true`
   in `android/gradle.properties`; it is `false`, so 1.0 has no ad SDK and no advertising-ID
   permission. MainActivity registers the plugin by name only if it was built.
-- Consent: until the player says yes, LevelPlay gets GDPR consent = no and CCPA "do not sell" = yes.
-  The yes/no prompt itself is not built yet.
+- Consent prompt (`src/game/AdConsentPrompt.tsx`, `src/adConsent.ts`): when ads are on, the first
+  launch asks "May our ad partners (Unity LevelPlay and Unity Ads) use data from this device…?"
+  with two equal buttons, **No, thanks** and **Yes, personalise**, and a privacy policy link. No ad
+  SDK starts until it is answered. A "no" still shows ads, non-personalised (GDPR consent = no,
+  CCPA "do not sell" = yes). Settings → Progress and privacy → **Personalised ads** changes it any
+  time and tells LevelPlay at once. The answer is stored on the device with a version
+  (`CONSENT_VERSION`); raise it to ask everyone again if the partners or wording change. While ads
+  are off the prompt never shows and Settings keeps "No ads / Ad-free".
 - Checked in the cloud session: the plugin compiles against the real LevelPlay 9.8.0 classes.
   It has not run on a phone yet.
 
@@ -167,8 +173,10 @@ older one as well. Tick each line.
       the game carries on when there is no ad (airplane mode). The test suite can be opened from
       the plugin (`openTestSuite`) while `testSuite` is true.
 - [ ] Decide: banner during play (bottom of the game screen) or only on menu and game over.
-- [ ] Build the consent prompt (personalised ads yes/no, stored in `nx_ads_personalised`), or use
-      a consent tool, before releasing in the EU/UK.
+- [ ] Check the consent prompt on a phone (first launch, then Settings → Personalised ads). If you
+      add another ad network to LevelPlay, add it to `AD_PARTNERS` and raise `CONSENT_VERSION`.
+- [ ] Before EU/UK release, check whether Google Play needs a certified consent tool (CMP) for your
+      setup; the built-in prompt covers LevelPlay's GDPR/CCPA flags but is not IAB TCF certified.
 - [ ] Every item below (texts, privacy policy, data safety, "Contains ads").
 - [ ] Set `LEVELPLAY.testSuite = false` only in the release build you upload.
 

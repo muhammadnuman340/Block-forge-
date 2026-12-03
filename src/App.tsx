@@ -1,4 +1,5 @@
 import React, { useState, useEffect, Suspense, lazy } from "react";
+import { AdConsentPrompt } from "./game/AdConsentPrompt";
 import MainMenuUltra, { LivingBackground } from "./MainMenuUltra";
 import { ALL_THEMES } from "./ThemesSystem";
 import { migrateEconomyStorage } from "./EconomyManager";
@@ -208,7 +209,7 @@ export default function App() {
         <Suspense
           fallback={
             <div className="w-full h-full flex items-center justify-center bg-surface text-ink tabular-nums text-[13px]">
-              Loading Forge Module...
+              Loading…
             </div>
           }
         >
@@ -232,6 +233,9 @@ export default function App() {
           )}
         </Suspense>
       </div>
+
+      {/* Personalised-ads question: only when ads are on and it has not been answered */}
+      <AdConsentPrompt />
     </div>
   );
 }

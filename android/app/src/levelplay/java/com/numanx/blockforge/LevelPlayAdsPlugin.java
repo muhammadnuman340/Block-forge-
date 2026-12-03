@@ -83,6 +83,15 @@ public class LevelPlayAdsPlugin extends Plugin {
         });
     }
 
+    /** The player changed their answer in Settings: applies to the next ads. */
+    @PluginMethod
+    public void setConsent(PluginCall call) {
+        boolean personalised = Boolean.TRUE.equals(call.getBoolean("personalisedAds", false));
+        LevelPlayPrivacySettings.setGDPRConsent(personalised);
+        LevelPlayPrivacySettings.setCCPA(!personalised);
+        call.resolve();
+    }
+
     /** Opens LevelPlay's test suite (only works when initialized with testSuite: true). */
     @PluginMethod
     public void openTestSuite(PluginCall call) {

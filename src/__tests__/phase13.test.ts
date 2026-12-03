@@ -215,3 +215,28 @@ test('LevelPlay ads are prepared but left out of builds: switch off, no keys, no
   assert.ok(main.includes('Class.forName("com.numanx.blockforge.LevelPlayAdsPlugin")'), 'registered by name so builds without ads compile');
   assert.ok(!/import com\.unity3d|import com\.ironsource/.test(main), 'MainActivity must not import an ad SDK');
 });
+
+test('Ad consent: not asked while ads are off, stored per version, no answer means no ads start', async () => {
+  const c = await import('../adConsent');
+  const ads = await import('../ads');
+  const m = new Map<string, string>();
+  const st = { getItem: (k: string) => m.get(k) ?? null, setItem: (k: string, v: string) => { m.set(k, v); }, removeItem: (k: string) => { m.delete(k); } } as any;
+  assert.equal(c.getAdConsent(st), null);
+  let heard: string | null = null;
+  const off = c.onAdConsentChange(v => { heard = v; });
+  c.setAdConsent(false, st, new Date('2026-12-03T10:00:00Z'));
+  assert.equal(c.getAdConsent(st), 'no');
+  assert.equal(heard, 'no');
+  c.setAdConsent(true, st);
+  assert.equal(c.getAdConsent(st), 'yes');
+  off();
+  st.setItem(c.CONSENT_VERSION_KEY, '0');
+  assert.equal(c.getAdConsent(st), null, 'a new consent version asks again');
+  assert.equal(ads.shouldAskAdConsent(), false, 'never asked while ADS_ENABLED is false');
+  const fs = await import('node:fs');
+  const src = fs.readFileSync('src/ads.ts', 'utf8');
+  assert.ok(src.includes('if (getAdConsent() === null) return undefined;'), 'LevelPlay never starts before the question is answered');
+  const prompt = fs.readFileSync('src/game/AdConsentPrompt.tsx', 'utf8');
+  const btn = (label: string) => { const i = prompt.indexOf(label); return prompt.slice(prompt.lastIndexOf('className=', i), i); };
+  assert.equal(btn('No, thanks'), btn('Yes, personalise'), 'both answers look the same');
+});

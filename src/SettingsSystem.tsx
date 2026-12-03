@@ -12,6 +12,8 @@ import { audio, MUSIC_THEMES } from './AudioEngine';
 import { getPlayerName, setPlayerName } from './playerName';
 import { shareOrDownload } from './shareFile';
 import { buildBackup, parseBackup, applyBackup, type BackupFile } from './backupRestore';
+import { ADS_ENABLED, isAdLayoutPreview } from './ads';
+import { AD_PARTNERS, getAdConsent, setAdConsent, type AdConsent } from './adConsent';
 
 function cn(...inputs: ClassValue[]) {
   return twMerge(clsx(inputs));
@@ -275,6 +277,7 @@ export default function SettingsSystem({ onClose }: { onClose?: () => void }) {
   const [reducedFlashing, setReducedFlashing] = useState(() => localStorage.getItem('nx_opt_reducedFlashing') === 'true');
   const [simpleUI, setSimpleUI] = useState(() => localStorage.getItem('nx_opt_simpleUI') === 'true');
   const [confirmReset, setConfirmReset] = useState(false);
+  const [adConsent, setAdConsentState] = useState<AdConsent>(() => getAdConsent());
   const [pendingRestore, setPendingRestore] = useState<BackupFile | null>(null);
   const [restoreError, setRestoreError] = useState<string | null>(null);
   const [highContrast, setHighContrast] = useState(() => localStorage.getItem('nx_opt_highContrast') === 'true');
@@ -703,9 +706,15 @@ export default function SettingsSystem({ onClose }: { onClose?: () => void }) {
                 <section>
                   <h3 className="text-[13px] font-semibold text-ink-muted mb-2 ml-1">Privacy and data</h3>
                   <div className="bg-surface rounded-2xl px-3 sm:px-4 py-1 border border-line space-y-2">
+                    {ADS_ENABLED || isAdLayoutPreview() ? (
+                    <SettingRow icon={Shield} title="Personalised ads" desc={`Lets ${AD_PARTNERS} use data from this device to choose ads. Off: you still see ads, not personalised.`}>
+                      <Toggle enabled={adConsent === 'yes'} onChange={(v: boolean) => { setAdConsent(v); setAdConsentState(v ? 'yes' : 'no'); }} color="nx-magenta" />
+                    </SettingRow>
+                    ) : (
                     <SettingRow icon={Shield} title="No ads" desc="No ads, trackers or interruptions">
                        <span className="text-mint-ink text-[13px] font-semibold bg-mint-soft px-3 min-h-[28px] inline-flex items-center rounded-full whitespace-nowrap">Ad-free</span>
                     </SettingRow>
+                    )}
                     <SettingRow icon={AlertTriangle} title="Reset progress" desc="Erase scores, coins and unlocks on this device" danger>
                        {!confirmReset && (
                        <button
