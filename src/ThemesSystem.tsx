@@ -59,7 +59,7 @@ export const ALL_THEMES: ThemeProps[] = [
     {
         id: 'theme_default',
         title: 'NumanX colour',
-        description: 'White board with six bright, flat block colours, each with an ink outline.',
+        description: 'White board with six bright, flat block colours, each with an ink outline. Green, purple and orange also carry a pattern.',
         category: 'classic',
         rarity: 'Common',
         designer: 'NumanX Studio',
@@ -75,7 +75,7 @@ export const ALL_THEMES: ThemeProps[] = [
     'bg-[#3b82f6] border-2 border-[#111111]',
     'bg-[#22c55e] nx-block-dots border-2 border-[#111111]',
     'bg-[#8b5cf6] nx-block-stripes-light border-2 border-[#111111]',
-    'bg-[#ff9f1c] border-2 border-[#111111]',
+    'bg-[#ff9f1c] nx-block-lines border-2 border-[#111111]',
   ], globalBgColor: '#ffffff',
         isOwned: true,
         isEquipped: true,

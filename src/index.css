@@ -286,15 +286,20 @@ html.extra-large-btns button {
 
 /* Default NumanX block patterns: tell pieces apart without relying on colour */
 .nx-block-dots {
-  background-image: radial-gradient(circle, rgba(17, 17, 17, 0.55) 1.2px, transparent 1.6px);
+  background-image: radial-gradient(circle, color-mix(in srgb, var(--color-ink) 55%, transparent) 1.2px, transparent 1.6px);
   background-size: 7px 7px;
   background-position: center;
 }
 .nx-block-stripes {
-  background-image: repeating-linear-gradient(135deg, #111111 0 1.5px, transparent 1.5px 6px);
+  background-image: repeating-linear-gradient(135deg, var(--color-ink) 0 1.5px, transparent 1.5px 6px);
+}
+/* Orange block in the default theme: thin ink lines the other way from the purple block's
+   stripes, so it never depends on colour alone to differ from the yellow block. */
+.nx-block-lines {
+  background-image: repeating-linear-gradient(45deg, color-mix(in srgb, var(--color-ink) 45%, transparent) 0 1.5px, transparent 1.5px 6px);
 }
 .nx-block-stripes-light {
-  background-image: repeating-linear-gradient(135deg, rgba(255, 255, 255, 0.45) 0 2px, transparent 2px 7px);
+  background-image: repeating-linear-gradient(135deg, color-mix(in srgb, var(--color-surface) 45%, transparent) 0 2px, transparent 2px 7px);
 }
 
 /* A piece landing: quick stamp (squash and settle), 180ms */
