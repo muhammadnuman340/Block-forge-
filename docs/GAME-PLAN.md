@@ -386,6 +386,23 @@ will record them. List, recording tips and the preparation script: `docs/VOICE-L
   update `public/privacy.html`, `store-assets/data-safety.md`, the Play "Contains ads" answer and
   the tests that check "ad-free". Use test ads during development.
 
+### Security audit (5 Dec 2026)
+
+Grade A: no critical or high findings in the app. Fixed on branch `security-hardening`:
+
+- `npm audit fix` (cross-spawn 7.0.6 → 7.1.2, minimatch → 11.0.10); `@capacitor/cli` moved to
+  devDependencies. Left: tar (pinned to 7.x by Capacitor CLI, build-time only) and esbuild (dev server).
+- `npm run dev` no longer listens on the whole network. For phone testing on a trusted network:
+  `npm run dev -- --host`.
+- Content-Security-Policy meta tag in `index.html` (`'self'` only; ads come through the native
+  LevelPlay SDK, not the WebView). If a new feature loads anything from another origin, add it there.
+- FileProvider limited to the cache folder (the score share image is written to `Directory.Cache`).
+- `index.html` title and description replaced (were AI Studio leftovers: "Block Forge UI", "AAA Mobile
+  Game Main Menu…").
+
+Still to check on a phone: share score opens the share sheet with the image.
+When Play billing goes in: grant paid items from Play's purchase records, never from localStorage.
+
 ### Later
 
 - Daily streak and calendar polish, adventure map, share-your-score card (1200×630, NumanX style).
