@@ -11,7 +11,7 @@ import { addCoins, addGems, addXp, addPowerUp, claimIdempotentReward, isCampaign
 import { getLifetimeStats } from './lifetimeStats';
 import { ALL_THEMES } from './ThemesSystem';
 import { clsx, type ClassValue } from 'clsx';
-import { twMerge } from 'tailwind-merge';
+import { twMerge } from './ui/cn';
 
 function cn(...inputs: ClassValue[]) {
   return twMerge(clsx(inputs));
@@ -297,9 +297,9 @@ export default function AchievementsSystem() {
          
          <div className="flex gap-4 relative z-10">
              {/* Profile Badge Showcase */}
-             <div className="w-20 h-20 sm:w-24 sm:h-24 bg-surface rounded-2xl border-2 border-line flex items-center justify-center p-2 shrink-0 relative group cursor-pointer hover:border-ink transition-colors">
-                 <div className="absolute inset-0 bg-surface-soft rounded-2xl" />
-                 <div className="w-full h-full border border-line rounded-xl bg-surface flex items-center justify-center relative">
+             <div className="w-20 h-20 sm:w-24 sm:h-24 bg-surface rounded-card border-2 border-line flex items-center justify-center p-2 shrink-0 relative group cursor-pointer hover:border-ink transition-colors">
+                 <div className="absolute inset-0 bg-surface-soft rounded-card" />
+                 <div className="w-full h-full border border-line rounded-btn bg-surface flex items-center justify-center relative">
                      <Medal className="w-8 h-8 sm:w-10 sm:h-10 text-ink" />
                      <div className="absolute -bottom-3 bg-surface py-0.5 px-2 rounded font-black max-w-[120%] truncate">
                          <span className={cn("text-[13px]", prestigeInfo.color)}>
@@ -324,7 +324,7 @@ export default function AchievementsSystem() {
                  
                  <div className="w-full h-2 bg-line rounded-full overflow-hidden mt-2">
                      <div 
-                        className="h-full bg-ink transition-all duration-1000"
+                        className="h-full bg-ink transition-all duration-(--nx-mask)"
                         style={{ width: `${completionPct}%` }}
                      />
                  </div>
@@ -343,7 +343,7 @@ export default function AchievementsSystem() {
                       value={searchQuery}
                       onChange={(e) => setSearchQuery(e.target.value)}
                       aria-label="Search achievements"
-                      className="w-full min-h-[44px] bg-surface border border-line-strong rounded-xl pl-9 pr-3 text-[14px] text-ink focus:outline-none focus:border-ink transition-colors"
+                      className="w-full min-h-[44px] bg-surface border border-line-strong rounded-btn pl-9 pr-3 text-[14px] text-ink focus:outline-none focus:border-ink transition-colors"
                   />
               </div>
               
@@ -352,7 +352,7 @@ export default function AchievementsSystem() {
                       <button 
                           onClick={handleClaimAll}
                           type="button"
-                          className="min-h-[44px] px-4 bg-ink hover:bg-ink/85 text-white font-display font-bold text-[15px] rounded-xl transition-colors flex items-center gap-1.5 shrink-0 w-full sm:w-auto justify-center"
+                          className="min-h-[44px] px-4 bg-ink hover:bg-ink/85 text-white font-display font-bold text-[15px] rounded-btn transition-colors flex items-center gap-1.5 shrink-0 w-full sm:w-auto justify-center"
                       >
                           <Sparkles className="w-4 h-4 flex-shrink-0" aria-hidden="true" />
                           Claim all rewards
@@ -410,7 +410,7 @@ export default function AchievementsSystem() {
                           exit={{ opacity: 0, scale: 0.95 }}
                           transition={{ delay: Math.min(idx * 0.03, 0.3) }}
                           className={cn(
-                              "relative overflow-hidden rounded-2xl border p-3 sm:p-4 transition-all flex flex-col sm:flex-row gap-3 sm:gap-4",
+                              "relative overflow-hidden rounded-card border p-3 sm:p-4 transition-all flex flex-col sm:flex-row gap-3 sm:gap-4",
                               isClaimed ? "bg-surface-soft border-line hover:bg-surface-soft" :
                               isUnlocked ? "border-ink bg-surface-soft" :
                               "bg-surface border-line hover:border-line-strong hover:bg-surface"
@@ -433,7 +433,7 @@ export default function AchievementsSystem() {
                           {/* Left Block: Icon & Tier */}
                           <div className="flex sm:flex-col items-center sm:w-20 shrink-0 gap-3 sm:gap-1.5">
                               <div className={cn(
-                                  "w-14 h-14 sm:w-16 sm:h-16 rounded-2xl flex flex-col items-center justify-center border relative z-10 overflow-hidden transition-transform hover:scale-105",
+                                  "w-14 h-14 sm:w-16 sm:h-16 rounded-card flex flex-col items-center justify-center border relative z-10 overflow-hidden transition-transform hover:scale-105",
                                   isClaimed ? "bg-surface-soft border-line grayscale-[50%]" :
                                   isUnlocked ? "border-line bg-surface-soft" :
                                   "border-line bg-surface"
@@ -493,7 +493,7 @@ export default function AchievementsSystem() {
                                       <div className="w-full h-2 bg-surface rounded-full overflow-hidden border border-line">
                                           <div 
                                               className={cn(
-                                                  "h-full rounded-full transition-all duration-1000",
+                                                  "h-full rounded-full transition-all duration-(--nx-mask)",
                                                   isUnlocked ? "bg-ink" : 
                                                   progressPct >= 90 ? "bg-accent" :
                                                   "bg-surface-soft"
@@ -512,7 +512,7 @@ export default function AchievementsSystem() {
                           {!isClaimed && (
                               <div className="w-full sm:w-28 shrink-0 flex flex-row sm:flex-col justify-end sm:justify-center items-center gap-3 relative z-10 border-t sm:border-t-0 sm:border-l border-line pt-3 sm:pt-0 sm:pl-4 mt-2 sm:mt-0">
                                   {ach.reward && !isSecretAndLocked && (
-                                      <div className="flex flex-row sm:flex-col items-center gap-2 sm:gap-1 bg-surface-soft px-3 sm:px-2 py-1.5 sm:py-2 rounded-xl border border-line w-auto sm:w-full">
+                                      <div className="flex flex-row sm:flex-col items-center gap-2 sm:gap-1 bg-surface-soft px-3 sm:px-2 py-1.5 sm:py-2 rounded-btn border border-line w-auto sm:w-full">
                                           <div className="flex items-center justify-center shrink-0">
                                               {ach.reward.type === 'coins' && <Coins className="w-4 h-4 text-tangerine-ink" aria-hidden="true" />}
                                               {ach.reward.type === 'shard' && <Diamond className="w-4 h-4 text-sky-ink" aria-hidden="true" />}
@@ -528,12 +528,12 @@ export default function AchievementsSystem() {
                                   {isUnlocked ? (
                                       <button 
                                           onClick={() => handleClaim(ach.id)}
-                                          className="w-auto sm:w-full px-6 sm:px-0 py-2 sm:py-2.5 bg-ink hover:bg-ink text-white text-[13px] font-black rounded-xl transition-all active:scale-95 transform hover:-translate-y-0.5 hover:text-ink hover:text-white"
+                                          className="w-auto sm:w-full px-6 sm:px-0 py-2 sm:py-2.5 bg-ink hover:bg-ink text-white text-[13px] font-black rounded-btn transition-all active:scale-95 transform hover:-translate-y-0.5 hover:text-ink hover:text-white"
                                       >
                                           Claim
                                       </button>
                                   ) : (
-                                       <div className="w-auto sm:w-full px-6 sm:px-0 py-2 text-center text-[13px] font-bold text-ink-muted border border-line rounded-xl bg-surface-soft">
+                                       <div className="w-auto sm:w-full px-6 sm:px-0 py-2 text-center text-[13px] font-bold text-ink-muted border border-line rounded-btn bg-surface-soft">
                                            Locked
                                        </div>
                                   )}
@@ -546,7 +546,7 @@ export default function AchievementsSystem() {
               {displayedAchievements.length === 0 && (
                   <motion.div 
                       initial={{ opacity: 0 }} animate={{ opacity: 1 }}
-                      className="flex flex-col items-center justify-center p-10 mt-8 text-center space-y-4 text-ink-muted bg-surface rounded-3xl border border-line"
+                      className="flex flex-col items-center justify-center p-10 mt-8 text-center space-y-4 text-ink-muted bg-surface rounded-panel border border-line"
                   >
                       <Medal className="w-12 h-12 mb-2 opacity-30" />
                       <h3 className="text-lg font-black text-ink-muted">No achievements found</h3>

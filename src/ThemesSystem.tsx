@@ -6,7 +6,7 @@ import {
 import { audio } from './AudioEngine';
 import { getCoins, getGems, getEffectiveShopPrice, spendCoins, spendGems } from './EconomyManager';
 import { clsx, type ClassValue } from 'clsx';
-import { twMerge } from 'tailwind-merge';
+import { twMerge } from './ui/cn';
 
 function cn(...inputs: ClassValue[]) {
     return twMerge(clsx(inputs));
@@ -470,10 +470,10 @@ const PREVIEW = [
     '00000000', '00000000', '00011000', '00012200', '33000220', '34440000', '35556660', '33556616',
 ];
 const ThemePreview = ({ theme, large = false }: { theme: ThemeProps; large?: boolean }) => (
-    <div className={cn('grid grid-cols-8 gap-[2px] p-1.5 rounded-xl border border-line', theme.boardBg, large ? 'w-full max-w-[280px] mx-auto aspect-square' : 'w-16 h-16 shrink-0 nx-preview-small')} aria-hidden="true">
+    <div className={cn('grid grid-cols-8 gap-[2px] p-1.5 rounded-btn border border-line', theme.boardBg, large ? 'w-full max-w-[280px] mx-auto aspect-square' : 'w-16 h-16 shrink-0 nx-preview-small')} aria-hidden="true">
         {PREVIEW.join('').split('').map((ch, i) => {
             const n = Number(ch);
-            return <div key={i} className={cn('rounded-[3px] border', n ? theme.blockColors[(n - 1) % theme.blockColors.length] : (theme.cellWell ?? 'bg-surface border-line'))} />;
+            return <div key={i} className={cn('rounded-cell border', n ? theme.blockColors[(n - 1) % theme.blockColors.length] : (theme.cellWell ?? 'bg-surface border-line'))} />;
         })}
     </div>
 );
@@ -535,7 +535,7 @@ export default function ThemesSystem() {
                 <button
                     type="button"
                     onClick={() => { audio.playTap(); setPurchaseError(null); setDetailTheme(null); }}
-                    className="self-start min-h-[44px] px-3 -ml-1 rounded-xl flex items-center gap-1.5 text-[15px] font-semibold text-ink hover:bg-surface-soft"
+                    className="self-start min-h-[44px] px-3 -ml-1 rounded-btn flex items-center gap-1.5 text-[15px] font-semibold text-ink hover:bg-surface-soft"
                 >
                     <ChevronLeft className="w-5 h-5" aria-hidden="true" /> All themes
                 </button>
@@ -546,19 +546,19 @@ export default function ThemesSystem() {
                     <p className="text-[13px] text-ink-muted mt-2">Only the look changes: the board, pieces and rules stay the same.</p>
                 </div>
                 {purchaseError && (
-                    <p role="alert" className="p-3 rounded-xl bg-danger/10 text-danger text-[14px] font-semibold">{purchaseError}</p>
+                    <p role="alert" className="p-3 rounded-btn bg-danger/10 text-danger text-[14px] font-semibold">{purchaseError}</p>
                 )}
                 {inUse ? (
-                    <p className="min-h-[52px] rounded-xl bg-accent border-[1.5px] border-ink flex items-center justify-center gap-2 font-display font-bold text-ink">
+                    <p className="min-h-[52px] rounded-btn bg-accent border-[1.5px] border-ink flex items-center justify-center gap-2 font-display font-bold text-ink">
                         <CheckCircle2 className="w-5 h-5" aria-hidden="true" /> In use
                     </p>
                 ) : owned ? (
-                    <button type="button" onClick={() => handleEquip(detailTheme)} className="min-h-[52px] rounded-xl bg-ink text-white font-display font-bold text-[16px] hover:bg-ink/85 transition-colors">
+                    <button type="button" onClick={() => handleEquip(detailTheme)} className="min-h-[52px] rounded-btn bg-ink text-white font-display font-bold text-[16px] hover:bg-ink/85 transition-colors">
                         Use this theme
                     </button>
                 ) : (
                     <>
-                        <button type="button" onClick={() => handlePurchase(detailTheme)} className="min-h-[52px] rounded-xl bg-ink text-white font-display font-bold text-[16px] hover:bg-ink/85 transition-colors flex items-center justify-center gap-2">
+                        <button type="button" onClick={() => handlePurchase(detailTheme)} className="min-h-[52px] rounded-btn bg-ink text-white font-display font-bold text-[16px] hover:bg-ink/85 transition-colors flex items-center justify-center gap-2">
                             Buy for {(detailTheme.price ?? 0).toLocaleString()} {detailTheme.currencyType === 'gems' ? 'gems' : 'coins'}
                         </button>
                         <p className="text-[13px] text-ink-muted text-center tabular-nums">
@@ -589,7 +589,7 @@ export default function ThemesSystem() {
                             <button
                                 type="button"
                                 onClick={() => { audio.playTap(); setPurchaseError(null); setDetailTheme(theme); }}
-                                className={cn('w-full flex items-center gap-3 p-3 rounded-2xl border text-left transition-colors', inUse ? 'border-ink border-[1.5px]' : 'border-line hover:border-ink')}
+                                className={cn('w-full flex items-center gap-3 p-3 rounded-card border text-left transition-colors', inUse ? 'border-ink border-[1.5px]' : 'border-line hover:border-ink')}
                             >
                                 <ThemePreview theme={theme} />
                                 <div className="min-w-0 flex-1">

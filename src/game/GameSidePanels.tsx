@@ -1,7 +1,7 @@
 import React from 'react';
 import { Zap, Lightbulb, Lock, Keyboard, Magnet } from 'lucide-react';
 import { clsx, type ClassValue } from 'clsx';
-import { twMerge } from 'tailwind-merge';
+import { twMerge } from '../ui/cn';
 import {
   canShowGhostPreview, arePowerUpsAllowedInMode,
   type BlockShape, type BoardTelemetry, type OverdriveState, type TacticalMoveHint,
@@ -30,9 +30,9 @@ export const LeftStatusPanel = React.memo(({
   overdriveBoostAllowed: boolean;
   turnsPlayed: number;
 }) => (
-    <aside aria-label="Game status" className={cn("hidden lg:flex flex-col gap-3 transition-opacity duration-300", dimmed && "opacity-25 pointer-events-none")}>
+    <aside aria-label="Game status" className={cn("hidden lg:flex flex-col gap-3 transition-opacity duration-(--nx-ui)", dimmed && "opacity-25 pointer-events-none")}>
         {gameMode !== 'zen' && overdriveBoostAllowed && (
-            <div className="rounded-2xl bg-surface-soft border border-line p-3.5">
+            <div className="rounded-card bg-surface-soft border border-line p-3.5">
                 <OverdriveMeterBar overdrive={overdrive} boostAllowed={overdriveBoostAllowed} />
                 <p className="text-[13px] text-ink-muted mt-2 leading-relaxed">
                     {overdriveBoostAllowed
@@ -42,7 +42,7 @@ export const LeftStatusPanel = React.memo(({
             </div>
         )}
 
-        <div className="rounded-2xl bg-surface-soft border border-line p-3.5 space-y-2.5">
+        <div className="rounded-card bg-surface-soft border border-line p-3.5 space-y-2.5">
             <div className="flex items-center justify-between">
                 <span className="text-[13px] tabular-nums font-bold text-ink-muted">This game</span>
                 <span className="text-[13px] tabular-nums font-black text-ink">{gridSize}×{gridSize}</span>
@@ -63,7 +63,7 @@ export const LeftStatusPanel = React.memo(({
             </div>
         </div>
 
-        <div className="rounded-2xl bg-surface-soft border border-line p-3.5">
+        <div className="rounded-card bg-surface-soft border border-line p-3.5">
             <div className="flex items-center gap-1.5 text-[13px] tabular-nums font-bold text-ink-muted mb-2">
                 <Keyboard className="w-3.5 h-3.5 text-ink" /> Keyboard
             </div>
@@ -100,8 +100,8 @@ export const RightToolsPanel = ({
   tacticalHint: TacticalMoveHint | null;
   boardTelemetry: BoardTelemetry;
 }) => (
-    <aside aria-label="Hold and Power-Ups" className={cn("hidden lg:flex flex-col gap-3 transition-opacity duration-300", dimmed && "opacity-25 pointer-events-none")}>
-        <div className="rounded-2xl bg-surface-soft border border-line p-3.5">
+    <aside aria-label="Hold and Power-Ups" className={cn("hidden lg:flex flex-col gap-3 transition-opacity duration-(--nx-ui)", dimmed && "opacity-25 pointer-events-none")}>
+        <div className="rounded-card bg-surface-soft border border-line p-3.5">
             <div className="flex items-center justify-between mb-2">
                 <span className="text-[13px] tabular-nums font-bold text-ink-muted">Hold</span>
                 <span className="text-[13px] tabular-nums font-bold text-ink">
@@ -118,7 +118,7 @@ export const RightToolsPanel = ({
             />
         </div>
 
-        <div className="rounded-2xl bg-surface-soft border border-line p-3.5">
+        <div className="rounded-card bg-surface-soft border border-line p-3.5">
             <div className="flex items-center justify-between mb-2.5">
                 <span className="text-[13px] tabular-nums font-bold text-ink-muted">Power-ups</span>
                 <span className="text-[13px] tabular-nums font-bold text-ink-muted">
@@ -133,7 +133,7 @@ export const RightToolsPanel = ({
                                 return (
                                     <div
                                         key={`desk-empty-${slotIdx}`}
-                                        className="w-12 h-12 rounded-xl border border-dashed border-line bg-surface-soft flex items-center justify-center text-[13px] font-bold text-ink-muted"
+                                        className="w-12 h-12 rounded-btn border border-dashed border-line bg-surface-soft flex items-center justify-center text-[13px] font-bold text-ink-muted"
                                     >
                                         S{slotIdx + 1}
                                     </div>
@@ -153,7 +153,7 @@ export const RightToolsPanel = ({
                                     aria-pressed={isTargeting}
                                     title={`${pMeta?.title || slotId}: ${pMeta?.description || ''}`}
                                     className={cn(
-                                        "relative flex-1 h-12 rounded-xl transition-all flex items-center justify-center group active:scale-95",
+                                        "relative flex-1 h-12 rounded-btn transition-all flex items-center justify-center group active:scale-95",
                                         isTargeting
                                             ? "bg-accent border-2 border-ink text-ink"
                                             : isAvailable
@@ -174,7 +174,7 @@ export const RightToolsPanel = ({
                             type="button"
                             onClick={handleTacticalHintOrPurge}
                             className={cn(
-                                "w-full min-h-[44px] px-3 py-2 rounded-xl border text-[13px] tabular-nums font-bold flex items-center justify-center gap-2 transition-all active:scale-95",
+                                "w-full min-h-[44px] px-3 py-2 rounded-btn border text-[13px] tabular-nums font-bold flex items-center justify-center gap-2 transition-all active:scale-95",
                                 gameMode === 'survival'
                                     ? "bg-danger/10 border-line text-danger hover:bg-danger/10"
                                     : tacticalHint
@@ -204,7 +204,7 @@ export const RightToolsPanel = ({
             )}
         </div>
 
-        <div className="rounded-2xl bg-surface-soft border border-line p-3.5 space-y-2">
+        <div className="rounded-card bg-surface-soft border border-line p-3.5 space-y-2">
             <div className="flex items-center justify-between text-[13px] tabular-nums font-bold">
                 <span className="text-ink-muted">Board space</span>
                 <span className={cn("tabular-nums", boardTelemetry.occupancyPct >= 85 ? "text-danger" : boardTelemetry.occupancyPct >= 68 ? "text-ink" : "text-ink")}>
@@ -213,7 +213,7 @@ export const RightToolsPanel = ({
             </div>
             <div className="w-full h-1.5 bg-surface-soft rounded-full overflow-hidden">
                 <div
-                    className={cn("h-full rounded-full transition-all duration-200", boardTelemetry.occupancyPct >= 85 ? "bg-danger" : boardTelemetry.occupancyPct >= 68 ? "bg-accent" : "bg-ink")}
+                    className={cn("h-full rounded-full transition-all", boardTelemetry.occupancyPct >= 85 ? "bg-danger" : boardTelemetry.occupancyPct >= 68 ? "bg-accent" : "bg-ink")}
                     style={{ width: `${boardTelemetry.occupancyPct}%` }}
                 />
             </div>

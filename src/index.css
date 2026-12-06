@@ -91,10 +91,12 @@
   --color-nx-panel-hover: #f3f3ef;
   --color-nx-border: #ececea;
 
-  --radius-nx-md: 12px;
-  --radius-nx-lg: 16px;
-  --radius-nx-xl: 32px;
-  --shadow-offset: 6px 6px 0 #ffc414;
+  /* Block cells, confetti and tiny bars: smaller than the design repo's 6px step on purpose */
+  --radius-cell: 4px;
+
+  /* Every transition-* class without its own duration uses the NumanX press timing and curve */
+  --default-transition-duration: var(--nx-press);
+  --default-transition-timing-function: var(--ease-nx);
 
   --animate-shake: shake 0.5s ease-in-out infinite;
   @keyframes shake {
@@ -155,7 +157,7 @@ h1, h2, h3, h4, .font-display {
 }
 ::-webkit-scrollbar-thumb {
   background-color: var(--color-line-strong);
-  border-radius: 9999px;
+  border-radius: var(--radius-pill);
 }
 ::-webkit-scrollbar-thumb:hover {
   background-color: var(--color-ink);
@@ -346,14 +348,14 @@ html.extra-large-btns button {
   background-image: repeating-linear-gradient(135deg, color-mix(in srgb, var(--color-surface) 45%, transparent) 0 2px, transparent 2px 7px);
 }
 
-/* A piece landing: quick stamp (squash and settle), 180ms */
+/* A piece landing: quick stamp (squash and settle), --nx-press (180ms) on the NumanX curve */
 @keyframes nx-stamp {
   0% { transform: scale(1.16); }
   55% { transform: scale(0.94); }
   100% { transform: scale(1); }
 }
 .nx-stamp {
-  animation: nx-stamp 180ms cubic-bezier(0.2, 0.8, 0.2, 1);
+  animation: nx-stamp var(--nx-press) var(--ease-nx);
 }
 
 /* Row or column about to clear */
@@ -382,7 +384,7 @@ html.battery-saver .hint-cell-glow {
 }
 .thin-scrollbar::-webkit-scrollbar-thumb {
   background: var(--color-line-strong);
-  border-radius: 2px;
+  border-radius: var(--radius-pill);
 }
 /* One tab and filter chip style for every secondary screen.
    Selected = yellow with an ink edge (same as an active tool on the game screen). */
@@ -404,7 +406,7 @@ html.battery-saver .hint-cell-glow {
   flex-shrink: 0;
   min-height: 40px;
   padding: 0 16px;
-  border-radius: 9999px;
+  border-radius: var(--radius-pill);
   border: 1.5px solid var(--color-line);
   background: var(--color-surface);
   color: var(--color-ink-muted);
@@ -413,7 +415,7 @@ html.battery-saver .hint-cell-glow {
   line-height: 1;
   white-space: nowrap;
   cursor: pointer;
-  transition: background-color 150ms, color 150ms, border-color 150ms;
+  transition: background-color var(--nx-press) var(--ease-nx), color var(--nx-press) var(--ease-nx), border-color var(--nx-press) var(--ease-nx);
 }
 .nx-tab:hover { color: var(--color-ink); background: var(--color-accent-soft); }
 .nx-tab[aria-pressed="true"],

@@ -60,9 +60,9 @@ export const InboxView = () => {
     <div className="p-4 sm:p-6 flex flex-col gap-3">
       {activeMessages.length === 0 && <p className="text-ink-muted text-center py-10 text-[15px]">No messages</p>}
       {activeMessages.map(msg => (
-        <div key={msg.id} className="bg-surface border border-line p-4 rounded-2xl flex flex-col gap-3">
+        <div key={msg.id} className="bg-surface border border-line p-4 rounded-card flex flex-col gap-3">
           <div className="flex items-start gap-3">
-            <div className={`w-11 h-11 rounded-xl flex items-center justify-center shrink-0 ${msg.isGift ? 'bg-tangerine-soft text-tangerine-ink' : 'bg-mint-soft text-mint-ink'}`}>
+            <div className={`w-11 h-11 rounded-btn flex items-center justify-center shrink-0 ${msg.isGift ? 'bg-tangerine-soft text-tangerine-ink' : 'bg-mint-soft text-mint-ink'}`}>
               {msg.isGift ? <Gift className="w-5 h-5" aria-hidden="true" /> : <ShieldAlert className="w-5 h-5" aria-hidden="true" />}
             </div>
             <div className="flex-1 min-w-0">
@@ -75,17 +75,17 @@ export const InboxView = () => {
           </div>
           <div className="flex items-center justify-end gap-2">
             {msg.link && (
-              <a href={msg.link.href} className="min-h-[44px] px-4 inline-flex items-center rounded-xl bg-accent-soft border-[1.5px] border-ink text-ink text-[14px] font-bold hover:bg-accent transition-colors">
+              <a href={msg.link.href} className="min-h-[44px] px-4 inline-flex items-center rounded-btn bg-accent-soft border-[1.5px] border-ink text-ink text-[14px] font-bold hover:bg-accent transition-colors">
                 {msg.link.label}
               </a>
             )}
             {msg.isGift && (msg.claimed ? (
               <span className="inline-flex items-center gap-1.5 text-[14px] font-semibold text-ink-muted px-2"><Check className="w-4 h-4" aria-hidden="true" /> Claimed</span>
             ) : (
-              <button type="button" onClick={() => claimGift(msg.id)} className="min-h-[44px] px-5 rounded-xl bg-ink text-white font-display font-bold text-[15px] hover:bg-ink/85 transition-colors">Claim 250 coins</button>
+              <button type="button" onClick={() => claimGift(msg.id)} className="min-h-[44px] px-5 rounded-btn bg-ink text-white font-display font-bold text-[15px] hover:bg-ink/85 transition-colors">Claim 250 coins</button>
             ))}
             {(!msg.isGift || msg.claimed) && (
-              <button type="button" onClick={() => deleteMsg(msg.id)} className="min-h-[44px] px-4 rounded-xl text-ink-muted hover:text-danger hover:bg-danger/10 text-[14px] font-semibold transition-colors">Delete</button>
+              <button type="button" onClick={() => deleteMsg(msg.id)} className="min-h-[44px] px-4 rounded-btn text-ink-muted hover:text-danger hover:bg-danger/10 text-[14px] font-semibold transition-colors">Delete</button>
             )}
           </div>
         </div>

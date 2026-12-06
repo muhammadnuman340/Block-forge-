@@ -2,9 +2,10 @@ import React, { useState, useEffect } from 'react';
 import { motion, AnimatePresence } from 'motion/react';
 import { ArrowLeftRight, Flame, Lock, Zap } from 'lucide-react';
 import { clsx, type ClassValue } from 'clsx';
-import { twMerge } from 'tailwind-merge';
+import { twMerge } from '../ui/cn';
 import type { BlockShape, OverdriveState } from '../GameEngine';
 import type { FloatingCallout } from './GameTypes';
+import { NX_EASE } from '../designTokens';
 
 function cn(...inputs: ClassValue[]) {
   return twMerge(clsx(inputs));
@@ -111,9 +112,9 @@ export const LineClearParticles = React.memo(
               rotate: [0, p.spin],
               opacity: [1, 1, 0],
             }}
-            transition={{ duration: p.life, ease: [0.2, 0.8, 0.2, 1] }}
+            transition={{ duration: p.life, ease: NX_EASE }}
             // Flat NumanX confetti: yellow squares with an ink outline, and solid ink squares
-            className={cn('absolute rounded-[2px] border border-ink', colorClass === 'bg-surface' ? '' : '')}
+            className={cn('absolute rounded-cell border border-ink', colorClass === 'bg-surface' ? '' : '')}
             style={{ width: 8, height: 8, backgroundColor: p.fill }}
           />
         ))}
@@ -132,7 +133,7 @@ export const ClearShine = React.memo(({ r, c, gridSize }: { r?: number; c?: numb
         scaleX: r !== undefined ? [0, 1.15, 1] : 1,
         scaleY: c !== undefined ? [0, 1.15, 1] : 1,
       }}
-      transition={{ duration: 0.24, ease: 'easeOut' }}
+      transition={{ duration: 0.24, ease: NX_EASE }}
       className="absolute z-[110] pointer-events-none bg-accent"
       style={{
         top: r !== undefined ? `${(r / gridSize) * 100}%` : 0,
@@ -170,7 +171,7 @@ export const FloatingCalloutsLayer = React.memo(
           className={cn(
             // Callout chip: Archivo 900 on yellow with an ink outline (errors: white chip, red outline)
             'fixed pointer-events-none z-[200] font-display font-black text-lg sm:text-2xl text-center floating-text whitespace-pre-line',
-            'px-3 py-1 rounded-xl border-2 leading-tight',
+            'px-3 py-1 rounded-btn border-2 leading-tight',
             /text-danger/.test(t.color || '') ? 'bg-surface border-danger' : 'bg-accent border-ink',
             t.color,
             /text-danger/.test(t.color || '') ? '' : 'text-ink'
@@ -199,7 +200,7 @@ export const OverdriveMeterBar = React.memo(
     return (
       <div
         className={cn(
-          'w-full rounded-xl border transition-all',
+          'w-full rounded-btn border transition-all',
           compact ? 'px-2.5 py-1.5' : 'px-3 py-2.5',
           isActive
             ? 'border-[1.5px] border-ink bg-accent-soft'
@@ -222,7 +223,7 @@ export const OverdriveMeterBar = React.memo(
         <div className="w-full h-2 bg-line rounded-full overflow-hidden">
           <div
             className={cn(
-              'h-full rounded-full transition-all duration-200 bg-accent',
+              'h-full rounded-full transition-all bg-accent',
               isActive && 'shadow-[inset_0_0_0_1.5px_var(--color-ink)]'
             )}
             style={{ width: `${isActive ? 100 : Math.min(100, Math.max(0, overdrive.charge))}%` }}
@@ -256,7 +257,7 @@ export const HoldSlotWidget = React.memo(
       return (
         <div
           className={cn(
-            'rounded-2xl border border-line bg-surface-soft flex items-center justify-center gap-1.5 text-ink-muted',
+            'rounded-card border border-line bg-surface-soft flex items-center justify-center gap-1.5 text-ink-muted',
             compact ? 'w-12 h-12 flex-col' : 'w-full py-3 px-3'
           )}
           title="Hold is off in this mode"
@@ -279,7 +280,7 @@ export const HoldSlotWidget = React.memo(
         }
         title={usedThisTurn ? 'Hold swap resets after your next placement' : 'Hold / Swap Piece (Shortcut: H)'}
         className={cn(
-          'relative rounded-2xl border transition-all flex items-center justify-center group active:scale-95',
+          'relative rounded-card border transition-all flex items-center justify-center group active:scale-95',
           compact ? 'w-12 h-12' : 'w-full min-h-[76px] px-3 py-2 flex-col gap-1.5',
           !canSwapNow
             ? 'bg-surface-soft border-line opacity-50 cursor-not-allowed'
@@ -301,7 +302,7 @@ export const HoldSlotWidget = React.memo(
                 cell === 0 ? null : (
                   <div
                     key={`${r}-${c}`}
-                    className={cn('rounded-[2px]', getBlockColor(heldBlock.color))}
+                    className={cn('rounded-cell', getBlockColor(heldBlock.color))}
                     style={{
                       gridColumn: c + 1,
                       gridRow: r + 1,

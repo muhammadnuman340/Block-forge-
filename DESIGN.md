@@ -36,6 +36,27 @@ Names avoid Tailwind's own defaults (`rounded-sm`, `ease-out`) so a sync never s
 existing class. Game-only tokens below (`line-strong`, `accent-soft`, stage, success, danger,
 secondary families, legacy `nx-*`) stay hand-written in `src/index.css`.
 
+## Shape and motion scale
+
+| Use | Class | Size |
+| --- | --- | --- |
+| Buttons, inputs, chips, icon tiles | `rounded-btn` | 12px |
+| Cards, list rows, the board frame | `rounded-card` | 18px |
+| Modals, sheets, overlays (`rounded-t-panel` for bottom sheets) | `rounded-panel` | 22px |
+| Hero stage, big feature cards | `rounded-board` | 28px |
+| Small badges and tags | `rounded-nx-sm` | 6px |
+| Block cells, confetti, tiny bars (game-only) | `rounded-cell` | 4px |
+| Pills, dots, toggles | `rounded-full` | |
+
+Motion: every `transition-*` class uses `--nx-press` (180ms) and the NumanX curve (`--ease-nx`) unless it
+says otherwise. Use `duration-(--nx-ui)` (280ms) for panels and tabs, `duration-(--nx-reveal)` (550ms)
+for progress fills and layout moves, `duration-(--nx-mask)` (800ms) for slow ambient fades. In
+`motion/react` import `NX_DURATION`, `NX_EASE` and `nxStagger` from `src/designTokens.ts`
+(generated, like the CSS block). Gameplay effects (stamp, clear wave, confetti, combo shake) keep their
+tuned durations but use `NX_EASE`. Use `cn` / `twMerge` from `src/ui/cn.ts`: plain tailwind-merge does not
+know the token names. Tests reject Tailwind radius sizes (`rounded-xl` …), one-off radii and numeric
+`duration-*` classes.
+
 ## Tokens
 
 All colours, fonts and shadows are Tailwind theme tokens in `src/index.css`:

@@ -44,12 +44,12 @@ export default function LeaderboardSystem() {
 
       {tab === 'badges' && (
         <section aria-labelledby="rank-now" className="flex flex-col gap-3">
-          <div className="rounded-2xl border border-line p-4">
+          <div className="rounded-card border border-line p-4">
             <p className="text-[13px] text-ink-muted">Your badge, from your best score on any board</p>
             <h3 id="rank-now" className="font-display text-[28px] font-black text-ink leading-tight">{progress.tier}</h3>
             <p className="text-[14px] text-ink mt-1 tabular-nums">Best score {best.toLocaleString()}, {progress.nextLabel}</p>
           </div>
-          <ol className="flex flex-col divide-y divide-line rounded-2xl border border-line">
+          <ol className="flex flex-col divide-y divide-line rounded-card border border-line">
             {[...RANK_TIERS].reverse().map(t => {
               const reached = best >= t.minScore;
               const current = t.name === progress.tier;
@@ -79,7 +79,7 @@ export default function LeaderboardSystem() {
               </button>
             ))}
           </div>
-          <ul className="flex flex-col divide-y divide-line rounded-2xl border border-line">
+          <ul className="flex flex-col divide-y divide-line rounded-card border border-line">
             {ALL_MODES.map(m => {
               const score = getModeBestScore(m.id, size);
               return (
@@ -98,12 +98,12 @@ export default function LeaderboardSystem() {
       {tab === 'games' && (
         <section aria-label="Your top games" className="flex flex-col gap-3">
           {games.length === 0 ? (
-            <div className="rounded-2xl border border-dashed border-line p-6 text-center">
+            <div className="rounded-card border border-dashed border-line p-6 text-center">
               <p className="text-[15px] font-semibold text-ink">No finished games yet</p>
               <p className="text-[14px] text-ink-muted mt-1">Finish a game and it shows up here.</p>
             </div>
           ) : (
-            <ol className="flex flex-col divide-y divide-line rounded-2xl border border-line">
+            <ol className="flex flex-col divide-y divide-line rounded-card border border-line">
               {games.map((g, i) => (
                 <li key={`${g.at}-${i}`} className="flex items-center gap-3 px-4 min-h-[56px]">
                   <span className="w-6 text-[15px] font-black text-ink tabular-nums">{i + 1}</span>

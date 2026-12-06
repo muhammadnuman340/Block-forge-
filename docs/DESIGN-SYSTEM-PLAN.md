@@ -77,6 +77,24 @@ Phase 9.1 now skips the bundle check unless synced. Tailwind no longer scans `do
    (5.3:1 on white, passes AA for text) and propose it back to the design repo as `--red`, since `#e5372b`
    is 4.3:1 and fails AA for small text. Focus ring stays ink in-game (2 px, offset 2 px).
 
+**Phase B status (done, 6 Dec 2026):**
+- Radius: 286 class uses moved onto the scale (`rounded-xl` → `btn` 12, `2xl` → `card` 18, `3xl` and 20–24px →
+  `panel` 22, 28–32px → `board` 28, `lg`/`md` → `nx-sm` 6, 2–5px in-cell → new `rounded-cell` 4). No one-off
+  `rounded-[Npx]` left; unused `nx-md/lg/xl` radius tokens removed. The board frame stays `rounded-card` (18px)
+  rather than `board` (28px), so the corner cells keep clear of the curve.
+- Motion: Tailwind's default transition is now `--nx-press` + `--ease-nx`, so the 188 `transition-*` classes
+  share one timing; `duration-150/200` dropped, `300` → `--nx-ui`, `500` → `--nx-reveal`, `1000` → `--nx-mask`.
+  `src/designTokens.ts` is generated with the CSS block and gives motion/react `NX_DURATION`, `NX_EASE`,
+  `nxStagger`. Menus, overlays, How to play, settings and rewards use them; the menu entrance now staggers 70ms.
+  Gameplay effects keep their durations and switch to `NX_EASE`; the stamp keyframes use `--nx-press`/`--ease-nx`.
+- Shadow: the unused 6px `shadow-offset` is gone; `shadow-sign` (8px) is ready for Phase C.
+- `src/ui/cn.ts`: tailwind-merge extended with the token names, so clashes like `rounded-btn` vs `rounded-full`
+  still resolve (plain tailwind-merge would have kept both). All 15 local `cn` helpers use it.
+- Red: unchanged in the game (`danger #cc2f24`). Proposing it to the design repo is still your decision.
+- Tests: 4 more in `design-tokens.test.ts` (generated TS in sync, radius scale, duration scale, merge).
+  `npm test`: 119 pass, 0 fail, 1 skipped. Screens compared before/after at 390×844: same layout, cards
+  slightly rounder, no console errors.
+
 ### Phase C: signboard moments (the "best" part)
 
 Bring the design repo's patterns into the game as small React components in `src/ui/`, each with

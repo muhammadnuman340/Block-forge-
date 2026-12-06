@@ -3,7 +3,7 @@ import React, { useState, useEffect, useRef, useCallback } from 'react';
 import { motion, AnimatePresence } from 'motion/react';
 import { Check, Pause, Settings, Trophy, ShieldAlert, Shield, Crosshair, Zap, Flame, Crown, Cloud, Target, Sparkles, Timer, Ghost, Skull, Dna, Lock, Volume2, VolumeX, Lightbulb, Keyboard, Magnet } from 'lucide-react';
 import { clsx, type ClassValue } from 'clsx';
-import { twMerge } from 'tailwind-merge';
+import { twMerge } from './ui/cn';
 import { 
   createEmptyGrid, getRandomBlocks, canPlaceBlock, placeBlock, checkLines, 
   getPotentialClears, GRID_SIZE, COLORS, BlockShape,
@@ -53,6 +53,7 @@ import {
 import { GameOverModal, PauseOverlayModal } from './game/GameOverlays';
 import { LeftStatusPanel, RightToolsPanel } from './game/GameSidePanels';
 import { TopHud } from './game/TopHud';
+import { NX_EASE } from './designTokens';
 
 function cn(...inputs: ClassValue[]) {
   return twMerge(clsx(inputs));
@@ -2352,7 +2353,7 @@ export default function GameBoard({ onGoBack, onOpenSettings, gridSize = 8, game
                     bounce: isRecent ? 0.45 : 0
                 }}
                 className={cn(
-                    `relative w-full h-full rounded-[5px] sm:rounded-md border ${activeTheme.gridLine} block-pop`,
+                    `relative w-full h-full rounded-cell sm:rounded-nx-sm border ${activeTheme.gridLine} block-pop`,
                     value === 0 
                       ? (isNeonTarget
                           ? "bg-surface-soft border-ink"
@@ -2533,7 +2534,7 @@ export default function GameBoard({ onGoBack, onOpenSettings, gridSize = 8, game
                 {/* Theme-provided overlay texture only; NumanX blocks stay flat */}
                 {value !== 0 && value < 90 && !isClearing && activeTheme.overlayTextureUrl && (
                     <div 
-                        className="absolute inset-0 rounded-[4px] sm:rounded-md pointer-events-none"
+                        className="absolute inset-0 rounded-cell sm:rounded-nx-sm pointer-events-none"
                         style={{ backgroundImage: `url(${activeTheme.overlayTextureUrl})`, backgroundSize: 'cover' }}
                     />
                 )}
@@ -2595,14 +2596,14 @@ export default function GameBoard({ onGoBack, onOpenSettings, gridSize = 8, game
             <div className="absolute inset-0 bg-surface pointer-events-none" />
             
             {gameMode === 'zen' && (
-                <div className="absolute inset-0 flex flex-col items-center justify-center pointer-events-none opacity-20 transition-opacity duration-1000">
+                <div className="absolute inset-0 flex flex-col items-center justify-center pointer-events-none opacity-20 transition-opacity duration-(--nx-mask)">
                      <div className="absolute w-[80vmin] h-[80vmin] rounded-full hidden animate-[pulse_10s_ease-in-out_infinite] scale-150 bg-ink" />
                      <div className="absolute w-[60vmin] h-[60vmin] rounded-full border border-line-strong hidden animate-[ping_12s_ease-in-out_infinite]" />
                 </div>
             )}
 
             {/* Combo/Energy Glow */}
-            <div className={cn("absolute inset-0 transition-opacity duration-1000", comboCount >= 6 ? "opacity-100" : comboCount >= 3 ? "opacity-100" : "opacity-50")} />
+            <div className={cn("absolute inset-0 transition-opacity duration-(--nx-mask)", comboCount >= 6 ? "opacity-100" : comboCount >= 3 ? "opacity-100" : "opacity-50")} />
             
             {/* Rows/columns close to clearing are marked on the board itself (yellow ring), not with a screen tint */}
 
@@ -2629,7 +2630,7 @@ export default function GameBoard({ onGoBack, onOpenSettings, gridSize = 8, game
             
             {/* Survival Intense Overlay */}
             {gameMode === 'survival' && pressure > 70 && !isGameOver && (
-               <div className={cn("absolute inset-0 pointer-events-none z-0 transition-opacity duration-300", pressure > 90 ? "bg-danger/10" : "bg-danger/10")} />
+               <div className={cn("absolute inset-0 pointer-events-none z-0 transition-opacity duration-(--nx-ui)", pressure > 90 ? "bg-danger/10" : "bg-danger/10")} />
             )}
             {gameMode === 'survival' && pressure > 90 && !isGameOver && (
                 <div className="absolute inset-0 animate-shake border-[4px] border-danger pointer-events-none z-50 rounded-[inherit]" />
@@ -2637,7 +2638,7 @@ export default function GameBoard({ onGoBack, onOpenSettings, gridSize = 8, game
             
             {/* Survival Dark Fog Overlay */}
             {gameMode === 'survival' && pressure > 50 && !isGameOver && (
-               <div className="absolute inset-0 pointer-events-none z-20 transition-opacity duration-300"
+               <div className="absolute inset-0 pointer-events-none z-20 transition-opacity duration-(--nx-ui)"
                     style={{ 
                         opacity: (Math.min(100, pressure) - 50) / 50,
                         background: 'radial-gradient(ellipse at center, transparent 0%, color-mix(in srgb, var(--color-danger) 55%, transparent) 130%)'
@@ -2655,7 +2656,7 @@ export default function GameBoard({ onGoBack, onOpenSettings, gridSize = 8, game
                                 initial={{ scaleX: 0, scaleY: 0.5, opacity: 1 }}
                                 animate={{ scaleX: 1, scaleY: [0.5, 1.8, 0.5], opacity: [1, 1, 0] }}
                                 exit={{ opacity: 0 }}
-                                transition={{ duration: 0.22, ease: "easeOut" }}
+                                transition={{ duration: 0.22, ease: NX_EASE }}
                                 className="absolute left-0 right-0 bg-surface" 
                                 style={{ 
                                     top: `${(r / gridSize) * 100}%`, 
@@ -2670,7 +2671,7 @@ export default function GameBoard({ onGoBack, onOpenSettings, gridSize = 8, game
                                 initial={{ scaleY: 0, scaleX: 0.5, opacity: 1 }}
                                 animate={{ scaleY: 1, scaleX: [0.5, 1.8, 0.5], opacity: [1, 1, 0] }}
                                 exit={{ opacity: 0 }}
-                                transition={{ duration: 0.22, ease: "easeOut" }}
+                                transition={{ duration: 0.22, ease: NX_EASE }}
                                 className="absolute top-0 bottom-0 bg-surface" 
                                 style={{ 
                                     left: `${(c / gridSize) * 100}%`, 
@@ -2738,18 +2739,18 @@ export default function GameBoard({ onGoBack, onOpenSettings, gridSize = 8, game
 
                     {/* Mobile-only Compact Power meter Gauge (only where a full meter does something) */}
                     {gameMode !== 'zen' && overdriveBoostAllowed && (
-                        <div className={cn("w-full max-w-[420px] mb-1.5 lg:hidden transition-opacity duration-300 shrink-0", (isPaused || isGameOver) && "opacity-20 pointer-events-none")}>
+                        <div className={cn("w-full max-w-[420px] mb-1.5 lg:hidden transition-opacity duration-(--nx-ui) shrink-0", (isPaused || isGameOver) && "opacity-20 pointer-events-none")}>
                             <OverdriveMeterBar overdrive={overdrive} boostAllowed={overdriveBoostAllowed} compact />
                         </div>
                     )}
 
                     {/* GAME BOARD */}
-                    <div className={cn("flex-1 min-h-0 [container-type:size] flex flex-col items-center w-full relative z-10 transition-all duration-500", (settings.oneHandMode ? "justify-end pb-6" : "justify-center"), isPaused && "opacity-40 pointer-events-none blur-sm")}>
+                    <div className={cn("flex-1 min-h-0 [container-type:size] flex flex-col items-center w-full relative z-10 transition-all duration-(--nx-reveal)", (settings.oneHandMode ? "justify-end pb-6" : "justify-center"), isPaused && "opacity-40 pointer-events-none blur-sm")}>
                         {isGameOver && (
                             <motion.div 
                                 initial={{ opacity: 0, scale: 0 }}
                                 animate={{ opacity: [0, 1, 0], scale: [1, 2, 3] }}
-                                transition={{ duration: 1, ease: "easeOut" }}
+                                transition={{ duration: 1, ease: NX_EASE }}
                                 className="absolute inset-0 bg-danger/10 pointer-events-none z-50 rounded-full hidden"
                             />
                         )}
@@ -2788,7 +2789,7 @@ export default function GameBoard({ onGoBack, onOpenSettings, gridSize = 8, game
                             }}
                             transition={isGameOver ? { duration: 0.6, ease: "easeInOut" } : (clearingLines.rows.length > 0 || clearingLines.cols.length > 0) ? { duration: 0.35, ease: "circOut" } : { type: "spring", stiffness: 420, damping: 22 }}
                             className={cn(
-                                "w-[min(100cqw,100cqh,420px)] lg:w-[min(100cqw,100cqh,464px)] shrink-0 aspect-square rounded-xl sm:rounded-2xl p-1.5 sm:p-3 relative group transition-[border-color,background-color] duration-200 board-container",
+                                "w-[min(100cqw,100cqh,420px)] lg:w-[min(100cqw,100cqh,464px)] shrink-0 aspect-square rounded-btn sm:rounded-card p-1.5 sm:p-3 relative group transition-[border-color,background-color] board-container",
                                 // The board panel always keeps the theme colour; only the edge changes with the action
                                 activeTheme.boardBg,
                                 overdrive.activeMovesLeft > 0 ? "border-[3px] border-accent" :
@@ -2797,7 +2798,7 @@ export default function GameBoard({ onGoBack, onOpenSettings, gridSize = 8, game
                                 "border border-line-strong"
                             )}
                         >
-                            <div className="absolute inset-0 rounded-xl sm:rounded-2xl pointer-events-none -z-10" />
+                            <div className="absolute inset-0 rounded-btn sm:rounded-card pointer-events-none -z-10" />
                             {!settings.batterySaver && (
                                 <motion.div 
                                     className="absolute inset-x-0 -top-px h-px pointer-events-none"
@@ -2826,7 +2827,7 @@ export default function GameBoard({ onGoBack, onOpenSettings, gridSize = 8, game
 
                     {/* MOBILE IN-MATCH LOADOUT + HOLD POCKET BAR (Desktop renders this in Right Panel) */}
                     {arePowerUpsAllowedInMode(gameMode) ? (
-                    <div className={cn("lg:hidden w-full max-w-[420px] mx-auto flex items-center justify-between px-1 mt-1.5 mb-0.5 pointer-events-auto z-10 transition-all duration-500 shrink-0", settings.leftHanded && "flex-row-reverse", (isPaused || isGameOver) && "opacity-20 pointer-events-none blur-sm")}>
+                    <div className={cn("lg:hidden w-full max-w-[420px] mx-auto flex items-center justify-between px-1 mt-1.5 mb-0.5 pointer-events-auto z-10 transition-all duration-(--nx-reveal) shrink-0", settings.leftHanded && "flex-row-reverse", (isPaused || isGameOver) && "opacity-20 pointer-events-none blur-sm")}>
                          <div className={cn("flex items-center gap-2.5 sm:gap-3", gameMode === 'zen' && "w-full justify-center")}>
                              <HoldSlotWidget
                                  heldBlock={heldBlock}
@@ -2842,7 +2843,7 @@ export default function GameBoard({ onGoBack, onOpenSettings, gridSize = 8, game
                                      return (
                                          <div
                                              key={`empty-slot-${slotIdx}`}
-                                             className="w-12 h-12 rounded-2xl border border-dashed border-line bg-surface-soft flex items-center justify-center text-[13px] font-bold text-ink-muted"
+                                             className="w-12 h-12 rounded-card border border-dashed border-line bg-surface-soft flex items-center justify-center text-[13px] font-bold text-ink-muted"
                                              title="Empty slot. Choose power-ups in the Power-ups screen."
                                          >
                                              S{slotIdx + 1}
@@ -2863,7 +2864,7 @@ export default function GameBoard({ onGoBack, onOpenSettings, gridSize = 8, game
                                          aria-label={`${pMeta?.title || slotId} power-up (${gameMode === 'zen' ? 'unlimited' : `${count} remaining`})`}
                                          aria-pressed={isTargeting}
                                          className={cn(
-                                             "relative w-12 h-12 rounded-2xl transition-all flex items-center justify-center group active:scale-95",
+                                             "relative w-12 h-12 rounded-card transition-all flex items-center justify-center group active:scale-95",
                                              isTargeting
                                                  ? "bg-accent border-2 border-ink text-ink"
                                                  : isAvailable
@@ -2887,7 +2888,7 @@ export default function GameBoard({ onGoBack, onOpenSettings, gridSize = 8, game
                              title={gameMode === 'survival' ? 'Purge: pressure −50% for 1,000 points' : 'Hint: show a good move'}
                              onClick={handleTacticalHintOrPurge}
                              className={cn(
-                                 "w-12 h-12 rounded-2xl flex items-center justify-center transition-all active:scale-95 group relative border",
+                                 "w-12 h-12 rounded-card flex items-center justify-center transition-all active:scale-95 group relative border",
                                  tacticalHint && gameMode !== 'survival'
                                      ? "bg-accent border-2 border-ink text-ink"
                                      : "bg-accent-soft border-[1.5px] border-ink hover:bg-accent text-ink"
@@ -2903,7 +2904,7 @@ export default function GameBoard({ onGoBack, onOpenSettings, gridSize = 8, game
                              ) : (
                                  <div className="absolute -top-1.5 -right-1.5 bg-surface border border-ink text-ink text-[13px] font-black px-1 h-4 flex items-center justify-center rounded z-10 tracking-tighter">Hint</div>
                              )}
-                             <div className="absolute inset-0 rounded-2xl pointer-events-none" />
+                             <div className="absolute inset-0 rounded-card pointer-events-none" />
                          </button>
                          )}
                     </div>
@@ -2917,7 +2918,7 @@ export default function GameBoard({ onGoBack, onOpenSettings, gridSize = 8, game
                     )}
 
                     {/* TRAY */}
-                    <div className={cn("w-full max-w-[420px] lg:max-w-[464px] mx-auto mt-1 mb-4 relative z-20 pointer-events-auto transition-all duration-500 shrink-0", (isPaused || isGameOver) && "opacity-20 pointer-events-none blur-sm")}>
+                    <div className={cn("w-full max-w-[420px] lg:max-w-[464px] mx-auto mt-1 mb-4 relative z-20 pointer-events-auto transition-all duration-(--nx-reveal) shrink-0", (isPaused || isGameOver) && "opacity-20 pointer-events-none blur-sm")}>
                     
                        {/* Live Tactical Telemetry, Clear Preview & Projected Points Bar */}
                        <div className="flex justify-between items-center px-2 mb-1 min-h-[22px] gap-2">
@@ -2985,7 +2986,7 @@ export default function GameBoard({ onGoBack, onOpenSettings, gridSize = 8, game
                           </div>
                        </div>
                
-               <div className="h-[clamp(84px,13dvh,128px)] flex items-center justify-center gap-4 sm:gap-8 bg-surface rounded-2xl border border-line-strong p-2 ring-1 ring-line">
+               <div className="h-[clamp(84px,13dvh,128px)] flex items-center justify-center gap-4 sm:gap-8 bg-surface rounded-card border border-line-strong p-2 ring-1 ring-line">
                 {blocksInTray.map((block, idx) => {
                     if (!block) return <div key={idx} className="w-20 h-20 sm:w-24 sm:h-24" />;
 
@@ -2994,7 +2995,7 @@ export default function GameBoard({ onGoBack, onOpenSettings, gridSize = 8, game
 
                     return (
                         <div key={idx} className={cn(
-                            "w-20 h-20 sm:w-24 sm:h-24 flex flex-col items-center justify-center relative touch-none group rounded-xl transition-all",
+                            "w-20 h-20 sm:w-24 sm:h-24 flex flex-col items-center justify-center relative touch-none group rounded-btn transition-all",
                             isHintedPiece && "ring-2 ring-ink bg-surface-soft",
                             !isPlayable && "opacity-45 grayscale-[35%]",
                             // Rarity backdrop glow
@@ -3004,14 +3005,14 @@ export default function GameBoard({ onGoBack, onOpenSettings, gridSize = 8, game
                         )}>
                             {/* Unplaceable indicator */}
                             {!isPlayable && (
-                                <span className="absolute -top-2.5 right-0 z-20 px-1.5 leading-[18px] rounded-md bg-surface border border-danger text-danger text-[13px] font-bold">
+                                <span className="absolute -top-2.5 right-0 z-20 px-1.5 leading-[18px] rounded-nx-sm bg-surface border border-danger text-danger text-[13px] font-bold">
                                     No fit
                                 </span>
                             )}
                             {/* Rarity label (a special piece shows its BOMB / GOLD / 2× badge instead, so they never overlap) */}
                             {block.rarity !== 'common' && (!block.type || block.type === 'standard') && (
                                 <span className={cn(
-                                    "absolute -top-2.5 left-0 z-20 text-[13px] font-bold px-1.5 leading-[18px] rounded-md border pointer-events-none",
+                                    "absolute -top-2.5 left-0 z-20 text-[13px] font-bold px-1.5 leading-[18px] rounded-nx-sm border pointer-events-none",
                                     block.rarity === 'rare' && "text-ink bg-surface border-line-strong",
                                     block.rarity === 'epic' && "text-ink bg-accent-soft border-ink",
                                     block.rarity === 'legendary' && "text-ink bg-accent border-ink"
@@ -3040,7 +3041,7 @@ export default function GameBoard({ onGoBack, onOpenSettings, gridSize = 8, game
                                         y: -10,
                                         transition: { duration: 0.14 }
                                     }}
-                                    className="relative cursor-pointer touch-none rounded-lg"
+                                    className="relative cursor-pointer touch-none rounded-nx-sm"
                                     role="button"
                                     tabIndex={0}
                                     aria-label={`Tray piece ${idx + 1} (${block.rarity} ${block.type}${!isPlayable ? ', currently blocked' : ''}). Press ${idx + 1} or Enter to select for keyboard placement.`}
@@ -3089,7 +3090,7 @@ export default function GameBoard({ onGoBack, onOpenSettings, gridSize = 8, game
                                                     key={`${r}-${c}`} 
                                                     
                                                     className={cn(
-                                                        "sm:rounded-sm transition-all block-pop  ", 
+                                                        "sm:rounded-cell transition-all block-pop  ", 
                                                         getBlockColor(block.color)
                                                    )}
    style={{ 
@@ -3188,7 +3189,7 @@ export default function GameBoard({ onGoBack, onOpenSettings, gridSize = 8, game
                                            <div 
                                                key={`${r}-${c}`} 
                                                className={cn(
-                                                   "rounded-[4px] border", 
+                                                   "rounded-cell border", 
                                                    getBlockColor(draggingBlock.block.color),
                                                    draggingBlock.block.type !== 'standard' && ""
                                                )}

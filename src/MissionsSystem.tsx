@@ -1,7 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { CheckCircle2, Clock, Coins, Crown, Flame, Gem, Gift, Target, Zap, ArrowUpCircle, Lock } from 'lucide-react';
 import { clsx, type ClassValue } from 'clsx';
-import { twMerge } from 'tailwind-merge';
+import { twMerge } from './ui/cn';
 import { audio } from './AudioEngine';
 import { hasForgePass, subscribeToEconomyUpdates, unlockForgePassWithCurrency, FORGE_PASS_CONFIG } from './EconomyManager';
 import {
@@ -106,13 +106,13 @@ export default function MissionsSystem() {
     <div className="flex flex-col h-full w-full bg-surface">
       {/* Summary */}
       <div className="px-4 py-4 border-b border-line shrink-0 grid grid-cols-2 gap-3">
-        <div className="bg-sky-soft rounded-2xl p-3">
+        <div className="bg-sky-soft rounded-card p-3">
           <p className="flex items-center gap-1.5 text-[13px] font-semibold text-sky-ink">
             <Clock className="w-4 h-4" aria-hidden="true" /> New in
           </p>
           <p className="font-display text-xl font-black text-ink tabular-nums mt-0.5">{formatCountdown(resetIn)}</p>
         </div>
-        <div className="bg-coral-soft rounded-2xl p-3">
+        <div className="bg-coral-soft rounded-card p-3">
           <p className="flex items-center gap-1.5 text-[13px] font-semibold text-coral-ink">
             <Flame className="w-4 h-4" aria-hidden="true" /> Mission streak
           </p>
@@ -140,7 +140,7 @@ export default function MissionsSystem() {
       {/* List */}
       <div className="flex-1 p-4 space-y-3 pb-8">
         {missionNotice && (
-          <div role="status" className="p-3 rounded-xl bg-accent-soft border border-line text-ink text-[14px] font-semibold text-center">
+          <div role="status" className="p-3 rounded-btn bg-accent-soft border border-line text-ink text-[14px] font-semibold text-center">
             {missionNotice}
           </div>
         )}
@@ -153,13 +153,13 @@ export default function MissionsSystem() {
             <div
               key={mission.id}
               className={cn(
-                'bg-surface rounded-2xl border p-4 flex flex-col gap-3',
+                'bg-surface rounded-card border p-4 flex flex-col gap-3',
                 mission.completed && !mission.claimed ? 'border-ink border-[1.5px]' : 'border-line',
                 mission.claimed && 'opacity-60'
               )}
             >
               <div className="flex items-start gap-3">
-                <div className={cn('w-11 h-11 rounded-xl flex items-center justify-center shrink-0', mission.claimed ? 'bg-surface-soft text-ink-muted' : tier.tile)}>
+                <div className={cn('w-11 h-11 rounded-btn flex items-center justify-center shrink-0', mission.claimed ? 'bg-surface-soft text-ink-muted' : tier.tile)}>
                   {mission.claimed ? <CheckCircle2 className="w-5 h-5" aria-hidden="true" /> : <tier.Icon className="w-5 h-5" />}
                 </div>
                 <div className="flex-1 min-w-0">
@@ -187,7 +187,7 @@ export default function MissionsSystem() {
                     aria-valuemax={mission.target}
                     aria-valuenow={mission.progress}
                   >
-                    <div className={cn('h-full rounded-full transition-[width] duration-500', mission.completed ? 'bg-success' : 'bg-ink')} style={{ width: `${pct}%` }} />
+                    <div className={cn('h-full rounded-full transition-[width] duration-(--nx-reveal)', mission.completed ? 'bg-success' : 'bg-ink')} style={{ width: `${pct}%` }} />
                   </div>
                 </div>
               )}
@@ -203,7 +203,7 @@ export default function MissionsSystem() {
                     type="button"
                     onClick={() => handleClaim(mission)}
                     className={cn(
-                      'min-h-[44px] px-5 rounded-xl font-display font-bold text-[15px] transition-colors inline-flex items-center gap-1.5',
+                      'min-h-[44px] px-5 rounded-btn font-display font-bold text-[15px] transition-colors inline-flex items-center gap-1.5',
                       locked ? 'bg-surface border-[1.5px] border-ink text-ink hover:bg-accent-soft' : 'bg-ink text-white hover:bg-ink/85'
                     )}
                   >
@@ -219,7 +219,7 @@ export default function MissionsSystem() {
         })}
 
         {activeTab === 'weekly' && !hasPass && (
-          <div className="mt-4 rounded-2xl p-4 bg-violet-soft flex flex-col sm:flex-row sm:items-center gap-3">
+          <div className="mt-4 rounded-card p-4 bg-violet-soft flex flex-col sm:flex-row sm:items-center gap-3">
             <div className="flex-1">
               <h4 className="font-display text-[16px] font-bold text-ink">Forge pass</h4>
               <p className="text-[14px] text-ink mt-0.5">Adds the Full set mission (10 gems a day) for good.</p>
@@ -227,7 +227,7 @@ export default function MissionsSystem() {
             <button
               type="button"
               onClick={handleUnlockPass}
-              className="min-h-[44px] px-5 rounded-xl bg-ink text-white font-display font-bold text-[15px] hover:bg-ink/85 transition-colors"
+              className="min-h-[44px] px-5 rounded-btn bg-ink text-white font-display font-bold text-[15px] hover:bg-ink/85 transition-colors"
             >
               Unlock for {FORGE_PASS_CONFIG.costCoins.toLocaleString()} coins
             </button>

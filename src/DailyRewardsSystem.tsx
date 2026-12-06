@@ -4,7 +4,8 @@ import { Gift, Check, Gem, Coins, Info, Flame } from 'lucide-react';
 import { audio } from './AudioEngine';
 import { claimDailyLoginReward, getDailyStreakState } from './EconomyManager';
 import { clsx, type ClassValue } from 'clsx';
-import { twMerge } from 'tailwind-merge';
+import { twMerge } from './ui/cn';
+import { NX_DURATION, NX_EASE } from './designTokens';
 
 function cn(...inputs: ClassValue[]) {
   return twMerge(clsx(inputs));
@@ -60,7 +61,7 @@ export default function DailyRewardsSystem() {
   return (
     <div className="flex flex-col gap-5 p-4 sm:p-6 max-w-xl mx-auto w-full">
       {/* Streak + today's reward on the yellow stage */}
-      <section className="nx-stage rounded-[28px] p-4 sm:p-5" aria-labelledby="daily-title">
+      <section className="nx-stage rounded-board p-4 sm:p-5" aria-labelledby="daily-title">
         <div className="flex items-center justify-between gap-2 mb-3">
           <span className="inline-flex items-center gap-1.5 bg-surface text-ink text-[14px] font-semibold px-3 min-h-[32px] rounded-full">
             <Flame className="w-4 h-4" aria-hidden="true" />
@@ -71,7 +72,7 @@ export default function DailyRewardsSystem() {
           )}
         </div>
 
-        <div className="bg-surface rounded-2xl p-4 sm:p-5 nx-float">
+        <div className="bg-surface rounded-card p-4 sm:p-5 nx-float">
           <p className="text-[13px] font-semibold text-ink-muted">{state.claimedToday ? 'Claimed today' : "Today's reward"}</p>
           <h2 id="daily-title" className="font-display text-3xl font-black text-ink mt-1 flex items-center gap-2">
             <RewardIcon type={today.type} className={cn("w-7 h-7", today.type === "gems" ? "text-sky-ink" : "text-tangerine-ink")} />
@@ -83,7 +84,7 @@ export default function DailyRewardsSystem() {
             onClick={handleClaim}
             disabled={state.claimedToday}
             className={cn(
-              'mt-4 w-full min-h-[52px] rounded-xl font-display font-bold text-lg flex items-center justify-center gap-2 transition-colors duration-150',
+              'mt-4 w-full min-h-[52px] rounded-btn font-display font-bold text-lg flex items-center justify-center gap-2 transition-colors',
               state.claimedToday ? 'bg-surface-soft text-ink-muted border border-line cursor-default' : 'bg-ink text-white hover:bg-ink/85'
             )}
           >
@@ -111,7 +112,7 @@ export default function DailyRewardsSystem() {
                 key={day}
                 aria-label={`Day ${day}: ${reward.label}${done ? ', claimed' : isToday ? ', today' : ''}`}
                 className={cn(
-                  'relative rounded-xl border flex flex-col items-center justify-center text-center py-2 px-0 min-h-[76px]',
+                  'relative rounded-btn border flex flex-col items-center justify-center text-center py-2 px-0 min-h-[76px]',
                   done && 'bg-surface-soft border-line',
                   isToday && 'bg-accent border-ink border-2',
                   !done && !isToday && 'bg-surface border-line',
@@ -149,7 +150,7 @@ export default function DailyRewardsSystem() {
               initial={{ opacity: 0, height: 0 }}
               animate={{ opacity: 1, height: 'auto' }}
               exit={{ opacity: 0, height: 0 }}
-              transition={{ duration: 0.2 }}
+              transition={{ duration: NX_DURATION.press, ease: NX_EASE }}
               className="overflow-hidden text-[14px] text-ink leading-relaxed list-disc pl-5 space-y-1"
             >
               <li>Claim once a day. Each claim adds one day to your streak.</li>

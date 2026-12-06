@@ -16,7 +16,7 @@ const DocSection = ({ title, icon: Icon, children, color = "nx-cyan" }: {
   return (
     <section className="mb-12">
       <div className="flex items-center gap-3 mb-6">
-        <div className={`p-2 rounded-lg border ${colors[color]}`}>
+        <div className={`p-2 rounded-nx-sm border ${colors[color]}`}>
           <Icon className="w-5 h-5" />
         </div>
         <h2 className="text-2xl font-display font-bold text-ink tracking-tight">{title}</h2>
@@ -72,7 +72,7 @@ export default function GameDesignDocument() {
         </DocSection>
 
         <DocSection title="4. Unity Implementation Steps" icon={Gamepad} color="nx-cyan">
-          <div className="bg-surface-soft border border-line p-5 rounded-xl tabular-nums text-sm mb-4">
+          <div className="bg-surface-soft border border-line p-5 rounded-btn tabular-nums text-sm mb-4">
             <ol className="list-decimal pl-5 space-y-2 text-ink">
               <li>Create `Canvas_Settings` set to Sort Order 100 (always on top).</li>
               <li>Setup `SettingsManager` persistent singleton instantiated from a `Resources/Init` prefab.</li>
@@ -85,7 +85,7 @@ export default function GameDesignDocument() {
 
         <DocSection title="5. Scripts Structure" icon={Code} color="nx-magenta">
           <p>A modular structure preventing monolithic coupling:</p>
-          <pre className="p-4 bg-surface rounded-xl border border-line text-sm overflow-x-auto text-ink mt-2">
+          <pre className="p-4 bg-surface rounded-btn border border-line text-sm overflow-x-auto text-ink mt-2">
 {`Core/
  ├─ SettingsModel.cs      // Pure C# class mimicking JSON structure
  ├─ SettingsManager.cs    // Singleton MonoBehaviour, handles Disk I/O
@@ -139,7 +139,7 @@ Events/
         </DocSection>
 
         <DocSection title="11. QA Checklist" icon={ShieldAlert} color="nx-magenta">
-          <div className="bg-danger/10 border border-line p-5 rounded-xl tabular-nums text-sm">
+          <div className="bg-danger/10 border border-line p-5 rounded-btn tabular-nums text-sm">
             <ul className="space-y-2 text-ink">
               <li>[ ] Audio bounds check: Drag slider to 0, confirm absolute silence.</li>
               <li>[ ] Cold boot check: Set values, kill app entirely, restart, confirm values persist.</li>

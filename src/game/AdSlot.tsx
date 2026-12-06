@@ -41,7 +41,7 @@ export const AdSlot = ({ placement, atScreenEdge = true }: { placement: AdPlacem
       style={{ height: reserve ? (atScreenEdge ? `calc(${BANNER_HEIGHT}px + env(safe-area-inset-bottom, 0px))` : `${BANNER_HEIGHT}px`) : 0 }}
     >
       {reserve && isAdLayoutPreview() && (
-        <div className="w-[320px] max-w-full rounded-md border border-dashed border-line-strong bg-surface text-[13px] text-ink-muted flex items-center justify-center" style={{ height: BANNER_HEIGHT }}>
+        <div className="w-[320px] max-w-full rounded-nx-sm border border-dashed border-line-strong bg-surface text-[13px] text-ink-muted flex items-center justify-center" style={{ height: BANNER_HEIGHT }}>
           Ad space (layout preview)
         </div>
       )}
