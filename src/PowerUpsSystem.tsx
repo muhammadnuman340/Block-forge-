@@ -251,7 +251,7 @@ export default function PowerUpsSystem() {
                         <button
                             type="button"
                             onClick={() => handleBuyCharge(detailItem)}
-                            className="min-h-[44px] px-4 rounded-btn bg-ink text-white font-display font-bold text-[15px] flex items-center gap-1.5 hover:bg-ink/85 transition-colors"
+                            className="min-h-[44px] px-4 rounded-btn bg-ink text-on-ink font-display font-bold text-[15px] flex items-center gap-1.5 hover:bg-ink/85 transition-colors"
                         >
                             <Coins className="w-4 h-4 text-tangerine" aria-hidden="true" />
                             {cost} coins

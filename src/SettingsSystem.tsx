@@ -15,6 +15,9 @@ import { buildBackup, parseBackup, applyBackup, type BackupFile } from './backup
 import { ADS_ENABLED, isAdLayoutPreview } from './ads';
 import { AD_PARTNERS, getAdConsent, setAdConsent, type AdConsent } from './adConsent';
 import { NX_DURATION, NX_EASE } from './designTokens';
+import { APPEARANCE_LABELS, getAppearance, setAppearance, type Appearance } from './ui/appearance';
+
+const APPEARANCE_OPTIONS: Appearance[] = ['light', 'night', 'system'];
 
 function cn(...inputs: ClassValue[]) {
   return twMerge(clsx(inputs));
@@ -47,7 +50,7 @@ const Toggle = ({
     >
       <span
         className={cn(
-          "pointer-events-none inline-block h-[22px] w-[22px] mt-px ml-px transform rounded-full bg-surface border border-ink/20 transition ease-nx",
+          "nx-switch-knob pointer-events-none inline-block h-[22px] w-[22px] mt-px ml-px transform rounded-full bg-surface border border-ink/20 transition ease-nx",
           enabled ? "translate-x-5" : "translate-x-0"
         )}
       />
@@ -207,6 +210,7 @@ export default function SettingsSystem({ onClose }: { onClose?: () => void }) {
   };
 
   // State: Audio
+  const [appearance, setAppearanceState] = useState<Appearance>(getAppearance);
   const [masterVol, setMasterVol] = useState(() => getStoredNum('nx_opt_master', 100));
   const [sfx, setSfx] = useState(() => getStoredNum('nx_opt_sfx', 80));
   const [music, setMusic] = useState(() => getStoredNum('nx_opt_music', 60));
@@ -539,6 +543,18 @@ export default function SettingsSystem({ onClose }: { onClose?: () => void }) {
                 <section>
                   <h3 className="text-[13px] font-semibold text-ink-muted mb-2 ml-1">Display and theme</h3>
                   <div className="bg-surface rounded-card px-3 sm:px-4 py-1 border border-line">
+                    <SettingRow icon={Moon} title="Appearance" desc="Night uses dark screens and the dark board. Free, and saved on this device">
+                      <SegmentedControl
+                        ariaLabel="Appearance"
+                        options={APPEARANCE_OPTIONS.map(a => APPEARANCE_LABELS[a])}
+                        selected={APPEARANCE_LABELS[appearance]}
+                        onChange={(label: string) => {
+                          const next = APPEARANCE_OPTIONS.find(a => APPEARANCE_LABELS[a] === label) ?? 'light';
+                          setAppearanceState(next);
+                          setAppearance(next);
+                        }}
+                      />
+                    </SettingRow>
                     <SettingRow icon={Zap} title="Battery saver" desc="Fewer effects, to save battery">
                       <Toggle enabled={batterySaver} onChange={setBatterySaver} color="nx-magenta" />
                     </SettingRow>
@@ -694,7 +710,7 @@ export default function SettingsSystem({ onClose }: { onClose?: () => void }) {
                               if (applyBackup(localStorage, pendingRestore)) window.location.reload();
                               else { setPendingRestore(null); setRestoreError('The backup could not be saved on this device. Your progress was not changed.'); }
                             }}
-                            className="flex-1 min-h-[44px] rounded-btn bg-ink text-white font-bold hover:bg-ink/85"
+                            className="flex-1 min-h-[44px] rounded-btn bg-ink text-on-ink font-bold hover:bg-ink/85"
                           >
                             Restore
                           </button>
@@ -733,7 +749,7 @@ export default function SettingsSystem({ onClose }: { onClose?: () => void }) {
                         <p className="text-[14px] text-ink mt-1">Scores, coins, gems, power-ups and unlocks are deleted. This cannot be undone. Save a backup first if you may want it back.</p>
                         <div className="flex gap-2 mt-3">
                           <button type="button" autoFocus onClick={() => setConfirmReset(false)} className="flex-1 min-h-[44px] rounded-btn bg-surface border-[1.5px] border-ink font-bold text-ink hover:bg-surface-soft">Cancel</button>
-                          <button type="button" onClick={() => { setConfirmReset(false); resetLocalProgress(); }} className="flex-1 min-h-[44px] rounded-btn bg-danger text-white font-bold hover:bg-danger/85">Erase</button>
+                          <button type="button" onClick={() => { setConfirmReset(false); resetLocalProgress(); }} className="flex-1 min-h-[44px] rounded-btn bg-danger text-on-ink font-bold hover:bg-danger/85">Erase</button>
                         </div>
                       </div>
                     )}
@@ -856,7 +872,7 @@ export default function SettingsSystem({ onClose }: { onClose?: () => void }) {
                  </div>
                  
                  <div className="hidden md:block p-6 mt-auto border-t border-line">
-                     <button type="button" onClick={handleClose} className="w-full min-h-[52px] px-4 bg-ink text-white font-display font-bold rounded-btn hover:bg-ink/85 transition-colors">
+                     <button type="button" onClick={handleClose} className="w-full min-h-[52px] px-4 bg-ink text-on-ink font-display font-bold rounded-btn hover:bg-ink/85 transition-colors">
                          Done
                      </button>
                  </div>
@@ -959,7 +975,7 @@ export default function SettingsSystem({ onClose }: { onClose?: () => void }) {
                  
                  {/* Mobile floating close button */}
                  <div className="md:hidden absolute bottom-4 left-4 right-4 z-30">
-                     <button type="button" onClick={handleClose} className="w-full min-h-[52px] px-4 bg-ink text-white font-display font-bold text-base rounded-btn hover:bg-ink/85 transition-colors">
+                     <button type="button" onClick={handleClose} className="w-full min-h-[52px] px-4 bg-ink text-on-ink font-display font-bold text-base rounded-btn hover:bg-ink/85 transition-colors">
                          Done
                      </button>
                  </div>

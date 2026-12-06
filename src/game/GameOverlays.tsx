@@ -133,7 +133,7 @@ export const GameOverModal = React.memo((props: GameOverModalProps) => {
           animate={{ opacity: 1 }}
           exit={{ opacity: 0 }}
           transition={{ duration: NX_DURATION.ui, ease: NX_EASE }}
-          className="absolute inset-0 z-50 flex flex-col items-center bg-ink/40"
+          className="absolute inset-0 z-50 flex flex-col items-center bg-scrim/40"
         >
           <div className="flex-1 min-h-0 w-full flex flex-col items-center justify-center p-4 sm:p-6">
           <motion.div
@@ -242,7 +242,7 @@ export const GameOverModal = React.memo((props: GameOverModalProps) => {
                   <button
                     onClick={onNextCampaignStage}
                     type="button"
-                    className="w-full min-h-[52px] rounded-btn bg-ink hover:bg-ink/85 font-display font-bold text-white text-lg transition-colors flex items-center justify-center gap-2"
+                    className="w-full min-h-[52px] rounded-btn bg-ink hover:bg-ink/85 font-display font-bold text-on-ink text-lg transition-colors flex items-center justify-center gap-2"
                   >
                     <CheckCircle2 className="w-5 h-5" aria-hidden="true" />
                     Play next stage
@@ -252,7 +252,7 @@ export const GameOverModal = React.memo((props: GameOverModalProps) => {
                   <button
                     onClick={onNextPuzzleStage}
                     type="button"
-                    className="w-full min-h-[52px] rounded-btn bg-ink hover:bg-ink/85 font-display font-bold text-white text-lg transition-colors flex items-center justify-center gap-2"
+                    className="w-full min-h-[52px] rounded-btn bg-ink hover:bg-ink/85 font-display font-bold text-on-ink text-lg transition-colors flex items-center justify-center gap-2"
                   >
                     <CheckCircle2 className="w-5 h-5" aria-hidden="true" />
                     Next puzzle
@@ -261,7 +261,7 @@ export const GameOverModal = React.memo((props: GameOverModalProps) => {
                 {gameMode !== 'daily' ? (
                   <button
                     onClick={onRetry}
-                    className="w-full min-h-[52px] rounded-btn font-display font-bold text-white text-lg bg-ink hover:bg-ink/85 transition-colors flex items-center justify-center gap-2"
+                    className="w-full min-h-[52px] rounded-btn font-display font-bold text-on-ink text-lg bg-ink hover:bg-ink/85 transition-colors flex items-center justify-center gap-2"
                   >
                     <Repeat className="w-5 h-5" />
                     {gameMode === 'weekly'
@@ -366,7 +366,7 @@ export const PauseOverlayModal = React.memo((props: PauseOverlayModalProps) => {
           animate={{ opacity: 1 }}
           exit={{ opacity: 0 }}
           transition={{ duration: NX_DURATION.press, ease: NX_EASE }}
-          className="absolute inset-0 z-50 flex flex-col items-center justify-center p-6 bg-ink/40"
+          className="absolute inset-0 z-50 flex flex-col items-center justify-center p-6 bg-scrim/40"
         >
           {showRestartConfirm ? (
             <motion.div
@@ -408,7 +408,7 @@ export const PauseOverlayModal = React.memo((props: PauseOverlayModalProps) => {
                 </button>
                 <button
                   onClick={onConfirmRestart}
-                  className="flex-1 min-h-[48px] rounded-btn bg-ink hover:bg-ink/85 font-bold text-white transition-colors"
+                  className="flex-1 min-h-[48px] rounded-btn bg-ink hover:bg-ink/85 font-bold text-on-ink transition-colors"
                 >
                   {gameMode === 'puzzle' ? 'Reset' : 'Restart'}
                 </button>
@@ -457,7 +457,7 @@ export const PauseOverlayModal = React.memo((props: PauseOverlayModalProps) => {
               <div className="flex flex-col gap-2.5">
                 <button
                   onClick={onResume}
-                  className="w-full min-h-[52px] rounded-btn bg-ink hover:bg-ink/85 font-black text-white text-base transition-colors flex items-center justify-center gap-2"
+                  className="w-full min-h-[52px] rounded-btn bg-ink hover:bg-ink/85 font-black text-on-ink text-base transition-colors flex items-center justify-center gap-2"
                 >
                   <Play className="w-5 h-5 fill-current" aria-hidden="true" />
                   Resume

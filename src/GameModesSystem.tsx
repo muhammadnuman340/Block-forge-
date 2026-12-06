@@ -711,7 +711,7 @@ export default function GameModesSystem({ onPlayGame }: { onPlayGame?: (size: nu
                                                     puzzleStage === st
                                                         ? "bg-accent border-ink text-ink"
                                                         : done
-                                                            ? "bg-ink border-ink text-white"
+                                                            ? "bg-ink border-ink text-on-ink"
                                                             : open
                                                                 ? "bg-surface border-ink text-ink hover:bg-accent-soft"
                                                                 : "bg-surface-soft border-line text-ink-muted cursor-not-allowed"
@@ -805,7 +805,7 @@ export default function GameModesSystem({ onPlayGame }: { onPlayGame?: (size: nu
                                     audio.playTap();
                                     if (onPlayGame) onPlayGame(selectedGridSize, detailMode.id);
                                 }}
-                                className="w-full min-h-[56px] rounded-btn flex items-center justify-center gap-2 bg-ink text-white font-display hover:bg-ink/85 active:scale-[0.98] transition-[background-color,transform] disabled:bg-surface-soft disabled:text-ink-muted disabled:border disabled:border-line focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ink focus-visible:ring-offset-2"
+                                className="w-full min-h-[56px] rounded-btn flex items-center justify-center gap-2 bg-ink text-on-ink font-display hover:bg-ink/85 active:scale-[0.98] transition-[background-color,transform] disabled:bg-surface-soft disabled:text-ink-muted disabled:border disabled:border-line focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ink focus-visible:ring-offset-2"
                             >
                                 <Play className="w-5 h-5 fill-current" aria-hidden="true" />
                                 {detailMode.id === 'daily' && hasUsedDailyTry(getDailySeed()) ? (

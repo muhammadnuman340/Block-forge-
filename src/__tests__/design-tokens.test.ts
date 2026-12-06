@@ -23,9 +23,11 @@ test('Design tokens: core NumanX values are the ones the game is built on', () =
   assert.ok(MAP.length >= 25, 'token map should cover colour, radius, shadow, space, size and motion');
 });
 
-test('Design tokens: every generated token is defined exactly once in index.css', () => {
+test('Design tokens: every generated token is defined exactly once in the light (@theme) part of index.css', () => {
+  // Night UI and the signboard scope re-declare some colours later on purpose (design-night.test.ts).
+  const lightPart = css.slice(0, css.indexOf(':root[data-ui="night"]'));
   for (const [name] of MAP as [string, string][]) {
-    const count = css.split(`  ${name}:`).length - 1;
+    const count = lightPart.split(`  ${name}:`).length - 1;
     assert.equal(count, 1, `${name} should be defined once (found ${count})`);
   }
 });

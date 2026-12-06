@@ -156,9 +156,9 @@ export const TopHud = ({ gameMode, gridSize, onOpenSettings, activeTargetPowerUp
                                 >
                                     <div className={cn(
                                         "flex items-center gap-2 px-6 py-2 rounded-full border-2 text-ink font-display font-black tracking-tighter whitespace-nowrap",
-                                        comboCount >= 8 ? "bg-ink border-ink text-white text-3xl  animate-shake-intense" :
+                                        comboCount >= 8 ? "bg-ink border-ink text-on-ink text-3xl  animate-shake-intense" :
                                         comboCount >= 4 ? "bg-accent border-ink text-2xl" :
-                                        "bg-ink border-ink text-white text-xl"
+                                        "bg-ink border-ink text-on-ink text-xl"
                                     )}>
                                         {comboCount >= 8 ? (
                                             <>Unstoppable</>

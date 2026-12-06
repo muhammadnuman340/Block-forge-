@@ -171,7 +171,7 @@ export const HowToPlayModal = React.memo(({ isOpen, onClose }: { isOpen: boolean
           animate={{ opacity: 1 }}
           exit={{ opacity: 0 }}
           transition={{ duration: NX_DURATION.press, ease: NX_EASE }}
-          className="fixed inset-0 z-[300] bg-ink/40 flex items-end sm:items-center justify-center p-3 sm:p-6"
+          className="fixed inset-0 z-[300] bg-scrim/40 flex items-end sm:items-center justify-center p-3 sm:p-6"
           onPointerDown={e => e.stopPropagation()}
         >
           <motion.div
@@ -235,7 +235,7 @@ export const HowToPlayModal = React.memo(({ isOpen, onClose }: { isOpen: boolean
                 ref={primaryRef}
                 type="button"
                 onClick={() => (last ? onClose() : setStep(s => s + 1))}
-                className="flex-1 min-h-[52px] rounded-btn bg-ink text-white font-display font-bold text-base hover:bg-ink/85 transition-colors"
+                className="flex-1 min-h-[52px] rounded-btn bg-ink text-on-ink font-display font-bold text-base hover:bg-ink/85 transition-colors"
               >
                 {last ? 'Start playing' : 'Next'}
               </button>

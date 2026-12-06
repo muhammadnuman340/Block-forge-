@@ -20,7 +20,8 @@ import {
 } from './GameEngine';
 import { audio } from './AudioEngine';
 import { validateDailyReplayDetailed, ReplayAction } from './ReplayValidator';
-import { ALL_THEMES, type ThemeProps } from './ThemesSystem';
+import { ALL_THEMES, themeForUi, type ThemeProps } from './ThemesSystem';
+import { useNightUi } from './ui/appearance';
 import {
   getModeBestScore, updateModeBestScore, getCoins, setCoins, addCoins, addXp,
   getPowerUpCount, consumePowerUp, spendTickets,
@@ -183,7 +184,10 @@ export default function GameBoard({ onGoBack, onOpenSettings, gridSize = 8, game
     const [lastClearData, setLastClearData] = useState<{ rows: number[], cols: number[] }>({ rows: [], cols: [] });
     
     // Theme state
-    const [activeTheme, setActiveTheme] = useState<ThemeProps>(ALL_THEMES[0]);
+    const [chosenTheme, setActiveTheme] = useState<ThemeProps>(ALL_THEMES[0]);
+    // Night UI shows the default board as Night board (see themeForUi)
+    const nightUi = useNightUi();
+    const activeTheme = React.useMemo(() => themeForUi(chosenTheme, nightUi), [chosenTheme, nightUi]);
 
     useEffect(() => {
         const loadTheme = () => {
@@ -2546,17 +2550,17 @@ export default function GameBoard({ onGoBack, onOpenSettings, gridSize = 8, game
                 
                 {value === 7 && (
                     <div className="absolute inset-0 flex items-center justify-center pointer-events-none z-10">
-                        <span className="text-[11px] sm:text-[11px] font-black text-white bg-coral-ink px-1 rounded-cell border border-coral-ink leading-none">BOMB</span>
+                        <span className="text-[11px] sm:text-[11px] font-black text-on-ink bg-coral-ink px-1 rounded-cell border border-coral-ink leading-none">BOMB</span>
                     </div>
                 )}
                 {value === 8 && (
                     <div className="absolute inset-0 flex items-center justify-center pointer-events-none z-10">
-                        <span className="text-[11px] sm:text-[11px] font-black text-white bg-tangerine-ink px-1 rounded-cell border border-tangerine-ink leading-none">GOLD</span>
+                        <span className="text-[11px] sm:text-[11px] font-black text-on-ink bg-tangerine-ink px-1 rounded-cell border border-tangerine-ink leading-none">GOLD</span>
                     </div>
                 )}
                 {value === 9 && (
                     <div className="absolute inset-0 flex items-center justify-center pointer-events-none z-10">
-                        <span className="text-[11px] sm:text-[11px] font-black text-white bg-violet-ink px-1 rounded-cell border border-violet-ink leading-none">2×</span>
+                        <span className="text-[11px] sm:text-[11px] font-black text-on-ink bg-violet-ink px-1 rounded-cell border border-violet-ink leading-none">2×</span>
                     </div>
                 )}
                 {value === 99 && (
@@ -2797,6 +2801,8 @@ export default function GameBoard({ onGoBack, onOpenSettings, gridSize = 8, game
                                 "w-[min(100cqw,100cqh,420px)] lg:w-[min(100cqw,100cqh,464px)] shrink-0 aspect-square rounded-btn sm:rounded-card p-1.5 sm:p-3 relative group transition-[border-color,background-color] board-container",
                                 // The board panel always keeps the theme colour; only the edge changes with the action
                                 activeTheme.boardBg,
+                                // Light-board themes (no dark cell well) keep their light board in the night UI
+                                !activeTheme.cellWell && "nx-light-scope",
                                 overdrive.activeMovesLeft > 0 ? "border-[3px] border-accent" :
                                 comboCount >= 6 ? "border-[3px] border-ink" :
                                 comboCount >= 3 ? "border-2 border-ink" :
@@ -2878,7 +2884,7 @@ export default function GameBoard({ onGoBack, onOpenSettings, gridSize = 8, game
                                          )}
                                          title={`${pMeta?.title || slotId}: ${pMeta?.description || ''}`}
                                      >
-                                         <div className="absolute -top-1.5 -right-1.5 text-white text-[13px] font-black px-1.5 h-4 flex items-center justify-center rounded-full z-10 shadow bg-ink">
+                                         <div className="absolute -top-1.5 -right-1.5 text-on-ink text-[13px] font-black px-1.5 h-4 flex items-center justify-center rounded-full z-10 shadow bg-ink">
                                              {gameMode === 'zen' ? '∞' : count}
                                          </div>
                                          <IconComp className="w-5 h-5 group-hover:scale-110 transition-transform" />
@@ -2905,7 +2911,7 @@ export default function GameBoard({ onGoBack, onOpenSettings, gridSize = 8, game
                                  <Lightbulb className="w-5 h-5 text-ink opacity-90 group-hover:opacity-100 group-hover:scale-110 transition-all" />
                              )}
                              {gameMode === 'survival' ? (
-                                 <div className="absolute -top-1.5 -right-1.5 text-white text-[13px] font-black px-1.5 h-4 flex items-center justify-center rounded-nx-sm z-10 leading-none pt-0.5 bg-danger">-1k</div>
+                                 <div className="absolute -top-1.5 -right-1.5 text-on-ink text-[13px] font-black px-1.5 h-4 flex items-center justify-center rounded-nx-sm z-10 leading-none pt-0.5 bg-danger">-1k</div>
                              ) : (
                                  <div className="absolute -top-1.5 -right-1.5 bg-surface border border-ink text-ink text-[13px] font-black px-1 h-4 flex items-center justify-center rounded-nx-sm z-10 tracking-tighter">Hint</div>
                              )}
@@ -3071,9 +3077,9 @@ export default function GameBoard({ onGoBack, onOpenSettings, gridSize = 8, game
                                     {block.type !== 'standard' && (
                                         <span className={cn(
                                             "absolute -top-3 left-1/2 -translate-x-1/2 z-20 px-1.5 py-0.5 rounded-nx-sm text-[13px] font-black border shadow",
-                                            block.type === 'bomb' ? "bg-danger text-white border-danger" :
+                                            block.type === 'bomb' ? "bg-danger text-on-ink border-danger" :
                                             block.type === 'gold' ? "bg-accent text-ink border-line-strong" :
-                                            "bg-ink text-white border-ink"
+                                            "bg-ink text-on-ink border-ink"
                                         )}>
                                             {block.type === 'bomb' ? 'BOMB' : block.type === 'gold' ? 'GOLD' : '2×'}
                                         </span>

@@ -116,7 +116,7 @@ const PassView = () => {
                 <button
                   type="button"
                   onClick={() => handleUnlock('coins')}
-                  className="min-h-[48px] px-3 rounded-btn bg-ink text-white font-display font-bold text-[15px] hover:bg-ink/85 transition-colors"
+                  className="min-h-[48px] px-3 rounded-btn bg-ink text-on-ink font-display font-bold text-[15px] hover:bg-ink/85 transition-colors"
                 >
                   {FORGE_PASS_CONFIG.costCoins.toLocaleString()} coins
                 </button>

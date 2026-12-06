@@ -93,7 +93,7 @@ export default function DailyRewardsSystem() {
             disabled={state.claimedToday}
             className={cn(
               'mt-4 w-full min-h-[52px] rounded-btn font-display font-bold text-lg flex items-center justify-center gap-2 transition-colors',
-              state.claimedToday ? 'bg-surface-soft text-ink-muted border border-line cursor-default' : 'bg-ink text-white hover:bg-ink/85'
+              state.claimedToday ? 'bg-surface-soft text-ink-muted border border-line cursor-default' : 'bg-ink text-on-ink hover:bg-ink/85'
             )}
           >
             {state.claimedToday ? <Check className="w-5 h-5" aria-hidden="true" /> : <Gift className="w-5 h-5" aria-hidden="true" />}

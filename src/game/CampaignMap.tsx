@@ -52,7 +52,7 @@ export const CampaignMap = ({ selected, onSelect }: { selected: number; onSelect
                 className={[
                   'w-full aspect-square min-h-[44px] rounded-btn border flex flex-col items-center justify-center font-display font-extrabold text-base tabular-nums transition-colors',
                   isSelected ? 'bg-accent border-ink border-2 text-ink'
-                    : done ? 'bg-ink border-ink text-white hover:bg-ink/85'
+                    : done ? 'bg-ink border-ink text-on-ink hover:bg-ink/85'
                     : playable ? 'bg-surface border-ink border-2 text-ink hover:bg-accent-soft'
                     : 'bg-surface-soft border-line text-ink-muted cursor-not-allowed',
                 ].join(' ')}

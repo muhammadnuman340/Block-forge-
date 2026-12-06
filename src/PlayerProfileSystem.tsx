@@ -118,7 +118,7 @@ export default function PlayerProfileSystem() {
                  </div>
                  
                  {/* Level Badge */}
-                 <div className="absolute -bottom-2 sm:-bottom-3 left-1/2 -translate-x-1/2 px-3 py-0.5 sm:py-1 rounded-full border-2 border-surface text-[13px] font-black text-white bg-ink whitespace-nowrap">
+                 <div className="absolute -bottom-2 sm:-bottom-3 left-1/2 -translate-x-1/2 px-3 py-0.5 sm:py-1 rounded-full border-2 border-surface text-[13px] font-black text-on-ink bg-ink whitespace-nowrap">
                      Level {localStorage.getItem('nx_level') || '1'}
                  </div>
                  
@@ -149,7 +149,7 @@ export default function PlayerProfileSystem() {
                                  onKeyDown={(e) => { if (e.key === 'Escape') setIsEditingName(false); }}
                                  className="min-h-[44px] w-[12ch] px-3 rounded-btn border-[1.5px] border-line-strong bg-surface text-ink text-base font-semibold focus:border-ink"
                              />
-                             <button type="submit" className="min-h-[44px] px-4 rounded-btn bg-ink text-white font-display font-bold">Save</button>
+                             <button type="submit" className="min-h-[44px] px-4 rounded-btn bg-ink text-on-ink font-display font-bold">Save</button>
                          </form>
                      ) : (
                          <>
@@ -300,7 +300,7 @@ export default function PlayerProfileSystem() {
                         <button
                             type="button"
                             onClick={handleShareBest}
-                            className="w-full min-h-[52px] rounded-btn bg-ink text-white font-display font-bold flex items-center justify-center gap-2 hover:bg-ink/85 transition-colors"
+                            className="w-full min-h-[52px] rounded-btn bg-ink text-on-ink font-display font-bold flex items-center justify-center gap-2 hover:bg-ink/85 transition-colors"
                         >
                             Share best score ({highestScore.toLocaleString()})
                         </button>

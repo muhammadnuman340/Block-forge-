@@ -415,6 +415,16 @@ export const ALL_THEMES: ThemeProps[] = [
     }
 ];
 
+/**
+ * The board shown for a chosen theme. In the night UI the default "NumanX colour" board
+ * (a light board) shows as "Night board": the same six colours and patterns on a dark board.
+ * Every other theme is the player's choice and stays exactly as bought.
+ */
+export function themeForUi(theme: ThemeProps, nightUi: boolean): ThemeProps {
+    if (!nightUi || theme.id !== 'theme_default') return theme;
+    return ALL_THEMES.find(t => t.id === 'theme_night') ?? theme;
+}
+
 export function purchaseThemeById(themeId: string): { success: boolean; error?: string } {
     const detailTheme = ALL_THEMES.find(t => t.id === themeId);
     if (!detailTheme) {
@@ -554,12 +564,12 @@ export default function ThemesSystem() {
                         <CheckCircle2 className="w-5 h-5" aria-hidden="true" /> In use
                     </p>
                 ) : owned ? (
-                    <button type="button" onClick={() => handleEquip(detailTheme)} className="min-h-[52px] rounded-btn bg-ink text-white font-display font-bold text-[16px] hover:bg-ink/85 transition-colors">
+                    <button type="button" onClick={() => handleEquip(detailTheme)} className="min-h-[52px] rounded-btn bg-ink text-on-ink font-display font-bold text-[16px] hover:bg-ink/85 transition-colors">
                         Use this theme
                     </button>
                 ) : (
                     <>
-                        <button type="button" onClick={() => handlePurchase(detailTheme)} className="min-h-[52px] rounded-btn bg-ink text-white font-display font-bold text-[16px] hover:bg-ink/85 transition-colors flex items-center justify-center gap-2">
+                        <button type="button" onClick={() => handlePurchase(detailTheme)} className="min-h-[52px] rounded-btn bg-ink text-on-ink font-display font-bold text-[16px] hover:bg-ink/85 transition-colors flex items-center justify-center gap-2">
                             Buy for {(detailTheme.price ?? 0).toLocaleString()} {detailTheme.currencyType === 'gems' ? 'gems' : 'coins'}
                         </button>
                         <p className="text-[13px] text-ink-muted text-center tabular-nums">

@@ -72,7 +72,7 @@ const EventCard = ({
         type="button"
         disabled={disabled}
         onClick={onPlay}
-        className="min-h-[44px] px-5 rounded-btn bg-ink text-white font-display font-bold text-[15px] inline-flex items-center gap-1.5 hover:bg-ink/85 transition-colors disabled:bg-surface-soft disabled:text-ink-muted disabled:border disabled:border-line shrink-0"
+        className="min-h-[44px] px-5 rounded-btn bg-ink text-on-ink font-display font-bold text-[15px] inline-flex items-center gap-1.5 hover:bg-ink/85 transition-colors disabled:bg-surface-soft disabled:text-ink-muted disabled:border disabled:border-line shrink-0"
       >
         {!disabled && <Play className="w-4 h-4 fill-current" aria-hidden="true" />}
         {action}

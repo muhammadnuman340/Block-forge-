@@ -71,9 +71,6 @@ export default function App() {
 
   useEffect(() => {
     // Apply global CSS rules on boot based on settings + OS prefers-reduced-motion
-    const themeMode = localStorage.getItem("nx_opt_themeMode");
-    if (themeMode === "Light")
-      document.documentElement.classList.add("theme-light");
 
     const storedReduceMotion = localStorage.getItem("nx_opt_reduceMotion");
     const mediaQuery =

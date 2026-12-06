@@ -143,6 +143,22 @@ clear stays under the 100 ms start budget in GAME-PLAN; prices and timers never 
 4. Later, optional: seasonal UI skins from `heritage`, `fresh`, `blush` as Store items (UI only, never block
    colours that would hurt colour-blind patterns).
 
+**Phase D status (done, 6 Dec 2026), free setting as decided:**
+- Settings > Display > Appearance: Light / Night / Match system, saved on the device and applied before the first
+  paint. The status-bar colour follows the page colour.
+- Night surfaces are generated from `themes.luxe` in `design/numanx-tokens.json` (`night:start` block, kept in sync
+  by `npm run tokens`); yellow accent unchanged. New tokens: `page`, `on-ink`, `scrim`.
+- 42 `text-white` → `text-on-ink`, 5 `bg-ink/40` → `bg-scrim/40`. Signboard scope restores the light palette
+  inside yellow areas; a test checks those values equal the light tokens.
+- Default board pairs with Night board in night UI; light-board themes keep their light board; block outlines
+  stay black. Off switches in Settings get a visible knob at night.
+- Removed the dead `nx_opt_themeMode` code in `App.tsx` (it added a `theme-light` class nothing used).
+- Checks: axe-core 4.10 (WCAG 2.2 AA) **0 violations** on menu, game, Settings and Profile in light and night;
+  screenshots of menu, game modes, game, Settings, Store and Profile in night. `npm test`: 133 pass, 0 fail,
+  1 skipped (7 new night tests).
+- Not done: the night board (`#1b1d24`) is a cool grey next to the warm luxe page; a warmer Night board would
+  match better, but it is a block theme players already own, so I left its colours alone.
+
 ### Phase E: check and ship
 
 1. Playwright screenshots at 360×640, 390×844, 412×915 and 1280×800 for menu, game, game over, store,

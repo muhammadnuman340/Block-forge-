@@ -57,6 +57,24 @@ tuned durations but use `NX_EASE`. Use `cn` / `twMerge` from `src/ui/cn.ts`: pla
 know the token names. Tests reject Tailwind radius sizes (`rounded-xl` …), one-off radii and numeric
 `duration-*` classes.
 
+## Night UI (Settings > Display > Appearance)
+
+Light, Night or Match system, free for everyone (`src/ui/appearance.ts`, saved as `nx_opt_appearance`).
+Night sets `<html data-ui="night">` and swaps tokens only, the same way the design repo's themes work:
+
+- Surfaces and text come from the design repo's **luxe** theme (generated `night:start` block): page
+  `#12100d`, surface `#1d1a14`, soft `#1a1712`, line `#2b2721`, ink `#f3ede2`, muted `#b3aa9b`. The accent stays
+  signboard yellow `#ffc414`.
+- Game-only night values are hand-written next to it: secondary `-soft` / `-ink` pairs, success, danger,
+  line-strong, accent-soft. Every text pair passes 4.5:1 (`design-night.test.ts` computes them).
+- **Signboard scope:** inside `.nx-stage`, `.bg-accent`, a selected tab and `.nx-light-scope`, the light palette
+  comes back, so text on yellow stays black and white cards on the stage stay white.
+- Use `text-on-ink` (never `text-white`) on `bg-ink`, `bg-danger` and `bg-*-ink` fills, and `bg-scrim/40` behind
+  dialogs. Tests reject `text-white` and `bg-ink/40`.
+- Board: the default "NumanX colour" board shows as **Night board** (`themeForUi`). Other block themes stay as
+  bought; light-board themes keep their light board (`nx-light-scope`). Block tiles keep ink-black outlines.
+- The page background is dark at night whatever the theme's page colour; the theme still shows on the board.
+
 ## Signboard moments (src/ui/)
 
 | Piece | Use it for | Rules |

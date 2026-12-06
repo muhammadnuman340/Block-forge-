@@ -116,7 +116,7 @@ const BuyButton = ({ label, onClick, disabled }: { label: string; onClick: () =>
     type="button"
     onClick={onClick}
     disabled={disabled}
-    className="min-h-[44px] px-5 rounded-btn bg-ink text-white font-display font-bold text-[15px] hover:bg-ink/85 transition-colors disabled:bg-surface-soft disabled:text-ink-muted disabled:border disabled:border-line shrink-0"
+    className="min-h-[44px] px-5 rounded-btn bg-ink text-on-ink font-display font-bold text-[15px] hover:bg-ink/85 transition-colors disabled:bg-surface-soft disabled:text-ink-muted disabled:border disabled:border-line shrink-0"
   >
     {label}
   </button>
@@ -360,7 +360,7 @@ export default function PremiumShop() {
       </div>
 
       {pending && (
-        <div className="fixed inset-0 z-[100] flex items-end sm:items-center justify-center bg-ink/40 p-4" onClick={() => setPending(null)}>
+        <div className="fixed inset-0 z-[100] flex items-end sm:items-center justify-center bg-scrim/40 p-4" onClick={() => setPending(null)}>
           <div
             role="dialog"
             aria-modal="true"
@@ -391,7 +391,7 @@ export default function PremiumShop() {
                 ref={buyRef}
                 type="button"
                 onClick={confirm}
-                className="min-h-[48px] rounded-btn bg-ink text-white font-display font-bold text-[15px] hover:bg-ink/85 transition-colors"
+                className="min-h-[48px] rounded-btn bg-ink text-on-ink font-display font-bold text-[15px] hover:bg-ink/85 transition-colors"
               >
                 Buy
               </button>

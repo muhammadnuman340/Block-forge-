@@ -161,7 +161,7 @@ export const RightToolsPanel = ({
                                                 : "bg-surface-soft border border-line text-ink-muted opacity-50 cursor-not-allowed grayscale"
                                     )}
                                 >
-                                    <div className="absolute -top-1.5 -right-1.5 text-white text-[13px] font-black px-1.5 h-4 flex items-center justify-center rounded-full z-10 shadow bg-ink">
+                                    <div className="absolute -top-1.5 -right-1.5 text-on-ink text-[13px] font-black px-1.5 h-4 flex items-center justify-center rounded-full z-10 shadow bg-ink">
                                         {gameMode === 'zen' ? '∞' : count}
                                     </div>
                                     <IconComp className="w-5 h-5 group-hover:scale-110 transition-transform" />

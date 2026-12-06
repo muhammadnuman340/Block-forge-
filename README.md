@@ -15,7 +15,7 @@
   - **1-Cell Magnetic Snap & Tactical Hint Engine**: Sub-cell orthogonal snap guidance, live projected points preview, board occupancy telemetry, and best-move spotlighting.
   - **17 Power-Ups & Passive Perks**: Configurable 3-slot in-match Armory loadout, Undo snapshot rollback, Phoenix Save auto-revive, and passive economy/combo/revive perks.
 - **Full Progression & Customization**:
-  - Multiple board sizes (`6×6`, `8×8`, `10×10`), visual themes, daily login calendar, missions, achievements, player profile, and procedural Web Audio sound & haptic feedback.
+  - Multiple board sizes (`6×6`, `8×8`, `10×10`), Light / Night / Match system appearance (free), visual themes, daily login calendar, missions, achievements, player profile, and procedural Web Audio sound & haptic feedback.
   - Responsive mobile-first touch controls plus a 3-zone desktop Pro Arcade arena with full keyboard navigation (`1–3`, Arrow keys, `Enter`, `H`, `Esc`).
 - **Ad-Free & Offline-First**:
   - Zero ad SDKs, zero tracking, zero hidden backdoors, Service Worker offline caching, and Capacitor Android native packaging (`com.numanx.blockforge`).

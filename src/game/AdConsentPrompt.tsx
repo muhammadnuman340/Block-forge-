@@ -15,7 +15,7 @@ export const AdConsentPrompt = () => {
   if (!open) return null;
   const answer = (yes: boolean) => { setAdConsent(yes); setOpen(false); };
   return (
-    <div className="fixed inset-0 z-[400] bg-ink/40 flex items-end sm:items-center justify-center p-3 sm:p-6">
+    <div className="fixed inset-0 z-[400] bg-scrim/40 flex items-end sm:items-center justify-center p-3 sm:p-6">
       <div
         ref={dialog}
         tabIndex={-1}

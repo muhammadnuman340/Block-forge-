@@ -358,7 +358,7 @@ export default function AchievementsSystem() {
                       <button 
                           onClick={handleClaimAll}
                           type="button"
-                          className="min-h-[44px] px-4 bg-ink hover:bg-ink/85 text-white font-display font-bold text-[15px] rounded-btn transition-colors flex items-center gap-1.5 shrink-0 w-full sm:w-auto justify-center"
+                          className="min-h-[44px] px-4 bg-ink hover:bg-ink/85 text-on-ink font-display font-bold text-[15px] rounded-btn transition-colors flex items-center gap-1.5 shrink-0 w-full sm:w-auto justify-center"
                       >
                           <Sparkles className="w-4 h-4 flex-shrink-0" aria-hidden="true" />
                           Claim all rewards
@@ -535,7 +535,7 @@ export default function AchievementsSystem() {
                                   {isUnlocked ? (
                                       <button 
                                           onClick={() => handleClaim(ach.id)}
-                                          className="w-auto sm:w-full px-6 sm:px-0 py-2 sm:py-2.5 bg-ink hover:bg-ink text-white text-[13px] font-black rounded-btn transition-all active:scale-95 transform hover:-translate-y-0.5 hover:text-ink hover:text-white"
+                                          className="w-auto sm:w-full px-6 sm:px-0 py-2 sm:py-2.5 bg-ink hover:bg-ink text-on-ink text-[13px] font-black rounded-btn transition-all active:scale-95 transform hover:-translate-y-0.5 hover:text-ink hover:text-on-ink"
                                       >
                                           Claim
                                       </button>
