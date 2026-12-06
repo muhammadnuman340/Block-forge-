@@ -423,6 +423,67 @@ html.battery-saver .hint-cell-glow {
 .nx-tab:focus-visible { outline: 2px solid var(--color-ink); outline-offset: 2px; }
 .nx-tab svg { width: 16px; height: 16px; flex-shrink: 0; }
 
+/* Sliding selected-tab pill (src/ui/TabIndicator.tsx). Until it has measured, tabs use their own
+   selected style above; once the bar has data-sliding, the pill draws it and slides between tabs. */
+.nx-tabbar { position: relative; }
+.nx-tab { position: relative; z-index: 1; }
+.nx-tab-indicator {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 0;
+  border-radius: var(--radius-pill);
+  background: var(--color-accent);
+  border: 1.5px solid var(--color-ink);
+  pointer-events: none;
+  opacity: 0;
+}
+.nx-tabbar[data-sliding] > .nx-tab-indicator {
+  opacity: 1;
+  transition: transform var(--nx-ui) var(--ease-nx), width var(--nx-ui) var(--ease-nx);
+}
+.nx-tabbar[data-sliding] > .nx-tab[aria-pressed="true"],
+.nx-tabbar[data-sliding] > .nx-tab[aria-selected="true"] {
+  background: transparent;
+  border-color: transparent;
+}
+
+/* Highlighter behind one key phrase (the design repo's .mark). --mark is yellow on white;
+   on the yellow stage use .nx-mark-on-stage, which sweeps white. Two or three per page at most. */
+@keyframes nx-mark {
+  from { background-size: 0% 42%; }
+  to { background-size: 100% 42%; }
+}
+.nx-mark {
+  --mark: var(--color-accent);
+  background-image: linear-gradient(var(--mark), var(--mark));
+  background-repeat: no-repeat;
+  background-position: 0 88%;
+  background-size: 100% 42%;
+  -webkit-box-decoration-break: clone;
+  box-decoration-break: clone;
+  padding-inline: 2px;
+  animation: nx-mark var(--nx-mask) var(--ease-nx) both;
+  animation-delay: var(--nx-ui);
+}
+.nx-mark-on-stage { --mark: var(--color-surface); }
+
+/* Poster number (src/ui/PosterScore.tsx): fills its card, the game's take on --text-poster. */
+.nx-poster-card { container-type: inline-size; }
+.nx-poster-number {
+  font-size: clamp(56px, 24cqi, 96px);
+  letter-spacing: -0.035em;
+}
+@media (max-height: 700px) {
+  .nx-poster-number { font-size: clamp(44px, 18cqi, 64px); }
+}
+
+/* Less motion: no waiting on entrance delays (the duration rules above already stop the animation) */
+html.reduce-motion .nx-mark, html.battery-saver .nx-mark { animation-delay: 0s !important; }
+@media (prefers-reduced-motion: reduce) {
+  .nx-mark { animation-delay: 0s !important; }
+}
+
 /* Settings search: hide sections with no matching rows, and the empty message when there are matches */
 .settings-search section:not(:has([data-setting-row])) { display: none; }
 .settings-search:has([data-setting-row]) .settings-noresults { display: none; }

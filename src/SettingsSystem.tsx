@@ -817,7 +817,7 @@ export default function SettingsSystem({ onClose }: { onClose?: () => void }) {
                             {showSaving && (
                                 <motion.span 
                                 initial={{ opacity: 0, scale: 0.5 }} animate={{ opacity: 1, scale: 1 }} exit={{ opacity: 0 }}
-                                className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded border border-line bg-success/10 text-success text-[13px] tabular-nums font-medium"
+                                className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded-nx-sm border border-line bg-success/10 text-success text-[13px] tabular-nums font-medium"
                                 >
                                 <Check className="w-2.5 h-2.5" /> Saved
                                 </motion.span>

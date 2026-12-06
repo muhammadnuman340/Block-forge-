@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { motion, AnimatePresence } from 'motion/react';
+import { motion, AnimatePresence, cubicBezier } from 'motion/react';
 import { ArrowLeftRight, Flame, Lock, Zap } from 'lucide-react';
 import { clsx, type ClassValue } from 'clsx';
 import { twMerge } from '../ui/cn';
@@ -145,6 +145,9 @@ export const ClearShine = React.memo(({ r, c, gridSize }: { r?: number; c?: numb
   );
 });
 
+// Poster callouts: one easing per keyframe segment (in, hold, out) so the times below hold the chip on screen
+const POSTER_EASE = cubicBezier(...NX_EASE);
+
 // Floating callouts overlay layer
 export const FloatingCalloutsLayer = React.memo(
   ({
@@ -166,19 +169,32 @@ export const FloatingCalloutsLayer = React.memo(
             scale: [0.45, 1.25, 1.05, 0.85],
           }}
           exit={{ opacity: 0, scale: 0 }}
-          transition={{ duration: 0.9, ease: 'circOut' }}
+          transition={
+            t.poster
+              ? // Poster: in fast, hold so the big line can be read, then out
+                { duration: 1.3, times: [0, 0.15, 0.8, 1], ease: [POSTER_EASE, 'linear', POSTER_EASE] }
+              : { duration: 0.9, ease: 'circOut' }
+          }
           onAnimationComplete={() => onRemove(t.id)}
           className={cn(
             // Callout chip: Archivo 900 on yellow with an ink outline (errors: white chip, red outline)
             'fixed pointer-events-none z-[200] font-display font-black text-lg sm:text-2xl text-center floating-text whitespace-pre-line',
             'px-3 py-1 rounded-btn border-2 leading-tight',
+            t.poster && 'px-5 py-3 rounded-card max-w-[calc(100vw-24px)]',
             /text-danger/.test(t.color || '') ? 'bg-surface border-danger' : 'bg-accent border-ink',
             t.color,
             /text-danger/.test(t.color || '') ? '' : 'text-ink'
           )}
           style={{ translateX: '-50%', translateY: '-50%' }}
         >
-          {t.text}
+          {t.poster ? (
+            <>
+              <span className="block text-[min(var(--text-poster),11vw)] leading-[0.95] tracking-[-0.035em]">{t.text.split('\n')[0]}</span>
+              {t.text.includes('\n') && <span className="block mt-1">{t.text.split('\n').slice(1).join('\n')}</span>}
+            </>
+          ) : (
+            t.text
+          )}
         </motion.div>
       ))}
     </AnimatePresence>
@@ -289,7 +305,7 @@ export const HoldSlotWidget = React.memo(
               : 'bg-accent-soft border-[1.5px] border-ink hover:bg-accent text-ink cursor-pointer'
         )}
       >
-        <div className="absolute -top-1.5 -left-1.5 bg-surface border border-line-strong text-ink text-[13px] tabular-nums font-black px-1 h-4 flex items-center justify-center rounded tracking-tighter">
+        <div className="absolute -top-1.5 -left-1.5 bg-surface border border-line-strong text-ink text-[13px] tabular-nums font-black px-1 h-4 flex items-center justify-center rounded-nx-sm tracking-tighter">
           Hold
         </div>
         {heldBlock ? (

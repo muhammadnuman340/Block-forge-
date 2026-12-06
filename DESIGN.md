@@ -57,6 +57,20 @@ tuned durations but use `NX_EASE`. Use `cn` / `twMerge` from `src/ui/cn.ts`: pla
 know the token names. Tests reject Tailwind radius sizes (`rounded-xl` …), one-off radii and numeric
 `duration-*` classes.
 
+## Signboard moments (src/ui/)
+
+| Piece | Use it for | Rules |
+| --- | --- | --- |
+| `PosterScore` | Game over on a win: new best, stage cleared, puzzle solved, daily done | One per screen. White card, 2px ink edge, `shadow-sign`, number fills the card (`.nx-poster-number`) |
+| `CountUp` | Scores and stats appearing: game over, Profile stats, the reward just claimed | Stats and rewards only, never prices or timers. Screen readers get the final number at once |
+| `TabIndicator` | First child of every `.nx-tabbar` | The yellow pill slides between tabs (`--nx-ui`); a test checks every tab bar has one |
+| `useFirstOpen` | Lists that stagger in (Game modes, Achievements) | First open per session only; `NX_DURATION.ui` + `nxStagger`, capped at 6 |
+| `.nx-mark` | One key phrase: the menu tagline (`.nx-mark-on-stage`, white on yellow), each How to play step | Two or three per screen at most |
+| Poster callout (`poster: true`) | A full board clear, a new rank badge | Centred, big first line capped at `min(--text-poster, 11vw)` so it fits a 360px phone; in fast, held, out in 1.3s |
+
+All of them respect Reduce motion, Battery saver and the system setting (`src/ui/motionPrefs.ts`).
+Nothing new loops or pulses, and nothing runs while a piece is being dragged.
+
 ## Tokens
 
 All colours, fonts and shadows are Tailwind theme tokens in `src/index.css`:

@@ -7,6 +7,7 @@ import { audio } from './AudioEngine';
 import { getCoins, getGems, getEffectiveShopPrice, spendCoins, spendGems } from './EconomyManager';
 import { clsx, type ClassValue } from 'clsx';
 import { twMerge } from './ui/cn';
+import { TabIndicator } from './ui/TabIndicator';
 
 function cn(...inputs: ClassValue[]) {
     return twMerge(clsx(inputs));
@@ -574,6 +575,7 @@ export default function ThemesSystem() {
         <div className="flex flex-col gap-4 p-4">
             <p className="text-[14px] text-ink-muted">Change how the blocks and board look. The rules stay the same.</p>
             <div className="nx-tabbar" role="group" aria-label="Filter themes">
+              <TabIndicator />
                 {CATEGORY_LABEL.filter(c => c.id === 'all' || ALL_THEMES.some(t => t.category === c.id)).map(c => (
                     <button key={c.id} type="button" aria-pressed={activeCategory === c.id} onClick={() => { audio.playTap(); setActiveCategory(c.id); }} className="nx-tab">
                         {c.label}

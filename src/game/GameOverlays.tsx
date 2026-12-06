@@ -20,7 +20,8 @@ import {
 } from 'lucide-react';
 import { clsx, type ClassValue } from 'clsx';
 import { twMerge } from '../ui/cn';
-import { AnimatedCounter } from './GameVfx';
+import { CountUp } from '../ui/CountUp';
+import { PosterScore } from '../ui/PosterScore';
 import { getRankTier, getTacticalCoachFeedback, type MatchStats } from './GameTypes';
 import { BLITZ_DURATION_SECONDS, isCountdownMode, PUZZLE_COUNT } from '../GameEngine';
 import { AdSlot } from './AdSlot';
@@ -92,6 +93,12 @@ export const GameOverModal = React.memo((props: GameOverModalProps) => {
   // A failed puzzle or stage is not a moment to celebrate, even if the score is a record.
   const failedGoal = (gameMode === 'puzzle' && puzzleStatus !== 'solved') || ((gameMode === 'level' || gameMode === 'campaign') && !campaignWon);
   const showNewBest = Boolean(stats.isNewBest) && !failedGoal;
+  // Win moments get the poster score (one per screen); a plain game over keeps the quiet layout.
+  const isWinMoment =
+    showNewBest ||
+    ((gameMode === 'level' || gameMode === 'campaign') && campaignWon) ||
+    (gameMode === 'puzzle' && puzzleStatus === 'solved') ||
+    gameMode === 'daily';
   const playedSeconds = isCountdownMode(gameMode) ? Math.max(0, BLITZ_DURATION_SECONDS - sessionTime) : sessionTime;
   const canContinue = continuesUsed < maxContinuesAllowed && !['daily', 'puzzle', 'hardcore'].includes(gameMode) && !timeUp && !campaignWon;
 
@@ -140,11 +147,6 @@ export const GameOverModal = React.memo((props: GameOverModalProps) => {
             transition={{ type: 'spring', stiffness: 420, damping: 28 }}
             className="w-full max-w-sm bg-surface border border-line rounded-panel p-6 [@media(max-height:700px)]:p-5 relative overflow-hidden focus:outline-none max-h-full overflow-y-auto thin-scrollbar"
           >
-            {showNewBest && (
-              <div className="nx-stage -mx-6 -mt-6 mb-5 px-6 pt-6 pb-5 [@media(max-height:700px)]:-mx-5 [@media(max-height:700px)]:-mt-5 [@media(max-height:700px)]:mb-3 [@media(max-height:700px)]:pt-3 [@media(max-height:700px)]:pb-3 rounded-t-panel flex items-center justify-center">
-                <span className="bg-surface text-ink font-display font-extrabold text-base px-3 py-1 rounded-btn border-2 border-ink">New best</span>
-              </div>
-            )}
 
             <div className="relative z-10 flex flex-col items-center">
               <h2 id="game-over-title" className="text-[28px] leading-tight font-black font-display text-ink mb-1 text-center">
@@ -180,10 +182,17 @@ export const GameOverModal = React.memo((props: GameOverModalProps) => {
 
               {/* Score */}
               <div className="w-full flex flex-col items-center mb-4">
-                <span className="text-ink-muted text-[13px] font-semibold">Score</span>
-                <span className="text-6xl [@media(max-height:700px)]:text-5xl font-black font-display tracking-tight tabular-nums text-ink leading-none mt-1">
-                  <AnimatedCounter value={score} />
-                </span>
+                {isWinMoment ? (
+                  <PosterScore label={showNewBest ? 'New best' : 'Score'} value={score} />
+                ) : (
+                  <>
+                    <span className="text-ink-muted text-[13px] font-semibold">Score</span>
+                    <CountUp
+                      value={score}
+                      className="text-6xl [@media(max-height:700px)]:text-5xl font-black font-display tracking-tight text-ink leading-none mt-1"
+                    />
+                  </>
+                )}
                 {gameMode !== 'puzzle' && <div className="mt-3 flex items-center gap-2 text-[14px] text-ink">
                   <span className="px-2.5 min-h-[26px] inline-flex items-center rounded-full border border-line font-semibold">{rankName}</span>
                   <span className="text-ink-muted">Best <span className="text-ink font-semibold tabular-nums">{bestScore.toLocaleString()}</span></span>

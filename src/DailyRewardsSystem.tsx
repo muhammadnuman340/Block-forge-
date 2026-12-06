@@ -6,6 +6,7 @@ import { claimDailyLoginReward, getDailyStreakState } from './EconomyManager';
 import { clsx, type ClassValue } from 'clsx';
 import { twMerge } from './ui/cn';
 import { NX_DURATION, NX_EASE } from './designTokens';
+import { CountUp } from './ui/CountUp';
 
 function cn(...inputs: ClassValue[]) {
   return twMerge(clsx(inputs));
@@ -76,7 +77,14 @@ export default function DailyRewardsSystem() {
           <p className="text-[13px] font-semibold text-ink-muted">{state.claimedToday ? 'Claimed today' : "Today's reward"}</p>
           <h2 id="daily-title" className="font-display text-3xl font-black text-ink mt-1 flex items-center gap-2">
             <RewardIcon type={today.type} className={cn("w-7 h-7", today.type === "gems" ? "text-sky-ink" : "text-tangerine-ink")} />
-            {today.label}
+            {justClaimed && /^[\d,]+ /.test(today.label) ? (
+              // Just claimed: the amount counts up once (NumanX count-up; stats and rewards, never prices)
+              <span>
+                <CountUp value={today.amount} /> {today.label.replace(/^[\d,]+ /, '')}
+              </span>
+            ) : (
+              today.label
+            )}
           </h2>
 
           <button

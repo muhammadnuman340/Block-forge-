@@ -5,6 +5,7 @@ import { getBestScore, getModeBestScore, subscribeToEconomyUpdates } from './Eco
 import { getRecentGames, HISTORY_MAX } from './lifetimeStats';
 import { RANK_TIERS, getRankProgress } from './game/GameTypes';
 import { ALL_MODES } from './GameModesSystem';
+import { TabIndicator } from './ui/TabIndicator';
 
 // Ranks: your own records, all real and kept on this device. There is no online leaderboard,
 // so no other players are shown (the old screen listed invented rivals, guilds and countries).
@@ -34,6 +35,7 @@ export default function LeaderboardSystem() {
       <p className="text-[14px] text-ink-muted">Your own records on this device. The game is offline, so there is no online leaderboard.</p>
 
       <div className="nx-tabbar" role="group" aria-label="Ranks views">
+        <TabIndicator />
         {tabs.map(t => (
           <button key={t.id} type="button" aria-pressed={tab === t.id} onClick={() => { audio.playTap(); setTab(t.id); }} className="nx-tab">
             <t.Icon aria-hidden="true" />
@@ -73,6 +75,7 @@ export default function LeaderboardSystem() {
       {tab === 'modes' && (
         <section aria-label="Best score in each mode" className="flex flex-col gap-3">
           <div className="nx-tabbar" role="group" aria-label="Board size">
+            <TabIndicator />
             {SIZES.map(s => (
               <button key={s} type="button" aria-pressed={size === s} onClick={() => { audio.playTap(); setSize(s); }} className="nx-tab">
                 {s}×{s}

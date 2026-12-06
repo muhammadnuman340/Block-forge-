@@ -29,7 +29,8 @@ import { createPuzzleDefinition, PUZZLE_COUNT } from './GameEngine';
 import { getRecentGames } from './lifetimeStats';
 import { clsx, type ClassValue } from 'clsx';
 import { twMerge } from './ui/cn';
-import { NX_DURATION, NX_EASE } from './designTokens';
+import { NX_DURATION, NX_EASE, nxStagger } from './designTokens';
+import { useFirstOpen } from './ui/Reveal';
 
 function cn(...inputs: ClassValue[]) {
   return twMerge(clsx(inputs));
@@ -401,6 +402,8 @@ export default function GameModesSystem({ onPlayGame }: { onPlayGame?: (size: nu
     const [campaignStage, setCampaignStageState] = useState<number>(() => getCampaignStage());
     const [puzzleStage, setPuzzleStageState] = useState<number>(() => getPuzzleStage());
     const [eventTokens, setEventTokensState] = useState<number>(() => getEventTokens());
+    // Cards stagger in the first time the screen opens this session, then appear at once
+    const firstOpen = useFirstOpen('game-modes');
     const [reduceMotion, setReduceMotion] = useState<boolean>(() => {
         if (typeof localStorage === 'undefined') return false;
         return (
@@ -502,7 +505,7 @@ export default function GameModesSystem({ onPlayGame }: { onPlayGame?: (size: nu
                                             <Clock className="w-3 h-3" /> {detailMode.playTime}
                                         </span>
                                     )}
-                                    <div className="flex items-center gap-1 text-[13px] font-bold text-ink bg-surface-soft px-2.5 py-1 rounded border border-line">
+                                    <div className="flex items-center gap-1 text-[13px] font-bold text-ink bg-surface-soft px-2.5 py-1 rounded-nx-sm border border-line">
                                         <span className="mr-1">Difficulty</span>
                                         <div className="flex gap-0.5">
                                             {[1,2,3,4,5].map(d => (
@@ -762,7 +765,7 @@ export default function GameModesSystem({ onPlayGame }: { onPlayGame?: (size: nu
                                 {!detailMode.entryCost || detailMode.entryCost.type === 'free' ? (
                                     <span className="text-[13px] font-bold text-ink">Free</span>
                                 ) : (
-                                    <div className="flex items-center gap-1.5 px-2 py-0.5 rounded bg-surface-soft border border-line">
+                                    <div className="flex items-center gap-1.5 px-2 py-0.5 rounded-nx-sm bg-surface-soft border border-line">
                                         <span className="text-[13px] font-bold text-ink">{detailMode.entryCost.amount}</span>
                                         {detailMode.entryCost.type === 'coins' ? <Coins className="w-3.5 h-3.5 text-ink" /> : <Ticket className="w-3.5 h-3.5 text-ink" />}
                                     </div>
@@ -830,18 +833,13 @@ export default function GameModesSystem({ onPlayGame }: { onPlayGame?: (size: nu
             role="button"
             tabIndex={0}
             aria-label={`${mode.title} (${getCategoryTitle(mode.category)}) — ${mode.description}`}
-            initial={reduceMotion ? false : { opacity: 0, y: 12 }}
+            initial={reduceMotion || !firstOpen ? false : { opacity: 0, y: 12 }}
             animate={{ opacity: 1, y: 0 }}
             exit={reduceMotion ? { opacity: 0 } : { opacity: 0, scale: 0.97 }}
             transition={
                 reduceMotion
                     ? { duration: 0 }
-                    : {
-                          delay: idx * 0.04,
-                          type: 'spring',
-                          stiffness: 220,
-                          damping: 22,
-                      }
+                    : { duration: NX_DURATION.ui, ease: NX_EASE, delay: nxStagger(idx) }
             }
             whileHover={
                 reduceMotion
@@ -893,7 +891,7 @@ export default function GameModesSystem({ onPlayGame }: { onPlayGame?: (size: nu
                 <div className="flex flex-wrap items-center gap-2 sm:gap-2.5 mt-auto">
                     
                     {(
-                        <div className="flex items-center gap-1 text-[13px] font-bold text-ink-muted bg-surface-soft px-2 py-1 rounded border border-line" title={`Difficulty: ${mode.difficulty}/5`}>
+                        <div className="flex items-center gap-1 text-[13px] font-bold text-ink-muted bg-surface-soft px-2 py-1 rounded-nx-sm border border-line" title={`Difficulty: ${mode.difficulty}/5`}>
                             <span className="sr-only">Difficulty {mode.difficulty} of 5</span>
                             <div className="flex gap-0.5">
                                 {[1, 2, 3, 4, 5].map(d => (
@@ -904,13 +902,13 @@ export default function GameModesSystem({ onPlayGame }: { onPlayGame?: (size: nu
                     )}
 
                     {mode.entryCost && mode.entryCost.type !== 'free' && (
-                        <div className="flex items-center gap-1 text-[13px] font-bold text-ink bg-accent-soft px-2 py-1 rounded border border-line">
+                        <div className="flex items-center gap-1 text-[13px] font-bold text-ink bg-accent-soft px-2 py-1 rounded-nx-sm border border-line">
                             {mode.entryCost.type === 'coins' ? <Coins className="w-3.5 h-3.5" /> : <Ticket className="w-3.5 h-3.5" />}
                             {mode.entryCost.amount}
                         </div>
                     )}
                     {mode.tags?.map(tag => (
-                        <span key={tag} className="text-[13px] font-bold text-ink-muted border border-line bg-surface-soft px-2 py-1 rounded">
+                        <span key={tag} className="text-[13px] font-bold text-ink-muted border border-line bg-surface-soft px-2 py-1 rounded-nx-sm">
                             {tag}
                         </span>
                     ))}

@@ -113,6 +113,24 @@ reduced-motion and battery-saver fallbacks and a test:
 Rules for this phase: one poster moment per screen; nothing animates during a drag; total feedback for a
 clear stays under the 100 ms start budget in GAME-PLAN; prices and timers never animate.
 
+**Phase C status (done, 6 Dec 2026):**
+- `PosterScore` on game over for wins (new best, stage cleared, puzzle solved, daily). It replaces the separate
+  yellow "New best" strip, so there is still one yellow moment on the screen. Fits 360×640 with no scrolling in the
+  panel (checked: 598 of 598 px; Play again bottom at 460 of 640).
+- `CountUp` (motion's `animate` on `NX_EASE`, 800ms): game over score, three Profile stats, the daily reward just
+  claimed. Final value is in an `sr-only` copy.
+- `TabIndicator` in all 8 tab bars (Profile, Store, Themes, Power-ups, Achievements, Missions, Ranks ×2). Measured
+  check: pill moves to the selected tab's exact left and width (262px / 115px for Matches).
+- Game modes and Achievements stagger in on first open only (`useFirstOpen`), on `NX_DURATION.ui` + 70ms.
+- `.nx-mark` highlighter: menu tagline (white on the stage) and one phrase in each of 3 How to play steps.
+- Board clear and new rank are poster callouts: centred, poster-size first line, held about 1s. Normal
+  callouts unchanged.
+- Remaining plain `rounded` (Tailwind 4px) classes moved to `rounded-nx-sm` (tags, badges) or `rounded-cell`
+  (BOMB / GOLD / 2× in-cell badges); the scale test now catches bare `rounded` too.
+- Dropped on purpose: **CardFan** (fanned cards hide the text players need to choose a mode on a phone) and
+  **FloatBadge** (a floating loop breaks the DESIGN.md "no pulsing" rule).
+- Tests: `src/__tests__/design-moments.test.tsx` (7). `npm test`: 126 pass, 0 fail, 1 skipped.
+
 ### Phase D: themes the NumanX way
 
 1. Move UI colours behind CSS variables on `:root` (Tailwind 4 `@theme` already emits them), then add

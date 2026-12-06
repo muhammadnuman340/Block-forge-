@@ -16,6 +16,8 @@ import AchievementsSystem, { rehydrateAchievements } from './AchievementsSystem'
 import ThemesSystem from './ThemesSystem';
 import { clsx, type ClassValue } from 'clsx';
 import { twMerge } from './ui/cn';
+import { TabIndicator } from './ui/TabIndicator';
+import { CountUp } from './ui/CountUp';
 
 function cn(...inputs: ClassValue[]) {
   return twMerge(clsx(inputs));
@@ -161,7 +163,7 @@ export default function PlayerProfileSystem() {
                              </button>
                          </>
                      )}
-                     <span className="px-1.5 py-0.5 text-[13px] tabular-nums font-bold bg-surface-soft border border-line-strong rounded text-ink">
+                     <span className="px-1.5 py-0.5 text-[13px] tabular-nums font-bold bg-surface-soft border border-line-strong rounded-nx-sm text-ink">
                          Local
                      </span>
                  </div>
@@ -172,6 +174,7 @@ export default function PlayerProfileSystem() {
       {/* Tabs */}
       <div className="px-4 py-3 bg-surface border-b border-line shrink-0">
           <div className="nx-tabbar">
+            <TabIndicator />
               {[
                   { id: 'stats', label: 'Stats', icon: Zap },
                   { id: 'achievements', label: 'Achievements', icon: Award },
@@ -225,10 +228,10 @@ export default function PlayerProfileSystem() {
 
                     {/* Stats Grid */}
                     <div className="grid grid-cols-2 sm:grid-cols-3 gap-3">
-                        <StatCard icon={Award} title="Best score" value={highestScore.toLocaleString()} tile="bg-accent text-ink" />
-                        <StatCard icon={Hexagon} title="Games played" value={lifetime.gamesPlayed.toLocaleString()} tile="bg-sky-soft text-sky-ink" />
+                        <StatCard icon={Award} title="Best score" value={<CountUp value={highestScore} />} tile="bg-accent text-ink" />
+                        <StatCard icon={Hexagon} title="Games played" value={<CountUp value={lifetime.gamesPlayed} />} tile="bg-sky-soft text-sky-ink" />
                         <StatCard icon={Zap} title="Best combo" value={lifetime.bestCombo > 0 ? `×${lifetime.bestCombo}` : '—'} tile="bg-coral-soft text-coral-ink" />
-                        <StatCard icon={LayoutGrid} title="Lines cleared" value={lifetime.linesCleared.toLocaleString()} tile="bg-mint-soft text-mint-ink" />
+                        <StatCard icon={LayoutGrid} title="Lines cleared" value={<CountUp value={lifetime.linesCleared} />} tile="bg-mint-soft text-mint-ink" />
                         <StatCard icon={Star} title="Level" value={String(getLevel())} tile="bg-violet-soft text-violet-ink" />
                         <StatCard icon={Clock} title="Time played" value={formatPlayTime(lifetime.secondsPlayed)} tile="bg-tangerine-soft text-tangerine-ink" />
                     </div>
@@ -270,7 +273,7 @@ export default function PlayerProfileSystem() {
                                     <div className="min-w-0">
                                         <div className="text-[15px] font-semibold text-ink flex items-center gap-2">
                                             {MODE_LABELS[g.mode] ?? g.mode}, {g.gridSize}×{g.gridSize}
-                                            {g.isNewBest && <span className="text-[13px] font-bold bg-accent text-ink px-1.5 rounded border border-ink">Best</span>}
+                                            {g.isNewBest && <span className="text-[13px] font-bold bg-accent text-ink px-1.5 rounded-nx-sm border border-ink">Best</span>}
                                         </div>
                                         <div className="text-[13px] text-ink-muted">
                                             {formatWhen(g.at)}, {g.linesCleared} {g.linesCleared === 1 ? 'line' : 'lines'}{g.maxCombo > 1 ? `, combo ×${g.maxCombo}` : ''}, {formatPlayTime(g.seconds)}

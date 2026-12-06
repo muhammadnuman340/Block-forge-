@@ -71,7 +71,10 @@ function uiFiles(): { rel: string; text: string }[] {
 test('Design scale: corners use the NumanX radius tokens, not Tailwind sizes or one-off values', () => {
   // Allowed: rounded-{nx-sm,cell,btn,card,panel,board,pill}, rounded-full, rounded-none, rounded-[inherit].
   const bad = /(?<![\w-])rounded(?:-[trblse]{1,2})?-(?:xs|sm|md|lg|xl|2xl|3xl|4xl|\[\d[^\]]*\])(?![\w-])/g;
-  const offenders = uiFiles().flatMap(({ rel, text }) => (text.match(bad) ?? []).map((m) => `${rel}: ${m}`));
+  const bare = /(?<=[\s"'`])rounded(?=[\s"'`])/g; // plain `rounded` (Tailwind's 4px)
+  const offenders = uiFiles().flatMap(({ rel, text }) =>
+    [...(text.match(bad) ?? []), ...(text.match(bare) ?? [])].map((m) => `${rel}: ${m}`)
+  );
   assert.deepEqual(offenders, [], `Use rounded-btn / card / panel / board / nx-sm / cell:\n${offenders.join('\n')}`);
 });
 

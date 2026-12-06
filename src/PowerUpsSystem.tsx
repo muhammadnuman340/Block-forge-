@@ -19,6 +19,7 @@ import {
 } from './EconomyManager';
 import { clsx, type ClassValue } from 'clsx';
 import { twMerge } from './ui/cn';
+import { TabIndicator } from './ui/TabIndicator';
 
 function cn(...inputs: ClassValue[]) {
     return twMerge(clsx(inputs));
@@ -301,6 +302,7 @@ export default function PowerUpsSystem() {
             </section>
 
             <div className="nx-tabbar" role="group" aria-label="Filter power-ups">
+              <TabIndicator />
                 {(Object.keys(CATEGORY_LABEL) as (PowerUpCategory | 'all')[]).map(cat => (
                     <button key={cat} type="button" aria-pressed={activeTab === cat} onClick={() => { audio.playTap(); setActiveTab(cat); }} className="nx-tab">
                         {CATEGORY_LABEL[cat]}

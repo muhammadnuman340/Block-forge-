@@ -68,10 +68,10 @@ export const LeftStatusPanel = React.memo(({
                 <Keyboard className="w-3.5 h-3.5 text-ink" /> Keyboard
             </div>
             <div className="grid grid-cols-2 gap-y-1.5 gap-x-2 text-[13px] tabular-nums text-ink">
-                <span><kbd className="px-1 py-0.5 rounded bg-surface-soft text-ink">1-3</kbd> Pick</span>
-                <span><kbd className="px-1 py-0.5 rounded bg-surface-soft text-ink">H</kbd> Hold</span>
-                <span><kbd className="px-1 py-0.5 rounded bg-surface-soft text-ink">←↑↓→</kbd> Aim</span>
-                <span><kbd className="px-1 py-0.5 rounded bg-surface-soft text-ink">↵</kbd> Place</span>
+                <span><kbd className="px-1 py-0.5 rounded-nx-sm bg-surface-soft text-ink">1-3</kbd> Pick</span>
+                <span><kbd className="px-1 py-0.5 rounded-nx-sm bg-surface-soft text-ink">H</kbd> Hold</span>
+                <span><kbd className="px-1 py-0.5 rounded-nx-sm bg-surface-soft text-ink">←↑↓→</kbd> Aim</span>
+                <span><kbd className="px-1 py-0.5 rounded-nx-sm bg-surface-soft text-ink">↵</kbd> Place</span>
             </div>
         </div>
     </aside>

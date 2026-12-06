@@ -12,6 +12,10 @@ import { getLifetimeStats } from './lifetimeStats';
 import { ALL_THEMES } from './ThemesSystem';
 import { clsx, type ClassValue } from 'clsx';
 import { twMerge } from './ui/cn';
+import { TabIndicator } from './ui/TabIndicator';
+import { NX_DURATION, NX_EASE, nxStagger } from './designTokens';
+import { useFirstOpen } from './ui/Reveal';
+import { prefersLessMotion } from './ui/motionPrefs';
 
 function cn(...inputs: ClassValue[]) {
   return twMerge(clsx(inputs));
@@ -189,6 +193,8 @@ export default function AchievementsSystem() {
     }
   }, [achievements]);
 
+  // Grid staggers in the first time it opens this session (NumanX reveal), then appears at once
+  const revealOnOpen = useFirstOpen('achievements') && !prefersLessMotion();
   const [claimingId, setClaimingId] = useState<string | null>(null);
   const [searchQuery, setSearchQuery] = useState('');
 
@@ -301,7 +307,7 @@ export default function AchievementsSystem() {
                  <div className="absolute inset-0 bg-surface-soft rounded-card" />
                  <div className="w-full h-full border border-line rounded-btn bg-surface flex items-center justify-center relative">
                      <Medal className="w-8 h-8 sm:w-10 sm:h-10 text-ink" />
-                     <div className="absolute -bottom-3 bg-surface py-0.5 px-2 rounded font-black max-w-[120%] truncate">
+                     <div className="absolute -bottom-3 bg-surface py-0.5 px-2 rounded-nx-sm font-black max-w-[120%] truncate">
                          <span className={cn("text-[13px]", prestigeInfo.color)}>
                              {prestigeInfo.title}
                          </span>
@@ -362,6 +368,7 @@ export default function AchievementsSystem() {
           </div>
           
           <div className="nx-tabbar w-full pb-1">
+            <TabIndicator />
               {[
                   { id: 'all', label: 'All' },
                   { id: 'near', label: 'Almost done' },
@@ -405,10 +412,10 @@ export default function AchievementsSystem() {
                       <motion.div 
                           key={ach.id}
                           layout
-                          initial={{ opacity: 0, y: 10, scale: 0.98 }}
+                          initial={revealOnOpen ? { opacity: 0, y: 12 } : false}
                           animate={{ opacity: 1, y: 0, scale: 1 }}
                           exit={{ opacity: 0, scale: 0.95 }}
-                          transition={{ delay: Math.min(idx * 0.03, 0.3) }}
+                          transition={{ duration: NX_DURATION.ui, ease: NX_EASE, delay: revealOnOpen ? nxStagger(idx) : 0 }}
                           className={cn(
                               "relative overflow-hidden rounded-card border p-3 sm:p-4 transition-all flex flex-col sm:flex-row gap-3 sm:gap-4",
                               isClaimed ? "bg-surface-soft border-line hover:bg-surface-soft" :
@@ -450,7 +457,7 @@ export default function AchievementsSystem() {
                                   )}
                               </div>
                               <div className="flex flex-col sm:items-center">
-                                  <span className={cn("text-[13px] font-black px-1.5 py-0.5 rounded border", getTierColor(ach.tier), isClaimed && "grayscale-[30%]")}>
+                                  <span className={cn("text-[13px] font-black px-1.5 py-0.5 rounded-nx-sm border", getTierColor(ach.tier), isClaimed && "grayscale-[30%]")}>
                                       {ach.tier}
                                   </span>
                                   <div className="flex flex-col sm:items-center mt-0.5">

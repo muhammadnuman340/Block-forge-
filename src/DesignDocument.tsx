@@ -132,9 +132,9 @@ Events/
         <DocSection title="10. Future Upgrade Path" icon={FileText} color="nx-cyan">
           <p>The system is built on scalable principles (JSON serialization over limited `PlayerPrefs`). Future expansions include:</p>
           <div className="flex gap-2 flex-wrap mt-3">
-            <span className="px-3 py-1 bg-surface-soft border border-line rounded text-[13px] text-ink-muted">Cloud Save Integration (Google/Apple)</span>
-            <span className="px-3 py-1 bg-surface-soft border border-line rounded text-[13px] text-ink-muted">Custom UI Themes (Unlockables)</span>
-            <span className="px-3 py-1 bg-surface-soft border border-line rounded text-[13px] text-ink-muted">Detailed Gameplay Metrics toggle</span>
+            <span className="px-3 py-1 bg-surface-soft border border-line rounded-nx-sm text-[13px] text-ink-muted">Cloud Save Integration (Google/Apple)</span>
+            <span className="px-3 py-1 bg-surface-soft border border-line rounded-nx-sm text-[13px] text-ink-muted">Custom UI Themes (Unlockables)</span>
+            <span className="px-3 py-1 bg-surface-soft border border-line rounded-nx-sm text-[13px] text-ink-muted">Detailed Gameplay Metrics toggle</span>
           </div>
         </DocSection>
 

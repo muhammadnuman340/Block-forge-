@@ -386,7 +386,7 @@ export default function MainMenuUltra({ onOpenSettings, onPlayGame }: MainMenuPr
                      Block Forge
                   </h1>
                   <p className="mt-2 text-[15px] text-ink max-w-[34ch]">
-                     Place pieces on the board. Fill a row or column to clear it.
+                     Place pieces on the board. <mark className="nx-mark nx-mark-on-stage bg-transparent text-ink">Fill a row or column</mark> to clear it.
                   </p>
                   <span className="mt-3 inline-flex items-center bg-surface text-ink text-[13px] font-medium px-3 min-h-[28px] rounded-full">
                      {rankProgress.tier}, {rankProgress.nextLabel}

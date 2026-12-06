@@ -97,20 +97,36 @@ const BadgeArt = () => (
   </svg>
 );
 
-const STEPS = [
+/** Body text with its one key phrase on the NumanX highlighter (`.nx-mark`). */
+function MarkedBody({ body, mark }: { body: string; mark?: string }) {
+  const at = mark ? body.indexOf(mark) : -1;
+  if (!mark || at < 0) return <>{body}</>;
+  return (
+    <>
+      {body.slice(0, at)}
+      <mark className="nx-mark bg-transparent text-ink">{mark}</mark>
+      {body.slice(at + mark.length)}
+    </>
+  );
+}
+
+const STEPS: { title: string; body: string; mark?: string; Art: React.ComponentType }[] = [
   {
     title: 'Drag a piece onto the board',
     body: 'Pick any of the three pieces at the bottom and drop it on empty squares. Pieces can’t be rotated.',
+    mark: 'drop it on empty squares',
     Art: DragArt,
   },
   {
     title: 'Fill a row or column to clear it',
     body: 'A full row or column clears and scores points. Clear several at once, or keep clearing on every move, for bigger combos.',
+    mark: 'clears and scores points',
     Art: ClearArt,
   },
   {
     title: 'The game ends when nothing fits',
     body: 'When none of your pieces fit, the game is over. Keep space open and plan your next pieces.',
+    mark: 'Keep space open',
     Art: NoFitArt,
   },
   {
@@ -145,7 +161,7 @@ export const HowToPlayModal = React.memo(({ isOpen, onClose }: { isOpen: boolean
   }, [isOpen, onClose]);
 
   const last = step === STEPS.length - 1;
-  const { title, body, Art } = STEPS[step];
+  const { title, body, mark, Art } = STEPS[step];
 
   return (
     <AnimatePresence>
@@ -189,7 +205,7 @@ export const HowToPlayModal = React.memo(({ isOpen, onClose }: { isOpen: boolean
             </div>
 
             <h2 id={titleId} className="font-display text-[22px] font-extrabold text-ink leading-tight">{title}</h2>
-            <p className="mt-2 text-[15px] leading-relaxed text-ink">{body}</p>
+            <p key={step} className="mt-2 text-[15px] leading-relaxed text-ink"><MarkedBody body={body} mark={mark} /></p>
 
             <div className="mt-5 flex items-center gap-2" aria-hidden="true">
               {STEPS.map((_, i) => (

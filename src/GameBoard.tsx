@@ -87,7 +87,7 @@ export default function GameBoard({ onGoBack, onOpenSettings, gridSize = 8, game
     const [pressure, setPressure] = useState<number>(0); // 0 to 100 for Survival
     const [lastActionTime, setLastActionTime] = useState<number>(Date.now());
     const [turnsPlayed, setTurnsPlayed] = useState<number>(0);
-    const [floatingTexts, setFloatingTexts] = useState<{ id: number, text: string, x: number, y: number, color: string }[]>([]);
+    const [floatingTexts, setFloatingTexts] = useState<FloatingCallout[]>([]);
     const [boardScale, setBoardScale] = useState(1);
     const [history, setHistory] = useState<UndoSnapshot<ReplayAction> | null>(null);
     const [lastPlaced, setLastPlaced] = useState<{r: number, c: number}[]>([]);
@@ -299,7 +299,8 @@ export default function GameBoard({ onGoBack, onOpenSettings, gridSize = 8, game
                 text: `${currentRank} badge`, 
                 x: window.innerWidth / 2, 
                 y: window.innerHeight / 2, 
-                color: 'text-ink font-black text-4xl sm:text-6xl'
+                color: 'text-ink',
+                poster: true
             }]);
             
             audio.playReward(); // Huge audio and haptic fanfare
@@ -1126,8 +1127,12 @@ export default function GameBoard({ onGoBack, onOpenSettings, gridSize = 8, game
                     if (settings.comboPopups && popText) {
                         const dropX = dragPosRef.current.x || dragPos.x;
                         const dropY = dragPosRef.current.y || dragPos.y;
-                        setFloatingTexts(prev => [...prev, { id, text: popText, x: dropX, y: dropY, color: popColor }]);
-                        setTimeout(() => setFloatingTexts(prev => prev.filter(t => t.id !== id)), 750);
+                        // A full board clear is the one in-play signboard moment (set where msg is built above)
+                        const poster = popText.startsWith('Board clear');
+                        setFloatingTexts(prev => [...prev, poster
+                            ? { id, text: popText, x: window.innerWidth / 2, y: window.innerHeight / 2, color: popColor, poster }
+                            : { id, text: popText, x: dropX, y: dropY, color: popColor }]);
+                        setTimeout(() => setFloatingTexts(prev => prev.filter(t => t.id !== id)), poster ? 1350 : 750);
                     }
 
                     // Remove from tray
@@ -2541,17 +2546,17 @@ export default function GameBoard({ onGoBack, onOpenSettings, gridSize = 8, game
                 
                 {value === 7 && (
                     <div className="absolute inset-0 flex items-center justify-center pointer-events-none z-10">
-                        <span className="text-[11px] sm:text-[11px] font-black text-white bg-coral-ink px-1 rounded border border-coral-ink leading-none">BOMB</span>
+                        <span className="text-[11px] sm:text-[11px] font-black text-white bg-coral-ink px-1 rounded-cell border border-coral-ink leading-none">BOMB</span>
                     </div>
                 )}
                 {value === 8 && (
                     <div className="absolute inset-0 flex items-center justify-center pointer-events-none z-10">
-                        <span className="text-[11px] sm:text-[11px] font-black text-white bg-tangerine-ink px-1 rounded border border-tangerine-ink leading-none">GOLD</span>
+                        <span className="text-[11px] sm:text-[11px] font-black text-white bg-tangerine-ink px-1 rounded-cell border border-tangerine-ink leading-none">GOLD</span>
                     </div>
                 )}
                 {value === 9 && (
                     <div className="absolute inset-0 flex items-center justify-center pointer-events-none z-10">
-                        <span className="text-[11px] sm:text-[11px] font-black text-white bg-violet-ink px-1 rounded border border-violet-ink leading-none">2×</span>
+                        <span className="text-[11px] sm:text-[11px] font-black text-white bg-violet-ink px-1 rounded-cell border border-violet-ink leading-none">2×</span>
                     </div>
                 )}
                 {value === 99 && (
@@ -2900,9 +2905,9 @@ export default function GameBoard({ onGoBack, onOpenSettings, gridSize = 8, game
                                  <Lightbulb className="w-5 h-5 text-ink opacity-90 group-hover:opacity-100 group-hover:scale-110 transition-all" />
                              )}
                              {gameMode === 'survival' ? (
-                                 <div className="absolute -top-1.5 -right-1.5 text-white text-[13px] font-black px-1.5 h-4 flex items-center justify-center rounded z-10 leading-none pt-0.5 bg-danger">-1k</div>
+                                 <div className="absolute -top-1.5 -right-1.5 text-white text-[13px] font-black px-1.5 h-4 flex items-center justify-center rounded-nx-sm z-10 leading-none pt-0.5 bg-danger">-1k</div>
                              ) : (
-                                 <div className="absolute -top-1.5 -right-1.5 bg-surface border border-ink text-ink text-[13px] font-black px-1 h-4 flex items-center justify-center rounded z-10 tracking-tighter">Hint</div>
+                                 <div className="absolute -top-1.5 -right-1.5 bg-surface border border-ink text-ink text-[13px] font-black px-1 h-4 flex items-center justify-center rounded-nx-sm z-10 tracking-tighter">Hint</div>
                              )}
                              <div className="absolute inset-0 rounded-card pointer-events-none" />
                          </button>
@@ -2936,7 +2941,7 @@ export default function GameBoard({ onGoBack, onOpenSettings, gridSize = 8, game
                                                       : 'Line ready to clear'}
                                           </span>
                                           {hoverPreviewPoints !== null && (
-                                              <span className="ml-1 px-1.5 py-0.5 rounded bg-accent-soft border border-ink text-ink tabular-nums text-[13px] tabular-nums">
+                                              <span className="ml-1 px-1.5 py-0.5 rounded-nx-sm bg-accent-soft border border-ink text-ink tabular-nums text-[13px] tabular-nums">
                                                   +{hoverPreviewPoints}
                                               </span>
                                           )}
@@ -2974,7 +2979,7 @@ export default function GameBoard({ onGoBack, onOpenSettings, gridSize = 8, game
                               );
                           })()}
                           <div className={cn(
-                              "flex items-center gap-1.5 px-2 py-0.5 rounded border text-[13px] tabular-nums font-bold tabular-nums",
+                              "flex items-center gap-1.5 px-2 py-0.5 rounded-nx-sm border text-[13px] tabular-nums font-bold tabular-nums",
                               boardTelemetry.occupancyPct >= 85
                                   ? "bg-danger/10 border-line text-danger"
                                   : boardTelemetry.occupancyPct >= 68
@@ -3065,7 +3070,7 @@ export default function GameBoard({ onGoBack, onOpenSettings, gridSize = 8, game
                                 >
                                     {block.type !== 'standard' && (
                                         <span className={cn(
-                                            "absolute -top-3 left-1/2 -translate-x-1/2 z-20 px-1.5 py-0.5 rounded text-[13px] font-black border shadow",
+                                            "absolute -top-3 left-1/2 -translate-x-1/2 z-20 px-1.5 py-0.5 rounded-nx-sm text-[13px] font-black border shadow",
                                             block.type === 'bomb' ? "bg-danger text-white border-danger" :
                                             block.type === 'gold' ? "bg-accent text-ink border-line-strong" :
                                             "bg-ink text-white border-ink"

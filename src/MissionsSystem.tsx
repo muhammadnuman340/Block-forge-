@@ -13,6 +13,7 @@ import {
   type Mission,
   type MissionTier,
 } from './dailyMissions';
+import { TabIndicator } from './ui/TabIndicator';
 
 export { claimMissionReward } from './dailyMissions';
 export type { Mission } from './dailyMissions';
@@ -128,6 +129,7 @@ export default function MissionsSystem() {
       {/* Tabs */}
       <div className="px-4 py-3 border-b border-line shrink-0 bg-surface z-20 sticky top-0">
         <div className="nx-tabbar">
+          <TabIndicator />
           <button type="button" aria-pressed={activeTab === 'daily'} onClick={() => { audio.playMenuHover(); setActiveTab('daily'); }} className="nx-tab">
             Daily
           </button>

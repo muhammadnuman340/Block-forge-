@@ -24,6 +24,7 @@ import {
   type BuyResult,
   type StoreItem,
 } from './storeCatalog';
+import { TabIndicator } from './ui/TabIndicator';
 
 // Real-money items (coin packs, bundles, remove ads) are not built yet. They need Google Play
 // billing, so they will be added together with it at publish time, and this switch turned on.
@@ -324,6 +325,7 @@ export default function PremiumShop() {
           })}
         </ul>
         <div className="nx-tabbar">
+          <TabIndicator />
           {tabs.map(tab => (
             <button
               key={tab.id}
