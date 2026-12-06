@@ -6,7 +6,7 @@ import { ANDROID_APP_CONFIG } from '../AndroidReadiness';
 
 const ROOT_DIR = path.resolve(process.cwd());
 
-test('Phase 9.1: Native Capacitor Android project exists and is synchronized with production web assets', () => {
+test('Phase 9.1: Native Capacitor Android project exists and is synchronized with production web assets', (t) => {
   const androidDir = path.join(ROOT_DIR, 'android');
   assert.equal(fs.existsSync(androidDir), true, 'android/ directory must exist');
 
@@ -29,7 +29,13 @@ test('Phase 9.1: Native Capacitor Android project exists and is synchronized wit
   assert.equal(fs.existsSync(path.join(syncedPublicDir, 'pwa-192x192.png')), true, 'Synced pwa-192x192.png must exist');
   assert.equal(fs.existsSync(path.join(syncedPublicDir, 'pwa-512x512.png')), true, 'Synced pwa-512x512.png must exist');
 
+  // The compiled bundle is git-ignored, so it only exists after `npm run android:sync`.
+  // Release checks (`npm run test:release`) set REQUIRE_ANDROID_SYNC=1 and require it.
   const syncedAssetsDir = path.join(syncedPublicDir, 'assets');
+  if (!fs.existsSync(syncedAssetsDir) && process.env.REQUIRE_ANDROID_SYNC !== '1') {
+    t.skip('compiled bundle not synced; run npm run android:sync (required by npm run test:release)');
+    return;
+  }
   assert.equal(fs.existsSync(syncedAssetsDir), true, 'Synced assets/ bundle directory must exist');
   const assetFiles = fs.readdirSync(syncedAssetsDir);
   assert.ok(assetFiles.some((f) => f.endsWith('.js')), 'Synced assets/ must include compiled JS bundle');

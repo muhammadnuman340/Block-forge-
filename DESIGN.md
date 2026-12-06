@@ -1,8 +1,40 @@
 # Block Forge design (NumanX system)
 
 Block Forge uses the NumanX design system: white, calm, black type, one yellow.
-The full system lives in the NumanX Experiments repo (`DESIGN.md`, `design/numanx-tokens.css`).
-This file only records how it applies to this game.
+The full system lives in [Numanx-design-](https://github.com/muhammadnuman340/Numanx-design-)
+(`tokens/tokens.json` is the source of truth). This file only records how it applies to this game.
+The upgrade plan is in [docs/DESIGN-SYSTEM-PLAN.md](docs/DESIGN-SYSTEM-PLAN.md).
+
+## Syncing tokens from the design repo
+
+`design/numanx-tokens.json` is a copy of the design repo's `tokens/tokens.json` (a copy, so the game
+builds offline). `scripts/sync-tokens.mjs` writes it into the block between `tokens:start` and
+`tokens:end` in `src/index.css`. Never edit that block by hand.
+
+```bash
+npm run tokens                                   # regenerate from the copy
+npm run tokens -- ../Numanx-design-/tokens/tokens.json   # pull in a newer tokens.json first
+npm run tokens:check                             # fails if index.css is out of date
+```
+
+`npm test` fails if the block is out of date, or if any `.ts`/`.tsx` file other than
+`ThemesSystem.tsx` (block colours are game content) and `game/scoreCard.ts` (canvas fallbacks)
+contains a hex colour.
+
+| Game token (Tailwind) | Design repo token | Value |
+| --- | --- | --- |
+| `accent` / `accent-strong` / `accent-ink` | `color.sign` / `signDark` / `signInk` | #ffc414 / #e6a800 / #111111 |
+| `surface` / `surface-soft` | `color.surface` / `soft` | #ffffff / #fafaf8 |
+| `ink` / `ink-muted` / `line` | `color.ink` / `muted` / `line` | #111111 / #5c5c5c / #ececea |
+| `rounded-nx-sm` / `btn` / `card` / `panel` / `board` / `pill` | `radius.*` | 6 / 12 / 18 / 22 / 28 / 999 px |
+| `shadow-float` / `shadow-sign` | `shadow.float` / `sign` | soft float / 8px yellow offset |
+| `p-s1` … `p-s8` (any spacing utility) | `space.s1` … `s8` | 4 – 72 px |
+| `text-poster` | `size.poster` | clamp(48px, 9vw, 128px) |
+| `ease-nx`, `var(--nx-press / ui / reveal / mask / stagger)` | `motion.*` | curve, 180 / 280 / 550 / 800 / 70 ms |
+
+Names avoid Tailwind's own defaults (`rounded-sm`, `ease-out`) so a sync never silently changes an
+existing class. Game-only tokens below (`line-strong`, `accent-soft`, stage, success, danger,
+secondary families, legacy `nx-*`) stay hand-written in `src/index.css`.
 
 ## Tokens
 

@@ -1,0 +1,203 @@
+{
+  "color": {
+    "sign": {
+      "value": "#ffc414",
+      "note": "Signboard yellow: the brand ground"
+    },
+    "signInk": {
+      "value": "#111111",
+      "note": "Text on yellow"
+    },
+    "bg": {
+      "value": "#ffffff"
+    },
+    "ink": {
+      "value": "#111111",
+      "note": "Primary text and borders"
+    },
+    "muted": {
+      "value": "#5c5c5c",
+      "note": "Secondary text"
+    },
+    "line": {
+      "value": "#ececea",
+      "note": "Hairlines and card borders"
+    },
+    "soft": {
+      "value": "#fafaf8",
+      "note": "Alternate band background"
+    },
+    "wa": {
+      "value": "#157a3f",
+      "note": "WhatsApp green: used only on the action. White label 5.4:1 (v1.1; was #1faa59 at 3.0:1)"
+    },
+    "waDark": {
+      "value": "#106233",
+      "note": "Action hover"
+    },
+    "red": {
+      "value": "#e5372b",
+      "note": "Focus ring and alerts"
+    },
+    "signDark": {
+      "value": "#e6a800",
+      "note": "Deeper yellow: borders and hover on yellow"
+    },
+    "surface": {
+      "value": "#ffffff",
+      "note": "Cards, forms and bars on a band"
+    },
+    "deep": {
+      "value": "#111111",
+      "note": "Dark band background (defaults to ink)"
+    },
+    "onDeep": {
+      "value": "#ffffff",
+      "note": "Text on dark bands"
+    }
+  },
+  "font": {
+    "display": {
+      "value": "Archivo, Inter, sans-serif",
+      "weights": [
+        500,
+        700,
+        800,
+        900
+      ]
+    },
+    "text": {
+      "value": "Inter, system-ui, sans-serif",
+      "weights": [
+        400,
+        500,
+        600
+      ]
+    },
+    "urdu": {
+      "value": "\"Noto Nastaliq Urdu\", serif",
+      "weights": [
+        600
+      ]
+    }
+  },
+  "size": {
+    "h1": "clamp(38px, 5.4vw, 64px)",
+    "h2": "clamp(28px, 3.4vw, 42px)",
+    "h3": "20px",
+    "body": "16px",
+    "lead": "18px",
+    "small": "13px",
+    "poster": "clamp(48px, 9vw, 128px)"
+  },
+  "radius": {
+    "sm": "6px",
+    "btn": "12px",
+    "card": "18px",
+    "panel": "22px",
+    "board": "28px",
+    "pill": "999px"
+  },
+  "shadow": {
+    "sign": "8px 8px 0 #ffc414",
+    "float": "0 18px 36px -20px rgba(0,0,0,.35)"
+  },
+  "layout": {
+    "maxWidth": "1180px",
+    "gutter": "max(5vw, 16px)",
+    "band": "clamp(36px, 5vw, 76px)"
+  },
+  "space": {
+    "s1": "4px",
+    "s2": "8px",
+    "s3": "12px",
+    "s4": "16px",
+    "s5": "24px",
+    "s6": "32px",
+    "s7": "48px",
+    "s8": "72px"
+  },
+  "motion": {
+    "easeOut": "cubic-bezier(.22,1,.36,1)",
+    "press": "180ms",
+    "ui": "280ms",
+    "reveal": "550ms",
+    "mask": "800ms",
+    "stagger": "70ms"
+  },
+  "themes": {
+    "luxe": {
+      "use": "Fine dining, hotels, aesthetic studios",
+      "sign": "#c9a24a",
+      "signInk": "#14110c",
+      "bg": "#12100d",
+      "ink": "#f3ede2",
+      "muted": "#b3aa9b",
+      "line": "#2b2721",
+      "soft": "#1a1712",
+      "surface": "#1d1a14",
+      "fontDisplay": "Playfair Display 700"
+    },
+    "clinic": {
+      "use": "GP, children's, dental, labs",
+      "sign": "#0b7a84",
+      "signInk": "#ffffff",
+      "bg": "#ffffff",
+      "ink": "#0c1f29",
+      "muted": "#4a5d68",
+      "line": "#e2e9ed",
+      "soft": "#f3f7f9",
+      "surface": "#ffffff",
+      "fontDisplay": "Inter 800"
+    },
+    "cafe": {
+      "use": "Cafés, bakeries, modern dhabas",
+      "sign": "#f2662f",
+      "signInk": "#1d120b",
+      "bg": "#fffaf3",
+      "ink": "#2a1c13",
+      "muted": "#6c584a",
+      "line": "#eedfcd",
+      "soft": "#fbf0e2",
+      "surface": "#ffffff",
+      "fontDisplay": "Fraunces 800"
+    },
+    "heritage": {
+      "use": "Biryani houses, desi restaurants, caterers",
+      "sign": "#8c1c2c",
+      "signInk": "#fff8ef",
+      "bg": "#fff8ef",
+      "ink": "#2b0f12",
+      "muted": "#6b4a45",
+      "line": "#ecd9c6",
+      "soft": "#f7ead9",
+      "surface": "#ffffff",
+      "fontDisplay": "DM Serif Display 400",
+      "offset": "#d99a2b"
+    },
+    "fresh": {
+      "use": "Juice bars, salad and organic food",
+      "sign": "#2e7d32",
+      "signInk": "#ffffff",
+      "bg": "#f7fbf4",
+      "ink": "#13261a",
+      "muted": "#4b5e50",
+      "line": "#dde9d8",
+      "soft": "#edf5e8",
+      "surface": "#ffffff",
+      "fontDisplay": "Outfit 800"
+    },
+    "blush": {
+      "use": "Salons, beauty clinics, bridal studios",
+      "sign": "#a8345a",
+      "signInk": "#ffffff",
+      "bg": "#fff8f7",
+      "ink": "#2a1418",
+      "muted": "#6d5157",
+      "line": "#f0dfe0",
+      "soft": "#fbeeee",
+      "surface": "#ffffff",
+      "fontDisplay": "Cormorant Garamond 700"
+    }
+  }
+}

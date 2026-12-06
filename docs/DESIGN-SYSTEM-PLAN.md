@@ -55,6 +55,13 @@ one primary black button, sentence case, soft-tint category tiles). What is miss
 4. **Fix the Phase 9.1 test**: skip with a clear message when the synced assets folder is absent, and add
    `npm run android:sync` (`vite build && cap sync android`) so release checks still run it.
 
+**Phase A status (done, 6 Dec 2026):** `scripts/sync-tokens.mjs` + `design/numanx-tokens.json`
+(copied from Numanx-design- at d76abc0); 31 tokens generated into `src/index.css`, existing values unchanged
+(compiled CSS only gains the new variables and classes). New npm scripts: `tokens`, `tokens:check`,
+`android:sync`, `test:release`. `src/__tests__/design-tokens.test.ts` (4 tests) guards drift and hex colours.
+Phase 9.1 now skips the bundle check unless synced. Tailwind no longer scans `docs/`, `design/` and
+`scripts/` (it was generating an unused `.ring` class from the docs text). `npm test`: 115 pass, 0 fail, 1 skipped.
+
 ### Phase B: one scale for shape and motion
 
 1. **Radius**: add `rounded-btn` (12), `rounded-card` (18), `rounded-panel` (22), `rounded-board` (28).
