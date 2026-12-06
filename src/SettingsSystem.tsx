@@ -15,6 +15,7 @@ import { buildBackup, parseBackup, applyBackup, type BackupFile } from './backup
 import { ADS_ENABLED, isAdLayoutPreview } from './ads';
 import { AD_PARTNERS, getAdConsent, setAdConsent, type AdConsent } from './adConsent';
 import { NX_DURATION, NX_EASE } from './designTokens';
+import { ANDROID_APP_CONFIG } from './AndroidReadiness';
 import { APPEARANCE_LABELS, getAppearance, setAppearance, type Appearance } from './ui/appearance';
 
 const APPEARANCE_OPTIONS: Appearance[] = ['light', 'night', 'system'];
@@ -777,7 +778,7 @@ export default function SettingsSystem({ onClose }: { onClose?: () => void }) {
 
                 <div className="flex flex-col items-center justify-center p-8 text-ink-muted">
                     <div className="text-ink font-display font-black text-2xl tracking-tight mb-1">Block Forge</div>
-                    <div className="text-[13px] tabular-nums mb-2">Version 1.0.0</div>
+                    <div className="text-[13px] tabular-nums mb-2">Version {ANDROID_APP_CONFIG.versionName}</div>
                     <div className="text-[13px] text-center">© NumanX Studio</div>
                 </div>
               </div>

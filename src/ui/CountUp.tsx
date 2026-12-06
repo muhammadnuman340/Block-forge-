@@ -1,7 +1,10 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { animate } from 'motion/react';
+import { cubicBezier } from 'motion/react';
 import { NX_DURATION, NX_EASE } from '../designTokens';
 import { prefersLessMotion } from './motionPrefs';
+
+// A plain frame loop with the NumanX curve: motion's imperative animate() would add ~2 KB gzip.
+const nxEase = cubicBezier(...NX_EASE);
 
 /**
  * A stat that counts up to its value when it first appears (the design repo's `.count`).
@@ -30,12 +33,16 @@ export function CountUp({
       setShown(value);
       return;
     }
-    const controls = animate(shownRef.current, value, {
-      duration,
-      ease: NX_EASE,
-      onUpdate: (v) => setShown(Math.round(v)),
-    });
-    return () => controls.stop();
+    const start = shownRef.current;
+    const t0 = performance.now();
+    let raf = 0;
+    const tick = (now: number) => {
+      const p = Math.min((now - t0) / (duration * 1000), 1);
+      setShown(Math.round(start + (value - start) * nxEase(p)));
+      if (p < 1) raf = requestAnimationFrame(tick);
+    };
+    raf = requestAnimationFrame(tick);
+    return () => cancelAnimationFrame(raf);
   }, [value, duration]);
 
   return (

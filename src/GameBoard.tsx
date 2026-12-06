@@ -326,6 +326,11 @@ export default function GameBoard({ onGoBack, onOpenSettings, gridSize = 8, game
         }
     }, [score]);
 
+    // Score callouts from the last move must not sit on top of the game-over card.
+    useEffect(() => {
+        if (isGameOver) setFloatingTexts([]);
+    }, [isGameOver]);
+
     // Survival Heartbeat
     useEffect(() => {
         if (gameMode !== 'survival' || pressure < 80 || isGameOver || isPaused) return;
@@ -3219,7 +3224,7 @@ export default function GameBoard({ onGoBack, onOpenSettings, gridSize = 8, game
 
             {/* FLOATING CALLOUTS OVERLAY */}
             <FloatingCalloutsLayer
-                items={floatingTexts}
+                items={isGameOver ? [] : floatingTexts}
                 onRemove={(id) => setFloatingTexts(prev => prev.filter(x => x.id !== id))}
             />
 
