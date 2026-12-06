@@ -629,7 +629,7 @@ export default function MainMenuUltra({ onOpenSettings, onPlayGame }: MainMenuPr
                </motion.section>
             </div>
 
-            <footer className="mt-6 mb-2 flex flex-col items-center text-center text-[13px] text-ink-muted">
+            <footer className="lg:col-span-12 mt-6 mb-2 flex flex-col items-center text-center text-[13px] text-ink-muted">
                <span>No ads, no tracking, saved on this device</span>
                <a href="/privacy.html" className="min-h-[44px] inline-flex items-center px-3 whitespace-nowrap font-semibold text-ink underline underline-offset-4 decoration-line-strong hover:decoration-ink">Privacy policy</a>
             </footer>

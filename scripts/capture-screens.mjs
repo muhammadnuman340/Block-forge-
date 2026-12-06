@@ -6,6 +6,7 @@
 // Then, with a production build being served:
 //   npm run build && npx vite preview --port 4173
 //   node scripts/capture-screens.mjs [--url http://localhost:4173] [--only screens|store]
+//                                    [--size 360x640] [--mode light|night]   (screens: just one size or mode)
 //
 // Writes:
 //   docs/screens/<width>x<height>/<light|night>-<screen>.png   (menu, game, game-over, store, settings)
@@ -33,6 +34,9 @@ const SIZES = [
   [1280, 800],
 ];
 const MODES = ['light', 'night'];
+const pick = (flag) => (args.includes(flag) ? args[args.indexOf(flag) + 1] : null);
+const SIZE_FILTER = pick('--size');
+const MODE_FILTER = pick('--mode');
 
 async function newPage(browser, { width, height, scale = 1, mode = 'light', seenHowTo = true }) {
   const ctx = await browser.newContext({ viewport: { width, height }, deviceScaleFactor: scale, reducedMotion: 'reduce' });
@@ -136,7 +140,9 @@ async function shot(page, file) {
 
 async function captureScreens(browser) {
   for (const [width, height] of SIZES) {
+    if (SIZE_FILTER && SIZE_FILTER !== `${width}x${height}`) continue;
     for (const mode of MODES) {
+      if (MODE_FILTER && MODE_FILTER !== mode) continue;
       const dir = path.join(ROOT, 'docs', 'screens', `${width}x${height}`);
       const page = await newPage(browser, { width, height, mode });
 

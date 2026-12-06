@@ -3223,10 +3223,13 @@ export default function GameBoard({ onGoBack, onOpenSettings, gridSize = 8, game
             </AnimatePresence>
 
             {/* FLOATING CALLOUTS OVERLAY */}
-            <FloatingCalloutsLayer
-                items={isGameOver ? [] : floatingTexts}
-                onRemove={(id) => setFloatingTexts(prev => prev.filter(x => x.id !== id))}
-            />
+            {/* Unmounted at game over so no callout (or its exit animation) sits on the game-over card */}
+            {!isGameOver && (
+                <FloatingCalloutsLayer
+                    items={floatingTexts}
+                    onRemove={(id) => setFloatingTexts(prev => prev.filter(x => x.id !== id))}
+                />
+            )}
 
             {/* MODULAR GAME OVER SCREEN */}
             <GameOverModal

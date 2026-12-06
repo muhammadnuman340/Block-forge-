@@ -166,6 +166,22 @@ clear stays under the 100 ms start budget in GAME-PLAN; prices and timers never 
 2. axe-core 0 violations, `npm run lint`, `npm test`, `npm run build`, bundle size no worse than +5 KB gzip.
 3. Version 1.1.0, update `store-assets` screenshots and the feature graphic with the new poster moments.
 
+**Phase E status (done, 6 Dec 2026):**
+- `scripts/capture-screens.mjs` plays the real app in Chromium and writes `docs/screens/<size>/<light|night>-<screen>.png`
+  (menu, game, game over, Store, Settings at 360×640, 390×844, 412×915, 1280×800) and the Play Store set in
+  `store-assets/` (six phone shots at 1080×1920, including a Night one, and the 1024×500 feature graphic).
+- Fixed on the way: score callouts from the last move used to sit on top of the game-over card (they are now
+  removed when the game ends), and on wide screens the menu footer ("No ads, no tracking…") was squeezed into
+  one narrow grid column; it now spans the full width.
+- Version 1.1.0 (Android versionCode 2) in `package.json`, `AndroidReadiness.ts` and `android/app/build.gradle`;
+  Settings reads the version from `ANDROID_APP_CONFIG` instead of hard-coding it, and a test keeps
+  `package.json` and the Android version in step.
+- Checks: axe-core 4.10 (WCAG 2.2 AA) **0 violations** on menu, game, game over, Store, Settings and Profile in
+  light and night. `npm run lint` clean, `npm test` 133 pass, 0 fail, 1 skipped (the Android bundle check, which
+  needs `npm run android:sync`), `npm run tokens:check` clean.
+- Bundle: 253.7 KB gzip (all JS and CSS) against 250.0 KB on `main`, so **+3.7 KB** (target was +5 KB). `CountUp`
+  uses a small frame loop instead of motion's `animate()`, which would have added another 2 KB.
+
 ## Order and size
 
 | Phase | Size | Depends on | Visible to players |
