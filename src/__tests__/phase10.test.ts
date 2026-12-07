@@ -735,13 +735,10 @@ test('Phase 10.2A: Mode Categories UI Restructure (4 visible categories, 9 featu
     'ALL_MODES registration order must match the canonical 4-category order'
   );
 
-  // 5. Verify UI section attributes and accessibility labels in GameModesSystem.tsx
-  assert.equal(modesSource.includes('data-category-section={section.id}'), true);
-  assert.equal(modesSource.includes('data-category-section={otherSection.id}'), true);
-  assert.equal(modesSource.includes('aria-labelledby="mode-category-heading-other"'), true);
+  // 5. The screen lists the 6-mode menu (MENU_MODE_GROUPS, see design-modes.test.ts); tiles keep their ids
   assert.equal(modesSource.includes('data-mode-id={mode.id}'), true);
   assert.equal(modesSource.includes('data-mode-category={mode.category}'), true);
-  assert.equal(modesSource.includes('aria-label="Mode categories"'), true);
+  assert.equal(modesSource.includes('MENU_MODE_GROUPS.map('), true);
 
   // 6. Verify every mode ID maps to its original engine rules and isolated session save compatibility, including 'campaign' alias for 'level'
   const store = new Map<string, string>();

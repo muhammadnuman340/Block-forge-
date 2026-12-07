@@ -441,15 +441,15 @@ export default function MainMenuUltra({ onOpenSettings, onPlayGame }: MainMenuPr
                <button
                   type="button"
                   onClick={() => openModal('modes')}
-                  className="mt-3 w-full bg-surface border border-line hover:border-ink rounded-card p-4 flex items-center justify-between gap-3 transition-colors cursor-pointer text-left"
+                  className="nx-raise mt-3 w-full bg-surface rounded-card p-4 flex items-center justify-between gap-3 cursor-pointer text-left"
                >
                   <div className="flex items-center gap-3 min-w-0">
                      <div className="w-10 h-10 rounded-btn border border-line bg-surface-soft flex items-center justify-center shrink-0">
                         <LayoutDashboard className="w-5 h-5 text-ink" aria-hidden="true" />
                      </div>
                      <div className="min-w-0">
-                        <p className="font-display text-[17px] font-bold text-ink">All 13 game modes</p>
-                        <p className="text-[13px] text-ink-muted leading-snug">Timed, puzzle, campaign and more</p>
+                        <p className="font-display text-[17px] font-bold text-ink">6 game modes</p>
+                        <p className="text-[13px] text-ink-muted leading-snug">Relax, challenge, daily and puzzles</p>
                      </div>
                   </div>
                   <span className="flex items-center gap-1 text-[14px] font-semibold text-ink shrink-0">
@@ -493,7 +493,7 @@ export default function MainMenuUltra({ onOpenSettings, onPlayGame }: MainMenuPr
                            whileHover={{ y: -2, scale: 1.02 }}
                            whileTap={{ scale: 0.96 }}
                            onClick={() => openModal(action.id)}
-                           className="flex flex-col items-center justify-center py-2.5 px-1.5 rounded-card bg-surface border border-line hover:border-ink transition-colors group relative overflow-hidden cursor-pointer"
+                           className="nx-raise flex flex-col items-center justify-center py-2.5 px-1.5 rounded-card bg-surface group relative overflow-hidden cursor-pointer"
                         >
                            <div className={`w-10 h-10 rounded-btn flex items-center justify-center mb-1.5 ${action.tile}`}>
                               <action.icon className="w-5 h-5" aria-hidden="true" />
@@ -521,7 +521,7 @@ export default function MainMenuUltra({ onOpenSettings, onPlayGame }: MainMenuPr
                      whileHover={{ scale: 1.01 }}
                      whileTap={{ scale: 0.98 }}
                      onClick={() => openModal('pass')}
-                     className="col-span-8 flex items-center justify-between gap-2 p-2.5 px-3 rounded-card border border-line hover:border-ink transition-all group cursor-pointer text-left relative overflow-hidden bg-accent-soft"
+                     className="nx-raise col-span-8 flex items-center justify-between gap-2 p-2.5 px-3 rounded-card group cursor-pointer text-left relative overflow-hidden bg-accent-soft"
                   >
                      <div className="flex items-center gap-2.5 min-w-0">
                         <div className="w-9 h-9 rounded-btn flex items-center justify-center shrink-0 bg-accent">
@@ -546,7 +546,7 @@ export default function MainMenuUltra({ onOpenSettings, onPlayGame }: MainMenuPr
                      whileHover={{ scale: 1.02 }}
                      whileTap={{ scale: 0.97 }}
                      onClick={() => openModal('dailyrewards')}
-                     className="col-span-4 flex items-center justify-between gap-2 p-2.5 rounded-card border border-line hover:border-ink transition-all group cursor-pointer text-left bg-surface-soft"
+                     className="nx-raise col-span-4 flex items-center justify-between gap-2 p-2.5 rounded-card group cursor-pointer text-left bg-surface-soft"
                   >
                      <div className="w-8 h-8 rounded-btn bg-surface-soft border border-line flex items-center justify-center shrink-0 max-[400px]:hidden">
                         <Gift className="w-4 h-4 text-ink group-hover:scale-110 transition-transform" aria-hidden="true" />
@@ -589,7 +589,7 @@ export default function MainMenuUltra({ onOpenSettings, onPlayGame }: MainMenuPr
                   </div>
                   
                   <div 
-                     className="relative h-32 sm:h-36 overflow-hidden rounded-card border border-line hover:border-line transition-all cursor-pointer group" 
+                     className="nx-raise relative h-32 sm:h-36 overflow-hidden rounded-card cursor-pointer group" 
                      onClick={() => openModal(CAROUSEL_CARDS[carouselIndex].target)}
                   >
                      <AnimatePresence mode="wait">

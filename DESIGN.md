@@ -149,7 +149,7 @@ Both are self-hosted in `public/fonts/` (SIL OFL) because the game runs offline.
   Block depth (changed 7 Dec 2026, players found flat tiles too flat): every block, on the board, in
   the tray, while dragged and in Hold, carries `.nx-tile`: a mitred bevel frame (light top and left,
   dark bottom and right, drawn with borders), a glossy face inside it and a drop under the tile. The
-  bevel is 5px on board cells (6px from 640px wide), 4px in the tray and 2px in Hold. The ink outline
+  bevel is 7px on board cells (9px from 640px wide), 5px in the tray and 2px in Hold. The ink outline
   is the theme's 2px border only. Patterns stay visible through both layers. High contrast and Simple
   UI switch the depth off (flat tiles with the old ink ring). Still no glow. "Night board" is the same
   blocks on a dark board.
@@ -184,7 +184,15 @@ and a white floating card (`.nx-float`) with the board size and the single prima
   theme; `getBlockColor` adds the class.
 - Exception: the tiny non-colour block badges (`BOMB`, `GOLD`, `NO FIT`) stay in capitals for
   legibility at 11px; tests check them.
-- Flat UI by default (blocks are the exception, see Block depth above). Only floating things get
+- Game modes screen (7 Dec 2026): six modes in three colour groups of two, as compact tiles in a
+  2-column grid (`MENU_MODE_GROUPS` in `GameModesSystem.tsx`): Relax (Classic, Zen) in fresh leaf
+  green `#2e7d32`, Challenge (Blitz, Campaign) in cafe tangerine `#f2662f`, Daily and puzzles (Daily
+  challenge, Puzzle lab) in clinic teal `#0b7a84`, all from the design repo's theme accents
+  (`--color-grp-*`, lighter at night). A tile shows its group colour on the icon and as its offset
+  shadow. The other seven modes stay in `ALL_MODES` (saves, leaderboard, Events) but are not listed.
+- Raised cards: `.nx-raise` gives home cards the NumanX ink offset shadow (3px down-right, pressed
+  in on tap). At night the edge is `line-strong` and the shadow a warm grey side.
+- Flat UI otherwise (blocks are the exception, see Block depth above). Only floating things get
   `shadow-float`. No glows, gradients (except the stage and the block shine),
   particles, blurred blobs or pulsing.
 - Motion: 150ms hover and focus transitions; gameplay feedback (placing, clearing, combos) may
