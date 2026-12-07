@@ -318,7 +318,7 @@ export const HoldSlotWidget = React.memo(
                 cell === 0 ? null : (
                   <div
                     key={`${r}-${c}`}
-                    className={cn('rounded-cell', getBlockColor(heldBlock.color))}
+                    className={cn('rounded-cell nx-tile nx-tile-sm', getBlockColor(heldBlock.color))}
                     style={{
                       gridColumn: c + 1,
                       gridRow: r + 1,

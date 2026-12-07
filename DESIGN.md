@@ -139,15 +139,20 @@ Both are self-hosted in `public/fonts/` (SIL OFL) because the game runs offline.
 - Top bar: three columns (controls, score panel, mode chip). The score panel and the board are always
   exactly centred; pause and mute stack under 420 px wide.
 - Board: white with a 1px `line` border. Empty cells are `surface-soft` with a hairline.
-- Blocks (default "NumanX colour" theme): six flat colours, each with a 2px ink outline: yellow,
+- Blocks (default "NumanX colour" theme): six colours, each with a 2px ink outline: yellow,
   coral, blue, green with a thin ink grid (`.nx-block-grid`), violet with light stripes
   (`.nx-block-stripes-light`) and tangerine with thin ink lines the other way (`.nx-block-lines`).
   The patterns cover the pairs that look alike to colour-blind players (yellow/tangerine,
   blue/violet, coral/green). "NumanX mono" uses yellow, ink and white with grid and stripe patterns.
   No dot textures anywhere (decided 3 Dec 2026): the yellow stage is a plain gradient.
-  Settings → Block patterns adds a pattern to every colour in every theme. No bevels, gloss or glow.
-  Exception: the optional "Soft raised" theme (`.block-raised`) adds a light top edge and a soft
-  bottom shade, still flat colour, no gloss. "Night board" is the same flat blocks on a dark board.
+  Settings → Block patterns adds a pattern to every colour in every theme.
+  Block depth (changed 7 Dec 2026, players found flat tiles too flat): every block, on the board, in
+  the tray, while dragged and in Hold, carries `.nx-tile`, an overlay with a crisp light top edge, a
+  soft shine from the top-left and shade gathering at the bottom, plus a 2px drop under the tile. It
+  is drawn in percentages so it scales with the cell and sits over the patterns without hiding them.
+  High contrast and Simple UI switch it off (flat tiles). Still no glow. "Soft raised"
+  (`.block-raised`) adds its stronger top edge and bottom shade on top. "Night board" is the same
+  blocks on a dark board.
   Dark-board themes set `cellWell` so empty squares are dark too.
 - No full-screen tints during normal play. Survival mode keeps its red pressure cue.
 - A row or column about to clear gets a 3px `accent` inset ring; hint cells pulse between
@@ -179,7 +184,8 @@ and a white floating card (`.nx-float`) with the board size and the single prima
   theme; `getBlockColor` adds the class.
 - Exception: the tiny non-colour block badges (`BOMB`, `GOLD`, `NO FIT`) stay in capitals for
   legibility at 11px; tests check them.
-- Flat by default. Only floating things get `shadow-float`. No glows, gradients (except the stage),
+- Flat UI by default (blocks are the exception, see Block depth above). Only floating things get
+  `shadow-float`. No glows, gradients (except the stage and the block shine),
   particles, blurred blobs or pulsing.
 - Motion: 150ms hover and focus transitions; gameplay feedback (placing, clearing, combos) may
   animate transform and opacity only. Respect reduced motion and the in-game battery saver.
