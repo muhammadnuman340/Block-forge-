@@ -147,11 +147,11 @@ Both are self-hosted in `public/fonts/` (SIL OFL) because the game runs offline.
   No dot textures anywhere (decided 3 Dec 2026): the yellow stage is a plain gradient.
   Settings → Block patterns adds a pattern to every colour in every theme.
   Block depth (changed 7 Dec 2026, players found flat tiles too flat): every block, on the board, in
-  the tray, while dragged and in Hold, carries `.nx-tile`, an overlay with a crisp light top edge, a
-  soft shine from the top-left and shade gathering at the bottom, plus a 2px drop under the tile. It
-  is drawn in percentages so it scales with the cell and sits over the patterns without hiding them.
-  High contrast and Simple UI switch it off (flat tiles). Still no glow. "Soft raised"
-  (`.block-raised`) adds its stronger top edge and bottom shade on top. "Night board" is the same
+  the tray, while dragged and in Hold, carries `.nx-tile`: a mitred bevel frame (light top and left,
+  dark bottom and right, drawn with borders), a glossy face inside it and a drop under the tile. The
+  bevel is 5px on board cells (6px from 640px wide), 4px in the tray and 2px in Hold. The ink outline
+  is the theme's 2px border only. Patterns stay visible through both layers. High contrast and Simple
+  UI switch the depth off (flat tiles with the old ink ring). Still no glow. "Night board" is the same
   blocks on a dark board.
   Dark-board themes set `cellWell` so empty squares are dark too.
 - No full-screen tints during normal play. Survival mode keeps its red pressure cue.
