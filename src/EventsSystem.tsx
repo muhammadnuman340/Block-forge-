@@ -52,9 +52,9 @@ const EventCard = ({
   disabled?: boolean;
   onPlay: () => void;
 }) => (
-  <article className="bg-surface border border-line rounded-2xl p-4 flex flex-col gap-3">
+  <article className="bg-surface border border-line rounded-card p-4 flex flex-col gap-3">
     <div className="flex items-start gap-3">
-      <div className={`w-11 h-11 rounded-xl flex items-center justify-center shrink-0 ${TONE[tone]}`}>
+      <div className={`w-11 h-11 rounded-btn flex items-center justify-center shrink-0 ${TONE[tone]}`}>
         <Icon className="w-5 h-5" aria-hidden="true" />
       </div>
       <div className="flex-1 min-w-0">
@@ -72,7 +72,7 @@ const EventCard = ({
         type="button"
         disabled={disabled}
         onClick={onPlay}
-        className="min-h-[44px] px-5 rounded-xl bg-ink text-white font-display font-bold text-[15px] inline-flex items-center gap-1.5 hover:bg-ink/85 transition-colors disabled:bg-surface-soft disabled:text-ink-muted disabled:border disabled:border-line shrink-0"
+        className="min-h-[44px] px-5 rounded-btn bg-ink text-on-ink font-display font-bold text-[15px] inline-flex items-center gap-1.5 hover:bg-ink/85 transition-colors disabled:bg-surface-soft disabled:text-ink-muted disabled:border disabled:border-line shrink-0"
       >
         {!disabled && <Play className="w-4 h-4 fill-current" aria-hidden="true" />}
         {action}
@@ -125,7 +125,7 @@ export default function EventsSystem({ onPlayGame }: { onPlayGame?: (size: numbe
       <p className="text-[14px] text-ink-muted">A new day starts at 00:00 UTC: the daily challenge, daily missions, daily reward and the store's free box all reset then. The weekly tournament resets on Monday at 00:00 UTC.</p>
 
       {notice && (
-        <p role="status" className="p-3 rounded-xl bg-accent-soft border border-line text-ink text-[14px] font-semibold text-center">
+        <p role="status" className="p-3 rounded-btn bg-accent-soft border border-line text-ink text-[14px] font-semibold text-center">
           {notice}
         </p>
       )}

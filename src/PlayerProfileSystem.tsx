@@ -15,7 +15,9 @@ import { shareOrDownload } from './shareFile';
 import AchievementsSystem, { rehydrateAchievements } from './AchievementsSystem';
 import ThemesSystem from './ThemesSystem';
 import { clsx, type ClassValue } from 'clsx';
-import { twMerge } from 'tailwind-merge';
+import { twMerge } from './ui/cn';
+import { TabIndicator } from './ui/TabIndicator';
+import { CountUp } from './ui/CountUp';
 
 function cn(...inputs: ClassValue[]) {
   return twMerge(clsx(inputs));
@@ -89,7 +91,7 @@ export default function PlayerProfileSystem() {
              <button
                  onClick={() => { audio.playTap(); setActiveTab('cosmetics'); }}
                  aria-label="Change block theme"
-                 className="p-2 bg-surface-soft hover:bg-surface-soft rounded-xl border border-line transition-colors"
+                 className="p-2 bg-surface-soft hover:bg-surface-soft rounded-btn border border-line transition-colors"
                  title="Change block theme"
              >
                  <Settings className="w-4 h-4 text-ink" />
@@ -97,7 +99,7 @@ export default function PlayerProfileSystem() {
              <button
                  onClick={handleShareProfile}
                  aria-label="Share profile"
-                 className="p-2 bg-surface-soft hover:bg-surface-soft rounded-xl border border-line transition-colors"
+                 className="p-2 bg-surface-soft hover:bg-surface-soft rounded-btn border border-line transition-colors"
                  title="Share profile"
              >
                  <Share2 className="w-4 h-4 text-ink" />
@@ -116,7 +118,7 @@ export default function PlayerProfileSystem() {
                  </div>
                  
                  {/* Level Badge */}
-                 <div className="absolute -bottom-2 sm:-bottom-3 left-1/2 -translate-x-1/2 px-3 py-0.5 sm:py-1 rounded-full border-2 border-surface text-[13px] font-black text-white bg-ink whitespace-nowrap">
+                 <div className="absolute -bottom-2 sm:-bottom-3 left-1/2 -translate-x-1/2 px-3 py-0.5 sm:py-1 rounded-full border-2 border-surface text-[13px] font-black text-on-ink bg-ink whitespace-nowrap">
                      Level {localStorage.getItem('nx_level') || '1'}
                  </div>
                  
@@ -145,9 +147,9 @@ export default function PlayerProfileSystem() {
                                  maxLength={PLAYER_NAME_MAX}
                                  onChange={(e) => setNameDraft(e.target.value)}
                                  onKeyDown={(e) => { if (e.key === 'Escape') setIsEditingName(false); }}
-                                 className="min-h-[44px] w-[12ch] px-3 rounded-xl border-[1.5px] border-line-strong bg-surface text-ink text-base font-semibold focus:border-ink"
+                                 className="min-h-[44px] w-[12ch] px-3 rounded-btn border-[1.5px] border-line-strong bg-surface text-ink text-base font-semibold focus:border-ink"
                              />
-                             <button type="submit" className="min-h-[44px] px-4 rounded-xl bg-ink text-white font-display font-bold">Save</button>
+                             <button type="submit" className="min-h-[44px] px-4 rounded-btn bg-ink text-on-ink font-display font-bold">Save</button>
                          </form>
                      ) : (
                          <>
@@ -161,7 +163,7 @@ export default function PlayerProfileSystem() {
                              </button>
                          </>
                      )}
-                     <span className="px-1.5 py-0.5 text-[13px] tabular-nums font-bold bg-surface-soft border border-line-strong rounded text-ink">
+                     <span className="px-1.5 py-0.5 text-[13px] tabular-nums font-bold bg-surface-soft border border-line-strong rounded-nx-sm text-ink">
                          Local
                      </span>
                  </div>
@@ -172,6 +174,7 @@ export default function PlayerProfileSystem() {
       {/* Tabs */}
       <div className="px-4 py-3 bg-surface border-b border-line shrink-0">
           <div className="nx-tabbar">
+            <TabIndicator />
               {[
                   { id: 'stats', label: 'Stats', icon: Zap },
                   { id: 'achievements', label: 'Achievements', icon: Award },
@@ -197,7 +200,7 @@ export default function PlayerProfileSystem() {
       {/* Content Area */}
       <div className="flex-1 p-4 pb-24">
          {profileNotice && (
-           <div role="status" className="mb-3 p-3 rounded-xl bg-surface-soft border border-line text-ink text-[13px] font-bold text-center">
+           <div role="status" className="mb-3 p-3 rounded-btn bg-surface-soft border border-line text-ink text-[13px] font-bold text-center">
              {profileNotice}
            </div>
          )}
@@ -210,10 +213,10 @@ export default function PlayerProfileSystem() {
                     className="space-y-4"
                 >
                     {/* Prestige Rank Banner */}
-                    <div className="relative overflow-hidden rounded-2xl p-4 sm:p-5 flex items-center justify-between nx-stage">
+                    <div className="relative overflow-hidden rounded-card p-4 sm:p-5 flex items-center justify-between nx-stage">
                          
                          <div className="flex items-center gap-4 relative z-10">
-                             <div className="w-14 h-14 bg-surface rounded-xl flex items-center justify-center border-[1.5px] border-ink">
+                             <div className="w-14 h-14 bg-surface rounded-btn flex items-center justify-center border-[1.5px] border-ink">
                                  <Trophy className="w-7 h-7 text-ink" />
                              </div>
                              <div>
@@ -225,10 +228,10 @@ export default function PlayerProfileSystem() {
 
                     {/* Stats Grid */}
                     <div className="grid grid-cols-2 sm:grid-cols-3 gap-3">
-                        <StatCard icon={Award} title="Best score" value={highestScore.toLocaleString()} tile="bg-accent text-ink" />
-                        <StatCard icon={Hexagon} title="Games played" value={lifetime.gamesPlayed.toLocaleString()} tile="bg-sky-soft text-sky-ink" />
+                        <StatCard icon={Award} title="Best score" value={<CountUp value={highestScore} />} tile="bg-accent text-ink" />
+                        <StatCard icon={Hexagon} title="Games played" value={<CountUp value={lifetime.gamesPlayed} />} tile="bg-sky-soft text-sky-ink" />
                         <StatCard icon={Zap} title="Best combo" value={lifetime.bestCombo > 0 ? `×${lifetime.bestCombo}` : '—'} tile="bg-coral-soft text-coral-ink" />
-                        <StatCard icon={LayoutGrid} title="Lines cleared" value={lifetime.linesCleared.toLocaleString()} tile="bg-mint-soft text-mint-ink" />
+                        <StatCard icon={LayoutGrid} title="Lines cleared" value={<CountUp value={lifetime.linesCleared} />} tile="bg-mint-soft text-mint-ink" />
                         <StatCard icon={Star} title="Level" value={String(getLevel())} tile="bg-violet-soft text-violet-ink" />
                         <StatCard icon={Clock} title="Time played" value={formatPlayTime(lifetime.secondsPlayed)} tile="bg-tangerine-soft text-tangerine-ink" />
                     </div>
@@ -239,7 +242,7 @@ export default function PlayerProfileSystem() {
                         const earned = all.filter(x => x.state !== 'locked').length;
                         const pct = all.length ? Math.round((earned / all.length) * 100) : 0;
                         return (
-                    <div className="bg-surface rounded-2xl border border-line p-4">
+                    <div className="bg-surface rounded-card border border-line p-4">
                         <div className="flex justify-between items-end mb-3">
                             <span className="text-[14px] font-bold text-ink flex items-center gap-1.5"><Shield className="w-4 h-4 text-ink" aria-hidden="true" /> Achievements</span>
                             <span className="text-[14px] font-black text-ink tabular-nums">{earned} of {all.length}</span>
@@ -264,13 +267,13 @@ export default function PlayerProfileSystem() {
                     {recentGames.length === 0 ? (
                         <p className="text-[15px] text-ink-muted px-1">No finished games yet. Your last {HISTORY_MAX} games will show here.</p>
                     ) : (
-                        <ol className="divide-y divide-line border border-line rounded-2xl bg-surface">
+                        <ol className="divide-y divide-line border border-line rounded-card bg-surface">
                             {recentGames.map((g, i) => (
                                 <li key={`${g.at}-${i}`} className="flex items-center justify-between gap-3 px-4 py-3">
                                     <div className="min-w-0">
                                         <div className="text-[15px] font-semibold text-ink flex items-center gap-2">
                                             {MODE_LABELS[g.mode] ?? g.mode}, {g.gridSize}×{g.gridSize}
-                                            {g.isNewBest && <span className="text-[13px] font-bold bg-accent text-ink px-1.5 rounded border border-ink">Best</span>}
+                                            {g.isNewBest && <span className="text-[13px] font-bold bg-accent text-ink px-1.5 rounded-nx-sm border border-ink">Best</span>}
                                         </div>
                                         <div className="text-[13px] text-ink-muted">
                                             {formatWhen(g.at)}, {g.linesCleared} {g.linesCleared === 1 ? 'line' : 'lines'}{g.maxCombo > 1 ? `, combo ×${g.maxCombo}` : ''}, {formatPlayTime(g.seconds)}
@@ -291,13 +294,13 @@ export default function PlayerProfileSystem() {
                     exit={{ opacity: 0, y: -10 }}
                     className="flex flex-col items-center justify-center py-10"
                 >
-                    <div className="bg-surface border border-line rounded-2xl p-6 flex flex-col items-center text-center w-full max-w-sm">
+                    <div className="bg-surface border border-line rounded-card p-6 flex flex-col items-center text-center w-full max-w-sm">
                         <h3 className="font-display text-lg font-bold mb-2">Share your best</h3>
                         <p className="text-[15px] text-ink mb-5">Block Forge has no online friends list. Send your best score to friends instead.</p>
                         <button
                             type="button"
                             onClick={handleShareBest}
-                            className="w-full min-h-[52px] rounded-xl bg-ink text-white font-display font-bold flex items-center justify-center gap-2 hover:bg-ink/85 transition-colors"
+                            className="w-full min-h-[52px] rounded-btn bg-ink text-on-ink font-display font-bold flex items-center justify-center gap-2 hover:bg-ink/85 transition-colors"
                         >
                             Share best score ({highestScore.toLocaleString()})
                         </button>
@@ -311,7 +314,7 @@ export default function PlayerProfileSystem() {
                     initial={{ opacity: 0, y: 10 }}
                     animate={{ opacity: 1, y: 0 }}
                     exit={{ opacity: 0, y: -10 }}
-                    className="rounded-2xl overflow-hidden border border-line"
+                    className="rounded-card overflow-hidden border border-line"
                 >
                     <AchievementsSystem />
                 </motion.div>
@@ -322,7 +325,7 @@ export default function PlayerProfileSystem() {
                     initial={{ opacity: 0, y: 10 }}
                     animate={{ opacity: 1, y: 0 }}
                     exit={{ opacity: 0, y: -10 }}
-                    className="rounded-2xl overflow-hidden border border-line"
+                    className="rounded-card overflow-hidden border border-line"
                 >
                     <ThemesSystem />
                 </motion.div>
@@ -335,9 +338,9 @@ export default function PlayerProfileSystem() {
 
 function StatCard({ icon: Icon, title, value, tile = 'bg-accent-soft text-ink' }: any) {
     return (
-        <div className="rounded-2xl border border-line bg-surface p-3 flex flex-col gap-2 min-w-0">
+        <div className="rounded-card border border-line bg-surface p-3 flex flex-col gap-2 min-w-0">
             <div className="flex items-center gap-2 min-w-0">
-                <div className={cn("w-8 h-8 rounded-lg flex items-center justify-center shrink-0", tile)}>
+                <div className={cn("w-8 h-8 rounded-nx-sm flex items-center justify-center shrink-0", tile)}>
                     <Icon className="w-4 h-4" aria-hidden="true" />
                 </div>
                 <div className="text-[13px] font-semibold text-ink-muted leading-tight">{title}</div>

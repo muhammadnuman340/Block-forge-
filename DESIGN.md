@@ -1,8 +1,93 @@
 # Block Forge design (NumanX system)
 
 Block Forge uses the NumanX design system: white, calm, black type, one yellow.
-The full system lives in the NumanX Experiments repo (`DESIGN.md`, `design/numanx-tokens.css`).
-This file only records how it applies to this game.
+The full system lives in [Numanx-design-](https://github.com/muhammadnuman340/Numanx-design-)
+(`tokens/tokens.json` is the source of truth). This file only records how it applies to this game.
+The upgrade plan is in [docs/DESIGN-SYSTEM-PLAN.md](docs/DESIGN-SYSTEM-PLAN.md).
+
+## Syncing tokens from the design repo
+
+`design/numanx-tokens.json` is a copy of the design repo's `tokens/tokens.json` (a copy, so the game
+builds offline). `scripts/sync-tokens.mjs` writes it into the block between `tokens:start` and
+`tokens:end` in `src/index.css`. Never edit that block by hand.
+
+```bash
+npm run tokens                                   # regenerate from the copy
+npm run tokens -- ../Numanx-design-/tokens/tokens.json   # pull in a newer tokens.json first
+npm run tokens:check                             # fails if index.css is out of date
+```
+
+`npm test` fails if the block is out of date, or if any `.ts`/`.tsx` file other than
+`ThemesSystem.tsx` (block colours are game content) and `game/scoreCard.ts` (canvas fallbacks)
+contains a hex colour.
+
+| Game token (Tailwind) | Design repo token | Value |
+| --- | --- | --- |
+| `accent` / `accent-strong` / `accent-ink` | `color.sign` / `signDark` / `signInk` | #ffc414 / #e6a800 / #111111 |
+| `surface` / `surface-soft` | `color.surface` / `soft` | #ffffff / #fafaf8 |
+| `ink` / `ink-muted` / `line` | `color.ink` / `muted` / `line` | #111111 / #5c5c5c / #ececea |
+| `rounded-nx-sm` / `btn` / `card` / `panel` / `board` / `pill` | `radius.*` | 6 / 12 / 18 / 22 / 28 / 999 px |
+| `shadow-float` / `shadow-sign` | `shadow.float` / `sign` | soft float / 8px yellow offset |
+| `p-s1` … `p-s8` (any spacing utility) | `space.s1` … `s8` | 4 – 72 px |
+| `text-poster` | `size.poster` | clamp(48px, 9vw, 128px) |
+| `ease-nx`, `var(--nx-press / ui / reveal / mask / stagger)` | `motion.*` | curve, 180 / 280 / 550 / 800 / 70 ms |
+
+Names avoid Tailwind's own defaults (`rounded-sm`, `ease-out`) so a sync never silently changes an
+existing class. Game-only tokens below (`line-strong`, `accent-soft`, stage, success, danger,
+secondary families, legacy `nx-*`) stay hand-written in `src/index.css`.
+
+## Shape and motion scale
+
+| Use | Class | Size |
+| --- | --- | --- |
+| Buttons, inputs, chips, icon tiles | `rounded-btn` | 12px |
+| Cards, list rows, the board frame | `rounded-card` | 18px |
+| Modals, sheets, overlays (`rounded-t-panel` for bottom sheets) | `rounded-panel` | 22px |
+| Hero stage, big feature cards | `rounded-board` | 28px |
+| Small badges and tags | `rounded-nx-sm` | 6px |
+| Block cells, confetti, tiny bars (game-only) | `rounded-cell` | 4px |
+| Pills, dots, toggles | `rounded-full` | |
+
+Motion: every `transition-*` class uses `--nx-press` (180ms) and the NumanX curve (`--ease-nx`) unless it
+says otherwise. Use `duration-(--nx-ui)` (280ms) for panels and tabs, `duration-(--nx-reveal)` (550ms)
+for progress fills and layout moves, `duration-(--nx-mask)` (800ms) for slow ambient fades. In
+`motion/react` import `NX_DURATION`, `NX_EASE` and `nxStagger` from `src/designTokens.ts`
+(generated, like the CSS block). Gameplay effects (stamp, clear wave, confetti, combo shake) keep their
+tuned durations but use `NX_EASE`. Use `cn` / `twMerge` from `src/ui/cn.ts`: plain tailwind-merge does not
+know the token names. Tests reject Tailwind radius sizes (`rounded-xl` …), one-off radii and numeric
+`duration-*` classes.
+
+## Night UI (Settings > Display > Appearance)
+
+Light, Night or Match system, free for everyone (`src/ui/appearance.ts`, saved as `nx_opt_appearance`).
+Night sets `<html data-ui="night">` and swaps tokens only, the same way the design repo's themes work:
+
+- Surfaces and text come from the design repo's **luxe** theme (generated `night:start` block): page
+  `#12100d`, surface `#1d1a14`, soft `#1a1712`, line `#2b2721`, ink `#f3ede2`, muted `#b3aa9b`. The accent stays
+  signboard yellow `#ffc414`.
+- Game-only night values are hand-written next to it: secondary `-soft` / `-ink` pairs, success, danger,
+  line-strong, accent-soft. Every text pair passes 4.5:1 (`design-night.test.ts` computes them).
+- **Signboard scope:** inside `.nx-stage`, `.bg-accent`, a selected tab and `.nx-light-scope`, the light palette
+  comes back, so text on yellow stays black and white cards on the stage stay white.
+- Use `text-on-ink` (never `text-white`) on `bg-ink`, `bg-danger` and `bg-*-ink` fills, and `bg-scrim/40` behind
+  dialogs. Tests reject `text-white` and `bg-ink/40`.
+- Board: the default "NumanX colour" board shows as **Night board** (`themeForUi`). Other block themes stay as
+  bought; light-board themes keep their light board (`nx-light-scope`). Block tiles keep ink-black outlines.
+- The page background is dark at night whatever the theme's page colour; the theme still shows on the board.
+
+## Signboard moments (src/ui/)
+
+| Piece | Use it for | Rules |
+| --- | --- | --- |
+| `PosterScore` | Game over on a win: new best, stage cleared, puzzle solved, daily done | One per screen. White card, 2px ink edge, `shadow-sign`, number fills the card (`.nx-poster-number`) |
+| `CountUp` | Scores and stats appearing: game over, Profile stats, the reward just claimed | Stats and rewards only, never prices or timers. Screen readers get the final number at once |
+| `TabIndicator` | First child of every `.nx-tabbar` | The yellow pill slides between tabs (`--nx-ui`); a test checks every tab bar has one |
+| `useFirstOpen` | Lists that stagger in (Game modes, Achievements) | First open per session only; `NX_DURATION.ui` + `nxStagger`, capped at 6 |
+| `.nx-mark` | One key phrase: the menu tagline (`.nx-mark-on-stage`, white on yellow), each How to play step | Two or three per screen at most |
+| Poster callout (`poster: true`) | A full board clear, a new rank badge | Centred, big first line capped at `min(--text-poster, 11vw)` so it fits a 360px phone; in fast, held, out in 1.3s |
+
+All of them respect Reduce motion, Battery saver and the system setting (`src/ui/motionPrefs.ts`).
+Nothing new loops or pulses, and nothing runs while a piece is being dragged.
 
 ## Tokens
 

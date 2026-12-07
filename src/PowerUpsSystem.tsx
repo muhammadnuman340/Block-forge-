@@ -18,7 +18,8 @@ import {
     CanonicalPowerUpId,
 } from './EconomyManager';
 import { clsx, type ClassValue } from 'clsx';
-import { twMerge } from 'tailwind-merge';
+import { twMerge } from './ui/cn';
+import { TabIndicator } from './ui/TabIndicator';
 
 function cn(...inputs: ClassValue[]) {
     return twMerge(clsx(inputs));
@@ -164,7 +165,7 @@ export default function PowerUpsSystem() {
     const displayedItems = activeTab === 'all' ? POWER_UPS : POWER_UPS.filter(p => p.category === activeTab);
 
     const banner = statusBanner && (
-        <p role="status" className="p-3 rounded-xl bg-accent-soft border border-line text-ink text-[14px] font-semibold text-center">
+        <p role="status" className="p-3 rounded-btn bg-accent-soft border border-line text-ink text-[14px] font-semibold text-center">
             {statusBanner}
         </p>
     );
@@ -181,13 +182,13 @@ export default function PowerUpsSystem() {
                 <button
                     type="button"
                     onClick={() => { audio.playTap(); setDetailItem(null); }}
-                    className="self-start min-h-[44px] px-3 -ml-1 rounded-xl flex items-center gap-1.5 text-[15px] font-semibold text-ink hover:bg-surface-soft"
+                    className="self-start min-h-[44px] px-3 -ml-1 rounded-btn flex items-center gap-1.5 text-[15px] font-semibold text-ink hover:bg-surface-soft"
                 >
                     <ChevronLeft className="w-5 h-5" aria-hidden="true" /> All power-ups
                 </button>
 
                 <div className="flex items-start gap-3">
-                    <div className="w-14 h-14 rounded-2xl bg-surface-soft border border-line flex items-center justify-center shrink-0">
+                    <div className="w-14 h-14 rounded-card bg-surface-soft border border-line flex items-center justify-center shrink-0">
                         <Icon className="w-7 h-7 text-ink" aria-hidden="true" />
                     </div>
                     <div className="min-w-0">
@@ -242,7 +243,7 @@ export default function PowerUpsSystem() {
                 )}
 
                 {cost ? (
-                    <div className="flex items-center justify-between gap-3 rounded-2xl border border-line p-3">
+                    <div className="flex items-center justify-between gap-3 rounded-card border border-line p-3">
                         <div>
                             <div className="text-[15px] font-bold text-ink">Buy one more</div>
                             <div className="text-[13px] text-ink-muted tabular-nums">You have {coins.toLocaleString()} coins</div>
@@ -250,7 +251,7 @@ export default function PowerUpsSystem() {
                         <button
                             type="button"
                             onClick={() => handleBuyCharge(detailItem)}
-                            className="min-h-[44px] px-4 rounded-xl bg-ink text-white font-display font-bold text-[15px] flex items-center gap-1.5 hover:bg-ink/85 transition-colors"
+                            className="min-h-[44px] px-4 rounded-btn bg-ink text-on-ink font-display font-bold text-[15px] flex items-center gap-1.5 hover:bg-ink/85 transition-colors"
                         >
                             <Coins className="w-4 h-4 text-tangerine" aria-hidden="true" />
                             {cost} coins
@@ -286,7 +287,7 @@ export default function PowerUpsSystem() {
                                 aria-label={`Slot ${slotIdx + 1}: ${itemMeta ? `${itemMeta.title}, ${count} left` : 'empty'}`}
                                 onClick={() => { audio.playTap(); setSelectedSlotIdx(slotIdx); }}
                                 className={cn(
-                                    'min-h-[72px] rounded-xl border-[1.5px] p-2 flex flex-col items-center justify-center gap-1 transition-colors',
+                                    'min-h-[72px] rounded-btn border-[1.5px] p-2 flex flex-col items-center justify-center gap-1 transition-colors',
                                     isSelected ? 'bg-accent border-ink' : 'bg-surface border-line hover:bg-accent-soft'
                                 )}
                             >
@@ -301,6 +302,7 @@ export default function PowerUpsSystem() {
             </section>
 
             <div className="nx-tabbar" role="group" aria-label="Filter power-ups">
+              <TabIndicator />
                 {(Object.keys(CATEGORY_LABEL) as (PowerUpCategory | 'all')[]).map(cat => (
                     <button key={cat} type="button" aria-pressed={activeTab === cat} onClick={() => { audio.playTap(); setActiveTab(cat); }} className="nx-tab">
                         {CATEGORY_LABEL[cat]}
@@ -315,13 +317,13 @@ export default function PowerUpsSystem() {
                     const owned = getInventory(item.id);
                     const Icon = item.icon;
                     return (
-                        <li key={item.id} className="rounded-2xl border border-line flex items-stretch">
+                        <li key={item.id} className="rounded-card border border-line flex items-stretch">
                             <button
                                 type="button"
                                 onClick={() => { audio.playTap(); setDetailItem(item); }}
-                                className="flex-1 min-w-0 flex items-center gap-3 p-3 text-left rounded-2xl hover:bg-surface-soft"
+                                className="flex-1 min-w-0 flex items-center gap-3 p-3 text-left rounded-card hover:bg-surface-soft"
                             >
-                                <div className="w-11 h-11 rounded-xl bg-surface-soft border border-line flex items-center justify-center shrink-0">
+                                <div className="w-11 h-11 rounded-btn bg-surface-soft border border-line flex items-center justify-center shrink-0">
                                     <Icon className="w-5 h-5 text-ink" aria-hidden="true" />
                                 </div>
                                 <div className="min-w-0">

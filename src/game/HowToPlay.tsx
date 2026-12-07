@@ -1,6 +1,7 @@
 import React from 'react';
 import { motion, AnimatePresence } from 'motion/react';
 import { X } from 'lucide-react';
+import { NX_DURATION, NX_EASE } from '../designTokens';
 
 const SEEN_KEY = 'nx_seen_how_to_play';
 
@@ -96,20 +97,36 @@ const BadgeArt = () => (
   </svg>
 );
 
-const STEPS = [
+/** Body text with its one key phrase on the NumanX highlighter (`.nx-mark`). */
+function MarkedBody({ body, mark }: { body: string; mark?: string }) {
+  const at = mark ? body.indexOf(mark) : -1;
+  if (!mark || at < 0) return <>{body}</>;
+  return (
+    <>
+      {body.slice(0, at)}
+      <mark className="nx-mark bg-transparent text-ink">{mark}</mark>
+      {body.slice(at + mark.length)}
+    </>
+  );
+}
+
+const STEPS: { title: string; body: string; mark?: string; Art: React.ComponentType }[] = [
   {
     title: 'Drag a piece onto the board',
     body: 'Pick any of the three pieces at the bottom and drop it on empty squares. Pieces can’t be rotated.',
+    mark: 'drop it on empty squares',
     Art: DragArt,
   },
   {
     title: 'Fill a row or column to clear it',
     body: 'A full row or column clears and scores points. Clear several at once, or keep clearing on every move, for bigger combos.',
+    mark: 'clears and scores points',
     Art: ClearArt,
   },
   {
     title: 'The game ends when nothing fits',
     body: 'When none of your pieces fit, the game is over. Keep space open and plan your next pieces.',
+    mark: 'Keep space open',
     Art: NoFitArt,
   },
   {
@@ -144,7 +161,7 @@ export const HowToPlayModal = React.memo(({ isOpen, onClose }: { isOpen: boolean
   }, [isOpen, onClose]);
 
   const last = step === STEPS.length - 1;
-  const { title, body, Art } = STEPS[step];
+  const { title, body, mark, Art } = STEPS[step];
 
   return (
     <AnimatePresence>
@@ -153,8 +170,8 @@ export const HowToPlayModal = React.memo(({ isOpen, onClose }: { isOpen: boolean
           initial={{ opacity: 0 }}
           animate={{ opacity: 1 }}
           exit={{ opacity: 0 }}
-          transition={{ duration: 0.16 }}
-          className="fixed inset-0 z-[300] bg-ink/40 flex items-end sm:items-center justify-center p-3 sm:p-6"
+          transition={{ duration: NX_DURATION.press, ease: NX_EASE }}
+          className="fixed inset-0 z-[300] bg-scrim/40 flex items-end sm:items-center justify-center p-3 sm:p-6"
           onPointerDown={e => e.stopPropagation()}
         >
           <motion.div
@@ -164,8 +181,8 @@ export const HowToPlayModal = React.memo(({ isOpen, onClose }: { isOpen: boolean
             initial={{ y: 16, opacity: 0 }}
             animate={{ y: 0, opacity: 1 }}
             exit={{ y: 12, opacity: 0 }}
-            transition={{ duration: 0.24, ease: [0.2, 0.8, 0.2, 1] }}
-            className="w-full max-w-[400px] bg-surface rounded-[24px] border border-line p-5 sm:p-6 nx-float"
+            transition={{ duration: NX_DURATION.ui, ease: NX_EASE }}
+            className="w-full max-w-[400px] bg-surface rounded-panel border border-line p-5 sm:p-6 nx-float"
           >
             <div className="flex items-center justify-between mb-2">
               <p className="text-[13px] font-semibold text-ink-muted">
@@ -175,24 +192,24 @@ export const HowToPlayModal = React.memo(({ isOpen, onClose }: { isOpen: boolean
                 type="button"
                 onClick={onClose}
                 aria-label="Close how to play"
-                className="w-11 h-11 -mr-2 rounded-xl flex items-center justify-center text-ink hover:bg-surface-soft transition-colors duration-150"
+                className="w-11 h-11 -mr-2 rounded-btn flex items-center justify-center text-ink hover:bg-surface-soft transition-colors"
               >
                 <X className="w-5 h-5" aria-hidden="true" />
               </button>
             </div>
 
-            <div className="nx-stage rounded-[20px] h-[180px] sm:h-[200px] p-2 mb-4">
-              <div className="w-full h-full bg-surface rounded-[14px] p-1">
+            <div className="nx-stage rounded-panel h-[180px] sm:h-[200px] p-2 mb-4">
+              <div className="w-full h-full bg-surface rounded-btn p-1">
                 <Art />
               </div>
             </div>
 
             <h2 id={titleId} className="font-display text-[22px] font-extrabold text-ink leading-tight">{title}</h2>
-            <p className="mt-2 text-[15px] leading-relaxed text-ink">{body}</p>
+            <p key={step} className="mt-2 text-[15px] leading-relaxed text-ink"><MarkedBody body={body} mark={mark} /></p>
 
             <div className="mt-5 flex items-center gap-2" aria-hidden="true">
               {STEPS.map((_, i) => (
-                <span key={i} className={`h-1 rounded-sm transition-all duration-150 ${i === step ? 'w-6 bg-ink' : 'w-3.5 bg-line-strong'}`} />
+                <span key={i} className={`h-1 rounded-cell transition-all ${i === step ? 'w-6 bg-ink' : 'w-3.5 bg-line-strong'}`} />
               ))}
             </div>
 
@@ -201,7 +218,7 @@ export const HowToPlayModal = React.memo(({ isOpen, onClose }: { isOpen: boolean
                 <button
                   type="button"
                   onClick={() => setStep(s => s - 1)}
-                  className="min-h-[52px] px-5 rounded-xl border-[1.5px] border-ink bg-surface text-ink font-display font-bold text-base hover:bg-surface-soft transition-colors duration-150"
+                  className="min-h-[52px] px-5 rounded-btn border-[1.5px] border-ink bg-surface text-ink font-display font-bold text-base hover:bg-surface-soft transition-colors"
                 >
                   Back
                 </button>
@@ -209,7 +226,7 @@ export const HowToPlayModal = React.memo(({ isOpen, onClose }: { isOpen: boolean
                 <button
                   type="button"
                   onClick={onClose}
-                  className="min-h-[52px] px-5 rounded-xl border-[1.5px] border-line-strong bg-surface text-ink font-display font-bold text-base hover:border-ink transition-colors duration-150"
+                  className="min-h-[52px] px-5 rounded-btn border-[1.5px] border-line-strong bg-surface text-ink font-display font-bold text-base hover:border-ink transition-colors"
                 >
                   Skip
                 </button>
@@ -218,7 +235,7 @@ export const HowToPlayModal = React.memo(({ isOpen, onClose }: { isOpen: boolean
                 ref={primaryRef}
                 type="button"
                 onClick={() => (last ? onClose() : setStep(s => s + 1))}
-                className="flex-1 min-h-[52px] rounded-xl bg-ink text-white font-display font-bold text-base hover:bg-ink/85 transition-colors duration-150"
+                className="flex-1 min-h-[52px] rounded-btn bg-ink text-on-ink font-display font-bold text-base hover:bg-ink/85 transition-colors"
               >
                 {last ? 'Start playing' : 'Next'}
               </button>

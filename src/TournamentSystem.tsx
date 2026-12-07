@@ -36,9 +36,9 @@ export default function TournamentSystem({ onPlayGame }: TournamentProps) {
 
   return (
     <div className="flex flex-col gap-3 p-4">
-      <section className="bg-surface border border-line rounded-2xl p-4 flex flex-col gap-4" aria-labelledby="weekly-title">
+      <section className="bg-surface border border-line rounded-card p-4 flex flex-col gap-4" aria-labelledby="weekly-title">
         <div className="flex items-start gap-3">
-          <div className="w-11 h-11 rounded-xl flex items-center justify-center shrink-0 bg-violet-soft text-violet-ink">
+          <div className="w-11 h-11 rounded-btn flex items-center justify-center shrink-0 bg-violet-soft text-violet-ink">
             <Trophy className="w-5 h-5" aria-hidden="true" />
           </div>
           <div className="flex-1 min-w-0">
@@ -50,15 +50,15 @@ export default function TournamentSystem({ onPlayGame }: TournamentProps) {
         </div>
 
         <dl className="grid grid-cols-2 gap-2">
-          <div className="rounded-xl bg-surface-soft border border-line p-3">
+          <div className="rounded-btn bg-surface-soft border border-line p-3">
             <dt className="text-[13px] font-semibold text-ink-muted flex items-center gap-1.5"><Clock className="w-4 h-4" aria-hidden="true" /> Resets in</dt>
             <dd className="font-display text-[18px] font-bold text-ink tabular-nums mt-0.5">{formatTimeLeft(msUntilNextUtcMonday(now)).replace(' left', '')}</dd>
           </div>
-          <div className="rounded-xl bg-surface-soft border border-line p-3">
+          <div className="rounded-btn bg-surface-soft border border-line p-3">
             <dt className="text-[13px] font-semibold text-ink-muted flex items-center gap-1.5"><Ticket className="w-4 h-4" aria-hidden="true" /> Your tickets</dt>
             <dd className="font-display text-[18px] font-bold text-ink tabular-nums mt-0.5">{tickets}</dd>
           </div>
-          <div className="rounded-xl bg-surface-soft border border-line p-3 col-span-2">
+          <div className="rounded-btn bg-surface-soft border border-line p-3 col-span-2">
             <dt className="text-[13px] font-semibold text-ink-muted">Your best tournament score</dt>
             <dd className="font-display text-[24px] font-black text-ink tabular-nums mt-0.5">{best > 0 ? best.toLocaleString() : 'No runs yet'}</dd>
           </div>
@@ -66,14 +66,14 @@ export default function TournamentSystem({ onPlayGame }: TournamentProps) {
 
         <div role="status" aria-live="polite">
           {notice && (
-            <p className="p-3 rounded-xl bg-accent-soft border border-line text-ink text-[14px] font-semibold">{notice}</p>
+            <p className="p-3 rounded-btn bg-accent-soft border border-line text-ink text-[14px] font-semibold">{notice}</p>
           )}
         </div>
 
         <button
           type="button"
           onClick={handlePlay}
-          className="min-h-[52px] w-full rounded-xl bg-ink text-white font-display font-bold text-[16px] inline-flex items-center justify-center gap-2 hover:bg-ink/85 transition-colors"
+          className="min-h-[52px] w-full rounded-btn bg-ink text-on-ink font-display font-bold text-[16px] inline-flex items-center justify-center gap-2 hover:bg-ink/85 transition-colors"
         >
           <Play className="w-5 h-5 fill-current" aria-hidden="true" /> Enter (1 ticket)
         </button>

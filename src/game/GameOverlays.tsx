@@ -19,12 +19,14 @@ import {
   VolumeX,
 } from 'lucide-react';
 import { clsx, type ClassValue } from 'clsx';
-import { twMerge } from 'tailwind-merge';
-import { AnimatedCounter } from './GameVfx';
+import { twMerge } from '../ui/cn';
+import { CountUp } from '../ui/CountUp';
+import { PosterScore } from '../ui/PosterScore';
 import { getRankTier, getTacticalCoachFeedback, type MatchStats } from './GameTypes';
 import { BLITZ_DURATION_SECONDS, isCountdownMode, PUZZLE_COUNT } from '../GameEngine';
 import { AdSlot } from './AdSlot';
 import { formatTimeLeft, msUntilNextUtcDay } from '../EventsSystem';
+import { NX_DURATION, NX_EASE } from '../designTokens';
 
 function cn(...inputs: ClassValue[]) {
   return twMerge(clsx(inputs));
@@ -91,6 +93,12 @@ export const GameOverModal = React.memo((props: GameOverModalProps) => {
   // A failed puzzle or stage is not a moment to celebrate, even if the score is a record.
   const failedGoal = (gameMode === 'puzzle' && puzzleStatus !== 'solved') || ((gameMode === 'level' || gameMode === 'campaign') && !campaignWon);
   const showNewBest = Boolean(stats.isNewBest) && !failedGoal;
+  // Win moments get the poster score (one per screen); a plain game over keeps the quiet layout.
+  const isWinMoment =
+    showNewBest ||
+    ((gameMode === 'level' || gameMode === 'campaign') && campaignWon) ||
+    (gameMode === 'puzzle' && puzzleStatus === 'solved') ||
+    gameMode === 'daily';
   const playedSeconds = isCountdownMode(gameMode) ? Math.max(0, BLITZ_DURATION_SECONDS - sessionTime) : sessionTime;
   const canContinue = continuesUsed < maxContinuesAllowed && !['daily', 'puzzle', 'hardcore'].includes(gameMode) && !timeUp && !campaignWon;
 
@@ -124,8 +132,8 @@ export const GameOverModal = React.memo((props: GameOverModalProps) => {
           initial={{ opacity: 0 }}
           animate={{ opacity: 1 }}
           exit={{ opacity: 0 }}
-          transition={{ duration: 0.22 }}
-          className="absolute inset-0 z-50 flex flex-col items-center bg-ink/40"
+          transition={{ duration: NX_DURATION.ui, ease: NX_EASE }}
+          className="absolute inset-0 z-50 flex flex-col items-center bg-scrim/40"
         >
           <div className="flex-1 min-h-0 w-full flex flex-col items-center justify-center p-4 sm:p-6">
           <motion.div
@@ -137,13 +145,8 @@ export const GameOverModal = React.memo((props: GameOverModalProps) => {
             initial={{ scale: 0.94, y: 24 }}
             animate={{ scale: 1, y: 0 }}
             transition={{ type: 'spring', stiffness: 420, damping: 28 }}
-            className="w-full max-w-sm bg-surface border border-line rounded-3xl p-6 [@media(max-height:700px)]:p-5 relative overflow-hidden focus:outline-none max-h-full overflow-y-auto thin-scrollbar"
+            className="w-full max-w-sm bg-surface border border-line rounded-panel p-6 [@media(max-height:700px)]:p-5 relative overflow-hidden focus:outline-none max-h-full overflow-y-auto thin-scrollbar"
           >
-            {showNewBest && (
-              <div className="nx-stage -mx-6 -mt-6 mb-5 px-6 pt-6 pb-5 [@media(max-height:700px)]:-mx-5 [@media(max-height:700px)]:-mt-5 [@media(max-height:700px)]:mb-3 [@media(max-height:700px)]:pt-3 [@media(max-height:700px)]:pb-3 rounded-t-3xl flex items-center justify-center">
-                <span className="bg-surface text-ink font-display font-extrabold text-base px-3 py-1 rounded-xl border-2 border-ink">New best</span>
-              </div>
-            )}
 
             <div className="relative z-10 flex flex-col items-center">
               <h2 id="game-over-title" className="text-[28px] leading-tight font-black font-display text-ink mb-1 text-center">
@@ -179,10 +182,17 @@ export const GameOverModal = React.memo((props: GameOverModalProps) => {
 
               {/* Score */}
               <div className="w-full flex flex-col items-center mb-4">
-                <span className="text-ink-muted text-[13px] font-semibold">Score</span>
-                <span className="text-6xl [@media(max-height:700px)]:text-5xl font-black font-display tracking-tight tabular-nums text-ink leading-none mt-1">
-                  <AnimatedCounter value={score} />
-                </span>
+                {isWinMoment ? (
+                  <PosterScore label={showNewBest ? 'New best' : 'Score'} value={score} />
+                ) : (
+                  <>
+                    <span className="text-ink-muted text-[13px] font-semibold">Score</span>
+                    <CountUp
+                      value={score}
+                      className="text-6xl [@media(max-height:700px)]:text-5xl font-black font-display tracking-tight text-ink leading-none mt-1"
+                    />
+                  </>
+                )}
                 {gameMode !== 'puzzle' && <div className="mt-3 flex items-center gap-2 text-[14px] text-ink">
                   <span className="px-2.5 min-h-[26px] inline-flex items-center rounded-full border border-line font-semibold">{rankName}</span>
                   <span className="text-ink-muted">Best <span className="text-ink font-semibold tabular-nums">{bestScore.toLocaleString()}</span></span>
@@ -222,7 +232,7 @@ export const GameOverModal = React.memo((props: GameOverModalProps) => {
                     <button
                       type="button"
                       onClick={onRevive}
-                      className="w-full min-h-[52px] rounded-xl font-display font-bold text-ink bg-accent-soft border-[1.5px] border-ink hover:bg-accent transition-colors flex items-center justify-center gap-2"
+                      className="w-full min-h-[52px] rounded-btn font-display font-bold text-ink bg-accent-soft border-[1.5px] border-ink hover:bg-accent transition-colors flex items-center justify-center gap-2"
                     >
                       <Zap className="w-4 h-4" aria-hidden="true" />
                       Continue (clears the middle)
@@ -232,7 +242,7 @@ export const GameOverModal = React.memo((props: GameOverModalProps) => {
                   <button
                     onClick={onNextCampaignStage}
                     type="button"
-                    className="w-full min-h-[52px] rounded-xl bg-ink hover:bg-ink/85 font-display font-bold text-white text-lg transition-colors flex items-center justify-center gap-2"
+                    className="w-full min-h-[52px] rounded-btn bg-ink hover:bg-ink/85 font-display font-bold text-on-ink text-lg transition-colors flex items-center justify-center gap-2"
                   >
                     <CheckCircle2 className="w-5 h-5" aria-hidden="true" />
                     Play next stage
@@ -242,7 +252,7 @@ export const GameOverModal = React.memo((props: GameOverModalProps) => {
                   <button
                     onClick={onNextPuzzleStage}
                     type="button"
-                    className="w-full min-h-[52px] rounded-xl bg-ink hover:bg-ink/85 font-display font-bold text-white text-lg transition-colors flex items-center justify-center gap-2"
+                    className="w-full min-h-[52px] rounded-btn bg-ink hover:bg-ink/85 font-display font-bold text-on-ink text-lg transition-colors flex items-center justify-center gap-2"
                   >
                     <CheckCircle2 className="w-5 h-5" aria-hidden="true" />
                     Next puzzle
@@ -251,7 +261,7 @@ export const GameOverModal = React.memo((props: GameOverModalProps) => {
                 {gameMode !== 'daily' ? (
                   <button
                     onClick={onRetry}
-                    className="w-full min-h-[52px] rounded-xl font-display font-bold text-white text-lg bg-ink hover:bg-ink/85 transition-colors flex items-center justify-center gap-2"
+                    className="w-full min-h-[52px] rounded-btn font-display font-bold text-on-ink text-lg bg-ink hover:bg-ink/85 transition-colors flex items-center justify-center gap-2"
                   >
                     <Repeat className="w-5 h-5" />
                     {gameMode === 'weekly'
@@ -261,7 +271,7 @@ export const GameOverModal = React.memo((props: GameOverModalProps) => {
                         : 'Play again'}
                   </button>
                 ) : (
-                  <div className="w-full py-3.5 bg-accent-soft border border-line rounded-xl flex items-center justify-center gap-2 text-ink font-bold text-sm">
+                  <div className="w-full py-3.5 bg-accent-soft border border-line rounded-btn flex items-center justify-center gap-2 text-ink font-bold text-sm">
                     Next daily in {formatTimeLeft(msUntilNextUtcDay()).replace(' left', '')}
                   </div>
                 )}
@@ -274,7 +284,7 @@ export const GameOverModal = React.memo((props: GameOverModalProps) => {
 
                   disabled={shareState === 'working'}
 
-                  className="w-full min-h-[52px] rounded-xl font-display font-bold text-ink text-base bg-surface border-[1.5px] border-ink hover:bg-surface-soft transition-colors flex items-center justify-center gap-2 disabled:opacity-60"
+                  className="w-full min-h-[52px] rounded-btn font-display font-bold text-ink text-base bg-surface border-[1.5px] border-ink hover:bg-surface-soft transition-colors flex items-center justify-center gap-2 disabled:opacity-60"
 
                 >
 
@@ -292,7 +302,7 @@ export const GameOverModal = React.memo((props: GameOverModalProps) => {
 
                 <button
                   onClick={onGoBack}
-                  className="w-full min-h-[44px] rounded-xl bg-surface hover:underline font-semibold text-ink text-sm transition-all flex items-center justify-center gap-2 border-0 border-line"
+                  className="w-full min-h-[44px] rounded-btn bg-surface hover:underline font-semibold text-ink text-sm transition-all flex items-center justify-center gap-2 border-0 border-line"
                 >
                   <Home className="w-4 h-4" />
                   Main menu
@@ -355,8 +365,8 @@ export const PauseOverlayModal = React.memo((props: PauseOverlayModalProps) => {
           initial={{ opacity: 0 }}
           animate={{ opacity: 1 }}
           exit={{ opacity: 0 }}
-          transition={{ duration: 0.2 }}
-          className="absolute inset-0 z-50 flex flex-col items-center justify-center p-6 bg-ink/40"
+          transition={{ duration: NX_DURATION.press, ease: NX_EASE }}
+          className="absolute inset-0 z-50 flex flex-col items-center justify-center p-6 bg-scrim/40"
         >
           {showRestartConfirm ? (
             <motion.div
@@ -367,8 +377,8 @@ export const PauseOverlayModal = React.memo((props: PauseOverlayModalProps) => {
               aria-label="Confirm restart"
               initial={{ scale: 0.94, opacity: 0 }}
               animate={{ scale: 1, opacity: 1 }}
-              transition={{ duration: 0.16 }}
-              className="w-full max-w-sm bg-surface border border-line rounded-3xl p-6 relative flex flex-col items-center text-center focus:outline-none"
+              transition={{ duration: NX_DURATION.press, ease: NX_EASE }}
+              className="w-full max-w-sm bg-surface border border-line rounded-panel p-6 relative flex flex-col items-center text-center focus:outline-none"
             >
               <ShieldAlert className="w-12 h-12 text-danger mb-4" />
               <h2 className="text-2xl font-black text-ink mb-2">
@@ -392,13 +402,13 @@ export const PauseOverlayModal = React.memo((props: PauseOverlayModalProps) => {
               <div className="flex gap-3 w-full">
                 <button
                   onClick={onCancelRestart}
-                  className="flex-1 min-h-[48px] rounded-xl bg-surface hover:bg-surface-soft font-bold text-ink transition-colors border-[1.5px] border-ink"
+                  className="flex-1 min-h-[48px] rounded-btn bg-surface hover:bg-surface-soft font-bold text-ink transition-colors border-[1.5px] border-ink"
                 >
                   Cancel
                 </button>
                 <button
                   onClick={onConfirmRestart}
-                  className="flex-1 min-h-[48px] rounded-xl bg-ink hover:bg-ink/85 font-bold text-white transition-colors"
+                  className="flex-1 min-h-[48px] rounded-btn bg-ink hover:bg-ink/85 font-bold text-on-ink transition-colors"
                 >
                   {gameMode === 'puzzle' ? 'Reset' : 'Restart'}
                 </button>
@@ -414,20 +424,20 @@ export const PauseOverlayModal = React.memo((props: PauseOverlayModalProps) => {
               initial={{ scale: 0.94, y: 16 }}
               animate={{ scale: 1, y: 0 }}
               transition={{ type: 'spring', stiffness: 420, damping: 28 }}
-              className="w-full max-w-sm bg-surface border border-line rounded-3xl p-6 pb-7 relative overflow-hidden focus:outline-none"
+              className="w-full max-w-sm bg-surface border border-line rounded-panel p-6 pb-7 relative overflow-hidden focus:outline-none"
             >
               <div className="flex justify-between items-center mb-5">
                 <h2 className="text-2xl font-black text-ink">
                   {gameMode === 'zen' ? 'Breathe' : 'Paused'}
                 </h2>
-                <span className="text-ink tabular-nums text-sm bg-surface-soft px-3 py-1 rounded-lg border border-line tabular-nums">
+                <span className="text-ink tabular-nums text-sm bg-surface-soft px-3 py-1 rounded-nx-sm border border-line tabular-nums">
                   {formattedTime}
                 </span>
               </div>
 
               <div
                 className={cn(
-                  'bg-surface rounded-2xl p-4 mb-5 flex flex-col items-center border border-line',
+                  'bg-surface rounded-card p-4 mb-5 flex flex-col items-center border border-line',
                   gameMode === 'zen' && 'opacity-60'
                 )}
               >
@@ -447,7 +457,7 @@ export const PauseOverlayModal = React.memo((props: PauseOverlayModalProps) => {
               <div className="flex flex-col gap-2.5">
                 <button
                   onClick={onResume}
-                  className="w-full min-h-[52px] rounded-xl bg-ink hover:bg-ink/85 font-black text-white text-base transition-colors flex items-center justify-center gap-2"
+                  className="w-full min-h-[52px] rounded-btn bg-ink hover:bg-ink/85 font-black text-on-ink text-base transition-colors flex items-center justify-center gap-2"
                 >
                   <Play className="w-5 h-5 fill-current" aria-hidden="true" />
                   Resume
@@ -455,7 +465,7 @@ export const PauseOverlayModal = React.memo((props: PauseOverlayModalProps) => {
                 {gameMode !== 'daily' && (
                 <button
                   onClick={onRestartIntent}
-                  className="w-full min-h-[48px] rounded-xl bg-surface hover:bg-surface-soft font-bold text-ink transition-colors flex items-center justify-center gap-2 border-[1.5px] border-ink"
+                  className="w-full min-h-[48px] rounded-btn bg-surface hover:bg-surface-soft font-bold text-ink transition-colors flex items-center justify-center gap-2 border-[1.5px] border-ink"
                 >
                   <Repeat className="w-4 h-4 text-ink" aria-hidden="true" />
                   {gameMode === 'puzzle' ? 'Reset puzzle' : gameMode === 'weekly' ? 'Restart (1 ticket)' : 'Restart'}
@@ -463,7 +473,7 @@ export const PauseOverlayModal = React.memo((props: PauseOverlayModalProps) => {
                 )}
                 <button
                   onClick={onSaveAndExit}
-                  className="w-full min-h-[48px] rounded-xl bg-surface hover:bg-surface-soft font-bold text-ink transition-colors flex items-center justify-center gap-2 border-[1.5px] border-ink"
+                  className="w-full min-h-[48px] rounded-btn bg-surface hover:bg-surface-soft font-bold text-ink transition-colors flex items-center justify-center gap-2 border-[1.5px] border-ink"
                 >
                   <Home className="w-4 h-4 text-ink" aria-hidden="true" />
                   {gameMode === 'daily' ? "Quit (today's try is used)" : gameMode === 'weekly' || gameMode === 'puzzle' ? 'Quit (not saved)' : 'Save and quit'}
@@ -472,7 +482,7 @@ export const PauseOverlayModal = React.memo((props: PauseOverlayModalProps) => {
                   <button
                     type="button"
                     onClick={onOpenHowToPlay}
-                    className="w-full min-h-[44px] rounded-xl font-semibold text-ink hover:underline transition-colors flex items-center justify-center gap-2"
+                    className="w-full min-h-[44px] rounded-btn font-semibold text-ink hover:underline transition-colors flex items-center justify-center gap-2"
                   >
                     How to play
                   </button>

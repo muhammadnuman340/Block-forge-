@@ -7,7 +7,7 @@ import {
   Target, Shield, Trophy, Mail, Gamepad2, Users, Package, Gift
 } from 'lucide-react';
 import { clsx, type ClassValue } from 'clsx';
-import { twMerge } from 'tailwind-merge';
+import { twMerge } from './ui/cn';
 import { audio } from './AudioEngine';
 
 import LeaderboardSystem from './LeaderboardSystem';
@@ -76,15 +76,15 @@ const PassView = () => {
   return (
     <div className="p-4 flex flex-col gap-4">
        {/* Tier progress from real XP */}
-       <section className="nx-stage rounded-[24px] p-4" aria-labelledby="pass-tier">
-          <div className="bg-surface rounded-2xl p-4 nx-float">
+       <section className="nx-stage rounded-panel p-4" aria-labelledby="pass-tier">
+          <div className="bg-surface rounded-card p-4 nx-float">
              <p className="text-[13px] font-semibold text-ink-muted">Your tier</p>
              <div className="flex items-baseline gap-2 mt-0.5">
                 <h3 id="pass-tier" className="font-display text-4xl font-black text-ink tabular-nums">{pass.tier}</h3>
                 <span className="text-[15px] font-semibold text-ink-muted">of {PASS_MAX_TIER}</span>
              </div>
              <div className="mt-3 h-3 w-full bg-line rounded-full overflow-hidden" role="progressbar" aria-label="Progress to next tier" aria-valuemin={0} aria-valuemax={pass.perTier} aria-valuenow={pass.inTier}>
-                <div className="h-full bg-violet rounded-full transition-[width] duration-500" style={{ width: `${pass.pct}%` }} />
+                <div className="h-full bg-violet rounded-full transition-[width] duration-(--nx-reveal)" style={{ width: `${pass.pct}%` }} />
              </div>
              <p className="mt-2 text-[14px] text-ink">
                 {pass.maxed
@@ -96,9 +96,9 @@ const PassView = () => {
        </section>
 
        {/* What the pass adds */}
-       <section className="rounded-2xl border border-line p-4 flex flex-col gap-3" aria-labelledby="pass-premium">
+       <section className="rounded-card border border-line p-4 flex flex-col gap-3" aria-labelledby="pass-premium">
           <div className="flex items-start gap-3">
-             <div className="w-11 h-11 rounded-xl bg-violet-soft text-violet-ink flex items-center justify-center shrink-0">
+             <div className="w-11 h-11 rounded-btn bg-violet-soft text-violet-ink flex items-center justify-center shrink-0">
                 {hasPass ? <CheckCircle2 className="w-5 h-5" aria-hidden="true" /> : <Crown className="w-5 h-5" aria-hidden="true" />}
              </div>
              <div className="flex-1">
@@ -116,14 +116,14 @@ const PassView = () => {
                 <button
                   type="button"
                   onClick={() => handleUnlock('coins')}
-                  className="min-h-[48px] px-3 rounded-xl bg-ink text-white font-display font-bold text-[15px] hover:bg-ink/85 transition-colors"
+                  className="min-h-[48px] px-3 rounded-btn bg-ink text-on-ink font-display font-bold text-[15px] hover:bg-ink/85 transition-colors"
                 >
                   {FORGE_PASS_CONFIG.costCoins.toLocaleString()} coins
                 </button>
                 <button
                   type="button"
                   onClick={() => handleUnlock('gems')}
-                  className="min-h-[48px] px-3 rounded-xl bg-surface border-[1.5px] border-ink text-ink font-display font-bold text-[15px] hover:bg-accent-soft transition-colors"
+                  className="min-h-[48px] px-3 rounded-btn bg-surface border-[1.5px] border-ink text-ink font-display font-bold text-[15px] hover:bg-accent-soft transition-colors"
                 >
                   {FORGE_PASS_CONFIG.costGems} gems
                 </button>
@@ -132,7 +132,7 @@ const PassView = () => {
           )}
 
           {unlockError && (
-            <p role="alert" className="text-[14px] font-semibold text-danger bg-danger/10 rounded-xl px-3 py-2">{unlockError}</p>
+            <p role="alert" className="text-[14px] font-semibold text-danger bg-danger/10 rounded-btn px-3 py-2">{unlockError}</p>
           )}
        </section>
      </div>
@@ -206,12 +206,12 @@ export default function FeatureModal({ type, onClose, onPlayGame }: { type: stri
          animate={{ scale: 1, opacity: 1, y: 0 }} 
          exit={{ scale: 0.9, opacity: 0, y: 20 }} 
          transition={{ type: "spring", damping: 25, stiffness: 300 }}
-         className="relative bg-surface border border-line rounded-[2rem] w-full max-w-lg overflow-hidden flex flex-col h-[85vh] max-h-[85vh]"
+         className="relative bg-surface border border-line rounded-board w-full max-w-lg overflow-hidden flex flex-col h-[85vh] max-h-[85vh]"
        >
           {/* Header */}
           <div className="flex items-center justify-between px-6 py-5 border-b border-line relative bg-surface-soft">
              <div className="flex items-center gap-3">
-                <div className={cn("w-10 h-10 rounded-xl flex items-center justify-center", config.tile)}>
+                <div className={cn("w-10 h-10 rounded-btn flex items-center justify-center", config.tile)}>
                    <Icon className="w-5 h-5" aria-hidden="true" />
                 </div>
                 <h2 className="text-2xl font-display font-black text-ink tracking-wide">{config.title}</h2>
@@ -219,7 +219,7 @@ export default function FeatureModal({ type, onClose, onPlayGame }: { type: stri
              <button 
                 onClick={onClose}
                 aria-label="Close"
-                className="min-w-[44px] min-h-[44px] flex items-center justify-center rounded-xl hover:bg-surface text-ink transition-colors"
+                className="min-w-[44px] min-h-[44px] flex items-center justify-center rounded-btn hover:bg-surface text-ink transition-colors"
              >
                 <X className="w-5 h-5" />
              </button>

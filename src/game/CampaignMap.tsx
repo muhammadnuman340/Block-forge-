@@ -24,7 +24,7 @@ export const CampaignMap = ({ selected, onSelect }: { selected: number; onSelect
   const start = page * PER_PAGE + 1;
 
   return (
-    <div className="bg-surface border border-line rounded-2xl p-3.5">
+    <div className="bg-surface border border-line rounded-card p-3.5">
       <div className="flex items-baseline justify-between gap-2 mb-1">
         <h4 className="font-display text-[17px] font-bold text-ink">Stage {selected}</h4>
         <span className="text-[13px] text-ink-muted tabular-nums">{doneCount} of {TOTAL_STAGES} cleared</span>
@@ -50,9 +50,9 @@ export const CampaignMap = ({ selected, onSelect }: { selected: number; onSelect
                 aria-label={`Stage ${stage}${done ? ', cleared' : playable ? ', next' : ', locked'}`}
                 onClick={() => onSelect(stage)}
                 className={[
-                  'w-full aspect-square min-h-[44px] rounded-xl border flex flex-col items-center justify-center font-display font-extrabold text-base tabular-nums transition-colors duration-150',
+                  'w-full aspect-square min-h-[44px] rounded-btn border flex flex-col items-center justify-center font-display font-extrabold text-base tabular-nums transition-colors',
                   isSelected ? 'bg-accent border-ink border-2 text-ink'
-                    : done ? 'bg-ink border-ink text-white hover:bg-ink/85'
+                    : done ? 'bg-ink border-ink text-on-ink hover:bg-ink/85'
                     : playable ? 'bg-surface border-ink border-2 text-ink hover:bg-accent-soft'
                     : 'bg-surface-soft border-line text-ink-muted cursor-not-allowed',
                 ].join(' ')}
@@ -70,7 +70,7 @@ export const CampaignMap = ({ selected, onSelect }: { selected: number; onSelect
           type="button"
           onClick={() => setPage(p => Math.max(0, p - 1))}
           disabled={page === 0}
-          className="min-h-[44px] px-3 rounded-xl text-[14px] font-semibold text-ink disabled:text-ink-muted disabled:cursor-not-allowed hover:underline"
+          className="min-h-[44px] px-3 rounded-btn text-[14px] font-semibold text-ink disabled:text-ink-muted disabled:cursor-not-allowed hover:underline"
         >
           Previous
         </button>
@@ -79,7 +79,7 @@ export const CampaignMap = ({ selected, onSelect }: { selected: number; onSelect
           type="button"
           onClick={() => setPage(p => Math.min(pages - 1, p + 1))}
           disabled={page === pages - 1}
-          className="min-h-[44px] px-3 rounded-xl text-[14px] font-semibold text-ink disabled:text-ink-muted disabled:cursor-not-allowed hover:underline"
+          className="min-h-[44px] px-3 rounded-btn text-[14px] font-semibold text-ink disabled:text-ink-muted disabled:cursor-not-allowed hover:underline"
         >
           Next
         </button>

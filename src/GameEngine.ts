@@ -20,16 +20,16 @@ export const GRID_SIZE = 10;
 // Fallback block styles (themes normally supply 1-6) and the special blocks 7-9, all NumanX tokens.
 export const COLORS = [
   'bg-transparent',
-  'bg-accent border-2 border-ink rounded-[4px] block-pop',
-  'bg-ink border-2 border-ink rounded-[4px] block-pop',
-  'bg-surface border-2 border-ink rounded-[4px] block-pop',
-  'bg-accent nx-block-grid border-2 border-ink rounded-[4px] block-pop',
-  'bg-accent-soft border-2 border-ink rounded-[4px] block-pop',
-  'bg-surface nx-block-stripes border-2 border-ink rounded-[4px] block-pop',
+  'bg-accent border-2 border-ink rounded-cell block-pop',
+  'bg-ink border-2 border-ink rounded-cell block-pop',
+  'bg-surface border-2 border-ink rounded-cell block-pop',
+  'bg-accent nx-block-grid border-2 border-ink rounded-cell block-pop',
+  'bg-accent-soft border-2 border-ink rounded-cell block-pop',
+  'bg-surface nx-block-stripes border-2 border-ink rounded-cell block-pop',
   // Specials: bomb (coral, a bonus), gold (tangerine, like coins), x2 (violet). Each also has a text badge.
-  'bg-coral-soft border-2 border-ink rounded-[4px] block-pop',
-  'bg-tangerine-soft border-2 border-ink rounded-[4px] block-pop',
-  'bg-violet-soft border-2 border-ink rounded-[4px] block-pop',
+  'bg-coral-soft border-2 border-ink rounded-cell block-pop',
+  'bg-tangerine-soft border-2 border-ink rounded-cell block-pop',
+  'bg-violet-soft border-2 border-ink rounded-cell block-pop',
 ];
 
 export const BASE_SHAPES: Omit<BlockShape, 'id'>[] = [

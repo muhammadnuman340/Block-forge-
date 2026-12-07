@@ -28,7 +28,8 @@ import { ALL_THEMES } from './ThemesSystem';
 import { peekIsolatedSession } from './GameEngine';
 
 import { clsx, type ClassValue } from 'clsx';
-import { twMerge } from 'tailwind-merge';
+import { twMerge } from './ui/cn';
+import { NX_DURATION, NX_EASE, nxStagger } from './designTokens';
 
 function cn(...inputs: ClassValue[]) {
   return twMerge(clsx(inputs));
@@ -245,7 +246,7 @@ export default function MainMenuUltra({ onOpenSettings, onPlayGame }: MainMenuPr
       <motion.div 
          initial={{ opacity: 1 }}
          animate={{ opacity: 0, pointerEvents: 'none' }}
-         transition={{ duration: 0.18, delay: 0.08 }}
+         transition={{ duration: NX_DURATION.press, delay: nxStagger(1), ease: NX_EASE }}
          onAnimationComplete={() => setShowSplash(false)}
          aria-hidden="true"
          className="absolute inset-0 z-[100] bg-surface flex items-center justify-center flex-col"
@@ -253,10 +254,10 @@ export default function MainMenuUltra({ onOpenSettings, onPlayGame }: MainMenuPr
          <motion.div 
             initial={{ scale: 0.96, opacity: 0, y: 4 }}
             animate={{ scale: 1, opacity: 1, y: 0 }}
-            transition={{ duration: 0.14 }}
+            transition={{ duration: NX_DURATION.press, ease: NX_EASE }}
             className="flex flex-col items-center gap-3"
          >
-            <img src="/icon.svg" alt="" width="64" height="64" className="w-16 h-16 rounded-2xl" />
+            <img src="/icon.svg" alt="" width="64" height="64" className="w-16 h-16 rounded-card" />
             <div className="flex flex-col items-center">
                 <p className="text-3xl font-black text-ink font-display">Block Forge</p>
                 <p className="text-[13px] text-ink-muted mt-1 font-semibold">NumanX Studio</p>
@@ -271,7 +272,7 @@ export default function MainMenuUltra({ onOpenSettings, onPlayGame }: MainMenuPr
          <motion.header 
             initial={{ y: -12, opacity: 0 }} 
             animate={{ y: 0, opacity: 1 }} 
-            transition={{ duration: 0.2, ease: 'easeOut' }}
+            transition={{ duration: NX_DURATION.press, ease: NX_EASE }}
             className="sticky top-0 z-50 h-14 sm:h-16 px-3.5 sm:px-5 bg-surface border-b border-line flex items-center justify-between gap-2"
          >
             {/* Left: Compact Profile + Level + Streak Pill */}
@@ -280,15 +281,15 @@ export default function MainMenuUltra({ onOpenSettings, onPlayGame }: MainMenuPr
                whileTap={{ scale: 0.97 }}
                aria-label={`Open Player Profile (${username}, Level ${level})`}
                onClick={() => openModal('profile')}
-               className="flex items-center gap-2.5 bg-surface-soft hover:bg-surface-soft border border-line hover:border-line rounded-2xl p-1 pr-3 transition-all group min-h-[42px]"
+               className="flex items-center gap-2.5 bg-surface-soft hover:bg-surface-soft border border-line hover:border-line rounded-card p-1 pr-3 transition-all group min-h-[42px]"
             >
-               <div className="relative w-8 h-8 sm:w-9 sm:h-9 rounded-xl p-[1.5px] shrink-0 bg-ink">
-                  <div className="w-full h-full bg-surface rounded-[10px] flex items-center justify-center relative overflow-hidden">
+               <div className="relative w-8 h-8 sm:w-9 sm:h-9 rounded-btn p-[1.5px] shrink-0 bg-ink">
+                  <div className="w-full h-full bg-surface rounded-btn flex items-center justify-center relative overflow-hidden">
                      <span className="font-display font-black text-[13px] sm:text-sm tracking-tight text-ink">
                         N<span className="text-ink">X</span>
                      </span>
                   </div>
-                  <div className="absolute -bottom-1 -right-1 text-ink text-[13px] tabular-nums font-black px-1.5 py-0.2 rounded-md border border-ink leading-tight bg-accent">
+                  <div className="absolute -bottom-1 -right-1 text-ink text-[13px] tabular-nums font-black px-1.5 py-0.2 rounded-nx-sm border border-ink leading-tight bg-accent">
                      {level}
                   </div>
                </div>
@@ -313,7 +314,7 @@ export default function MainMenuUltra({ onOpenSettings, onPlayGame }: MainMenuPr
                   type="button"
                   aria-label={`Open Store (Coins: ${coins}, Gems: ${gems}, Tickets: ${tickets})`}
                   onClick={() => openModal('shop')}
-                  className="flex items-center bg-surface-soft hover:bg-surface-soft border border-line hover:border-line-strong rounded-xl px-2 py-1.5 gap-2 sm:gap-3 cursor-pointer transition-all"
+                  className="flex items-center bg-surface-soft hover:bg-surface-soft border border-line hover:border-line-strong rounded-btn px-2 py-1.5 gap-2 sm:gap-3 cursor-pointer transition-all"
                >
                   <div className="flex items-center gap-1" title="Coins">
                      <Hexagon className="w-3.5 h-3.5 text-tangerine fill-tangerine shrink-0" aria-hidden="true" />
@@ -334,7 +335,7 @@ export default function MainMenuUltra({ onOpenSettings, onPlayGame }: MainMenuPr
                <button 
                   aria-label={hasUnreadGift ? 'Inbox: 1 gift to claim' : 'Inbox'}
                   onClick={() => openModal('inbox')}
-                  className="w-11 h-11 min-w-[44px] min-h-[44px] rounded-xl bg-surface-soft hover:bg-surface-soft border border-line flex items-center justify-center relative transition-all active:scale-95 group shrink-0"
+                  className="w-11 h-11 min-w-[44px] min-h-[44px] rounded-btn bg-surface-soft hover:bg-surface-soft border border-line flex items-center justify-center relative transition-all active:scale-95 group shrink-0"
                >
                   <Bell className="w-4 h-4 text-ink group-hover:text-ink transition-colors" />
                </button>
@@ -342,7 +343,7 @@ export default function MainMenuUltra({ onOpenSettings, onPlayGame }: MainMenuPr
                <button 
                   aria-label="Settings"
                   onClick={() => { audio.playTap(); onOpenSettings(); }}
-                  className="w-11 h-11 min-w-[44px] min-h-[44px] rounded-xl bg-surface-soft hover:bg-surface-soft border border-line flex items-center justify-center transition-all active:scale-95 group shrink-0"
+                  className="w-11 h-11 min-w-[44px] min-h-[44px] rounded-btn bg-surface-soft hover:bg-surface-soft border border-line flex items-center justify-center transition-all active:scale-95 group shrink-0"
                >
                   <Settings className="w-4 h-4 text-ink group-hover:text-ink group-hover:rotate-45 transition-all" />
                </button>
@@ -356,17 +357,17 @@ export default function MainMenuUltra({ onOpenSettings, onPlayGame }: MainMenuPr
             <motion.section 
                initial={{ scale: 0.97, opacity: 0, y: 10 }}
                animate={{ scale: 1, opacity: 1, y: 0 }}
-               transition={{ duration: 0.35, delay: 0.1, ease: 'easeOut' }}
+               transition={{ duration: NX_DURATION.ui, delay: nxStagger(1), ease: NX_EASE }}
                className="w-full relative lg:col-span-7"
             >
                {/* Hero: the one NumanX yellow stage on this screen, holding the main action */}
-               <div className="nx-stage w-full rounded-[32px] p-4 sm:p-6">
+               <div className="nx-stage w-full rounded-board p-4 sm:p-6">
                   <div className="flex w-full items-center justify-between gap-2 mb-4">
                      <button
                         type="button"
                         onClick={() => openModal('events')}
                         aria-label={`New day in ${resetCountdown}: the daily challenge, daily missions, daily reward and the store's free box reset at 00:00 UTC`}
-                        className="inline-flex items-center gap-1.5 bg-surface text-ink text-[13px] font-medium px-3 min-h-[32px] rounded-full border border-transparent hover:border-ink transition-colors duration-150"
+                        className="inline-flex items-center gap-1.5 bg-surface text-ink text-[13px] font-medium px-3 min-h-[32px] rounded-full border border-transparent hover:border-ink transition-colors"
                      >
                         <Calendar className="w-4 h-4 shrink-0" aria-hidden="true" />
                         <span className="whitespace-nowrap">New day<span className="max-[380px]:sr-only"> in</span> <span className="tabular-nums">{resetCountdown}</span></span>
@@ -374,7 +375,7 @@ export default function MainMenuUltra({ onOpenSettings, onPlayGame }: MainMenuPr
                      <button
                         type="button"
                         onClick={() => openModal('ranks')}
-                        className="inline-flex items-center gap-1.5 bg-surface text-ink text-[13px] font-medium px-3 min-h-[32px] rounded-full border border-transparent hover:border-ink transition-colors duration-150 cursor-pointer"
+                        className="inline-flex items-center gap-1.5 bg-surface text-ink text-[13px] font-medium px-3 min-h-[32px] rounded-full border border-transparent hover:border-ink transition-colors cursor-pointer"
                      >
                         <Crown className="w-4 h-4 shrink-0" aria-hidden="true" />
                         <span className="whitespace-nowrap">Best<span className="max-[380px]:sr-only"> {selectedGridSize}×{selectedGridSize}</span>: <span className="tabular-nums font-semibold">{bestScore}</span></span>
@@ -385,13 +386,13 @@ export default function MainMenuUltra({ onOpenSettings, onPlayGame }: MainMenuPr
                      Block Forge
                   </h1>
                   <p className="mt-2 text-[15px] text-ink max-w-[34ch]">
-                     Place pieces on the board. Fill a row or column to clear it.
+                     Place pieces on the board. <mark className="nx-mark nx-mark-on-stage bg-transparent text-ink">Fill a row or column</mark> to clear it.
                   </p>
                   <span className="mt-3 inline-flex items-center bg-surface text-ink text-[13px] font-medium px-3 min-h-[28px] rounded-full">
                      {rankProgress.tier}, {rankProgress.nextLabel}
                   </span>
 
-                  <div className="mt-5 bg-surface rounded-2xl p-3 sm:p-4 nx-float">
+                  <div className="mt-5 bg-surface rounded-card p-3 sm:p-4 nx-float">
                      <p className="text-[13px] font-semibold text-ink-muted mb-2">Board size</p>
                      <div className="w-full grid grid-cols-3 gap-2 mb-3">
                         {[
@@ -409,7 +410,7 @@ export default function MainMenuUltra({ onOpenSettings, onPlayGame }: MainMenuPr
                               setSelectedGridSize(opt.size);
                             }}
                             className={cn(
-                              "flex flex-col items-center justify-center px-2 rounded-xl border transition-colors duration-150 cursor-pointer min-h-[52px]",
+                              "flex flex-col items-center justify-center px-2 rounded-btn border transition-colors cursor-pointer min-h-[52px]",
                               selectedGridSize === opt.size
                                 ? "bg-accent border-ink border-[1.5px] text-ink"
                                 : "bg-surface border-line border-[1.5px] text-ink hover:bg-accent-soft"
@@ -424,7 +425,7 @@ export default function MainMenuUltra({ onOpenSettings, onPlayGame }: MainMenuPr
                      <motion.button
                         whileTap={{ scale: 0.98 }}
                         onClick={handlePlayClick}
-                        className="w-full min-h-[52px] rounded-xl bg-ink text-white flex items-center justify-center gap-2.5 font-display font-bold text-lg transition-colors duration-150 hover:bg-ink/85 cursor-pointer"
+                        className="w-full min-h-[52px] rounded-btn bg-ink text-on-ink flex items-center justify-center gap-2.5 font-display font-bold text-lg transition-colors hover:bg-ink/85 cursor-pointer"
                      >
                         <Play className="w-5 h-5 fill-current" aria-hidden="true" />
                         <span className="tabular-nums">
@@ -440,10 +441,10 @@ export default function MainMenuUltra({ onOpenSettings, onPlayGame }: MainMenuPr
                <button
                   type="button"
                   onClick={() => openModal('modes')}
-                  className="mt-3 w-full bg-surface border border-line hover:border-ink rounded-2xl p-4 flex items-center justify-between gap-3 transition-colors duration-150 cursor-pointer text-left"
+                  className="mt-3 w-full bg-surface border border-line hover:border-ink rounded-card p-4 flex items-center justify-between gap-3 transition-colors cursor-pointer text-left"
                >
                   <div className="flex items-center gap-3 min-w-0">
-                     <div className="w-10 h-10 rounded-xl border border-line bg-surface-soft flex items-center justify-center shrink-0">
+                     <div className="w-10 h-10 rounded-btn border border-line bg-surface-soft flex items-center justify-center shrink-0">
                         <LayoutDashboard className="w-5 h-5 text-ink" aria-hidden="true" />
                      </div>
                      <div className="min-w-0">
@@ -464,7 +465,7 @@ export default function MainMenuUltra({ onOpenSettings, onPlayGame }: MainMenuPr
                <motion.section 
                   initial={{ y: 12, opacity: 0 }}
                   animate={{ y: 0, opacity: 1 }}
-                  transition={{ duration: 0.35, delay: 0.16, ease: 'easeOut' }}
+                  transition={{ duration: NX_DURATION.ui, delay: nxStagger(2), ease: NX_EASE }}
                   className="w-full"
                >
                   <div className="flex items-center justify-between mb-2 px-1">
@@ -492,9 +493,9 @@ export default function MainMenuUltra({ onOpenSettings, onPlayGame }: MainMenuPr
                            whileHover={{ y: -2, scale: 1.02 }}
                            whileTap={{ scale: 0.96 }}
                            onClick={() => openModal(action.id)}
-                           className="flex flex-col items-center justify-center py-2.5 px-1.5 rounded-2xl bg-surface border border-line hover:border-ink transition-colors group relative overflow-hidden cursor-pointer"
+                           className="flex flex-col items-center justify-center py-2.5 px-1.5 rounded-card bg-surface border border-line hover:border-ink transition-colors group relative overflow-hidden cursor-pointer"
                         >
-                           <div className={`w-10 h-10 rounded-xl flex items-center justify-center mb-1.5 ${action.tile}`}>
+                           <div className={`w-10 h-10 rounded-btn flex items-center justify-center mb-1.5 ${action.tile}`}>
                               <action.icon className="w-5 h-5" aria-hidden="true" />
                            </div>
                            <span className="font-display text-ink font-bold text-[13px] sm:text-[13px] tracking-tight leading-tight">
@@ -512,7 +513,7 @@ export default function MainMenuUltra({ onOpenSettings, onPlayGame }: MainMenuPr
                <motion.section
                   initial={{ y: 12, opacity: 0 }}
                   animate={{ y: 0, opacity: 1 }}
-                  transition={{ duration: 0.35, delay: 0.22, ease: 'easeOut' }}
+                  transition={{ duration: NX_DURATION.ui, delay: nxStagger(3), ease: NX_EASE }}
                   className="grid grid-cols-12 gap-2.5"
                >
                   {/* Season Pass Track Banner */}
@@ -520,10 +521,10 @@ export default function MainMenuUltra({ onOpenSettings, onPlayGame }: MainMenuPr
                      whileHover={{ scale: 1.01 }}
                      whileTap={{ scale: 0.98 }}
                      onClick={() => openModal('pass')}
-                     className="col-span-8 flex items-center justify-between gap-2 p-2.5 px-3 rounded-2xl border border-line hover:border-ink transition-all group cursor-pointer text-left relative overflow-hidden bg-accent-soft"
+                     className="col-span-8 flex items-center justify-between gap-2 p-2.5 px-3 rounded-card border border-line hover:border-ink transition-all group cursor-pointer text-left relative overflow-hidden bg-accent-soft"
                   >
                      <div className="flex items-center gap-2.5 min-w-0">
-                        <div className="w-9 h-9 rounded-xl flex items-center justify-center shrink-0 bg-accent">
+                        <div className="w-9 h-9 rounded-btn flex items-center justify-center shrink-0 bg-accent">
                            <Crown className="w-4 h-4 text-ink fill-ink" />
                         </div>
                         <div className="flex flex-col min-w-0">
@@ -535,7 +536,7 @@ export default function MainMenuUltra({ onOpenSettings, onPlayGame }: MainMenuPr
                            </span>
                         </div>
                      </div>
-                     <span className="font-display text-[13px] font-black bg-accent text-ink px-2.5 py-1.5 rounded-xl group-hover:bg-accent transition-colors shrink-0">
+                     <span className="font-display text-[13px] font-black bg-accent text-ink px-2.5 py-1.5 rounded-btn group-hover:bg-accent transition-colors shrink-0">
                         View
                      </span>
                   </motion.button>
@@ -545,9 +546,9 @@ export default function MainMenuUltra({ onOpenSettings, onPlayGame }: MainMenuPr
                      whileHover={{ scale: 1.02 }}
                      whileTap={{ scale: 0.97 }}
                      onClick={() => openModal('dailyrewards')}
-                     className="col-span-4 flex items-center justify-between gap-2 p-2.5 rounded-2xl border border-line hover:border-ink transition-all group cursor-pointer text-left bg-surface-soft"
+                     className="col-span-4 flex items-center justify-between gap-2 p-2.5 rounded-card border border-line hover:border-ink transition-all group cursor-pointer text-left bg-surface-soft"
                   >
-                     <div className="w-8 h-8 rounded-xl bg-surface-soft border border-line flex items-center justify-center shrink-0 max-[400px]:hidden">
+                     <div className="w-8 h-8 rounded-btn bg-surface-soft border border-line flex items-center justify-center shrink-0 max-[400px]:hidden">
                         <Gift className="w-4 h-4 text-ink group-hover:scale-110 transition-transform" aria-hidden="true" />
                      </div>
                      <div className="flex flex-col min-w-0 flex-1">
@@ -565,7 +566,7 @@ export default function MainMenuUltra({ onOpenSettings, onPlayGame }: MainMenuPr
                <motion.section 
                   initial={{ y: 14, opacity: 0 }}
                   animate={{ y: 0, opacity: 1 }}
-                  transition={{ duration: 0.35, delay: 0.28, ease: 'easeOut' }}
+                  transition={{ duration: NX_DURATION.ui, delay: nxStagger(4), ease: NX_EASE }}
                   className="w-full pt-0.5"
                >
                   <div className="flex justify-between items-center mb-2 px-1">
@@ -581,14 +582,14 @@ export default function MainMenuUltra({ onOpenSettings, onPlayGame }: MainMenuPr
                               aria-current={idx === carouselIndex ? 'true' : undefined}
                               className="h-6 min-w-6 px-1 flex items-center justify-center cursor-pointer group"
                            >
-                              <span className={`block h-1 rounded-sm transition-all duration-150 ${idx === carouselIndex ? 'bg-ink w-5' : 'bg-line-strong w-3.5 group-hover:bg-ink'}`} />
+                              <span className={`block h-1 rounded-cell transition-all ${idx === carouselIndex ? 'bg-ink w-5' : 'bg-line-strong w-3.5 group-hover:bg-ink'}`} />
                            </button>
                         ))}
                      </div>
                   </div>
                   
                   <div 
-                     className="relative h-32 sm:h-36 overflow-hidden rounded-2xl border border-line hover:border-line transition-all cursor-pointer group" 
+                     className="relative h-32 sm:h-36 overflow-hidden rounded-card border border-line hover:border-line transition-all cursor-pointer group" 
                      onClick={() => openModal(CAROUSEL_CARDS[carouselIndex].target)}
                   >
                      <AnimatePresence mode="wait">
@@ -597,12 +598,12 @@ export default function MainMenuUltra({ onOpenSettings, onPlayGame }: MainMenuPr
                            initial={{ opacity: 0, scale: 1.03 }}
                            animate={{ opacity: 1, scale: 1 }}
                            exit={{ opacity: 0, scale: 0.98 }}
-                           transition={{ duration: 0.3, ease: 'easeOut' }}
+                           transition={{ duration: NX_DURATION.ui, ease: NX_EASE }}
                            className={`absolute inset-0 w-full h-full ${CAROUSEL_CARDS[carouselIndex].bg} p-4 sm:p-5 flex flex-col justify-between overflow-hidden`}
                         >
                            <div className="absolute inset-0 z-0 bg-surface" />
                            
-                           <div className="z-10 bg-surface-soft px-2.5 py-0.5 rounded-md w-fit flex items-center gap-1.5 border border-line">
+                           <div className="z-10 bg-surface-soft px-2.5 py-0.5 rounded-nx-sm w-fit flex items-center gap-1.5 border border-line">
                               <span className="text-ink tabular-nums font-bold text-[13px]">
                                  {CAROUSEL_CARDS[carouselIndex].badge}
                               </span>
@@ -618,7 +619,7 @@ export default function MainMenuUltra({ onOpenSettings, onPlayGame }: MainMenuPr
                                     <ChevronRight className="w-3.5 h-3.5 text-ink group-hover:translate-x-0.5 transition-transform" />
                                  </p>
                               </div>
-                              <div className="bg-surface-soft p-2.5 rounded-xl border border-line-strong group-hover:scale-105 transition-transform">
+                              <div className="bg-surface-soft p-2.5 rounded-btn border border-line-strong group-hover:scale-105 transition-transform">
                                  {React.createElement(CAROUSEL_CARDS[carouselIndex].icon, { className: "w-6 h-6 text-ink" })}
                               </div>
                            </div>
@@ -628,7 +629,7 @@ export default function MainMenuUltra({ onOpenSettings, onPlayGame }: MainMenuPr
                </motion.section>
             </div>
 
-            <footer className="mt-6 mb-2 flex flex-col items-center text-center text-[13px] text-ink-muted">
+            <footer className="lg:col-span-12 mt-6 mb-2 flex flex-col items-center text-center text-[13px] text-ink-muted">
                <span>No ads, no tracking, saved on this device</span>
                <a href="/privacy.html" className="min-h-[44px] inline-flex items-center px-3 whitespace-nowrap font-semibold text-ink underline underline-offset-4 decoration-line-strong hover:decoration-ink">Privacy policy</a>
             </footer>
@@ -645,11 +646,11 @@ export default function MainMenuUltra({ onOpenSettings, onPlayGame }: MainMenuPr
       <motion.nav 
          initial={{ y: 80, opacity: 0 }}
          animate={{ y: 0, opacity: 1 }}
-         transition={{ duration: 0.3, delay: 0.15, ease: [0.2, 0.8, 0.2, 1] }}
+         transition={{ duration: NX_DURATION.ui, delay: nxStagger(2), ease: NX_EASE }}
          style={{ bottom: 'calc(0.75rem + env(safe-area-inset-bottom))' }}
          className="fixed left-1/2 -translate-x-1/2 z-50 w-full max-w-md px-4"
       >
-         <div className="flex justify-between items-center bg-surface border border-line px-2 py-1.5 rounded-2xl relative overflow-hidden">
+         <div className="flex justify-between items-center bg-surface border border-line px-2 py-1.5 rounded-card relative overflow-hidden">
             <div className="absolute inset-x-10 top-0 h-px" />
             
             {[
@@ -669,17 +670,17 @@ export default function MainMenuUltra({ onOpenSettings, onPlayGame }: MainMenuPr
                         setActiveTab(tab.id as any);
                         if(tab.id !== 'home') openModal(tab.id);
                      }}
-                     className={`flex flex-col items-center justify-center gap-0.5 flex-1 h-12 rounded-xl transition-all relative overflow-hidden cursor-pointer ${isActive ? 'text-ink' : 'text-ink-muted hover:text-ink hover:bg-surface-soft'}`}
+                     className={`flex flex-col items-center justify-center gap-0.5 flex-1 h-12 rounded-btn transition-all relative overflow-hidden cursor-pointer ${isActive ? 'text-ink' : 'text-ink-muted hover:text-ink hover:bg-surface-soft'}`}
                   >
                      {isActive && (
                         <motion.div 
                            layoutId="nav-bg" 
-                           className="absolute inset-0 bg-surface-soft rounded-xl border border-line"
+                           className="absolute inset-0 bg-surface-soft rounded-btn border border-line"
                         >
                            <div className="absolute top-0 left-1/2 -translate-x-1/2 w-5 h-0.5 bg-ink rounded-full" />
                         </motion.div>
                      )}
-                     <tab.icon className={`w-4 h-4 transition-transform duration-200 relative z-10 ${isActive ? 'text-ink scale-105' : ''}`} />
+                     <tab.icon className={`w-4 h-4 transition-transform relative z-10 ${isActive ? 'text-ink scale-105' : ''}`} />
                      <span className={`font-display text-[13px] font-bold tracking-wide relative z-10 ${isActive ? 'text-ink' : 'text-ink-muted'}`}>
                         {tab.label}
                      </span>

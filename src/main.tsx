@@ -3,6 +3,10 @@ import {createRoot} from 'react-dom/client';
 import App from './App.tsx';
 import './index.css';
 import { initAds } from './ads';
+import { initAppearance } from './ui/appearance';
+
+// Light / Night / Match system, before the first paint (Settings > Display > Appearance)
+initAppearance();
 
 // Starts LevelPlay ads only when ADS_ENABLED is true (it is false); otherwise does nothing.
 initAds();

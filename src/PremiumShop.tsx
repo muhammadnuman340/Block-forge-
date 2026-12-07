@@ -24,6 +24,7 @@ import {
   type BuyResult,
   type StoreItem,
 } from './storeCatalog';
+import { TabIndicator } from './ui/TabIndicator';
 
 // Real-money items (coin packs, bundles, remove ads) are not built yet. They need Google Play
 // billing, so they will be added together with it at publish time, and this switch turned on.
@@ -93,9 +94,9 @@ const ItemCard = ({
   footer: React.ReactNode;
   action: React.ReactNode;
 }) => (
-  <article className="bg-surface border border-line rounded-2xl p-4 flex flex-col gap-3">
+  <article className="bg-surface border border-line rounded-card p-4 flex flex-col gap-3">
     <div className="flex items-start gap-3">
-      <div className={`w-11 h-11 rounded-xl flex items-center justify-center shrink-0 ${tone}`}>
+      <div className={`w-11 h-11 rounded-btn flex items-center justify-center shrink-0 ${tone}`}>
         <Icon className="w-5 h-5" aria-hidden="true" />
       </div>
       <div className="flex-1 min-w-0">
@@ -115,7 +116,7 @@ const BuyButton = ({ label, onClick, disabled }: { label: string; onClick: () =>
     type="button"
     onClick={onClick}
     disabled={disabled}
-    className="min-h-[44px] px-5 rounded-xl bg-ink text-white font-display font-bold text-[15px] hover:bg-ink/85 transition-colors disabled:bg-surface-soft disabled:text-ink-muted disabled:border disabled:border-line shrink-0"
+    className="min-h-[44px] px-5 rounded-btn bg-ink text-on-ink font-display font-bold text-[15px] hover:bg-ink/85 transition-colors disabled:bg-surface-soft disabled:text-ink-muted disabled:border disabled:border-line shrink-0"
   >
     {label}
   </button>
@@ -313,7 +314,7 @@ export default function PremiumShop() {
           {(['coins', 'gems', 'tokens'] as Currency[]).map(c => {
             const Icon = CURRENCY_ICON[c];
             return (
-              <li key={c} className={`rounded-xl px-3 py-2 flex items-center gap-2 ${CURRENCY_TONE[c]}`}>
+              <li key={c} className={`rounded-btn px-3 py-2 flex items-center gap-2 ${CURRENCY_TONE[c]}`}>
                 <Icon className="w-4 h-4 shrink-0" aria-hidden="true" />
                 <span className="min-w-0 flex flex-col">
                   <span className="text-[13px] font-semibold leading-none capitalize">{c}</span>
@@ -324,6 +325,7 @@ export default function PremiumShop() {
           })}
         </ul>
         <div className="nx-tabbar">
+          <TabIndicator />
           {tabs.map(tab => (
             <button
               key={tab.id}
@@ -343,7 +345,7 @@ export default function PremiumShop() {
       <div className="flex-1 w-full p-4 pb-8 flex flex-col gap-3">
         <div role="status" aria-live="polite">
           {notice && (
-            <p className="p-3 rounded-xl bg-accent-soft border border-line text-ink text-[14px] font-semibold text-center">{notice}</p>
+            <p className="p-3 rounded-btn bg-accent-soft border border-line text-ink text-[14px] font-semibold text-center">{notice}</p>
           )}
         </div>
 
@@ -358,30 +360,30 @@ export default function PremiumShop() {
       </div>
 
       {pending && (
-        <div className="fixed inset-0 z-[100] flex items-end sm:items-center justify-center bg-ink/40 p-4" onClick={() => setPending(null)}>
+        <div className="fixed inset-0 z-[100] flex items-end sm:items-center justify-center bg-scrim/40 p-4" onClick={() => setPending(null)}>
           <div
             role="dialog"
             aria-modal="true"
             aria-labelledby="buy-title"
-            className="bg-surface border border-line w-full max-w-sm rounded-3xl p-5 flex flex-col gap-4 shadow-float"
+            className="bg-surface border border-line w-full max-w-sm rounded-panel p-5 flex flex-col gap-4 shadow-float"
             onClick={e => e.stopPropagation()}
           >
             <div>
               <h2 id="buy-title" className="font-display text-[20px] font-bold text-ink leading-tight">{pending.title}</h2>
               <p className="text-[14px] text-ink-muted mt-1">{pending.gives}</p>
             </div>
-            <dl className="rounded-xl bg-surface-soft border border-line p-3 grid grid-cols-2 gap-y-1 text-[14px] tabular-nums">
+            <dl className="rounded-btn bg-surface-soft border border-line p-3 grid grid-cols-2 gap-y-1 text-[14px] tabular-nums">
               <dt className="text-ink-muted">Price</dt>
               <dd className="text-right font-semibold text-ink">{pending.price.toLocaleString()} {pending.currency}</dd>
               <dt className="text-ink-muted">You have</dt>
               <dd className="text-right font-semibold text-ink">{balances[pending.currency].toLocaleString()} {pending.currency}</dd>
             </dl>
-            {error && <p role="alert" className="text-[14px] font-semibold text-danger bg-danger/10 rounded-xl px-3 py-2">{error}</p>}
+            {error && <p role="alert" className="text-[14px] font-semibold text-danger bg-danger/10 rounded-btn px-3 py-2">{error}</p>}
             <div className="grid grid-cols-2 gap-2">
               <button
                 type="button"
                 onClick={() => { audio.playTap(); setPending(null); setError(null); }}
-                className="min-h-[48px] rounded-xl bg-surface border-[1.5px] border-ink text-ink font-display font-bold text-[15px] hover:bg-accent-soft transition-colors"
+                className="min-h-[48px] rounded-btn bg-surface border-[1.5px] border-ink text-ink font-display font-bold text-[15px] hover:bg-accent-soft transition-colors"
               >
                 Cancel
               </button>
@@ -389,7 +391,7 @@ export default function PremiumShop() {
                 ref={buyRef}
                 type="button"
                 onClick={confirm}
-                className="min-h-[48px] rounded-xl bg-ink text-white font-display font-bold text-[15px] hover:bg-ink/85 transition-colors"
+                className="min-h-[48px] rounded-btn bg-ink text-on-ink font-display font-bold text-[15px] hover:bg-ink/85 transition-colors"
               >
                 Buy
               </button>

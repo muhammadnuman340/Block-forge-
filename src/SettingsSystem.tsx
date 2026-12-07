@@ -7,13 +7,18 @@ import {
   Accessibility, User, Users, ArrowRight, Save, LogOut, MessageCircle, HelpCircle, Bug, Star, LayoutGrid, Target, Flame, Settings, Search, Download, Upload, RefreshCw, Gift, Headphones, Battery, Activity, Volume1, Radio, Smartphone
 } from 'lucide-react';
 import { clsx, type ClassValue } from 'clsx';
-import { twMerge } from 'tailwind-merge';
+import { twMerge } from './ui/cn';
 import { audio, MUSIC_THEMES } from './AudioEngine';
 import { getPlayerName, setPlayerName } from './playerName';
 import { shareOrDownload } from './shareFile';
 import { buildBackup, parseBackup, applyBackup, type BackupFile } from './backupRestore';
 import { ADS_ENABLED, isAdLayoutPreview } from './ads';
 import { AD_PARTNERS, getAdConsent, setAdConsent, type AdConsent } from './adConsent';
+import { NX_DURATION, NX_EASE } from './designTokens';
+import { ANDROID_APP_CONFIG } from './AndroidReadiness';
+import { APPEARANCE_LABELS, getAppearance, setAppearance, type Appearance } from './ui/appearance';
+
+const APPEARANCE_OPTIONS: Appearance[] = ['light', 'night', 'system'];
 
 function cn(...inputs: ClassValue[]) {
   return twMerge(clsx(inputs));
@@ -39,14 +44,14 @@ const Toggle = ({
       aria-checked={enabled}
       aria-label={ariaLabel || 'Toggle setting'}
       className={cn(
-        "relative inline-flex h-7 w-12 flex-shrink-0 cursor-pointer rounded-full border-[1.5px] transition-colors duration-200 ease-out focus:outline-none focus-visible:ring-2 focus-visible:ring-ink focus-visible:ring-offset-2",
+        "relative inline-flex h-7 w-12 flex-shrink-0 cursor-pointer rounded-full border-[1.5px] transition-colors ease-nx focus:outline-none focus-visible:ring-2 focus-visible:ring-ink focus-visible:ring-offset-2",
         enabled ? "bg-accent border-ink" : "bg-line border-line-strong"
       )}
       onClick={() => { audio.playTap(); onChange(!enabled); }}
     >
       <span
         className={cn(
-          "pointer-events-none inline-block h-[22px] w-[22px] mt-px ml-px transform rounded-full bg-surface border border-ink/20 transition duration-200 ease-out",
+          "nx-switch-knob pointer-events-none inline-block h-[22px] w-[22px] mt-px ml-px transform rounded-full bg-surface border border-ink/20 transition ease-nx",
           enabled ? "translate-x-5" : "translate-x-0"
         )}
       />
@@ -89,7 +94,7 @@ const Slider = ({ value, onChange, icon: Icon, ariaLabel }: {
 
 const SegmentedControl = ({ options, selected, onChange, ariaLabel }: any) => {
   return (
-    <div className="flex p-1 bg-surface-soft border border-line rounded-xl w-full" role="group" aria-label={ariaLabel || 'Select option'}>
+    <div className="flex p-1 bg-surface-soft border border-line rounded-btn w-full" role="group" aria-label={ariaLabel || 'Select option'}>
       {options.map((opt: string) => (
         <button
           key={opt}
@@ -97,7 +102,7 @@ const SegmentedControl = ({ options, selected, onChange, ariaLabel }: any) => {
           aria-pressed={selected === opt}
           onClick={() => { audio.playTap(); onChange(opt); }}
           className={cn(
-            "flex-1 min-h-[40px] px-2 rounded-lg text-sm font-semibold border-[1.5px] transition-colors",
+            "flex-1 min-h-[40px] px-2 rounded-nx-sm text-sm font-semibold border-[1.5px] transition-colors",
             selected === opt ? "bg-accent border-ink text-ink" : "border-transparent text-ink-muted hover:text-ink hover:bg-accent-soft"
           )}
         >
@@ -145,11 +150,11 @@ const SettingRow = ({ icon: Icon, title, desc, children, danger, highlight, aria
     <div data-setting-row="" className={cn(
       "flex justify-between py-4 border-b border-line last:border-0 group gap-x-4 gap-y-3",
       isWide ? "flex-col sm:flex-row sm:items-center" : "flex-row items-center",
-      highlight && "bg-surface-soft -mx-2 px-2 rounded-xl"
+      highlight && "bg-surface-soft -mx-2 px-2 rounded-btn"
     )}>
       <div className="flex items-center gap-3 min-w-0">
         <div className={cn(
-          "w-10 h-10 rounded-xl border flex items-center justify-center transition-colors shrink-0",
+          "w-10 h-10 rounded-btn border flex items-center justify-center transition-colors shrink-0",
           danger ? "bg-danger/10 border-danger/30 text-danger" : "bg-accent-soft border-line text-ink"
         )}>
           <Icon className="w-5 h-5" aria-hidden="true" />
@@ -206,6 +211,7 @@ export default function SettingsSystem({ onClose }: { onClose?: () => void }) {
   };
 
   // State: Audio
+  const [appearance, setAppearanceState] = useState<Appearance>(getAppearance);
   const [masterVol, setMasterVol] = useState(() => getStoredNum('nx_opt_master', 100));
   const [sfx, setSfx] = useState(() => getStoredNum('nx_opt_sfx', 80));
   const [music, setMusic] = useState(() => getStoredNum('nx_opt_music', 60));
@@ -435,10 +441,10 @@ export default function SettingsSystem({ onClose }: { onClose?: () => void }) {
   const renderContent = (tab: string = activeTab) => {
       switch(tab) {
           case 'audio': return (
-              <div className="space-y-8 animate-in fade-in slide-in-from-right-4 duration-300">
+              <div className="space-y-8 animate-in fade-in slide-in-from-right-4 duration-(--nx-ui)">
                 <section>
                   <h3 className="text-[13px] font-semibold text-ink-muted mb-2 ml-1">Sound</h3>
-                  <div className="bg-surface rounded-2xl px-3 sm:px-4 py-1 border border-line space-y-1">
+                  <div className="bg-surface rounded-card px-3 sm:px-4 py-1 border border-line space-y-1">
                     <SettingRow icon={Volume2} title="Master volume" desc="Overall game volume">
                       <Slider value={muteAll ? 0 : masterVol} onChange={(v) => { setMasterVol(v); audio.setVolumes(v/100, sfx/100, music/100, voiceVol/100, ambienceVol/100); audio.playTap(); }} />
                     </SettingRow>
@@ -470,7 +476,7 @@ export default function SettingsSystem({ onClose }: { onClose?: () => void }) {
                             audio.setMusicTheme(e.target.value); 
                             audio.playTap(); 
                         }}
-                        className="bg-surface-soft border border-line text-ink text-sm rounded-lg py-1.5 px-3 focus:outline-none focus:border-ink"
+                        className="bg-surface-soft border border-line text-ink text-sm rounded-nx-sm py-1.5 px-3 focus:outline-none focus:border-ink"
                       >
                          {MUSIC_THEMES.map(t => <option key={t}>{t}</option>)}
                       </select>
@@ -513,7 +519,7 @@ export default function SettingsSystem({ onClose }: { onClose?: () => void }) {
 
                 <section>
                   <h3 className="text-[13px] font-semibold text-ink-muted mb-2 ml-1">Controls and feedback</h3>
-                  <div className="bg-surface rounded-2xl px-3 sm:px-4 py-1 border border-line">
+                  <div className="bg-surface rounded-card px-3 sm:px-4 py-1 border border-line">
                     <SettingRow icon={Vibrate} title="Haptic intensity" desc="Physical feedback strength">
                       <Slider value={hapticIntensity} onChange={wrapWithRecent(setHapticIntensity, { title: 'Haptic intensity', desc: 'Physical feedback strength', icon: Vibrate, tab: 'audio' })} />
                     </SettingRow>
@@ -534,10 +540,22 @@ export default function SettingsSystem({ onClose }: { onClose?: () => void }) {
               </div>
           );
           case 'display': return (
-               <div className="space-y-8 animate-in fade-in slide-in-from-right-4 duration-300">
+               <div className="space-y-8 animate-in fade-in slide-in-from-right-4 duration-(--nx-ui)">
                 <section>
                   <h3 className="text-[13px] font-semibold text-ink-muted mb-2 ml-1">Display and theme</h3>
-                  <div className="bg-surface rounded-2xl px-3 sm:px-4 py-1 border border-line">
+                  <div className="bg-surface rounded-card px-3 sm:px-4 py-1 border border-line">
+                    <SettingRow icon={Moon} title="Appearance" desc="Night uses dark screens and the dark board. Free, and saved on this device">
+                      <SegmentedControl
+                        ariaLabel="Appearance"
+                        options={APPEARANCE_OPTIONS.map(a => APPEARANCE_LABELS[a])}
+                        selected={APPEARANCE_LABELS[appearance]}
+                        onChange={(label: string) => {
+                          const next = APPEARANCE_OPTIONS.find(a => APPEARANCE_LABELS[a] === label) ?? 'light';
+                          setAppearanceState(next);
+                          setAppearance(next);
+                        }}
+                      />
+                    </SettingRow>
                     <SettingRow icon={Zap} title="Battery saver" desc="Fewer effects, to save battery">
                       <Toggle enabled={batterySaver} onChange={setBatterySaver} color="nx-magenta" />
                     </SettingRow>
@@ -566,7 +584,7 @@ export default function SettingsSystem({ onClose }: { onClose?: () => void }) {
 
                 <section>
                   <h3 className="text-[13px] font-semibold text-ink-muted mb-2 ml-1">Accessibility</h3>
-                  <div className="bg-surface rounded-2xl px-3 sm:px-4 py-1 border border-line">
+                  <div className="bg-surface rounded-card px-3 sm:px-4 py-1 border border-line">
                     <SettingRow icon={Accessibility} title="Large text mode" desc="Increase UI font size">
                       <Toggle enabled={largeText} onChange={setLargeText} color="nx-magenta" />
                     </SettingRow>
@@ -604,10 +622,10 @@ export default function SettingsSystem({ onClose }: { onClose?: () => void }) {
               </div>
           );
           case 'gameplay': return (
-              <div className="space-y-8 animate-in fade-in slide-in-from-right-4 duration-300">
+              <div className="space-y-8 animate-in fade-in slide-in-from-right-4 duration-(--nx-ui)">
                 <section>
                   <h3 className="text-[13px] font-semibold text-ink-muted mb-2 ml-1">Gameplay</h3>
-                  <div className="bg-surface rounded-2xl px-3 sm:px-4 py-1 border border-line">
+                  <div className="bg-surface rounded-card px-3 sm:px-4 py-1 border border-line">
                     <SettingRow icon={Target} title="Left-handed layout" desc="Swap the buttons above and below the board">
                       <Toggle enabled={leftHanded} onChange={setLeftHanded} color="orange-500" />
                     </SettingRow>
@@ -628,17 +646,17 @@ export default function SettingsSystem({ onClose }: { onClose?: () => void }) {
               </div>
           );
           case 'account': return (
-              <div className="space-y-8 animate-in fade-in slide-in-from-right-4 duration-300">
+              <div className="space-y-8 animate-in fade-in slide-in-from-right-4 duration-(--nx-ui)">
                  <section>
                   <h3 className="text-[13px] font-semibold text-ink-muted mb-2 ml-1">Your progress</h3>
-                  <div className="bg-surface rounded-2xl px-3 sm:px-4 py-1 border border-line space-y-2">
+                  <div className="bg-surface rounded-card px-3 sm:px-4 py-1 border border-line space-y-2">
                     <SettingRow icon={User} title="Player name" desc="Edit your display name">
                        <input 
                          type="text"
                          aria-label="Player name"
                          value={username}
                          onChange={(e) => setUsername(e.target.value)}
-                         className="min-h-[44px] w-[140px] px-3 bg-surface border-[1.5px] border-line-strong rounded-xl text-sm font-semibold text-ink text-right focus:outline-none focus:border-ink transition-colors"
+                         className="min-h-[44px] w-[140px] px-3 bg-surface border-[1.5px] border-line-strong rounded-btn text-sm font-semibold text-ink text-right focus:outline-none focus:border-ink transition-colors"
                          maxLength={14}
                        />
                     </SettingRow>
@@ -649,13 +667,13 @@ export default function SettingsSystem({ onClose }: { onClose?: () => void }) {
                        <button
                          type="button"
                          onClick={() => { exportProgressFile(); audio.playTap(); }}
-                         className="min-h-[44px] px-4 bg-accent-soft text-ink border-[1.5px] border-ink rounded-xl text-sm font-bold hover:bg-accent transition-colors whitespace-nowrap"
+                         className="min-h-[44px] px-4 bg-accent-soft text-ink border-[1.5px] border-ink rounded-btn text-sm font-bold hover:bg-accent transition-colors whitespace-nowrap"
                        >
                         Download
                        </button>
                     </SettingRow>
                     <SettingRow icon={Upload} title="Restore from backup" desc="Pick a backup file. It replaces the progress on this device.">
-                       <label className="min-h-[44px] px-4 bg-surface text-ink border-[1.5px] border-ink rounded-xl text-sm font-bold hover:bg-surface-soft transition-colors whitespace-nowrap inline-flex items-center cursor-pointer focus-within:outline focus-within:outline-2 focus-within:outline-ink">
+                       <label className="min-h-[44px] px-4 bg-surface text-ink border-[1.5px] border-ink rounded-btn text-sm font-bold hover:bg-surface-soft transition-colors whitespace-nowrap inline-flex items-center cursor-pointer focus-within:outline focus-within:outline-2 focus-within:outline-ink">
                         Choose file
                         <input
                           type="file"
@@ -675,10 +693,10 @@ export default function SettingsSystem({ onClose }: { onClose?: () => void }) {
                        </label>
                     </SettingRow>
                     {restoreError && (
-                      <p role="alert" className="mb-2 p-3 rounded-xl bg-danger/10 text-danger text-[14px] font-semibold">{restoreError}</p>
+                      <p role="alert" className="mb-2 p-3 rounded-btn bg-danger/10 text-danger text-[14px] font-semibold">{restoreError}</p>
                     )}
                     {pendingRestore && (
-                      <div role="alertdialog" aria-labelledby="restore-title" className="mb-2 p-3 rounded-xl border-[1.5px] border-ink bg-accent-soft">
+                      <div role="alertdialog" aria-labelledby="restore-title" className="mb-2 p-3 rounded-btn border-[1.5px] border-ink bg-accent-soft">
                         <p id="restore-title" className="text-[15px] font-bold text-ink">Replace your progress with this backup?</p>
                         <p className="text-[14px] text-ink mt-1">
                           {pendingRestore.exportedAt ? `Backup from ${new Date(pendingRestore.exportedAt).toLocaleString()}` : 'Backup'}
@@ -686,14 +704,14 @@ export default function SettingsSystem({ onClose }: { onClose?: () => void }) {
                           {' '}Everything you have now on this device is replaced. The game restarts.
                         </p>
                         <div className="flex gap-2 mt-3">
-                          <button type="button" autoFocus onClick={() => setPendingRestore(null)} className="flex-1 min-h-[44px] rounded-xl bg-surface border-[1.5px] border-ink font-bold text-ink hover:bg-surface-soft">Cancel</button>
+                          <button type="button" autoFocus onClick={() => setPendingRestore(null)} className="flex-1 min-h-[44px] rounded-btn bg-surface border-[1.5px] border-ink font-bold text-ink hover:bg-surface-soft">Cancel</button>
                           <button
                             type="button"
                             onClick={() => {
                               if (applyBackup(localStorage, pendingRestore)) window.location.reload();
                               else { setPendingRestore(null); setRestoreError('The backup could not be saved on this device. Your progress was not changed.'); }
                             }}
-                            className="flex-1 min-h-[44px] rounded-xl bg-ink text-white font-bold hover:bg-ink/85"
+                            className="flex-1 min-h-[44px] rounded-btn bg-ink text-on-ink font-bold hover:bg-ink/85"
                           >
                             Restore
                           </button>
@@ -705,7 +723,7 @@ export default function SettingsSystem({ onClose }: { onClose?: () => void }) {
 
                 <section>
                   <h3 className="text-[13px] font-semibold text-ink-muted mb-2 ml-1">Privacy and data</h3>
-                  <div className="bg-surface rounded-2xl px-3 sm:px-4 py-1 border border-line space-y-2">
+                  <div className="bg-surface rounded-card px-3 sm:px-4 py-1 border border-line space-y-2">
                     {ADS_ENABLED || isAdLayoutPreview() ? (
                     <SettingRow icon={Shield} title="Personalised ads" desc={`Lets ${AD_PARTNERS} use data from this device to choose ads. Off: you still see ads, not personalised.`}>
                       <Toggle enabled={adConsent === 'yes'} onChange={(v: boolean) => { setAdConsent(v); setAdConsentState(v ? 'yes' : 'no'); }} color="nx-magenta" />
@@ -720,19 +738,19 @@ export default function SettingsSystem({ onClose }: { onClose?: () => void }) {
                        <button
                          type="button"
                          onClick={() => setConfirmReset(true)}
-                         className="min-h-[44px] px-4 bg-surface text-danger border-[1.5px] border-danger rounded-xl text-sm font-bold hover:bg-danger/10 transition-colors whitespace-nowrap"
+                         className="min-h-[44px] px-4 bg-surface text-danger border-[1.5px] border-danger rounded-btn text-sm font-bold hover:bg-danger/10 transition-colors whitespace-nowrap"
                        >
                          Reset
                        </button>
                        )}
                     </SettingRow>
                     {confirmReset && (
-                      <div role="alertdialog" aria-labelledby="reset-title" className="mb-2 p-3 rounded-xl border-[1.5px] border-danger bg-danger/10">
+                      <div role="alertdialog" aria-labelledby="reset-title" className="mb-2 p-3 rounded-btn border-[1.5px] border-danger bg-danger/10">
                         <p id="reset-title" className="text-[15px] font-bold text-ink">Erase all progress on this device?</p>
                         <p className="text-[14px] text-ink mt-1">Scores, coins, gems, power-ups and unlocks are deleted. This cannot be undone. Save a backup first if you may want it back.</p>
                         <div className="flex gap-2 mt-3">
-                          <button type="button" autoFocus onClick={() => setConfirmReset(false)} className="flex-1 min-h-[44px] rounded-xl bg-surface border-[1.5px] border-ink font-bold text-ink hover:bg-surface-soft">Cancel</button>
-                          <button type="button" onClick={() => { setConfirmReset(false); resetLocalProgress(); }} className="flex-1 min-h-[44px] rounded-xl bg-danger text-white font-bold hover:bg-danger/85">Erase</button>
+                          <button type="button" autoFocus onClick={() => setConfirmReset(false)} className="flex-1 min-h-[44px] rounded-btn bg-surface border-[1.5px] border-ink font-bold text-ink hover:bg-surface-soft">Cancel</button>
+                          <button type="button" onClick={() => { setConfirmReset(false); resetLocalProgress(); }} className="flex-1 min-h-[44px] rounded-btn bg-danger text-on-ink font-bold hover:bg-danger/85">Erase</button>
                         </div>
                       </div>
                     )}
@@ -741,17 +759,17 @@ export default function SettingsSystem({ onClose }: { onClose?: () => void }) {
               </div>
           );
           case 'support': return (
-               <div className="space-y-8 animate-in fade-in slide-in-from-right-4 duration-300">
+               <div className="space-y-8 animate-in fade-in slide-in-from-right-4 duration-(--nx-ui)">
                 <section>
                   <h3 className="text-[13px] font-semibold text-ink-muted mb-2 ml-1">Help and links</h3>
-                  <div className="bg-surface rounded-2xl px-3 sm:px-4 py-1 border border-line">
+                  <div className="bg-surface rounded-card px-3 sm:px-4 py-1 border border-line">
                     <SettingRow icon={Shield} title="Privacy policy" desc="No accounts, no ads, no tracking. Progress stays on this device.">
-                      <a href="/privacy.html" className="min-h-[44px] px-4 inline-flex items-center gap-1 bg-accent-soft text-ink border-[1.5px] border-ink rounded-xl text-sm font-bold hover:bg-accent whitespace-nowrap">
+                      <a href="/privacy.html" className="min-h-[44px] px-4 inline-flex items-center gap-1 bg-accent-soft text-ink border-[1.5px] border-ink rounded-btn text-sm font-bold hover:bg-accent whitespace-nowrap">
                         Read <ChevronRight className="w-4 h-4" aria-hidden="true" />
                       </a>
                     </SettingRow>
                     <SettingRow icon={MessageCircle} title="Contact NumanX Studio" desc="Questions, bugs or ideas">
-                      <a href="https://numanxstudio.com" target="_blank" rel="noopener noreferrer" className="min-h-[44px] px-4 inline-flex items-center gap-1 bg-accent-soft text-ink border-[1.5px] border-ink rounded-xl text-sm font-bold hover:bg-accent whitespace-nowrap">
+                      <a href="https://numanxstudio.com" target="_blank" rel="noopener noreferrer" className="min-h-[44px] px-4 inline-flex items-center gap-1 bg-accent-soft text-ink border-[1.5px] border-ink rounded-btn text-sm font-bold hover:bg-accent whitespace-nowrap">
                         Open site <ChevronRight className="w-4 h-4" aria-hidden="true" />
                       </a>
                     </SettingRow>
@@ -760,7 +778,7 @@ export default function SettingsSystem({ onClose }: { onClose?: () => void }) {
 
                 <div className="flex flex-col items-center justify-center p-8 text-ink-muted">
                     <div className="text-ink font-display font-black text-2xl tracking-tight mb-1">Block Forge</div>
-                    <div className="text-[13px] tabular-nums mb-2">Version 1.0.0</div>
+                    <div className="text-[13px] tabular-nums mb-2">Version {ANDROID_APP_CONFIG.versionName}</div>
                     <div className="text-[13px] text-center">© NumanX Studio</div>
                 </div>
               </div>
@@ -785,9 +803,9 @@ export default function SettingsSystem({ onClose }: { onClose?: () => void }) {
           whileHover={{ scale: 1.05 }}
           whileTap={{ scale: 0.95 }}
           onClick={() => setIsStandaloneOpen(true)}
-          className="relative z-10 px-8 py-4 bg-surface border border-line rounded-xl font-display font-medium text-lg text-ink hover:border-ink transition-all flex items-center gap-3 group"
+          className="relative z-10 px-8 py-4 bg-surface border border-line rounded-btn font-display font-medium text-lg text-ink hover:border-ink transition-all flex items-center gap-3 group"
         >
-          <Settings className="w-6 h-6 text-ink group-hover:rotate-45 transition-transform duration-500" />
+          <Settings className="w-6 h-6 text-ink group-hover:rotate-45 transition-transform duration-(--nx-reveal)" />
           Open settings flagship
         </motion.button>
       )}
@@ -805,7 +823,7 @@ export default function SettingsSystem({ onClose }: { onClose?: () => void }) {
             animate={{ opacity: 1, scale: 1, y: 0 }}
             exit={{ opacity: 0, scale: 0.95, y: 20 }}
             transition={{ type: "spring", stiffness: 400, damping: 30 }}
-            className="absolute inset-0 sm:inset-6 md:inset-10 z-50 bg-surface border border-line sm:rounded-3xl overflow-hidden flex flex-col md:flex-row focus:outline-none"
+            className="absolute inset-0 sm:inset-6 md:inset-10 z-50 bg-surface border border-line sm:rounded-panel overflow-hidden flex flex-col md:flex-row focus:outline-none"
           >
              {/* LEFT SIDEBAR (Tabs) */}
              <div className="w-full md:w-64 shrink-0 bg-surface-soft border-b md:border-b-0 md:border-r border-line flex flex-col z-30">
@@ -816,14 +834,14 @@ export default function SettingsSystem({ onClose }: { onClose?: () => void }) {
                             {showSaving && (
                                 <motion.span 
                                 initial={{ opacity: 0, scale: 0.5 }} animate={{ opacity: 1, scale: 1 }} exit={{ opacity: 0 }}
-                                className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded border border-line bg-success/10 text-success text-[13px] tabular-nums font-medium"
+                                className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded-nx-sm border border-line bg-success/10 text-success text-[13px] tabular-nums font-medium"
                                 >
                                 <Check className="w-2.5 h-2.5" /> Saved
                                 </motion.span>
                             )}
                          </h2>
                      </div>
-                     <button type="button" onClick={handleClose} aria-label="Close settings" className="md:hidden min-w-[44px] min-h-[44px] flex items-center justify-center rounded-xl hover:bg-surface-soft text-ink transition-colors shrink-0 ml-4">
+                     <button type="button" onClick={handleClose} aria-label="Close settings" className="md:hidden min-w-[44px] min-h-[44px] flex items-center justify-center rounded-btn hover:bg-surface-soft text-ink transition-colors shrink-0 ml-4">
                         <X className="w-5 h-5" />
                      </button>
                  </div>
@@ -842,7 +860,7 @@ export default function SettingsSystem({ onClose }: { onClose?: () => void }) {
                                 if (voiceCues) audio.announce(tab.label + " tab");
                             }}
                             className={cn(
-                                "flex items-center gap-2 px-4 min-h-[44px] rounded-xl transition-colors whitespace-nowrap md:whitespace-normal text-left shrink-0",
+                                "flex items-center gap-2 px-4 min-h-[44px] rounded-btn transition-colors whitespace-nowrap md:whitespace-normal text-left shrink-0",
                                 activeTab === tab.id 
                                 ? "bg-accent border-[1.5px] border-ink text-ink" 
                                 : "bg-surface hover:bg-accent-soft text-ink-muted hover:text-ink border-[1.5px] border-line"
@@ -855,7 +873,7 @@ export default function SettingsSystem({ onClose }: { onClose?: () => void }) {
                  </div>
                  
                  <div className="hidden md:block p-6 mt-auto border-t border-line">
-                     <button type="button" onClick={handleClose} className="w-full min-h-[52px] px-4 bg-ink text-white font-display font-bold rounded-xl hover:bg-ink/85 transition-colors">
+                     <button type="button" onClick={handleClose} className="w-full min-h-[52px] px-4 bg-ink text-on-ink font-display font-bold rounded-btn hover:bg-ink/85 transition-colors">
                          Done
                      </button>
                  </div>
@@ -876,7 +894,7 @@ export default function SettingsSystem({ onClose }: { onClose?: () => void }) {
                              <input
                                  type="text"
                                  aria-label="Search settings"
-                                 className="block w-full pl-10 pr-3 min-h-[44px] border border-line-strong rounded-xl leading-5 bg-surface text-ink placeholder-ink-muted focus:outline-none focus:bg-surface-soft focus:border-ink transition-colors sm:text-sm"
+                                 className="block w-full pl-10 pr-3 min-h-[44px] border border-line-strong rounded-btn leading-5 bg-surface text-ink placeholder-ink-muted focus:outline-none focus:bg-surface-soft focus:border-ink transition-colors sm:text-sm"
                                  placeholder="Search settings"
                                  value={searchQuery}
                                  onChange={(e) => setSearchQuery(e.target.value)}
@@ -896,7 +914,7 @@ export default function SettingsSystem({ onClose }: { onClose?: () => void }) {
                                               key={change.title}
                                               initial={{ scale: 0.8, opacity: 0 }} animate={{ scale: 1, opacity: 1 }} exit={{ scale: 0.8, opacity: 0 }}
                                               onClick={() => handleRecentClick(change.tab)}
-                                              className="flex items-center gap-2 bg-surface-soft hover:bg-surface-soft border border-line rounded-lg px-3 py-1.5 transition-colors group"
+                                              className="flex items-center gap-2 bg-surface-soft hover:bg-surface-soft border border-line rounded-nx-sm px-3 py-1.5 transition-colors group"
                                             >
                                                 <Icon className="w-3.5 h-3.5 text-ink-muted group-hover:text-ink transition-colors" />
                                                 <span className="text-[13px] text-ink group-hover:text-ink font-medium">{change.title}</span>
@@ -912,7 +930,7 @@ export default function SettingsSystem({ onClose }: { onClose?: () => void }) {
                          {batterySaver === false && batteryLow && (
                              <motion.div 
                                initial={{ opacity: 0, y: -10 }} animate={{ opacity: 1, y: 0 }}
-                               className="w-full max-w-2xl border border-line rounded-xl p-3 flex items-center gap-4 bg-accent-soft"
+                               className="w-full max-w-2xl border border-line rounded-btn p-3 flex items-center gap-4 bg-accent-soft"
                              >
                                <div className="p-2 bg-accent-soft rounded-full text-ink shrink-0">
                                  <Zap className="w-5 h-5" />
@@ -923,7 +941,7 @@ export default function SettingsSystem({ onClose }: { onClose?: () => void }) {
                                </div>
                                <button 
                                  onClick={() => { setBatterySaver(true); setActiveTab('display'); }}
-                                 className="min-h-[40px] px-4 bg-accent text-ink border-[1.5px] border-ink text-sm font-bold rounded-xl transition-colors whitespace-nowrap shrink-0"
+                                 className="min-h-[40px] px-4 bg-accent text-ink border-[1.5px] border-ink text-sm font-bold rounded-btn transition-colors whitespace-nowrap shrink-0"
                                >
                                  Turn on
                                </button>
@@ -945,7 +963,7 @@ export default function SettingsSystem({ onClose }: { onClose?: () => void }) {
                             initial={{ opacity: 0, x: 10 }}
                             animate={{ opacity: 1, x: 0 }}
                             exit={{ opacity: 0, x: -10 }}
-                            transition={{ duration: 0.2 }}
+                            transition={{ duration: NX_DURATION.press, ease: NX_EASE }}
                          >
                             {renderContent()}
                          </motion.div>
@@ -958,7 +976,7 @@ export default function SettingsSystem({ onClose }: { onClose?: () => void }) {
                  
                  {/* Mobile floating close button */}
                  <div className="md:hidden absolute bottom-4 left-4 right-4 z-30">
-                     <button type="button" onClick={handleClose} className="w-full min-h-[52px] px-4 bg-ink text-white font-display font-bold text-base rounded-xl hover:bg-ink/85 transition-colors">
+                     <button type="button" onClick={handleClose} className="w-full min-h-[52px] px-4 bg-ink text-on-ink font-display font-bold text-base rounded-btn hover:bg-ink/85 transition-colors">
                          Done
                      </button>
                  </div>

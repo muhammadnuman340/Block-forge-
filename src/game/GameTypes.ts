@@ -29,6 +29,8 @@ export interface FloatingCallout {
   x: number;
   y: number;
   color: string;
+  /** Signboard moment: first line at poster size, centred on screen (board clear, new rank). */
+  poster?: boolean;
 }
 
 export interface RankTierInfo {

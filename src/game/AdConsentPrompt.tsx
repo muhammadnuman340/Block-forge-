@@ -15,7 +15,7 @@ export const AdConsentPrompt = () => {
   if (!open) return null;
   const answer = (yes: boolean) => { setAdConsent(yes); setOpen(false); };
   return (
-    <div className="fixed inset-0 z-[400] bg-ink/40 flex items-end sm:items-center justify-center p-3 sm:p-6">
+    <div className="fixed inset-0 z-[400] bg-scrim/40 flex items-end sm:items-center justify-center p-3 sm:p-6">
       <div
         ref={dialog}
         tabIndex={-1}
@@ -23,9 +23,9 @@ export const AdConsentPrompt = () => {
         aria-modal="true"
         aria-labelledby="ad-consent-title"
         aria-describedby="ad-consent-body"
-        className="w-full max-w-sm bg-surface border border-line rounded-3xl p-5 nx-float focus:outline-none"
+        className="w-full max-w-sm bg-surface border border-line rounded-panel p-5 nx-float focus:outline-none"
       >
-        <div className="w-11 h-11 rounded-xl bg-mint-soft text-mint-ink flex items-center justify-center mb-3">
+        <div className="w-11 h-11 rounded-btn bg-mint-soft text-mint-ink flex items-center justify-center mb-3">
           <Shield className="w-5 h-5" aria-hidden="true" />
         </div>
         <h2 id="ad-consent-title" className="font-display text-[22px] font-extrabold text-ink leading-tight">Ads in Block Forge</h2>
@@ -44,14 +44,14 @@ export const AdConsentPrompt = () => {
           <button
             type="button"
             onClick={() => answer(false)}
-            className="min-h-[52px] rounded-xl bg-surface border-[1.5px] border-ink font-display font-bold text-[15px] text-ink hover:bg-surface-soft transition-colors"
+            className="min-h-[52px] rounded-btn bg-surface border-[1.5px] border-ink font-display font-bold text-[15px] text-ink hover:bg-surface-soft transition-colors"
           >
             No, thanks
           </button>
           <button
             type="button"
             onClick={() => answer(true)}
-            className="min-h-[52px] rounded-xl bg-surface border-[1.5px] border-ink font-display font-bold text-[15px] text-ink hover:bg-surface-soft transition-colors"
+            className="min-h-[52px] rounded-btn bg-surface border-[1.5px] border-ink font-display font-bold text-[15px] text-ink hover:bg-surface-soft transition-colors"
           >
             Yes, personalise
           </button>

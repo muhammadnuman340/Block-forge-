@@ -6,7 +6,7 @@ import { ANDROID_APP_CONFIG } from '../AndroidReadiness';
 
 const ROOT_DIR = path.resolve(process.cwd());
 
-test('Phase 9.1: Native Capacitor Android project exists and is synchronized with production web assets', () => {
+test('Phase 9.1: Native Capacitor Android project exists and is synchronized with production web assets', (t) => {
   const androidDir = path.join(ROOT_DIR, 'android');
   assert.equal(fs.existsSync(androidDir), true, 'android/ directory must exist');
 
@@ -29,14 +29,20 @@ test('Phase 9.1: Native Capacitor Android project exists and is synchronized wit
   assert.equal(fs.existsSync(path.join(syncedPublicDir, 'pwa-192x192.png')), true, 'Synced pwa-192x192.png must exist');
   assert.equal(fs.existsSync(path.join(syncedPublicDir, 'pwa-512x512.png')), true, 'Synced pwa-512x512.png must exist');
 
+  // The compiled bundle is git-ignored, so it only exists after `npm run android:sync`.
+  // Release checks (`npm run test:release`) set REQUIRE_ANDROID_SYNC=1 and require it.
   const syncedAssetsDir = path.join(syncedPublicDir, 'assets');
+  if (!fs.existsSync(syncedAssetsDir) && process.env.REQUIRE_ANDROID_SYNC !== '1') {
+    t.skip('compiled bundle not synced; run npm run android:sync (required by npm run test:release)');
+    return;
+  }
   assert.equal(fs.existsSync(syncedAssetsDir), true, 'Synced assets/ bundle directory must exist');
   const assetFiles = fs.readdirSync(syncedAssetsDir);
   assert.ok(assetFiles.some((f) => f.endsWith('.js')), 'Synced assets/ must include compiled JS bundle');
   assert.ok(assetFiles.some((f) => f.endsWith('.css')), 'Synced assets/ must include compiled CSS bundle');
 });
 
-test('Phase 9.2: Gradle configuration aligns with com.numanx.blockforge v1.0.0 (versionCode 1, minSdk 24, targetSdk 36) and externalizes signing', () => {
+test('Phase 9.2: Gradle configuration aligns with com.numanx.blockforge v1.1.0 (versionCode 2, minSdk 24, targetSdk 36) and externalizes signing', () => {
   const variablesGradle = fs.readFileSync(path.join(ROOT_DIR, 'android', 'variables.gradle'), 'utf8');
   assert.ok(variablesGradle.includes('minSdkVersion = 24'), 'minSdkVersion must be 24');
   assert.ok(variablesGradle.includes('compileSdkVersion = 36'), 'compileSdkVersion must be 36');
@@ -45,13 +51,15 @@ test('Phase 9.2: Gradle configuration aligns with com.numanx.blockforge v1.0.0 (
   const appBuildGradle = fs.readFileSync(path.join(ROOT_DIR, 'android', 'app', 'build.gradle'), 'utf8');
   assert.ok(appBuildGradle.includes('namespace = "com.numanx.blockforge"'), 'namespace must be com.numanx.blockforge');
   assert.ok(appBuildGradle.includes('applicationId "com.numanx.blockforge"'), 'applicationId must be com.numanx.blockforge');
-  assert.ok(appBuildGradle.includes('versionCode 1'), 'versionCode must be 1');
-  assert.ok(appBuildGradle.includes('versionName "1.0.0"'), 'versionName must be "1.0.0"');
+  assert.ok(appBuildGradle.includes('versionCode 2'), 'versionCode must be 2');
+  assert.ok(appBuildGradle.includes('versionName "1.1.0"'), 'versionName must be "1.1.0"');
 
   // Verify alignment with ANDROID_APP_CONFIG
   assert.equal(ANDROID_APP_CONFIG.appId, 'com.numanx.blockforge');
-  assert.equal(ANDROID_APP_CONFIG.versionName, '1.0.0');
-  assert.equal(ANDROID_APP_CONFIG.versionCode, 1);
+  assert.equal(ANDROID_APP_CONFIG.versionName, '1.1.0');
+  assert.equal(ANDROID_APP_CONFIG.versionCode, 2);
+  const pkg = JSON.parse(fs.readFileSync(path.join(ROOT_DIR, 'package.json'), 'utf8'));
+  assert.equal(pkg.version, ANDROID_APP_CONFIG.versionName, 'package.json version must match the Android versionName');
   assert.equal(ANDROID_APP_CONFIG.minSdkVersion, 24);
   assert.equal(ANDROID_APP_CONFIG.targetSdkVersion, 36);
 
