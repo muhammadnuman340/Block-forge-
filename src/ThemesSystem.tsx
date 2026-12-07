@@ -62,7 +62,7 @@ export const ALL_THEMES: ThemeProps[] = [
     {
         id: 'theme_default',
         title: 'NumanX colour',
-        description: 'White board with six bright, flat block colours, each with an ink outline. Green, purple and orange also carry a pattern.',
+        description: 'White board with six bright block colours, each with an ink outline and a raised, glossy bevel. Green, purple and orange also carry a pattern.',
         category: 'classic',
         rarity: 'Common',
         designer: 'NumanX Studio',
@@ -86,7 +86,7 @@ export const ALL_THEMES: ThemeProps[] = [
     {
         id: 'theme_night',
         title: 'Night board',
-        description: 'The six NumanX block colours and patterns on a dark board with dark empty squares. Still flat.',
+        description: 'The six NumanX block colours and patterns on a dark board with dark empty squares.',
         category: 'classic',
         rarity: 'Common',
         designer: 'NumanX Studio',

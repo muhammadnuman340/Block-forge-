@@ -6,7 +6,7 @@ import {
   Play, Trophy, Timer, Infinity as InfinityIcon, Zap, 
   Brain, Users, Sparkles, Heart, Shield, Skull, Ghost, Calendar, Flame,
   ArrowRight, LayoutGrid, Clock, Star, Medal, Cpu, Atom, ChevronLeft,
-  Settings, CheckCircle2, AlertTriangle, Lock, TrendingUp, BarChart2, Coins, Ticket, Crosshair, ArrowDownCircle, ArrowUpCircle
+  Settings, CheckCircle2, AlertTriangle, Lock, TrendingUp, BarChart2, Coins, Ticket, Crosshair, ArrowDownCircle, ArrowUpCircle, Info
 } from 'lucide-react';
 import { audio } from './AudioEngine';
 import { formatTimeLeft, msUntilNextUtcDay, msUntilNextUtcMonday } from './EventsSystem';
@@ -37,7 +37,6 @@ function cn(...inputs: ClassValue[]) {
 }
 
 export type ModeCategory = 'casual' | 'challenge' | 'competitive' | 'other';
-type CategoryFilter = 'all' | ModeCategory;
 
 export interface ModeCategorySection {
     id: ModeCategory;
@@ -71,6 +70,54 @@ export const OTHER_MODE_IDS = [
 
 // Shown first on the modes screen: the simplest way in, a daily habit, and progression.
 export const START_HERE_MODE_IDS = ['classic', 'daily', 'level'] as const;
+
+/**
+ * What the Game modes screen shows: six modes in three colour groups (decided 7 Dec 2026, players found
+ * 13 modes confusing). The full catalogue below (ALL_MODES, MODE_CATEGORY_SECTIONS) stays, so saved games,
+ * the leaderboard and Events keep working; the other seven modes are just not listed here.
+ * Colours are the design repo's theme accents: fresh green, cafe tangerine, clinic teal.
+ */
+export type MenuGroupId = 'relax' | 'challenge' | 'daily';
+export interface MenuModeGroup {
+    id: MenuGroupId;
+    title: string;
+    subtitle: string;
+    modes: readonly { id: string; tagline: string }[];
+}
+export const MENU_MODE_GROUPS: readonly MenuModeGroup[] = [
+    {
+        id: 'relax',
+        title: 'Relax',
+        subtitle: 'No timer',
+        modes: [
+            { id: 'classic', tagline: 'No timer. Beat your best.' },
+            { id: 'zen', tagline: 'No game over. Just relax.' },
+        ],
+    },
+    {
+        id: 'challenge',
+        title: 'Challenge',
+        subtitle: 'Beat the clock or clear stages',
+        modes: [
+            { id: 'time_attack', tagline: '3 minutes. Score fast.' },
+            { id: 'level', tagline: 'Clear stages one by one.' },
+        ],
+    },
+    {
+        id: 'daily',
+        title: 'Daily and puzzles',
+        subtitle: 'Something new to solve',
+        modes: [
+            { id: 'daily', tagline: 'Same pieces for everyone today.' },
+            { id: 'puzzle', tagline: '10 hand-made puzzles.' },
+        ],
+    },
+] as const;
+export const MENU_MODE_IDS: readonly string[] = MENU_MODE_GROUPS.flatMap(g => g.modes.map(m => m.id));
+/** Which colour group a mode belongs to on the menu (and on its detail screen). */
+export function menuGroupOf(modeId: string): MenuGroupId | null {
+    return MENU_MODE_GROUPS.find(g => g.modes.some(m => m.id === modeId))?.id ?? null;
+}
 
 export const MODE_CATEGORY_SECTIONS: readonly ModeCategorySection[] = [
     {
@@ -235,7 +282,7 @@ export const ALL_MODES: ModeProps[] = [
         title: 'Campaign',
         description: 'Stages with targets and obstacles. Clear one to unlock the next.',
         fullDescription: "50 stages, each with a target score. Reach it to clear the stage and unlock the next.",
-        icon: Brain,
+        icon: Star,
         color: 'text-ink',
         bgGradient: 'border-ink',
         category: 'challenge',
@@ -392,11 +439,18 @@ export function getCategoryTitle(category: ModeCategory): string {
     return MODE_CATEGORY_SECTIONS.find(s => s.id === category)?.title || category;
 }
 
+const GRID_SIZE_KEY = 'nx_modes_grid_size';
+
 export default function GameModesSystem({ onPlayGame }: { onPlayGame?: (size: number, mode?: string) => void }) {
-    const [activeTab, setActiveTab] = useState<CategoryFilter>('all');
-    // Phone-first: three modes up front, the other ten behind 'More modes'
-    const [showMoreModes, setShowMoreModes] = useState<boolean>(false);
-    const [selectedGridSize, setSelectedGridSize] = useState<number>(8);
+    // Board size for a tile tap: the last size picked on a mode's detail screen, 8×8 to start with
+    const [selectedGridSize, setSelectedGridSizeState] = useState<number>(() => {
+        const v = typeof localStorage !== 'undefined' ? Number(localStorage.getItem(GRID_SIZE_KEY)) : NaN;
+        return v === 6 || v === 8 || v === 10 ? v : 8;
+    });
+    const setSelectedGridSize = (size: number) => {
+        setSelectedGridSizeState(size);
+        try { localStorage.setItem(GRID_SIZE_KEY, String(size)); } catch { /* private mode */ }
+    };
     const [detailMode, setDetailMode] = useState<ModeProps | null>(null);
     const [selectedDna, setSelectedDna] = useState<DnaMutationId>(() => getSelectedDnaMutation());
     const [campaignStage, setCampaignStageState] = useState<number>(() => getCampaignStage());
@@ -435,21 +489,6 @@ export default function GameModesSystem({ onPlayGame }: { onPlayGame?: (size: nu
         };
     }, []);
 
-    const visibleSections = activeTab === 'all'
-        ? MODE_CATEGORY_SECTIONS
-        : MODE_CATEGORY_SECTIONS.filter(section => section.id === activeTab);
-
-    const featuredSections = visibleSections.filter(section => section.isFeaturedSection);
-    const otherSection = visibleSections.find(section => !section.isFeaturedSection) || null;
-
-    const categories: { id: CategoryFilter; label: string; count: number }[] = [
-        { id: 'all', label: 'All', count: ALL_MODES.length },
-        { id: 'casual', label: 'Casual', count: 3 },
-        { id: 'challenge', label: 'Challenge', count: 3 },
-        { id: 'competitive', label: 'Competitive', count: 3 },
-        { id: 'other', label: 'Other', count: 4 },
-    ];
-
     const GRID_OPTIONS = [
         { size: 6, label: "6×6", desc: "Fast" },
         { size: 8, label: "8×8", desc: "Classic" },
@@ -458,10 +497,32 @@ export default function GameModesSystem({ onPlayGame }: { onPlayGame?: (size: nu
 
     const [ticketError, setTicketError] = useState<string | null>(null);
 
-    const handleModeClick = (mode: ModeProps) => {
+    const dailyDone = () => hasUsedDailyTry(getDailySeed());
+
+    /** Opens a mode's detail screen (rules, board size, stage). */
+    const openDetails = (mode: ModeProps) => {
         audio.playTap();
         setTicketError(null);
         setDetailMode(mode);
+    };
+
+    /** Starts a mode straight away. Campaign and Puzzle lab start at the stage they remember. */
+    const startMode = (mode: ModeProps) => {
+        if (mode.id === 'daily' && dailyDone()) return;
+        if (mode.id === 'weekly' && !spendTickets(1)) {
+            audio.playInvalid();
+            setTicketError('You need 1 ticket. Tickets are in the Store, under Power-ups.');
+            setDetailMode(mode);
+            return;
+        }
+        audio.playTap();
+        if (onPlayGame) onPlayGame(selectedGridSize, mode.id);
+    };
+
+    /** A tile tap plays; the daily that is already played opens its details instead. */
+    const handleModeClick = (mode: ModeProps) => {
+        if (mode.id === 'daily' && dailyDone()) openDetails(mode);
+        else startMode(mode);
     };
 
     if (detailMode) {
@@ -483,7 +544,9 @@ export default function GameModesSystem({ onPlayGame }: { onPlayGame?: (size: nu
                         <div className="flex items-center gap-4 sm:gap-6 mb-4">
                             <div className={cn(
                                 "w-16 h-16 sm:w-24 sm:h-24 rounded-card flex items-center justify-center shrink-0",
-                                CATEGORY_TILE[detailMode.category] ?? 'bg-accent text-ink'
+                                menuGroupOf(detailMode.id)
+                                    ? cn('nx-mode-icon', `nx-grp-${menuGroupOf(detailMode.id)}`)
+                                    : CATEGORY_TILE[detailMode.category] ?? 'bg-accent text-ink'
                             )}>
                                 <detailMode.icon className="w-8 h-8 sm:w-12 sm:h-12" />
                             </div>
@@ -493,7 +556,7 @@ export default function GameModesSystem({ onPlayGame }: { onPlayGame?: (size: nu
                                 </h1>
                                 <div className="flex flex-wrap gap-2 mt-2">
                                     <span className="text-[13px] font-bold text-ink bg-surface-soft px-2.5 py-1 rounded-nx-sm border border-line">
-                                        {getCategoryTitle(detailMode.category)}
+                                        {MENU_MODE_GROUPS.find(g => g.id === menuGroupOf(detailMode.id))?.title ?? getCategoryTitle(detailMode.category)}
                                     </span>
                                     {(detailMode.id === 'daily' || detailMode.id === 'weekly') && (
                                         <span className="text-[13px] font-bold text-ink bg-surface-soft px-2.5 py-1 rounded-nx-sm border border-line flex items-center gap-1.5">
@@ -520,6 +583,26 @@ export default function GameModesSystem({ onPlayGame }: { onPlayGame?: (size: nu
                         <p className="text-ink text-[15px] sm:text-base max-w-2xl leading-relaxed mt-4 p-4 bg-surface rounded-btn border border-line">
                             {detailMode.fullDescription}
                         </p>
+
+                        {/* Play right away: no scrolling to find the button */}
+                        <button
+                            type="button"
+                            data-testid="detail-play-top"
+                            disabled={detailMode.id === 'daily' && dailyDone()}
+                            onClick={() => startMode(detailMode)}
+                            className="nx-raise mt-4 w-full min-h-[56px] rounded-btn flex items-center justify-center gap-2 bg-ink text-on-ink font-display text-[17px] font-bold disabled:bg-surface-soft disabled:text-ink-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ink focus-visible:ring-offset-2"
+                        >
+                            <Play className="w-5 h-5 fill-current" aria-hidden="true" />
+                            {detailMode.id === 'daily' && dailyDone()
+                                ? 'Played today'
+                                : detailMode.id === 'weekly'
+                                    ? 'Enter (1 ticket)'
+                                    : detailMode.id === 'level'
+                                        ? `Play stage ${campaignStage}`
+                                        : detailMode.id === 'puzzle'
+                                            ? `Play puzzle ${puzzleStage}`
+                                            : `Play ${selectedGridSize}×${selectedGridSize}`}
+                        </button>
                     </div>
                 </div>
 
@@ -791,20 +874,7 @@ export default function GameModesSystem({ onPlayGame }: { onPlayGame?: (size: nu
 
                             <button 
                                 disabled={detailMode.id === 'daily' && hasUsedDailyTry(getDailySeed())}
-                                onClick={() => {
-                                    if (detailMode.id === 'daily' && hasUsedDailyTry(getDailySeed())) return;
-                                    
-                                    if (detailMode.id === 'weekly') {
-                                         if (!spendTickets(1)) {
-                                              audio.playInvalid();
-                                              setTicketError('You need 1 ticket. Tickets are in the Store, under Power-ups.');
-                                              return;
-                                         }
-                                    }
-                                    
-                                    audio.playTap();
-                                    if (onPlayGame) onPlayGame(selectedGridSize, detailMode.id);
-                                }}
+                                onClick={() => startMode(detailMode)}
                                 className="w-full min-h-[56px] rounded-btn flex items-center justify-center gap-2 bg-ink text-on-ink font-display hover:bg-ink/85 active:scale-[0.98] transition-[background-color,transform] disabled:bg-surface-soft disabled:text-ink-muted disabled:border disabled:border-line focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ink focus-visible:ring-offset-2"
                             >
                                 <Play className="w-5 h-5 fill-current" aria-hidden="true" />
@@ -825,247 +895,68 @@ export default function GameModesSystem({ onPlayGame }: { onPlayGame?: (size: nu
         );
     }
 
-    const renderModeCard = (mode: ModeProps, idx: number, isFeaturedSectionCard: boolean) => (
-        <motion.div
-            key={mode.id}
-            data-mode-id={mode.id}
-            data-mode-category={mode.category}
-            role="button"
-            tabIndex={0}
-            aria-label={`${mode.title} (${getCategoryTitle(mode.category)}) — ${mode.description}`}
-            initial={reduceMotion || !firstOpen ? false : { opacity: 0, y: 12 }}
-            animate={{ opacity: 1, y: 0 }}
-            exit={reduceMotion ? { opacity: 0 } : { opacity: 0, scale: 0.97 }}
-            transition={
-                reduceMotion
-                    ? { duration: 0 }
-                    : { duration: NX_DURATION.ui, ease: NX_EASE, delay: nxStagger(idx) }
-            }
-            whileHover={
-                reduceMotion
-                    ? undefined
-                    : {
-                          scale: 1.01,
-                          x: 4,
-                          transition: { duration: NX_DURATION.press, ease: NX_EASE },
-                      }
-            }
-            whileTap={reduceMotion ? undefined : { scale: 0.98 }}
-            onClick={() => handleModeClick(mode)}
-            onKeyDown={(e) => {
-                if (e.key === 'Enter' || e.key === ' ') {
-                    e.preventDefault();
-                    handleModeClick(mode);
-                }
-            }}
-            className={cn(
-                "relative overflow-hidden rounded-card border p-4 sm:p-5 flex flex-col sm:flex-row gap-4 transition-all duration-(--nx-ui) group cursor-pointer min-h-[88px] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ink",
-                "bg-surface border-line hover:border-ink"
-            )}
-        >
-
-            {/* Icon Box */}
-            <div className={cn(
-                "w-14 h-14 sm:w-18 sm:h-18 rounded-btn flex items-center justify-center shrink-0 relative z-10",
-                CATEGORY_TILE[mode.category] ?? 'bg-surface-soft text-ink'
-            )}>
-                <mode.icon className="w-7 h-7 sm:w-8 sm:h-8" aria-hidden="true" />
-            </div>
-
-            {/* Info */}
-            <div className="flex-1 flex flex-col justify-center relative z-10 min-w-0">
-                <div className="flex items-center gap-2 mb-1">
-                    <h3 className={cn(
-                        "font-display text-lg sm:text-xl font-extrabold truncate",
-                        "text-ink"
-                    )}>
-                        {mode.title}
-                    </h3>
-                </div>
-
-                <p className={cn("text-[13px] sm:text-sm font-medium leading-relaxed max-w-lg mb-3 text-ink")}>
-                    {mode.description}
-                </p>
-
-                {/* Tags & Difficulty */}
-                <div className="flex flex-wrap items-center gap-2 sm:gap-2.5 mt-auto">
-                    
-                    {(
-                        <div className="flex items-center gap-1 text-[13px] font-bold text-ink-muted bg-surface-soft px-2 py-1 rounded-nx-sm border border-line" title={`Difficulty: ${mode.difficulty}/5`}>
-                            <span className="sr-only">Difficulty {mode.difficulty} of 5</span>
-                            <div className="flex gap-0.5">
-                                {[1, 2, 3, 4, 5].map(d => (
-                                    <div key={d} className={cn("w-1.5 h-2.5 rounded-cell", d <= mode.difficulty ? "bg-ink" : "bg-line")} />
-                                ))}
-                            </div>
-                        </div>
-                    )}
-
-                    {mode.entryCost && mode.entryCost.type !== 'free' && (
-                        <div className="flex items-center gap-1 text-[13px] font-bold text-ink bg-accent-soft px-2 py-1 rounded-nx-sm border border-line">
-                            {mode.entryCost.type === 'coins' ? <Coins className="w-3.5 h-3.5" /> : <Ticket className="w-3.5 h-3.5" />}
-                            {mode.entryCost.amount}
-                        </div>
-                    )}
-                    {mode.tags?.map(tag => (
-                        <span key={tag} className="text-[13px] font-bold text-ink-muted border border-line bg-surface-soft px-2 py-1 rounded-nx-sm">
-                            {tag}
-                        </span>
-                    ))}
-
-                    <div className="flex items-center gap-1.5 border border-line bg-surface-soft px-2.5 py-1 rounded-nx-sm">
-                        <span className="text-[13px] text-ink-muted font-semibold">Rewards</span>
-                        <span className="text-[13px] font-bold text-ink">{mode.id === 'event' ? 'Coins, XP, tokens' : mode.id === 'zen' ? 'Coins' : 'Coins + XP'}</span>
-                    </div>
-                </div>
-            </div>
-
-            {/* Info Button Arrow (Desktop) */}
-            {(
-                <div className="hidden sm:flex items-center justify-center pl-4 relative z-10 w-16">
-                    <div className={cn(
-                        "w-12 h-12 rounded-full border-2 flex items-center justify-center transition-all duration-(--nx-ui)",
-                        "group-hover:bg-surface group-hover:border-line-strong group-hover:scale-110 flex-col",
-                        "border-line"
-                    )}>
-                        <ArrowRight className="w-5 h-5 text-ink" />
-                    </div>
-                </div>
-            )}
-        </motion.div>
-    );
+    const renderModeTile = (mode: ModeProps, tagline: string, group: MenuGroupId, idx: number) => {
+        const played = mode.id === 'daily' && dailyDone();
+        const line = played ? 'Played today. See you tomorrow.' : tagline;
+        return (
+            <motion.div
+                key={mode.id}
+                data-mode-id={mode.id}
+                data-mode-category={mode.category}
+                data-mode-group={group}
+                initial={reduceMotion || !firstOpen ? false : { opacity: 0, y: 10 }}
+                animate={{ opacity: 1, y: 0 }}
+                transition={reduceMotion ? { duration: 0 } : { duration: NX_DURATION.ui, ease: NX_EASE, delay: nxStagger(idx) }}
+                className={cn('nx-mode-tile', `nx-grp-${group}`, 'relative rounded-card bg-surface')}
+            >
+                <button
+                    type="button"
+                    data-play-mode={mode.id}
+                    aria-label={played ? `${mode.title}: played today. Open details` : `Play ${mode.title}: ${tagline}`}
+                    onClick={() => handleModeClick(mode)}
+                    className="w-full h-full p-3 pr-11 text-left flex flex-col gap-2 min-h-[118px] rounded-card cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ink focus-visible:ring-offset-2"
+                >
+                    <span className="nx-mode-icon w-10 h-10 rounded-btn flex items-center justify-center shrink-0">
+                        <mode.icon className="w-5 h-5" aria-hidden="true" />
+                    </span>
+                    <span className="font-display text-[17px] font-extrabold text-ink leading-tight">{mode.title}</span>
+                    <span className="text-[13px] text-ink-muted leading-snug">{line}</span>
+                </button>
+                <button
+                    type="button"
+                    data-mode-details={mode.id}
+                    aria-label={`${mode.title} details and options`}
+                    onClick={() => openDetails(mode)}
+                    className="absolute top-1 right-1 w-11 h-11 rounded-full flex items-center justify-center text-ink-muted hover:text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ink"
+                >
+                    <Info className="w-5 h-5" aria-hidden="true" />
+                </button>
+            </motion.div>
+        );
+    };
 
     return (
         <div className="flex flex-col h-full w-full bg-surface text-ink overflow-hidden pb-12 sm:pb-0">
-            {/* Header */}
-            <div className="px-4 py-4 sm:py-5 border-b border-line shrink-0 flex flex-col gap-2 relative overflow-hidden bg-surface">
-                <div className="absolute top-0 right-0 w-64 h-64 bg-surface-soft hidden rounded-full pointer-events-none translate-x-1/2 -translate-y-1/2" />
-                
-                <div className="flex flex-wrap justify-between items-center gap-2 z-10">
-                    <p className="text-[15px] text-ink-muted">Start with one of these. More modes are below.</p>
-                </div>
+            <div className="px-4 py-3 border-b border-line shrink-0 bg-surface">
+                <p className="text-[15px] text-ink-muted">Tap a mode to play. ⓘ shows the rules and options.</p>
             </div>
 
-            {/* Category Filter Navigation (inside More modes) */}
-
-            {showMoreModes && (
-
-            <div
-
-                role="navigation"
-                aria-label="Mode categories"
-                className="px-3 lg:px-4 py-2 sm:py-2.5 bg-surface border-b border-line shrink-0 overflow-x-auto no-scrollbar flex gap-2"
-            >
-                {categories.map(cat => (
-                    <button
-                        key={cat.id}
-                        type="button"
-                        aria-pressed={activeTab === cat.id}
-                        aria-label={`Filter by ${cat.label} (${cat.count} modes)`}
-                        onClick={() => { audio.playMenuHover(); setActiveTab(cat.id); }}
-                        className="nx-tab shrink-0"
-                    >
-                        <span>{cat.label}</span>
-                        <span className="tabular-nums">{cat.count}</span>
-                    </button>
+            <div className="flex-1 overflow-y-auto px-4 pt-4 pb-8 flex flex-col gap-5">
+                {MENU_MODE_GROUPS.map((group, g) => (
+                    <section key={group.id} data-mode-group-section={group.id} aria-labelledby={`mode-group-${group.id}`} className="flex flex-col gap-2.5">
+                        <div className={cn('flex items-baseline gap-2 px-0.5', `nx-grp-${group.id}`)}>
+                            <span className="nx-grp-dot w-2.5 h-2.5 rounded-full self-center shrink-0" aria-hidden="true" />
+                            <h2 id={`mode-group-${group.id}`} className="font-display text-[15px] font-bold text-ink">{group.title}</h2>
+                            <span className="text-[13px] text-ink-muted">{group.subtitle}</span>
+                        </div>
+                        <div className="grid grid-cols-2 gap-3.5 pr-1 pb-1">
+                            {group.modes.map((m, i) => {
+                                const mode = ALL_MODES.find(x => x.id === m.id);
+                                return mode ? renderModeTile(mode, m.tagline, group.id, g * 2 + i) : null;
+                            })}
+                        </div>
+                    </section>
                 ))}
-            </div>
-            )}
-
-            {/* Structured 4-Category Modes List */}
-            <div className="flex-1 overflow-y-auto p-4 flex flex-col gap-7 relative z-0">
-                {!showMoreModes && (
-                    <section aria-labelledby="mode-start-here" className="flex flex-col gap-3">
-                        <h2 id="mode-start-here" className="font-display text-[17px] font-bold text-ink px-1">Start here</h2>
-                        <div className="flex flex-col gap-3">
-                            {START_HERE_MODE_IDS.map(id => ALL_MODES.find(m => m.id === id)).filter((m): m is ModeProps => Boolean(m)).map((mode, idx) => renderModeCard(mode, idx, false))}
-                        </div>
-                    </section>
-                )}
-
-                <button
-                    type="button"
-                    aria-expanded={showMoreModes}
-                    onClick={() => { audio.playMenuHover(); setShowMoreModes(v => !v); setActiveTab('all'); }}
-                    className="w-full min-h-[52px] rounded-btn border-[1.5px] border-ink bg-surface text-ink font-display font-bold text-base flex items-center justify-center gap-2 hover:bg-surface-soft transition-colors"
-                >
-                    {showMoreModes ? 'Show fewer modes' : `More modes (${ALL_MODES.length - START_HERE_MODE_IDS.length})`}
-                </button>
-
-                {showMoreModes && (<>
-                {/* Featured Categories (1. Casual, 2. Challenge, 3. Competitive & Events — 3 Featured Modes Each) */}
-                {featuredSections.map((section) => {
-                    const sectionModes = getModesByCategory(section.id);
-                    return (
-                        <section
-                            key={section.id}
-                            data-category-section={section.id}
-                            aria-labelledby={`mode-category-heading-${section.id}`}
-                            className="flex flex-col gap-3"
-                        >
-                            <div className="flex flex-wrap items-center justify-between gap-2 px-1 border-b border-line pb-2">
-                                <div>
-                                    <div className="flex items-center gap-2">
-                                        <h2
-                                            id={`mode-category-heading-${section.id}`}
-                                            className={cn("text-sm sm:text-base font-black", section.accentColor)}
-                                        >
-                                            {section.title}
-                                        </h2>
-                                        <span className={cn(
-                                            "text-[13px] tabular-nums font-black px-2 py-0.5 rounded-full bg-surface-soft border",
-                                            section.borderColor,
-                                            section.accentColor
-                                        )}>
-                                            {section.badge}
-                                        </span>
-                                    </div>
-                                    <p className="text-[13px] text-ink-muted font-medium mt-0.5">
-                                        {section.subtitle}
-                                    </p>
-                                </div>
-                            </div>
-
-                            <div className="flex flex-col gap-3.5">
-                                {sectionModes.map((mode, idx) => renderModeCard(mode, idx, true))}
-                            </div>
-                        </section>
-                    );
-                })}
-
-                {/* Separate 4th Category Section — Other Modes (Daily Seed, Puzzle Lab, DNA Lab, Hardcore) */}
-                {otherSection && (
-                    <section
-                        key={otherSection.id}
-                        data-category-section={otherSection.id}
-                        aria-labelledby="mode-category-heading-other"
-                        className="flex flex-col gap-3 pt-4 border-t-2 border-line bg-surface-soft rounded-card p-3 sm:p-4"
-                    >
-                        <div className="flex flex-wrap items-center justify-between gap-2 px-1 border-b border-line pb-2.5">
-                            <div>
-                                <div className="flex items-center gap-2">
-                                    <h2
-                                        id="mode-category-heading-other"
-                                        className="text-sm sm:text-base font-black text-ink"
-                                    >
-                                        {otherSection.title}
-                                    </h2>
-                                    <span className="text-[13px] tabular-nums font-black px-2 py-0.5 rounded-full bg-surface-soft border border-line text-ink">
-                                        {otherSection.badge}
-                                    </span>
-                                </div>
-                                <p className="text-[13px] text-ink-muted font-medium mt-0.5">
-                                    {otherSection.subtitle}
-                                </p>
-                            </div>
-                        </div>
-
-                        <div className="flex flex-col gap-3.5">
-                            {getModesByCategory('other').map((mode, idx) => renderModeCard(mode, idx, false))}
-                        </div>
-                    </section>
-                )}
-                </>)}
             </div>
         </div>
     );

@@ -2380,7 +2380,7 @@ export default function GameBoard({ onGoBack, onOpenSettings, gridSize = 8, game
                               ? "bg-surface border-line-strong"
                               : value === ICE_CELL_VALUE
                                   ? "bg-ink border-ink"
-                                  : cn(!activeTheme.blockTextureUrl && getBlockColor(value), "block-tactile bg-cover bg-center"),
+                                  : cn(!activeTheme.blockTextureUrl && getBlockColor(value), "block-tactile nx-tile bg-cover bg-center"),
                     isNeonTarget && value !== 0 && "ring-2 ring-ink",
                     // Custom hover states
                     isHoverFill && !isInvalidHover && value === 0 && "bg-surface-soft border-line-strong z-10",
@@ -3106,7 +3106,7 @@ export default function GameBoard({ onGoBack, onOpenSettings, gridSize = 8, game
                                                     key={`${r}-${c}`} 
                                                     
                                                     className={cn(
-                                                        "sm:rounded-cell transition-all block-pop  ", 
+                                                        "sm:rounded-cell transition-all block-pop nx-tile",
                                                         getBlockColor(block.color)
                                                    )}
    style={{ 
@@ -3205,7 +3205,7 @@ export default function GameBoard({ onGoBack, onOpenSettings, gridSize = 8, game
                                            <div 
                                                key={`${r}-${c}`} 
                                                className={cn(
-                                                   "rounded-cell border", 
+                                                   "rounded-cell border nx-tile",
                                                    getBlockColor(draggingBlock.block.color),
                                                    draggingBlock.block.type !== 'standard' && ""
                                                )}
