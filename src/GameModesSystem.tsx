@@ -6,7 +6,7 @@ import {
   Play, Trophy, Timer, Infinity as InfinityIcon, Zap, 
   Brain, Users, Sparkles, Heart, Shield, Skull, Ghost, Calendar, Flame,
   ArrowRight, LayoutGrid, Clock, Star, Medal, Cpu, Atom, ChevronLeft,
-  Settings, CheckCircle2, AlertTriangle, Lock, TrendingUp, BarChart2, Coins, Ticket, Crosshair, ArrowDownCircle, ArrowUpCircle
+  Settings, CheckCircle2, AlertTriangle, Lock, TrendingUp, BarChart2, Coins, Ticket, Crosshair, ArrowDownCircle, ArrowUpCircle, Info
 } from 'lucide-react';
 import { audio } from './AudioEngine';
 import { formatTimeLeft, msUntilNextUtcDay, msUntilNextUtcMonday } from './EventsSystem';
@@ -439,8 +439,18 @@ export function getCategoryTitle(category: ModeCategory): string {
     return MODE_CATEGORY_SECTIONS.find(s => s.id === category)?.title || category;
 }
 
+const GRID_SIZE_KEY = 'nx_modes_grid_size';
+
 export default function GameModesSystem({ onPlayGame }: { onPlayGame?: (size: number, mode?: string) => void }) {
-    const [selectedGridSize, setSelectedGridSize] = useState<number>(8);
+    // Board size for a tile tap: the last size picked on a mode's detail screen, 8×8 to start with
+    const [selectedGridSize, setSelectedGridSizeState] = useState<number>(() => {
+        const v = typeof localStorage !== 'undefined' ? Number(localStorage.getItem(GRID_SIZE_KEY)) : NaN;
+        return v === 6 || v === 8 || v === 10 ? v : 8;
+    });
+    const setSelectedGridSize = (size: number) => {
+        setSelectedGridSizeState(size);
+        try { localStorage.setItem(GRID_SIZE_KEY, String(size)); } catch { /* private mode */ }
+    };
     const [detailMode, setDetailMode] = useState<ModeProps | null>(null);
     const [selectedDna, setSelectedDna] = useState<DnaMutationId>(() => getSelectedDnaMutation());
     const [campaignStage, setCampaignStageState] = useState<number>(() => getCampaignStage());
@@ -487,10 +497,32 @@ export default function GameModesSystem({ onPlayGame }: { onPlayGame?: (size: nu
 
     const [ticketError, setTicketError] = useState<string | null>(null);
 
-    const handleModeClick = (mode: ModeProps) => {
+    const dailyDone = () => hasUsedDailyTry(getDailySeed());
+
+    /** Opens a mode's detail screen (rules, board size, stage). */
+    const openDetails = (mode: ModeProps) => {
         audio.playTap();
         setTicketError(null);
         setDetailMode(mode);
+    };
+
+    /** Starts a mode straight away. Campaign and Puzzle lab start at the stage they remember. */
+    const startMode = (mode: ModeProps) => {
+        if (mode.id === 'daily' && dailyDone()) return;
+        if (mode.id === 'weekly' && !spendTickets(1)) {
+            audio.playInvalid();
+            setTicketError('You need 1 ticket. Tickets are in the Store, under Power-ups.');
+            setDetailMode(mode);
+            return;
+        }
+        audio.playTap();
+        if (onPlayGame) onPlayGame(selectedGridSize, mode.id);
+    };
+
+    /** A tile tap plays; the daily that is already played opens its details instead. */
+    const handleModeClick = (mode: ModeProps) => {
+        if (mode.id === 'daily' && dailyDone()) openDetails(mode);
+        else startMode(mode);
     };
 
     if (detailMode) {
@@ -551,6 +583,26 @@ export default function GameModesSystem({ onPlayGame }: { onPlayGame?: (size: nu
                         <p className="text-ink text-[15px] sm:text-base max-w-2xl leading-relaxed mt-4 p-4 bg-surface rounded-btn border border-line">
                             {detailMode.fullDescription}
                         </p>
+
+                        {/* Play right away: no scrolling to find the button */}
+                        <button
+                            type="button"
+                            data-testid="detail-play-top"
+                            disabled={detailMode.id === 'daily' && dailyDone()}
+                            onClick={() => startMode(detailMode)}
+                            className="nx-raise mt-4 w-full min-h-[56px] rounded-btn flex items-center justify-center gap-2 bg-ink text-on-ink font-display text-[17px] font-bold disabled:bg-surface-soft disabled:text-ink-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ink focus-visible:ring-offset-2"
+                        >
+                            <Play className="w-5 h-5 fill-current" aria-hidden="true" />
+                            {detailMode.id === 'daily' && dailyDone()
+                                ? 'Played today'
+                                : detailMode.id === 'weekly'
+                                    ? 'Enter (1 ticket)'
+                                    : detailMode.id === 'level'
+                                        ? `Play stage ${campaignStage}`
+                                        : detailMode.id === 'puzzle'
+                                            ? `Play puzzle ${puzzleStage}`
+                                            : `Play ${selectedGridSize}×${selectedGridSize}`}
+                        </button>
                     </div>
                 </div>
 
@@ -822,20 +874,7 @@ export default function GameModesSystem({ onPlayGame }: { onPlayGame?: (size: nu
 
                             <button 
                                 disabled={detailMode.id === 'daily' && hasUsedDailyTry(getDailySeed())}
-                                onClick={() => {
-                                    if (detailMode.id === 'daily' && hasUsedDailyTry(getDailySeed())) return;
-                                    
-                                    if (detailMode.id === 'weekly') {
-                                         if (!spendTickets(1)) {
-                                              audio.playInvalid();
-                                              setTicketError('You need 1 ticket. Tickets are in the Store, under Power-ups.');
-                                              return;
-                                         }
-                                    }
-                                    
-                                    audio.playTap();
-                                    if (onPlayGame) onPlayGame(selectedGridSize, detailMode.id);
-                                }}
+                                onClick={() => startMode(detailMode)}
                                 className="w-full min-h-[56px] rounded-btn flex items-center justify-center gap-2 bg-ink text-on-ink font-display hover:bg-ink/85 active:scale-[0.98] transition-[background-color,transform] disabled:bg-surface-soft disabled:text-ink-muted disabled:border disabled:border-line focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ink focus-visible:ring-offset-2"
                             >
                                 <Play className="w-5 h-5 fill-current" aria-hidden="true" />
@@ -856,32 +895,50 @@ export default function GameModesSystem({ onPlayGame }: { onPlayGame?: (size: nu
         );
     }
 
-    const renderModeTile = (mode: ModeProps, tagline: string, group: MenuGroupId, idx: number) => (
-        <motion.button
-            key={mode.id}
-            type="button"
-            data-mode-id={mode.id}
-            data-mode-category={mode.category}
-            data-mode-group={group}
-            aria-label={`${mode.title}: ${tagline}`}
-            initial={reduceMotion || !firstOpen ? false : { opacity: 0, y: 10 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={reduceMotion ? { duration: 0 } : { duration: NX_DURATION.ui, ease: NX_EASE, delay: nxStagger(idx) }}
-            onClick={() => handleModeClick(mode)}
-            className={cn('nx-mode-tile', `nx-grp-${group}`, 'rounded-card bg-surface p-3 text-left flex flex-col gap-2 min-h-[118px] cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ink focus-visible:ring-offset-2')}
-        >
-            <span className="nx-mode-icon w-10 h-10 rounded-btn flex items-center justify-center shrink-0">
-                <mode.icon className="w-5 h-5" aria-hidden="true" />
-            </span>
-            <span className="font-display text-[17px] font-extrabold text-ink leading-tight">{mode.title}</span>
-            <span className="text-[13px] text-ink-muted leading-snug">{tagline}</span>
-        </motion.button>
-    );
+    const renderModeTile = (mode: ModeProps, tagline: string, group: MenuGroupId, idx: number) => {
+        const played = mode.id === 'daily' && dailyDone();
+        const line = played ? 'Played today. See you tomorrow.' : tagline;
+        return (
+            <motion.div
+                key={mode.id}
+                data-mode-id={mode.id}
+                data-mode-category={mode.category}
+                data-mode-group={group}
+                initial={reduceMotion || !firstOpen ? false : { opacity: 0, y: 10 }}
+                animate={{ opacity: 1, y: 0 }}
+                transition={reduceMotion ? { duration: 0 } : { duration: NX_DURATION.ui, ease: NX_EASE, delay: nxStagger(idx) }}
+                className={cn('nx-mode-tile', `nx-grp-${group}`, 'relative rounded-card bg-surface')}
+            >
+                <button
+                    type="button"
+                    data-play-mode={mode.id}
+                    aria-label={played ? `${mode.title}: played today. Open details` : `Play ${mode.title}: ${tagline}`}
+                    onClick={() => handleModeClick(mode)}
+                    className="w-full h-full p-3 pr-11 text-left flex flex-col gap-2 min-h-[118px] rounded-card cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ink focus-visible:ring-offset-2"
+                >
+                    <span className="nx-mode-icon w-10 h-10 rounded-btn flex items-center justify-center shrink-0">
+                        <mode.icon className="w-5 h-5" aria-hidden="true" />
+                    </span>
+                    <span className="font-display text-[17px] font-extrabold text-ink leading-tight">{mode.title}</span>
+                    <span className="text-[13px] text-ink-muted leading-snug">{line}</span>
+                </button>
+                <button
+                    type="button"
+                    data-mode-details={mode.id}
+                    aria-label={`${mode.title} details and options`}
+                    onClick={() => openDetails(mode)}
+                    className="absolute top-1 right-1 w-11 h-11 rounded-full flex items-center justify-center text-ink-muted hover:text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ink"
+                >
+                    <Info className="w-5 h-5" aria-hidden="true" />
+                </button>
+            </motion.div>
+        );
+    };
 
     return (
         <div className="flex flex-col h-full w-full bg-surface text-ink overflow-hidden pb-12 sm:pb-0">
             <div className="px-4 py-3 border-b border-line shrink-0 bg-surface">
-                <p className="text-[15px] text-ink-muted">Pick a mode. Each colour is a group.</p>
+                <p className="text-[15px] text-ink-muted">Tap a mode to play. ⓘ shows the rules and options.</p>
             </div>
 
             <div className="flex-1 overflow-y-auto px-4 pt-4 pb-8 flex flex-col gap-5">

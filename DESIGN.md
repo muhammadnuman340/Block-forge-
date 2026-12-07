@@ -190,6 +190,9 @@ and a white floating card (`.nx-float`) with the board size and the single prima
   challenge, Puzzle lab) in clinic teal `#0b7a84`, all from the design repo's theme accents
   (`--color-grp-*`, lighter at night). A tile shows its group colour on the icon and as its offset
   shadow. The other seven modes stay in `ALL_MODES` (saves, leaderboard, Events) but are not listed.
+  Tapping a tile starts the mode at once (board size: the last one picked on a detail screen, 8×8 at
+  first; Campaign and Puzzle lab at the stage they remember). The ⓘ button on a tile opens its detail
+  screen, which has Play at the top. The daily, once played, opens its details instead.
 - Raised cards: `.nx-raise` gives home cards the NumanX ink offset shadow (3px down-right, pressed
   in on tap). At night the edge is `line-strong` and the shadow a warm grey side.
 - Flat UI otherwise (blocks are the exception, see Block depth above). Only floating things get

@@ -40,3 +40,11 @@ test('Modes menu: group colours are the design repo accents, and icons on them r
     assert.ok(contrast(onInkNight, night) >= 3, `night ${g} icon: ${contrast(onInkNight, night).toFixed(2)}`);
   }
 });
+
+test('Modes menu: a tile tap plays at once; details sit behind a separate button and show Play at the top', () => {
+  const src = fs.readFileSync(path.join(process.cwd(), 'src', 'GameModesSystem.tsx'), 'utf8');
+  assert.match(src, /data-play-mode=\{mode\.id\}[\s\S]*?onClick=\{\(\) => handleModeClick\(mode\)\}/);
+  assert.match(src, /const handleModeClick = \(mode: ModeProps\) => \{\s*if \(mode\.id === 'daily' && dailyDone\(\)\) openDetails\(mode\);\s*else startMode\(mode\);/);
+  assert.match(src, /data-mode-details=\{mode\.id\}[\s\S]*?onClick=\{\(\) => openDetails\(mode\)\}/);
+  assert.ok(src.indexOf('data-testid="detail-play-top"') < src.indexOf('How it works'), 'detail Play button comes before the rules');
+});
