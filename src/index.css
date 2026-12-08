@@ -331,9 +331,31 @@ a:focus-visible {
   border-width: 0;
 }
 
-html.large-text body {
-   font-size: 110%;
+/* Large text mode (Settings > Display and access). Most UI text uses fixed pixel sizes
+   (text-[13px] and friends), so scaling the root alone would miss it: grow every size the app
+   uses by about 15%, and the Tailwind text scale with it. Headings of 24px and up are already
+   large and stay put, so titles still fit a 360dp phone. Layout spacing stays the same. */
+html.large-text {
+  --text-xs: 0.875rem;
+  --text-sm: 1rem;
+  --text-base: 1.125rem;
+  --text-lg: 1.3125rem;
+  --text-xl: 1.4375rem;
+  --text-2xl: 1.75rem;
+  --text-3xl: 2.125rem;
 }
+html.large-text body { font-size: 18px; }
+html.large-text .nx-tab { font-size: 16px; }
+html.large-text .text-\[11px\] { font-size: 13px; }
+html.large-text .text-\[13px\] { font-size: 15px; }
+html.large-text .text-\[14px\] { font-size: 16px; }
+html.large-text .text-\[15px\] { font-size: 17px; }
+html.large-text .text-\[16px\] { font-size: 18px; }
+html.large-text .text-\[17px\] { font-size: 20px; }
+html.large-text .text-\[18px\] { font-size: 21px; }
+html.large-text .text-\[19px\] { font-size: 22px; }
+html.large-text .text-\[20px\] { font-size: 23px; }
+html.large-text .text-\[22px\] { font-size: 25px; }
 
 html.high-contrast {
    filter: contrast(1.4) saturate(1.2);
@@ -683,18 +705,22 @@ html.battery-saver .hint-cell-glow {
 /* Highlighter behind one key phrase (the design repo's .mark). --mark is yellow on white;
    on the yellow stage use .nx-mark-on-stage, which sweeps white. Two or three per page at most. */
 @keyframes nx-mark {
-  from { background-size: 0% 42%; }
-  to { background-size: 100% 42%; }
+  from { background-size: 0% 100%; }
+  to { background-size: 100% 100%; }
 }
+/* A full highlighter stroke behind the words (not a low band), cloned onto each line when the
+   phrase wraps, so every line gets its own rounded pill. */
 .nx-mark {
   --mark: var(--color-accent);
   background-image: linear-gradient(var(--mark), var(--mark));
   background-repeat: no-repeat;
-  background-position: 0 88%;
-  background-size: 100% 42%;
+  background-position: 0 0;
+  background-size: 100% 100%;
   -webkit-box-decoration-break: clone;
   box-decoration-break: clone;
-  padding-inline: 2px;
+  border-radius: 6px;
+  padding: 0.04em 0.28em 0.1em;
+  margin-inline: -0.06em;
   animation: nx-mark var(--nx-mask) var(--ease-nx) both;
   animation-delay: var(--nx-ui);
 }

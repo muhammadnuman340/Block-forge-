@@ -67,6 +67,35 @@ const trayCellSize = (grid: number[][]) => {
     return `min(${base}px, calc((clamp(84px, 13dvh, 128px) - 14px) / ${n}))`;
 };
 
+/** How far above the finger the dragged piece floats, in px. Drag sensitivity (0-100) moves it. */
+export function dragLift(dragSens: number) {
+    return 48 + (dragSens - 50);
+}
+
+/**
+ * Where the board's squares are on screen: the top-left of square (0,0), the distance from one
+ * square to the next (pitch) and the gap between squares. Uses square centres, which a scale
+ * animation on a square does not move.
+ */
+export function measureBoardGeom(board: HTMLElement | null, gridSize: number) {
+    if (!board) return null;
+    const first = board.querySelector<HTMLElement>('[data-cell="0-0"]');
+    const last = board.querySelector<HTMLElement>(`[data-cell="${gridSize - 1}-${gridSize - 1}"]`);
+    if (!first || !last || gridSize < 2) {
+        const r = board.getBoundingClientRect();
+        if (r.width <= 0) return null;
+        return { left: r.left, top: r.top, pitch: r.width / gridSize, gap: 3 };
+    }
+    const a = first.getBoundingClientRect();
+    const b = last.getBoundingClientRect();
+    const ax = a.left + a.width / 2, ay = a.top + a.height / 2;
+    const pitch = ((b.left + b.width / 2 - ax) + (b.top + b.height / 2 - ay)) / 2 / (gridSize - 1);
+    // offsetWidth is the layout size, untouched by transforms; the board itself may be scaled
+    const scale = first.offsetWidth > 0 ? board.getBoundingClientRect().width / board.offsetWidth : 1;
+    const gap = Math.max(1, pitch - first.offsetWidth * (Number.isFinite(scale) && scale > 0 ? scale : 1));
+    return { left: ax - pitch / 2, top: ay - pitch / 2, pitch, gap };
+}
+
 export default function GameBoard({ onGoBack, onOpenSettings, gridSize = 8, gameMode = 'endless' }: { onGoBack: () => void, onOpenSettings?: () => void, gridSize?: number, gameMode?: 'endless' | 'classic' | 'zen' | 'survival' | 'daily' | 'weekly' | string }) {
     const [grid, setGrid] = useState(createEmptyGrid(gridSize));
     const [score, setScore] = useState(0);
@@ -78,6 +107,9 @@ export default function GameBoard({ onGoBack, onOpenSettings, gridSize = 8, game
     const dragPosRef = useRef({ x: 0, y: 0 });
     const dragCloneRef = useRef<HTMLDivElement | null>(null);
     const cachedGridRectRef = useRef<DOMRect | null>(null);
+    // Where the board's squares really are on screen (measured when a drag starts). The floating
+    // piece and the landing square both come from this, so the piece lands where it is drawn.
+    const boardGeomRef = useRef<{ left: number; top: number; pitch: number; gap: number } | null>(null);
     const [hoverCell, setHoverCell] = useState<{ row: number, col: number } | null>(null);
     const [potentialClears, setPotentialClears] = useState<{ rows: number[], cols: number[] }>({ rows: [], cols: [] });
     
@@ -690,14 +722,14 @@ export default function GameBoard({ onGoBack, onOpenSettings, gridSize = 8, game
             }
 
             // Calculate hover grid cell using cached rect to avoid forced synchronous layout on every pixel
-            const rect = cachedGridRectRef.current || gridRef.current?.getBoundingClientRect() || null;
-            if (rect && rect.width > 0) {
-                const cellSize = rect.width / gridSize;
-                
-                // Adjust for finger offset so piece stays clearly visible above the thumb/finger
-                const sensOffset = (settings.dragSens - 50); // -50 to +50
-                const offsetX = e.clientX - rect.left - (cellSize * draggingBlock.block.grid[0].length) / 2;
-                const offsetY = e.clientY - rect.top - (cellSize * draggingBlock.block.grid.length) - 40 - sensOffset; 
+            const geom = boardGeomRef.current || (boardGeomRef.current = measureBoardGeom(gridRef.current, gridSize));
+            if (geom && geom.pitch > 0) {
+                const cellSize = geom.pitch;
+
+                // The piece floats above the finger (dragLift); the same numbers place the floating
+                // piece on screen, so its squares sit exactly over the squares it will fill.
+                const offsetX = e.clientX - geom.left - (cellSize * draggingBlock.block.grid[0].length) / 2;
+                const offsetY = e.clientY - geom.top - (cellSize * draggingBlock.block.grid.length) - dragLift(settings.dragSens);
 
                 const exactColFloat = offsetX / cellSize;
                 const exactRowFloat = offsetY / cellSize;
@@ -2283,6 +2315,9 @@ export default function GameBoard({ onGoBack, onOpenSettings, gridSize = 8, game
         // eslint-disable-next-line react-hooks/exhaustive-deps
     }, [settings.idleHint, isPaused, isGameOver, draggingBlock, gameMode, grid, blocksInTray]);
 
+    // Floating piece geometry: measured at drag start (keyboard play has no floating piece)
+    const cloneGeom = draggingBlock ? boardGeomRef.current : null;
+
     // Render cells
     const renderCell = (r: number, c: number) => {
         const value = grid[r][c];
@@ -2316,6 +2351,11 @@ export default function GameBoard({ onGoBack, onOpenSettings, gridSize = 8, game
                 }
             }
         }
+
+        // Where the dragged piece will land: drawn in the piece's own colour, see-through, so it
+        // stands out on any board (the old near-white fill was invisible on the white theme).
+        const isGhost = isHoverFill && !isInvalidHover && value === 0 &&
+            !['bomb', 'multiplier', 'gold'].includes(draggingBlock?.block.type ?? '');
 
         const isTargetableCell =
             activeTargetPowerUp === 'hammer' ? value !== 0 :
@@ -2353,9 +2393,9 @@ export default function GameBoard({ onGoBack, onOpenSettings, gridSize = 8, game
                 aria-label={`Row ${r + 1}, Column ${c + 1}${cellTypeLabel}`}
                 initial={false}
                 animate={{
-                    scale: isClearing ? 0 : isPotentialClear ? 1.05 : isHoverFill && !isInvalidHover ? 1.12 : isRecent ? [1.26, 1] : 1,
+                    scale: isClearing ? 0 : isGhost ? 1 : isPotentialClear ? 1.05 : isHoverFill && !isInvalidHover ? 1.12 : isRecent ? [1.26, 1] : 1,
                     rotate: isClearing ? 15 : isRecent ? [8, 0] : 0,
-                    opacity: isClearing ? 0 : 1,
+                    opacity: isClearing ? 0 : isGhost ? 0.6 : 1,
                 }}
                 style={{
                     zIndex: (isHoverFill || isRecent || isPotentialClear || isHintCell) ? 40 : 1,
@@ -2369,7 +2409,9 @@ export default function GameBoard({ onGoBack, onOpenSettings, gridSize = 8, game
                 className={cn(
                     `relative w-full h-full rounded-cell sm:rounded-nx-sm border ${activeTheme.gridLine} block-pop`,
                     value === 0 
-                      ? (isNeonTarget
+                      // A state fill (landing preview, red no-fit, line about to clear, hint) replaces the
+                      // white well: .cell-well is unlayered CSS and would paint over the fill otherwise
+                      ? ((isGhost || (isInvalidHover && isHoverFill) || isPotentialClear || isHintCell) ? "" : isNeonTarget
                           ? "bg-surface-soft border-ink"
                           : isAlmostFull 
                               ? "bg-surface-soft border-line-strong" 
@@ -2383,10 +2425,10 @@ export default function GameBoard({ onGoBack, onOpenSettings, gridSize = 8, game
                                   : cn(!activeTheme.blockTextureUrl && getBlockColor(value), "block-tactile nx-tile bg-cover bg-center"),
                     isNeonTarget && value !== 0 && "ring-2 ring-ink",
                     // Custom hover states
-                    isHoverFill && !isInvalidHover && value === 0 && "bg-surface-soft border-line-strong z-10",
-                    isComboHover && isHoverFill && !isInvalidHover && value === 0 && "bg-surface-soft border-ink z-10",
+                    isGhost && draggingBlock && cn(activeTheme.blockTextureUrl ? "bg-accent border-2 border-ink" : getBlockColor(draggingBlock.block.color), "z-10"),
+                    isGhost && isComboHover && "ring-2 ring-ink",
                     isInvalidHover && isHoverFill && "bg-danger/10 border-danger z-10",
-                    isPotentialClear && "bg-accent-soft border-ink line-clear-lock z-10",
+                    isPotentialClear && !isGhost && "bg-accent-soft border-ink line-clear-lock z-10",
                     isHintCell && value === 0 && "bg-surface-soft border-ink ring-1 ring-ink hint-cell-glow z-20",
                     isClearing && "scale-0 opacity-0 bg-surface", 
                     isRecent && "z-10",
@@ -3073,6 +3115,7 @@ export default function GameBoard({ onGoBack, onOpenSettings, gridSize = 8, game
                                         clearTacticalHint();
                                         audio.playPickup();
                                         cachedGridRectRef.current = gridRef.current?.getBoundingClientRect() || null;
+                                        boardGeomRef.current = measureBoardGeom(gridRef.current, gridSize);
                                         dragPosRef.current = { x: e.clientX, y: e.clientY };
                                         setDragPos({ x: e.clientX, y: e.clientY });
                                         setKbCursor(null); // touch/mouse drag: show the floating piece, not the keyboard preview
@@ -3156,11 +3199,11 @@ export default function GameBoard({ onGoBack, onOpenSettings, gridSize = 8, game
             {/* DRAGGING CLONE (Direct-DOM 120Hz position tracking for zero lag) */}
             <AnimatePresence>
                 {/* Hidden for keyboard play: the on-board preview already shows where the piece goes */}
-                {draggingBlock && !isGameOver && !kbCursor && (
+                {draggingBlock && !isGameOver && !kbCursor && cloneGeom && (
                     <motion.div 
                         ref={dragCloneRef}
                         initial={{ scale: 0.75, opacity: 0 }}
-                        animate={{ scale: 1.28, opacity: 1 }}
+                        animate={{ scale: 1, opacity: 1 }}
                         exit={{ scale: 0.75, opacity: 0 }}
                         transition={
                              settings.inputResponsive === 'Smooth'
@@ -3173,8 +3216,10 @@ export default function GameBoard({ onGoBack, onOpenSettings, gridSize = 8, game
                         style={{ 
                             left: dragPosRef.current.x || dragPos.x, 
                             top: dragPosRef.current.y || dragPos.y,
-                            x: "-50%",
-                            y: `calc(-180% - ${settings.dragSens - 50}px)` // Extra offset above finger for clear visibility + Setting
+                            // Same geometry as the landing maths in handlePointerMove (see boardGeomRef)
+                            x: -(cloneGeom.pitch * draggingBlock.block.grid[0].length) / 2 + cloneGeom.gap / 2,
+                            y: -(cloneGeom.pitch * draggingBlock.block.grid.length) - dragLift(settings.dragSens) + cloneGeom.gap / 2,
+                            transformOrigin: '50% 100%',
                         }}
                     >
                         {/* Finger Trail Sparkles / Glow */}
@@ -3182,20 +3227,15 @@ export default function GameBoard({ onGoBack, onOpenSettings, gridSize = 8, game
                         </div>
                         
                         {(() => {
-                           const getPreviewCellSize = () => {
-                               if (gridSize <= 6) return 46;
-                               if (gridSize <= 8) return 36;
-                               if (gridSize <= 10) return 31;
-                               if (gridSize <= 12) return 26;
-                               return 22; 
-                           };
-                           const pSize = getPreviewCellSize();
+                           // Board-sized squares, so the floating piece matches the board exactly
+                           const pSize = Math.max(8, cloneGeom.pitch - cloneGeom.gap);
                            
                            return (
                                <div 
-                                  className="grid gap-[3px] filter" 
+                                  className="grid filter" 
                                   style={{ 
-                                      gridTemplateColumns: `repeat(${draggingBlock.block.grid[0].length}, 1fr)`
+                                      gap: cloneGeom.gap,
+                                      gridTemplateColumns: `repeat(${draggingBlock.block.grid[0].length}, ${pSize}px)`
                                   }}
                                >
                                    {draggingBlock.block.grid.map((row, r) => 
@@ -3205,7 +3245,7 @@ export default function GameBoard({ onGoBack, onOpenSettings, gridSize = 8, game
                                            <div 
                                                key={`${r}-${c}`} 
                                                className={cn(
-                                                   "rounded-cell border nx-tile",
+                                                   "rounded-cell border nx-tile block-tactile",
                                                    getBlockColor(draggingBlock.block.color),
                                                    draggingBlock.block.type !== 'standard' && ""
                                                )}

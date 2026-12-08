@@ -331,7 +331,6 @@ export default function PremiumShop() {
               key={tab.id}
               type="button"
               aria-pressed={activeTab === tab.id}
-              ref={activeTab === tab.id ? (el) => el?.scrollIntoView({ block: 'nearest', inline: 'nearest' }) : undefined}
               onClick={() => { audio.playTap(); setActiveTab(tab.id); setNotice(null); }}
               className="nx-tab"
             >

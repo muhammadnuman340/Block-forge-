@@ -382,7 +382,6 @@ export default function AchievementsSystem() {
                   key={cat.id}
                   type="button"
                   aria-pressed={activeCategory === cat.id}
-                  ref={activeCategory === cat.id ? (el) => el?.scrollIntoView({ block: 'nearest', inline: 'nearest' }) : undefined}
                   onClick={() => { audio.playMenuHover(); setActiveCategory(cat.id as any); }}
                   className="nx-tab relative"
               >

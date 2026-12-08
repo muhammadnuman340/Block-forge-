@@ -16,6 +16,7 @@ import { ADS_ENABLED, isAdLayoutPreview } from './ads';
 import { AD_PARTNERS, getAdConsent, setAdConsent, type AdConsent } from './adConsent';
 import { NX_DURATION, NX_EASE } from './designTokens';
 import { ANDROID_APP_CONFIG } from './AndroidReadiness';
+import { revealInStrip } from './ui/revealInStrip';
 import { APPEARANCE_LABELS, getAppearance, setAppearance, type Appearance } from './ui/appearance';
 
 const APPEARANCE_OPTIONS: Appearance[] = ['light', 'night', 'system'];
@@ -308,6 +309,13 @@ export default function SettingsSystem({ onClose }: { onClose?: () => void }) {
   const [touchVibration, setTouchVibration] = useState(() => localStorage.getItem('nx_opt_touchVibration') !== 'false');
 
   const dialogRef = React.useRef<HTMLDivElement>(null);
+  const tabStripRef = React.useRef<HTMLDivElement>(null);
+  // Show the selected tab when it changes, moving only the tab strip (never on other re-renders).
+  useEffect(() => {
+    const strip = tabStripRef.current;
+    const tab = strip?.querySelector<HTMLElement>('[aria-pressed="true"]');
+    if (strip && tab) revealInStrip(strip, tab);
+  }, [activeTab]);
 
   // Sync fullscreen state, Escape key to close settings, and dialog focus restoration
   useEffect(() => {
@@ -847,13 +855,12 @@ export default function SettingsSystem({ onClose }: { onClose?: () => void }) {
                  </div>
 
                  {/* Horizontally scrollable on mobile, vertical on desktop */}
-                 <div className="flex-1 overflow-x-auto md:overflow-y-auto w-full no-scrollbar flex md:flex-col px-4 py-3 gap-2 scroll-px-4">
+                 <div ref={tabStripRef} className="flex-1 overflow-x-auto md:overflow-y-auto w-full no-scrollbar flex md:flex-col px-4 py-3 gap-2 scroll-px-4">
                      {tabs.map((tab) => (
                          <button
                             key={tab.id}
                             type="button"
                             aria-pressed={activeTab === tab.id}
-                            ref={activeTab === tab.id ? (el) => el?.scrollIntoView({ block: 'nearest', inline: 'nearest' }) : undefined}
                             onClick={() => { 
                                 audio.playTap(); 
                                 setActiveTab(tab.id); 

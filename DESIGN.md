@@ -83,7 +83,7 @@ Night sets `<html data-ui="night">` and swaps tokens only, the same way the desi
 | `CountUp` | Scores and stats appearing: game over, Profile stats, the reward just claimed | Stats and rewards only, never prices or timers. Screen readers get the final number at once |
 | `TabIndicator` | First child of every `.nx-tabbar` | The yellow pill slides between tabs (`--nx-ui`); a test checks every tab bar has one |
 | `useFirstOpen` | Lists that stagger in (Game modes, Achievements) | First open per session only; `NX_DURATION.ui` + `nxStagger`, capped at 6 |
-| `.nx-mark` | One key phrase: the menu tagline (`.nx-mark-on-stage`, white on yellow), each How to play step | Two or three per screen at most |
+| `.nx-mark` | One key phrase, as a full-height rounded pill repeated on each wrapped line: the menu tagline (`.nx-mark-on-stage`, white on yellow), each How to play step | Two or three per screen at most |
 | Poster callout (`poster: true`) | A full board clear, a new rank badge | Centred, big first line capped at `min(--text-poster, 11vw)` so it fits a 360px phone; in fast, held, out in 1.3s |
 
 All of them respect Reduce motion, Battery saver and the system setting (`src/ui/motionPrefs.ts`).
@@ -154,6 +154,11 @@ Both are self-hosted in `public/fonts/` (SIL OFL) because the game runs offline.
   UI switch the depth off (flat tiles with the old ink ring). Still no glow. "Night board" is the same
   blocks on a dark board.
   Dark-board themes set `cellWell` so empty squares are dark too.
+- Dragging (changed 8 Dec 2026): the floating piece is drawn at the board's own square size and
+  floats `dragLift` px (48, moved by Drag sensitivity) above the finger; the landing square comes
+  from the same measured board, so the piece lands exactly under where it is drawn. The landing
+  preview is the piece's own colour at 60% opacity (red tint if it does not fit). State fills
+  (preview, no-fit, about-to-clear, hint) replace the white `.cell-well`, which would cover them.
 - No full-screen tints during normal play. Survival mode keeps its red pressure cue.
 - A row or column about to clear gets a 3px `accent` inset ring; hint cells pulse between
   ink and accent rings (static when motion is reduced).
