@@ -23,6 +23,8 @@ export interface TopHudProps {
   setActiveTargetPowerUp: React.Dispatch<React.SetStateAction<string | null>>;
   bestScore: number;
   campaignConfig: ReturnType<typeof createCampaignStageConfig>;
+  /** Live campaign goal progress, worked out by the board. */
+  campaignStatus?: { current: number; target: number; movesLeft: number | null; label: string };
   comboCount: number;
   dnaMutation: ReturnType<typeof getSelectedDnaMutation>;
   draggingBlock: { block: BlockShape; originalIndex: number } | null;
@@ -50,7 +52,7 @@ export interface TopHudProps {
 }
 
 /** Top bar of the game screen: pause, sound, settings, level, score, rank, timers and status chips. */
-export const TopHud = ({ gameMode, gridSize, onOpenSettings, activeTargetPowerUp, setActiveTargetPowerUp, bestScore, campaignConfig, comboCount, dnaMutation, draggingBlock, formatTime, freezeTimeRemaining, isAudioMuted, setIsAudioMuted, isScoreGlowing, matchEventTokens, momentum, multiplier, pressure, puzzleDef, puzzleMovesLeft, rank, score, sessionTime, setIsPaused, setKbCursor, setSrAnnouncement, settings, showSaveIndicator, stats, turnsPlayed }: TopHudProps) => (
+export const TopHud = ({ gameMode, gridSize, onOpenSettings, activeTargetPowerUp, setActiveTargetPowerUp, bestScore, campaignConfig, campaignStatus, comboCount, dnaMutation, draggingBlock, formatTime, freezeTimeRemaining, isAudioMuted, setIsAudioMuted, isScoreGlowing, matchEventTokens, momentum, multiplier, pressure, puzzleDef, puzzleMovesLeft, rank, score, sessionTime, setIsPaused, setKbCursor, setSrAnnouncement, settings, showSaveIndicator, stats, turnsPlayed }: TopHudProps) => (
     <motion.div 
        initial={{ y: -50, opacity: 0 }}
        animate={{ y: 0, opacity: 1 }}
@@ -216,18 +218,26 @@ export const TopHud = ({ gameMode, gridSize, onOpenSettings, activeTargetPowerUp
                     </div>
                     )}
 
-                    {/* Campaign Target Progress */}
-                    {(gameMode === 'level' || gameMode === 'campaign') && (
-                    <div className="w-[125%] flex flex-col gap-1 mt-2 relative mb-1">
-                        <div className="flex justify-between w-full items-center text-[13px] font-black">
-                            <span className="text-ink flex items-center gap-1"><Target className="w-3 h-3" /> Stage {campaignConfig.stage} of 50</span>
-                            <span className="text-ink tabular-nums">{Math.min(score, campaignConfig.targetScore).toLocaleString()} / {campaignConfig.targetScore.toLocaleString()}</span>
+                    {/* Campaign goal progress */}
+                    {(gameMode === 'level' || gameMode === 'campaign') && campaignStatus && (
+                    <div className="w-full min-w-0 flex flex-col gap-1 mt-2 relative mb-1" data-campaign-hud>
+                        <div className="flex justify-between w-full items-center gap-2 text-[13px] font-black">
+                            <span className="text-ink flex items-center gap-1 min-w-0"><Target className="w-3 h-3 shrink-0" aria-hidden="true" /> <span className="truncate">{campaignStatus.label}</span></span>
+                            <span className="text-ink tabular-nums whitespace-nowrap">{campaignStatus.current.toLocaleString()} / {campaignStatus.target.toLocaleString()}</span>
                         </div>
                         <div className="w-full h-1.5 bg-surface-soft rounded-full overflow-hidden border border-line">
                             <div
                                 className="h-full transition-all duration-(--nx-ui) bg-ink"
-                                style={{ width: `${Math.min(100, (score / Math.max(1, campaignConfig.targetScore)) * 100)}%` }}
+                                style={{ width: `${Math.min(100, (campaignStatus.current / Math.max(1, campaignStatus.target)) * 100)}%` }}
                             />
+                        </div>
+                        <div className="flex justify-between w-full items-center gap-2 text-[12px] font-semibold text-ink-muted">
+                            <span className="truncate min-w-0">Stage {campaignConfig.stage} · {campaignConfig.isBoss ? 'Boss' : campaignConfig.worldName}</span>
+                            {campaignStatus.movesLeft !== null && (
+                                <span className={cn('tabular-nums whitespace-nowrap', campaignStatus.movesLeft <= 3 ? 'text-danger font-black' : 'text-ink')}>
+                                    {campaignStatus.movesLeft} {campaignStatus.movesLeft === 1 ? 'move' : 'moves'}
+                                </span>
+                            )}
                         </div>
                     </div>
                     )}

@@ -756,12 +756,15 @@ export function setSelectedDnaMutation(
   return valid;
 }
 
+/** Last campaign stage (GameEngine.CAMPAIGN_STAGE_COUNT; kept here to avoid a module cycle). */
+export const CAMPAIGN_LAST_STAGE = 200;
+
 export function getCampaignStage(
   storage: Storage | null = hasLocalStorage() ? localStorage : null
 ): number {
   if (!storage) return 1;
-  const stage = parseNonNegativeInt(safeGetItem(storage, 'nx_campaign_stage'), 1, 50);
-  return Math.max(1, Math.min(50, stage));
+  const stage = parseNonNegativeInt(safeGetItem(storage, 'nx_campaign_stage'), 1, CAMPAIGN_LAST_STAGE);
+  return Math.max(1, Math.min(CAMPAIGN_LAST_STAGE, stage));
 }
 
 export function setCampaignStage(
@@ -769,7 +772,7 @@ export function setCampaignStage(
   storage: Storage | null = hasLocalStorage() ? localStorage : null
 ): number {
   const safeStage = Number.isFinite(stage) ? Math.floor(stage) : 1;
-  const clamped = Math.max(1, Math.min(50, safeStage));
+  const clamped = Math.max(1, Math.min(CAMPAIGN_LAST_STAGE, safeStage));
   if (storage && safeSetItem(storage, 'nx_campaign_stage', clamped.toString())) {
     emitEconomyUpdate();
   }
@@ -790,10 +793,10 @@ export function completeCampaignStage(
   storage: Storage | null = hasLocalStorage() ? localStorage : null
 ): { firstClear: boolean; nextStage: number; coinsAwarded: number } {
   const safeStageNum = Number.isFinite(stage) ? Math.floor(stage) : 1;
-  const cleanStage = Math.max(1, Math.min(50, safeStageNum));
+  const cleanStage = Math.max(1, Math.min(CAMPAIGN_LAST_STAGE, safeStageNum));
   const alreadyCompleted = isCampaignStageCompleted(cleanStage, storage);
   const currentMax = getCampaignStage(storage);
-  const nextStage = Math.min(50, Math.max(currentMax, cleanStage + 1));
+  const nextStage = Math.min(CAMPAIGN_LAST_STAGE, Math.max(currentMax, cleanStage + 1));
 
   let coinsAwarded = 0;
   const safeReward = Number.isFinite(rewardCoins) && rewardCoins > 0 ? Math.floor(rewardCoins) : 0;
@@ -813,6 +816,42 @@ export function completeCampaignStage(
   }
 
   return { firstClear: !alreadyCompleted && coinsAwarded > 0 ? true : !alreadyCompleted, nextStage, coinsAwarded };
+}
+
+/** Best stars (0 to 3) earned on a campaign stage. */
+export function getCampaignStars(
+  stage: number,
+  storage: Storage | null = hasLocalStorage() ? localStorage : null
+): number {
+  if (!storage || !Number.isFinite(stage)) return 0;
+  return parseNonNegativeInt(safeGetItem(storage, `nx_campaign_stars_${Math.floor(stage)}`), 0, 3);
+}
+
+/** Keep the best stars for a stage. Returns the stars now saved. */
+export function recordCampaignStars(
+  stage: number,
+  stars: number,
+  storage: Storage | null = hasLocalStorage() ? localStorage : null
+): number {
+  const prev = getCampaignStars(stage, storage);
+  const clean = Math.max(0, Math.min(3, Math.floor(Number.isFinite(stars) ? stars : 0)));
+  const next = Math.max(prev, clean);
+  if (storage && next > prev && safeSetItem(storage, `nx_campaign_stars_${Math.floor(stage)}`, String(next))) {
+    emitEconomyUpdate();
+  }
+  return next;
+}
+
+/** Stars across all stages, or across one world's 10 stages when `world` is given. */
+export function getCampaignStarTotal(
+  world?: number,
+  storage: Storage | null = hasLocalStorage() ? localStorage : null
+): number {
+  const from = world ? (world - 1) * 10 + 1 : 1;
+  const to = world ? from + 9 : CAMPAIGN_LAST_STAGE;
+  let sum = 0;
+  for (let s = from; s <= to; s++) sum += getCampaignStars(s, storage);
+  return sum;
 }
 
 export function getPuzzleStage(

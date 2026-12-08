@@ -5,7 +5,6 @@ import { createCampaignStageConfig, getRandomBlocks, createEmptyGrid, canPlaceBl
 import { setUsePRNG } from '../PRNG';
 import { getLifetimeStats, recordFinishedGame, formatPlayTime, getRecentGames, addRecentGame, HISTORY_MAX } from '../lifetimeStats';
 import { getPlayerName, setPlayerName, playerInitials, DEFAULT_PLAYER_NAME, PLAYER_NAME_MAX } from '../playerName';
-import { campaignTargetScore } from '../game/CampaignMap';
 import { REAL_MONEY_STORE_ENABLED } from '../PremiumShop';
 
 class MemoryStorage implements Storage {
@@ -60,9 +59,10 @@ test('Phase 11: player name defaults to Player, trims, caps length and makes ini
   assert.equal(playerInitials('Player'), 'PL');
 });
 
-test('Phase 11: campaign map shows the same target score the engine plays', () => {
-  for (let stage = 1; stage <= 50; stage++) {
-    assert.equal(campaignTargetScore(stage), createCampaignStageConfig(stage).targetScore, `stage ${stage}`);
+test('Phase 11: campaign score stages keep targetScore in step with their goal', () => {
+  for (let stage = 1; stage <= 200; stage++) {
+    const cfg = createCampaignStageConfig(stage);
+    assert.equal(cfg.targetScore, cfg.goal.kind === 'score' ? cfg.goal.target : 0, `stage ${stage}`);
   }
 });
 

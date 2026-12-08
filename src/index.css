@@ -346,6 +346,8 @@ html.large-text {
 }
 html.large-text body { font-size: 18px; }
 html.large-text .nx-tab { font-size: 16px; }
+html.large-text .text-\[10px\] { font-size: 12px; }
+html.large-text .text-\[12px\] { font-size: 14px; }
 html.large-text .text-\[11px\] { font-size: 13px; }
 html.large-text .text-\[13px\] { font-size: 15px; }
 html.large-text .text-\[14px\] { font-size: 16px; }
@@ -770,3 +772,12 @@ html.reduce-motion .nx-mark, html.battery-saver .nx-mark { animation-delay: 0s !
 html.reduce-motion .nx-logo-animate .nx-logo-drop,
 html.battery-saver .nx-logo-animate .nx-logo-drop { animation: none; }
 @media (prefers-reduced-motion: reduce) { .nx-logo-animate .nx-logo-drop { animation: none; } }
+
+/* Campaign map: the next stage to play breathes gently so it's easy to find */
+@keyframes nx-stage-next {
+  0%, 100% { box-shadow: 0 0 0 0 color-mix(in srgb, var(--color-accent) 0%, transparent); }
+  50% { box-shadow: 0 0 0 5px color-mix(in srgb, var(--color-accent) 70%, transparent); }
+}
+.nx-stage-next { animation: nx-stage-next 1.8s ease-in-out infinite; }
+html.reduce-motion .nx-stage-next,
+html.battery-saver .nx-stage-next { animation: none; }

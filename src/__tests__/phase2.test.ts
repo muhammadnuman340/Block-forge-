@@ -144,7 +144,7 @@ test('Phase 2.3 - Campaign stage generation, Ice/Stone obstacle behavior, and no
   // Stage 3 config has both Stone (97) and Ice (98) obstacles and plenty of free space
   const cfg = createCampaignStageConfig(3, 8);
   assert.equal(cfg.stage, 3);
-  assert.ok(cfg.targetScore > 800);
+  assert.ok(cfg.goal.target > 0);
 
   let stoneCount = 0;
   let iceCount = 0;

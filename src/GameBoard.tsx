@@ -10,7 +10,7 @@ import {
   evaluatePlacementMove, loadIsolatedSession, saveIsolatedSession, clearIsolatedSession,
   createUndoSnapshot, UndoSnapshot,
   isCountdownMode, getInitialSessionTime, canShowGhostPreview, arePowerUpsAllowedInMode,
-  doesModeDrainMomentumFatal, createCampaignStageConfig, createPuzzleDefinition, PUZZLE_COUNT,
+  doesModeDrainMomentumFatal, createCampaignStageConfig, isCampaignGoalMet, campaignStars, describeCampaignGoal, campaignGoalProgress, type CampaignProgress, createPuzzleDefinition, PUZZLE_COUNT,
   evaluatePuzzleOutcome, computeSimulatedGhostScore, generateNeonTargetZones,
   executePowerUpAction, STONE_CELL_VALUE, ICE_CELL_VALUE,
   getBoardTelemetry, findBestTacticalMove, type TacticalMoveHint,
@@ -26,7 +26,7 @@ import {
   getModeBestScore, updateModeBestScore, getCoins, setCoins, addCoins, addXp,
   getPowerUpCount, consumePowerUp, spendTickets,
   getEquippedLoadout, getSelectedDnaMutation, DNA_MUTATIONS,
-  getCampaignStage, setCampaignStage, completeCampaignStage,
+  getCampaignStage, setCampaignStage, completeCampaignStage, recordCampaignStars, CAMPAIGN_LAST_STAGE,
   getPuzzleStage, setPuzzleStage, completePuzzleStage, markDailyTryStarted,
   getEventTokens, setEventTokens, addEventTokens, MAX_EVENT_TOKENS_PER_MATCH, subscribeToEconomyUpdates
 } from './EconomyManager';
@@ -134,6 +134,8 @@ export default function GameBoard({ onGoBack, onOpenSettings, gridSize = 8, game
     // Phase 2 Mode States
     const [campaignConfig, setCampaignConfig] = useState(() => createCampaignStageConfig(getCampaignStage(), gridSize));
     const [campaignWon, setCampaignWon] = useState(false);
+    /** Stars earned on a campaign win (0 while playing), and whether the stage ran out of moves. */
+    const [campaignResult, setCampaignResult] = useState<{ stars: number; outOfMoves: boolean }>({ stars: 0, outOfMoves: false });
     const [puzzleDef, setPuzzleDef] = useState(() => createPuzzleDefinition(getPuzzleStage(), gridSize));
     const [puzzleMovesLeft, setPuzzleMovesLeft] = useState<number>(3);
     const [puzzleStatus, setPuzzleStatus] = useState<'in_progress' | 'solved' | 'failed'>('in_progress');
@@ -303,6 +305,71 @@ export default function GameBoard({ onGoBack, onOpenSettings, gridSize = 8, game
         gameplayTimeoutsRef.current.add(id);
         return id;
     };
+
+    /**
+     * Campaign check after any move. `movesUsed` counts placed pieces, this one included
+     * (power-ups pass the current count and don't use a move). Wins, or ends the stage when
+     * the last allowed move is spent without meeting the goal.
+     */
+    const checkCampaignAfterMove = (
+        progress: CampaignProgress,
+        movesUsed: number
+    ) => {
+        if (gameMode !== 'level' && gameMode !== 'campaign') return;
+        if (campaignWon) return;
+        if (isCampaignGoalMet(campaignConfig, progress)) {
+            const stars = campaignStars(campaignConfig, movesUsed);
+            setCampaignWon(true);
+            setCampaignResult({ stars, outOfMoves: false });
+            const completion = completeCampaignStage(campaignConfig.stage, campaignConfig.rewardCoins);
+            recordCampaignStars(campaignConfig.stage, stars);
+            addXp(campaignConfig.isBoss ? 400 : 250);
+            audio.playReward();
+            setFloatingTexts(prev => [...prev, {
+                id: Date.now() + 12,
+                text: `${'★'.repeat(stars)}${'☆'.repeat(3 - stars)}\n` + (completion.firstClear
+                    ? `Stage ${campaignConfig.stage} cleared +${completion.coinsAwarded} coins`
+                    : `Stage ${campaignConfig.stage} cleared`),
+                x: window.innerWidth / 2,
+                y: window.innerHeight / 2 - 40,
+                color: 'text-ink font-black text-2xl',
+            }]);
+            scheduleGameplayTimeout(() => {
+                audio.stopMusic();
+                setIsGameOver(true);
+            }, 650);
+            return;
+        }
+        if (campaignConfig.moveLimit > 0 && movesUsed >= campaignConfig.moveLimit) {
+            setCampaignResult({ stars: 0, outOfMoves: true });
+            setFloatingTexts(prev => [...prev, {
+                id: Date.now() + 13,
+                text: 'Out of moves',
+                x: window.innerWidth / 2,
+                y: window.innerHeight / 2 - 40,
+                color: 'text-ink font-black text-2xl',
+            }]);
+            scheduleGameplayTimeout(() => {
+                audio.stopMusic();
+                audio.playGameOver();
+                setIsGameOver(true);
+            }, 650);
+        }
+    };
+
+    const campaignHudStatus = React.useMemo(() => {
+        if (gameMode !== 'level' && gameMode !== 'campaign') return undefined;
+        const p = campaignGoalProgress(campaignConfig, {
+            score,
+            lines: stats.linesCleared,
+            bestCombo: Math.max(stats.maxCombo, comboCount),
+            grid,
+        });
+        const g = campaignConfig.goal;
+        const label = g.kind === 'score' ? 'Score' : g.kind === 'lines' ? 'Lines' : g.kind === 'combo' ? 'Lines in a row' : 'Obstacles broken';
+        const movesLeft = campaignConfig.moveLimit > 0 ? Math.max(0, campaignConfig.moveLimit - stats.blocksPlaced) : null;
+        return { current: p.current, target: p.target, movesLeft, label };
+    }, [gameMode, campaignConfig, score, stats.linesCleared, stats.maxCombo, stats.blocksPlaced, comboCount, grid]);
 
     const clearGameplayTimeouts = () => {
         for (const id of gameplayTimeoutsRef.current) {
@@ -569,6 +636,7 @@ export default function GameBoard({ onGoBack, onOpenSettings, gridSize = 8, game
         setHoldUsedThisTurn(false);
         setOverdrive({ charge: 0, activeMovesLeft: 0, activations: 0 });
         setCampaignWon(false);
+        setCampaignResult({ stars: 0, outOfMoves: false });
         setPuzzleStatus('in_progress');
         setIsGameOver(false);
         setIsPaused(false);
@@ -1143,25 +1211,12 @@ export default function GameBoard({ onGoBack, onOpenSettings, gridSize = 8, game
                                 color: "text-ink font-black text-sm"
                             }]);
                         }
-                        if (updatedTotalScore >= campaignConfig.targetScore && !campaignWon) {
-                            setCampaignWon(true);
-                            const completion = completeCampaignStage(campaignConfig.stage, campaignConfig.rewardCoins);
-                            addXp(250);
-                            audio.playReward();
-                            setFloatingTexts(prev => [...prev, {
-                                id: Date.now() + 12,
-                                text: completion.firstClear
-                                    ? `Stage ${campaignConfig.stage} cleared +${completion.coinsAwarded} coins`
-                                    : `Stage ${campaignConfig.stage} cleared`,
-                                x: window.innerWidth / 2,
-                                y: window.innerHeight / 2 - 40,
-                                color: "text-ink font-black text-2xl"
-                            }]);
-                            scheduleGameplayTimeout(() => {
-                                audio.stopMusic();
-                                setIsGameOver(true);
-                            }, 550);
-                        }
+                        checkCampaignAfterMove({
+                            score: updatedTotalScore,
+                            lines: stats.linesCleared + linesCleared,
+                            bestCombo: Math.max(stats.maxCombo, newCombo),
+                            grid: finalGrid,
+                        }, stats.blocksPlaced + 1);
                     }
 
                     // Add floating text
@@ -1852,6 +1907,7 @@ export default function GameBoard({ onGoBack, onOpenSettings, gridSize = 8, game
         setOverdrive({ charge: 0, activeMovesLeft: 0, activations: 0 });
         setHoverPreviewPoints(null);
         setCampaignWon(false);
+        setCampaignResult({ stars: 0, outOfMoves: false });
         setPuzzleStatus('in_progress');
         
         if (gameMode === 'daily') {
@@ -2165,35 +2221,12 @@ export default function GameBoard({ onGoBack, onOpenSettings, gridSize = 8, game
                 },
             ]);
         }
-        if (
-            (gameMode === 'level' || gameMode === 'campaign') &&
-            updatedScore >= campaignConfig.targetScore &&
-            !campaignWon
-        ) {
-            setCampaignWon(true);
-            const completion = completeCampaignStage(
-                campaignConfig.stage,
-                campaignConfig.rewardCoins
-            );
-            addXp(250);
-            audio.playReward();
-            setFloatingTexts(prev => [
-                ...prev,
-                {
-                    id: Date.now() + 12,
-                    text: completion.firstClear
-                        ? `Stage ${campaignConfig.stage} cleared +${completion.coinsAwarded} coins`
-                        : `Stage ${campaignConfig.stage} cleared`,
-                    x: window.innerWidth / 2,
-                    y: window.innerHeight / 2 - 40,
-                    color: 'text-ink font-black text-2xl',
-                },
-            ]);
-            scheduleGameplayTimeout(() => {
-                audio.stopMusic();
-                setIsGameOver(true);
-            }, 550);
-        }
+        checkCampaignAfterMove({
+            score: updatedScore,
+            lines: stats.linesCleared,
+            bestCombo: stats.maxCombo,
+            grid: res.grid,
+        }, stats.blocksPlaced);
         if (gameMode === 'puzzle') {
             const outcome = evaluatePuzzleOutcome(
                 res.grid,
@@ -2516,35 +2549,12 @@ export default function GameBoard({ onGoBack, onOpenSettings, gridSize = 8, game
                             },
                         ]);
                     }
-                    if (
-                        (gameMode === 'level' || gameMode === 'campaign') &&
-                        updatedScore >= campaignConfig.targetScore &&
-                        !campaignWon
-                    ) {
-                        setCampaignWon(true);
-                        const completion = completeCampaignStage(
-                            campaignConfig.stage,
-                            campaignConfig.rewardCoins
-                        );
-                        addXp(250);
-                        audio.playReward();
-                        setFloatingTexts(prev => [
-                            ...prev,
-                            {
-                                id: Date.now() + 12,
-                                text: completion.firstClear
-                                    ? `Stage ${campaignConfig.stage} cleared +${completion.coinsAwarded} coins`
-                                    : `Stage ${campaignConfig.stage} cleared`,
-                                x: window.innerWidth / 2,
-                                y: window.innerHeight / 2 - 40,
-                                color: 'text-ink font-black text-2xl',
-                            },
-                        ]);
-                        scheduleGameplayTimeout(() => {
-                            audio.stopMusic();
-                            setIsGameOver(true);
-                        }, 550);
-                    }
+                    checkCampaignAfterMove({
+                        score: updatedScore,
+                        lines: stats.linesCleared,
+                        bestCombo: stats.maxCombo,
+                        grid: res.grid,
+                    }, stats.blocksPlaced);
                     if (gameMode === 'puzzle') {
                         const outcome = evaluatePuzzleOutcome(
                             res.grid,
@@ -2749,6 +2759,7 @@ export default function GameBoard({ onGoBack, onOpenSettings, gridSize = 8, game
                 setActiveTargetPowerUp={setActiveTargetPowerUp}
                 bestScore={bestScore}
                 campaignConfig={campaignConfig}
+                campaignStatus={campaignHudStatus}
                 comboCount={comboCount}
                 dnaMutation={dnaMutation}
                 draggingBlock={draggingBlock}
@@ -3283,7 +3294,9 @@ export default function GameBoard({ onGoBack, onOpenSettings, gridSize = 8, game
                 gridSize={gridSize}
                 overdriveActivations={overdrive.activations}
                 campaignStage={campaignConfig.stage}
-                campaignTargetScore={campaignConfig.targetScore}
+                campaignGoalText={describeCampaignGoal(campaignConfig)}
+                campaignStars={campaignResult.stars}
+                campaignOutOfMoves={campaignResult.outOfMoves}
                 campaignWon={campaignWon}
                 puzzleStage={puzzleDef.stage}
                 puzzleStatus={puzzleStatus}
@@ -3292,7 +3305,7 @@ export default function GameBoard({ onGoBack, onOpenSettings, gridSize = 8, game
                 eventTokens={matchEventTokens}
                 onRevive={handleRevive}
                 onNextCampaignStage={() => {
-                    setCampaignStage(Math.min(50, campaignConfig.stage + 1));
+                    setCampaignStage(Math.min(CAMPAIGN_LAST_STAGE, campaignConfig.stage + 1));
                     handleRetry();
                 }}
                 onNextPuzzleStage={() => {

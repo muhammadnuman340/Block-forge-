@@ -843,8 +843,42 @@ export function doesModeDrainMomentumFatal(gameMode: string): boolean {
   return gameMode === 'hardcore';
 }
 
+// --- Campaign: 200 stages in 20 worlds of 10 ------------------------------------------------
+// Every stage is built from its number, so it is the same on every device. A world runs through
+// the goal types in a fixed order and ends with a boss (dense obstacles, a move limit, double
+// coins). Targets grow across the worlds; layouts change stage to stage. The central 2x2 always
+// starts empty. src/__tests__/campaign.test.ts plays every stage with a simple bot to check that
+// each one can be cleared inside its move limit.
+
+export const CAMPAIGN_STAGE_COUNT = 200;
+export const CAMPAIGN_WORLD_SIZE = 10;
+export const CAMPAIGN_WORLDS = [
+  'Meadow', 'Harbour', 'Quarry', 'Orchard', 'Canyon', 'Glacier', 'Bazaar', 'Lagoon', 'Foundry', 'Summit',
+  'Dunes', 'Grove', 'Reef', 'Citadel', 'Tundra', 'Marsh', 'Volcano', 'Skyway', 'Nebula', 'Forge',
+] as const;
+
+export type CampaignGoalKind = 'score' | 'lines' | 'obstacles' | 'combo';
+export interface CampaignGoal {
+  kind: CampaignGoalKind;
+  /** Points, lines, combo length; for obstacles the number of obstacle squares to break (all of them). */
+  target: number;
+}
+export type CampaignLayout = 'ring' | 'corners' | 'diagonal' | 'stripes' | 'scatter' | 'walls';
+
 export interface CampaignStageConfig {
   stage: number;
+  world: number;
+  worldName: string;
+  /** Stage number inside its world, 1 to 10. */
+  worldStage: number;
+  isBoss: boolean;
+  goal: CampaignGoal;
+  /** Moves allowed, 0 = no limit. */
+  moveLimit: number;
+  /** Moves for 3 stars and for 2 stars (clearing at all is 1 star). */
+  starMoves: [number, number];
+  layout: CampaignLayout;
+  /** The score goal's target, 0 for other goals (kept for the score bar and old saves). */
   targetScore: number;
   iceCount: number;
   stoneCount: number;
@@ -852,59 +886,163 @@ export interface CampaignStageConfig {
   initialGrid: number[][];
 }
 
-export function createCampaignStageConfig(stage: number, gridSize: number = 8): CampaignStageConfig {
-  const cleanStage = Number.isFinite(stage) ? Math.max(1, Math.min(50, Math.floor(stage))) : 1;
-  const size = gridSize === 6 || gridSize === 8 || gridSize === 10 ? gridSize : 8;
-  const targetScore = 800 + (cleanStage - 1) * 450;
-  const maxObstacles = Math.max(2, Math.floor(size * size * 0.16));
-  const iceCount = Math.min(Math.floor(maxObstacles / 2), 1 + Math.floor(cleanStage / 2));
-  const stoneCount = Math.min(Math.floor(maxObstacles / 2), Math.floor((cleanStage + 1) / 2));
-  const rewardCoins = 120 + cleanStage * 25;
+// Order of goals inside a world: [kind, has move limit]
+const WORLD_PLAN: [CampaignGoalKind, boolean][] = [
+  ['score', false], ['lines', false], ['obstacles', false], ['score', true], ['combo', false],
+  ['lines', true], ['obstacles', true], ['score', false], ['lines', true], ['obstacles', true],
+];
+const LAYOUTS: CampaignLayout[] = ['ring', 'corners', 'diagonal', 'stripes', 'scatter', 'walls'];
 
-  const grid = createEmptyGrid(size);
-  // Deterministic perimeter/corner placement leaving the central landing zone open for guaranteed winnability
-  const candidateCoords: [number, number][] = [];
-  for (let r = 0; r < size; r++) {
-    for (let c = 0; c < size; c++) {
-      const isCenter =
-        r >= Math.floor(size / 2) - 1 &&
-        r <= Math.floor(size / 2) &&
-        c >= Math.floor(size / 2) - 1 &&
-        c <= Math.floor(size / 2);
-      if (!isCenter) {
-        candidateCoords.push([r, c]);
-      }
-    }
+function campaignRng(seed: number) {
+  let s = (seed * 2654435761 + 1013904223) >>> 0;
+  return () => {
+    s = (Math.imul(s ^ (s >>> 15), 2246822507) + 0x9e3779b9) >>> 0;
+    return s / 4294967296;
+  };
+}
+
+/** Squares for a layout, in the order obstacles are placed. Never the central 2x2. */
+function layoutCells(layout: CampaignLayout, size: number, rand: () => number): [number, number][] {
+  const m = Math.floor(size / 2);
+  const isCentre = (r: number, c: number) => r >= m - 1 && r <= m && c >= m - 1 && c <= m;
+  const all: [number, number][] = [];
+  for (let r = 0; r < size; r++) for (let c = 0; c < size; c++) if (!isCentre(r, c)) all.push([r, c]);
+  const shuffled = (cells: [number, number][]) => {
+    const out = [...cells];
+    for (let i = out.length - 1; i > 0; i--) { const j = Math.floor(rand() * (i + 1)); [out[i], out[j]] = [out[j], out[i]]; }
+    return out;
+  };
+  const edge = (r: number, c: number) => Math.min(r, c, size - 1 - r, size - 1 - c);
+  let first: [number, number][];
+  switch (layout) {
+    case 'ring': first = all.filter(([r, c]) => edge(r, c) === 0); break;
+    case 'corners': first = all.filter(([r, c]) => (r < 2 || r >= size - 2) && (c < 2 || c >= size - 2)); break;
+    case 'diagonal': first = all.filter(([r, c]) => r === c || r + c === size - 1); break;
+    case 'stripes': first = all.filter(([r, c]) => c % 3 === 1 && (r < m - 1 || r > m)); break;
+    case 'walls': first = all.filter(([, c]) => c === 0 || c === size - 1); break;
+    default: first = [];
   }
+  const key = (x: [number, number]) => x[0] * size + x[1];
+  const firstKeys = new Set(first.map(key));
+  // The pattern's squares first (shuffled, so the same pattern varies), then the rest
+  return [...shuffled(first), ...shuffled(all.filter(x => !firstKeys.has(key(x))))];
+}
 
-  let placedIce = 0;
-  let placedStone = 0;
-  const step = Math.max(3, (cleanStage * 5) % 11);
+export function createCampaignStageConfig(stage: number, gridSize: number = 8): CampaignStageConfig {
+  const n = Number.isFinite(stage) ? Math.max(1, Math.min(CAMPAIGN_STAGE_COUNT, Math.floor(stage))) : 1;
+  const size = gridSize === 6 || gridSize === 8 || gridSize === 10 ? gridSize : 8;
+  const world = Math.ceil(n / CAMPAIGN_WORLD_SIZE);
+  const worldStage = n - (world - 1) * CAMPAIGN_WORLD_SIZE;
+  const isBoss = worldStage === CAMPAIGN_WORLD_SIZE;
+  const [kind, limited] = WORLD_PLAN[worldStage - 1];
+  const t = (n - 1) / (CAMPAIGN_STAGE_COUNT - 1); // 0 at stage 1, 1 at stage 200
+  const area = size * size;
+  const rand = campaignRng(n * 7919 + size);
 
-  for (let i = 0; i < candidateCoords.length; i++) {
-    const idx = (i * step + cleanStage * 3) % candidateCoords.length;
-    const [r, c] = candidateCoords[idx];
-    if (grid[r][c] !== 0) continue;
+  // Obstacles: a few early on, up to 12% of the board (15% for bosses, fewer on combo stages)
+  const maxShare = isBoss ? 0.15 : 0.12;
+  const obstacleShare = 0.03 + t * (maxShare - 0.03) + (kind === 'obstacles' ? 0.02 : kind === 'combo' ? -0.03 : 0);
+  const obstacles = Math.max(2, Math.min(Math.floor(area * maxShare), Math.round(area * obstacleShare)));
+  const iceShare = 0.25 + t * 0.3; // more ice (two clears) later on
+  const iceCount = Math.round(obstacles * iceShare);
+  const stoneCount = obstacles - iceCount;
 
-    if (placedIce < iceCount) {
-      grid[r][c] = ICE_CELL_VALUE;
-      placedIce++;
-    } else if (placedStone < stoneCount) {
-      grid[r][c] = STONE_CELL_VALUE;
-      placedStone++;
-    } else {
-      break;
-    }
+  // Board-size factor: a 6x6 clears lines faster, a 10x10 slower
+  const sizeK = size / 8;
+  let target: number;
+  switch (kind) {
+    case 'score': target = Math.round((600 + t * 3400) * sizeK / 50) * 50; break;
+    case 'lines': target = Math.round(4 + t * 10); break;
+    case 'combo': target = t < 0.4 ? 2 : 3; break;
+    default: target = obstacles; // break every obstacle
+  }
+  const goal: CampaignGoal = { kind, target };
+
+  const expected = estimateCampaignMoves(goal, size, iceCount);
+  const moveLimit = limited || isBoss ? Math.ceil(expected * (1.8 - t * 0.3)) : 0;
+  const starMoves: [number, number] = [Math.ceil(expected), Math.ceil(expected * 1.35)];
+
+  const layout = LAYOUTS[(n * 5 + world) % LAYOUTS.length];
+  const grid = createEmptyGrid(size);
+  const cells = layoutCells(layout, size, rand);
+  for (let i = 0; i < obstacles && i < cells.length; i++) {
+    const [r, c] = cells[i];
+    grid[r][c] = i < iceCount ? ICE_CELL_VALUE : STONE_CELL_VALUE;
   }
 
   return {
-    stage: cleanStage,
-    targetScore,
-    iceCount: placedIce,
-    stoneCount: placedStone,
-    rewardCoins,
+    stage: n,
+    world,
+    worldName: CAMPAIGN_WORLDS[world - 1],
+    worldStage,
+    isBoss,
+    goal,
+    moveLimit,
+    starMoves,
+    layout,
+    targetScore: kind === 'score' ? target : 0,
+    iceCount: Math.min(iceCount, cells.length),
+    stoneCount: Math.max(0, Math.min(stoneCount, cells.length - iceCount)),
+    rewardCoins: (120 + n * 15) * (isBoss ? 2 : 1),
     initialGrid: grid,
   };
+}
+
+/** Typical moves a steady player needs for a goal (tuned with the bot in campaign.test.ts). */
+export function estimateCampaignMoves(goal: CampaignGoal, size: number, iceCount: number): number {
+  const sizeK = size / 8;
+  switch (goal.kind) {
+    case 'score': return Math.max(8, goal.target / 110);
+    case 'lines': return Math.max(8, goal.target * 2.3 * sizeK);
+    case 'combo': return 8 + goal.target * 6;
+    default: return Math.max(8, (goal.target + iceCount) * 1.3 * sizeK * sizeK + 5);
+  }
+}
+
+export interface CampaignProgress {
+  score: number;
+  lines: number;
+  bestCombo: number;
+  grid: number[][];
+}
+
+export function countObstacles(grid: number[][]): number {
+  let n = 0;
+  for (const row of grid) for (const v of row) if (v === ICE_CELL_VALUE || v === STONE_CELL_VALUE) n++;
+  return n;
+}
+
+/** How far along the goal is: `current` of `target` (obstacles: broken of total). */
+export function campaignGoalProgress(config: CampaignStageConfig, p: CampaignProgress): { current: number; target: number; met: boolean } {
+  const g = config.goal;
+  let current: number;
+  if (g.kind === 'score') current = p.score;
+  else if (g.kind === 'lines') current = p.lines;
+  else if (g.kind === 'combo') current = p.bestCombo;
+  else current = Math.max(0, g.target - countObstacles(p.grid));
+  return { current: Math.min(current, g.target), target: g.target, met: current >= g.target };
+}
+
+export function isCampaignGoalMet(config: CampaignStageConfig, p: CampaignProgress): boolean {
+  return campaignGoalProgress(config, p).met;
+}
+
+/** Stars for a clear: 3 within the first threshold of moves, 2 within the second, else 1. */
+export function campaignStars(config: CampaignStageConfig, movesUsed: number): 1 | 2 | 3 {
+  if (movesUsed <= config.starMoves[0]) return 3;
+  if (movesUsed <= config.starMoves[1]) return 2;
+  return 1;
+}
+
+/** One line saying what to do, for the map, the stage screen and the top bar. */
+export function describeCampaignGoal(config: CampaignStageConfig): string {
+  const g = config.goal;
+  const what =
+    g.kind === 'score' ? `Score ${g.target.toLocaleString()} points`
+    : g.kind === 'lines' ? `Clear ${g.target} lines`
+    : g.kind === 'combo' ? `Clear lines ${g.target} moves in a row`
+    : `Break all ${g.target} obstacles`;
+  return config.moveLimit > 0 ? `${what} in ${config.moveLimit} moves` : what;
 }
 
 export interface PuzzleDefinition {

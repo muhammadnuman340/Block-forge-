@@ -198,6 +198,14 @@ and a white floating card (`.nx-float`) with the board size and the single prima
   Tapping a tile starts the mode at once (board size: the last one picked on a detail screen, 8×8 at
   first; Campaign and Puzzle lab at the stage they remember). The ⓘ button on a tile opens its detail
   screen, which has Play at the top. The daily, once played, opens its details instead.
+- Campaign: 200 stages in 20 named worlds of 10 (`CAMPAIGN_WORLDS`); stage 10 of each world is a
+  boss (more obstacles, a move limit, double coins). Each stage has one goal: a score, a number of
+  lines, lines in a row, or breaking every obstacle, and some have a move limit. Stars: 3 at or under
+  `starMoves[0]` moves, 2 at or under `starMoves[1]`, else 1; the best is kept. The map shows a world
+  at a time, each stage's goal tag or stars, and a small picture of the selected stage's board; the
+  next stage breathes (`.nx-stage-next`, off with reduced motion and battery saver). The top bar shows
+  the goal's progress and the moves left (red at 3 or fewer). Numbers are tuned with the greedy bot in
+  `src/__tests__/campaignBot.ts`; `campaign.test.ts` checks every stage on all three board sizes.
 - Raised cards: `.nx-raise` gives home cards the NumanX ink offset shadow (3px down-right, pressed
   in on tap). At night the edge is `line-strong` and the shadow a warm grey side.
 - Flat UI otherwise (blocks are the exception, see Block depth above). Only floating things get

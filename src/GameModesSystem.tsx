@@ -135,7 +135,7 @@ export const MODE_CATEGORY_SECTIONS: readonly ModeCategorySection[] = [
     {
         id: 'challenge',
         title: 'Challenge',
-        subtitle: 'A clock, rising pressure, or 50 stages with targets.',
+        subtitle: 'A clock, rising pressure, or 200 campaign stages.',
         badge: '3 modes',
         isFeaturedSection: true,
         accentColor: 'text-ink',
@@ -283,17 +283,17 @@ export const ALL_MODES: ModeProps[] = [
         id: 'level',
         title: 'Campaign',
         description: 'Stages with targets and obstacles. Clear one to unlock the next.',
-        fullDescription: "50 stages, each with a target score. Reach it to clear the stage and unlock the next.",
+        fullDescription: "200 stages in 20 worlds. Each stage has its own goal: a score, a number of lines, lines in a row, or breaking every obstacle. Some give you a set number of moves. Clear it in fewer moves for up to 3 stars.",
         icon: Star,
         color: 'text-ink',
         bgGradient: 'border-ink',
         category: 'challenge',
         difficulty: 4,
-        tags: ["50 stages"],
+        tags: ["200 stages", "Stars"],
         featured: true,
-        rules: ["Reach the target score", "Every stage starts with ice and stone blocks: stone goes with one clear, ice needs two; each scores 120", "Clear a stage to unlock the next"],
-        systems: ["Stage map with your progress", "Target: 800 points, plus 450 for each stage"],
-        progression: ["Coins the first time you clear a stage: 145 at stage 1, 25 more each stage", "250 XP each time you clear a stage"],
+        rules: ["Meet the stage goal shown on the map and at the top of the board", "Stages with a move limit end when the moves run out", "Ice and stone blocks: stone goes with one clear, ice needs two; each scores 120", "Clear a stage to unlock the next"],
+        systems: ["20 worlds of 10 stages; stage 10 of each world is a boss", "Up to 3 stars per stage, for clearing it in few moves"],
+        progression: ["Coins the first time you clear a stage: 135 at stage 1, 15 more each stage, double on bosses", "250 XP each time you clear a stage, 400 on bosses"],
         entryCost: { type: 'free', amount: 0 }
     },
 
@@ -716,6 +716,7 @@ export default function GameModesSystem({ onPlayGame }: { onPlayGame?: (size: nu
                             {detailMode.id === 'level' && (
                                 <CampaignMap
                                     selected={campaignStage}
+                                    gridSize={selectedGridSize}
                                     onSelect={(st) => {
                                         audio.playTap();
                                         setCampaignStage(st);

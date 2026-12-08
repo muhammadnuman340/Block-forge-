@@ -23,7 +23,7 @@ import { twMerge } from '../ui/cn';
 import { CountUp } from '../ui/CountUp';
 import { PosterScore } from '../ui/PosterScore';
 import { getRankTier, getTacticalCoachFeedback, type MatchStats } from './GameTypes';
-import { BLITZ_DURATION_SECONDS, isCountdownMode, PUZZLE_COUNT } from '../GameEngine';
+import { BLITZ_DURATION_SECONDS, isCountdownMode, PUZZLE_COUNT, CAMPAIGN_STAGE_COUNT } from '../GameEngine';
 import { AdSlot } from './AdSlot';
 import { formatTimeLeft, msUntilNextUtcDay } from '../EventsSystem';
 import { NX_DURATION, NX_EASE } from '../designTokens';
@@ -48,7 +48,12 @@ export interface GameOverModalProps {
   stats: MatchStats;
   overdriveActivations: number;
   campaignStage: number;
-  campaignTargetScore: number;
+  /** The stage goal in words, e.g. "Clear 5 lines in 18 moves". */
+  campaignGoalText?: string;
+  /** Stars earned on a win (1 to 3). */
+  campaignStars?: number;
+  /** The stage ended because its moves ran out. */
+  campaignOutOfMoves?: boolean;
   campaignWon: boolean;
   puzzleStage: number;
   puzzleStatus: 'in_progress' | 'solved' | 'failed';
@@ -75,7 +80,9 @@ export const GameOverModal = React.memo((props: GameOverModalProps) => {
     stats,
     overdriveActivations,
     campaignStage,
-    campaignTargetScore,
+    campaignGoalText = '',
+    campaignStars = 0,
+    campaignOutOfMoves = false,
     campaignWon,
     puzzleStage,
     puzzleStatus,
@@ -100,7 +107,7 @@ export const GameOverModal = React.memo((props: GameOverModalProps) => {
     (gameMode === 'puzzle' && puzzleStatus === 'solved') ||
     gameMode === 'daily';
   const playedSeconds = isCountdownMode(gameMode) ? Math.max(0, BLITZ_DURATION_SECONDS - sessionTime) : sessionTime;
-  const canContinue = continuesUsed < maxContinuesAllowed && !['daily', 'puzzle', 'hardcore'].includes(gameMode) && !timeUp && !campaignWon;
+  const canContinue = continuesUsed < maxContinuesAllowed && !['daily', 'puzzle', 'hardcore'].includes(gameMode) && !timeUp && !campaignWon && !campaignOutOfMoves;
 
   const rankTier = getRankTier(score);
   const rankName = rankTier.name.charAt(0) + rankTier.name.slice(1).toLowerCase();
@@ -173,12 +180,37 @@ export const GameOverModal = React.memo((props: GameOverModalProps) => {
                     : 'The target lines were not all cleared. Where you put each piece, and in what order, matters.'
                   : gameMode === 'level' || gameMode === 'campaign'
                     ? campaignWon
-                      ? campaignStage < 50 ? `You reached the target of ${campaignTargetScore.toLocaleString()}.` : 'That was the last stage. Any stage can be replayed from the map.'
-                      : `The target was ${campaignTargetScore.toLocaleString()} points.`
+                      ? campaignStage < CAMPAIGN_STAGE_COUNT ? `Goal done: ${campaignGoalText}.` : 'That was the last stage. Any stage can be replayed from the map.'
+                      : campaignOutOfMoves
+                        ? `Out of moves. The goal was: ${campaignGoalText}.`
+                        : `The goal was: ${campaignGoalText}.`
                     : timeUp
                       ? 'The 3-minute clock ran out.'
                       : 'None of your pieces fit on the board.'}
               </p>
+
+              {(gameMode === 'level' || gameMode === 'campaign') && campaignWon && campaignStars > 0 && (
+                <div className="flex items-center gap-1.5 -mt-1 mb-3" role="img" aria-label={`${campaignStars} of 3 stars`} data-campaign-stars={campaignStars}>
+                  {[1, 2, 3].map(i => (
+                    <motion.svg
+                      key={i}
+                      viewBox="0 0 24 24"
+                      className="w-9 h-9"
+                      initial={{ scale: 0.4, opacity: 0, rotate: -20 }}
+                      animate={{ scale: 1, opacity: 1, rotate: 0 }}
+                      transition={{ delay: 0.15 + i * 0.12, type: 'spring', stiffness: 520, damping: 18 }}
+                      aria-hidden="true"
+                    >
+                      <path
+                        d="M12 2.5l2.9 6 6.6.9-4.8 4.6 1.2 6.5L12 17.4l-5.9 3.1 1.2-6.5L2.5 9.4l6.6-.9z"
+                        className={i <= campaignStars ? 'fill-accent stroke-ink' : 'fill-surface-soft stroke-line-strong'}
+                        strokeWidth="1.5"
+                        strokeLinejoin="round"
+                      />
+                    </motion.svg>
+                  ))}
+                </div>
+              )}
 
               {/* Score */}
               <div className="w-full flex flex-col items-center mb-4">
@@ -238,7 +270,7 @@ export const GameOverModal = React.memo((props: GameOverModalProps) => {
                       Continue (clears the middle)
                     </button>
                   )}
-                {(gameMode === 'level' || gameMode === 'campaign') && campaignWon && campaignStage < 50 && (
+                {(gameMode === 'level' || gameMode === 'campaign') && campaignWon && campaignStage < CAMPAIGN_STAGE_COUNT && (
                   <button
                     onClick={onNextCampaignStage}
                     type="button"
