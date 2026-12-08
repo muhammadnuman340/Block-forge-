@@ -748,3 +748,25 @@ html.reduce-motion .nx-mark, html.battery-saver .nx-mark { animation-delay: 0s !
 
 /* Theme list thumbnails: thin outlines so the small cells still show their colour */
 .nx-preview-small > div { border-width: 1px !important; }
+
+/* Block Forge logo (src/ui/BlockForgeLogo.tsx): the white block drops into its gap on the home
+   screen, then again every few seconds. Ink edge and offset shadow like the signboards. */
+.nx-logo { border-radius: 22%; box-shadow: 0 0 0 2px var(--color-ink), 3px 3px 0 2px var(--color-ink); overflow: hidden; }
+.nx-logo svg { display: block; }
+@keyframes nx-logo-drop {
+  0%, 72% { transform: translateY(0); }
+  80% { transform: translateY(-14%); }
+  90% { transform: translateY(1.5%); }
+  95%, 100% { transform: translateY(0); }
+}
+@keyframes nx-logo-enter {
+  from { transform: translateY(-40%); opacity: 0; }
+  60% { transform: translateY(3%); opacity: 1; }
+  to { transform: translateY(0); opacity: 1; }
+}
+.nx-logo-animate .nx-logo-drop {
+  animation: nx-logo-enter var(--nx-reveal) var(--ease-nx) both, nx-logo-drop 7s var(--ease-nx) 1.5s infinite;
+}
+html.reduce-motion .nx-logo-animate .nx-logo-drop,
+html.battery-saver .nx-logo-animate .nx-logo-drop { animation: none; }
+@media (prefers-reduced-motion: reduce) { .nx-logo-animate .nx-logo-drop { animation: none; } }

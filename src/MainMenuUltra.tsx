@@ -30,6 +30,7 @@ import { peekIsolatedSession } from './GameEngine';
 import { clsx, type ClassValue } from 'clsx';
 import { twMerge } from './ui/cn';
 import { useBoardSize } from './ui/boardSize';
+import { BlockForgeLogo } from './ui/BlockForgeLogo';
 import { NX_DURATION, NX_EASE, nxStagger } from './designTokens';
 
 function cn(...inputs: ClassValue[]) {
@@ -384,9 +385,12 @@ export default function MainMenuUltra({ onOpenSettings, onPlayGame }: MainMenuPr
                      </button>
                   </div>
 
-                  <h1 className="font-display text-[40px] sm:text-5xl font-black text-ink leading-[1.05]">
-                     Block Forge
-                  </h1>
+                  <div className="flex items-center gap-3">
+                     <BlockForgeLogo size={48} animate className="sm:w-14! sm:h-14!" />
+                     <h1 className="font-display text-[34px] min-[400px]:text-[40px] sm:text-5xl font-black text-ink leading-[1.05]">
+                        Block Forge
+                     </h1>
+                  </div>
                   <p className="mt-2 text-[15px] leading-[1.6] text-ink max-w-[34ch]">
                      Place pieces on the board. <mark className="nx-mark nx-mark-on-stage bg-transparent text-ink font-semibold">Fill a row or column</mark> to clear it.
                   </p>

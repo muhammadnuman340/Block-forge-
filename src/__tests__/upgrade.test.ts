@@ -54,3 +54,17 @@ test('Weekly store: the Store tab is "This week" with the shelf, theme and Monda
   assert.match(shop, /purchaseThemeById\(weekTheme\.themeId, weekThemePrice\)/);
   assert.ok(!shop.includes('Deal of the day'), 'the daily deal is replaced by the weekly shelf');
 });
+
+test('Logo: one source for the app, Android icons, splash and web icons', () => {
+  const root = process.cwd();
+  const svg = fs.readFileSync(path.join(root, 'design', 'logo', 'logo.svg'), 'utf8');
+  assert.equal(fs.readFileSync(path.join(root, 'public', 'icon.svg'), 'utf8'), svg, 'favicon is the logo');
+  assert.match(svg, /fill="#ffc414"/, 'yellow tile');
+  assert.match(read('ui/logoSvg.ts'), /class=\\?"nx-logo-drop\\?"/, 'in-app logo can animate the drop');
+  assert.match(read('MainMenuUltra.tsx'), /<BlockForgeLogo size=\{48\} animate/);
+  // the drop animation respects Reduce motion and Battery saver
+  const css = read('index.css');
+  assert.match(css, /html\.reduce-motion \.nx-logo-animate \.nx-logo-drop,\s*html\.battery-saver \.nx-logo-animate \.nx-logo-drop \{ animation: none; \}/);
+  const cap = JSON.parse(fs.readFileSync(path.join(root, 'capacitor.config.json'), 'utf8'));
+  assert.equal(cap.plugins.SplashScreen.backgroundColor, '#ffc414', 'splash fills with the logo yellow');
+});
