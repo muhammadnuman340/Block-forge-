@@ -327,7 +327,7 @@ export default function GameBoard({ onGoBack, onOpenSettings, gridSize = 8, game
             audio.playReward();
             setFloatingTexts(prev => [...prev, {
                 id: Date.now() + 12,
-                text: `${'★'.repeat(stars)}${'☆'.repeat(3 - stars)}\n` + (completion.firstClear
+                text: `${'★'.repeat(stars)}${'☆'.repeat(3 - stars)}\n` + (campaignConfig.isBoss ? `${campaignConfig.worldName} complete\n` : '') + (completion.firstClear
                     ? `Stage ${campaignConfig.stage} cleared +${completion.coinsAwarded} coins`
                     : `Stage ${campaignConfig.stage} cleared`),
                 x: window.innerWidth / 2,

@@ -7,7 +7,7 @@ import {
   Play, Settings, Bell, Ticket, Flame, Crown, Trophy, Target, 
   Gift, ShoppingCart, Zap, Gem, LayoutDashboard,
   Home as HomeIcon, Calendar, UserCircle, CalendarRange,
-  ChevronRight, Sparkles, Hexagon, Shield, Dna, Palette
+  ChevronRight, Sparkles, Hexagon, Shield, Dna, Palette, Star
 } from 'lucide-react';
 import { audio } from './AudioEngine';
 import { getPlayerName } from './playerName';
@@ -23,9 +23,13 @@ import {
   migrateEconomyStorage,
   subscribeToEconomyUpdates,
   getDailyStreakState,
+  getCampaignStage,
+  getCampaignStarTotal,
+  isCampaignStageCompleted,
 } from './EconomyManager';
 import { ALL_THEMES } from './ThemesSystem';
-import { peekIsolatedSession } from './GameEngine';
+import { isWeeklyStockNew } from './storeCatalog';
+import { peekIsolatedSession, createCampaignStageConfig, describeCampaignGoal, CAMPAIGN_STAGE_COUNT } from './GameEngine';
 
 import { clsx, type ClassValue } from 'clsx';
 import { twMerge } from './ui/cn';
@@ -102,6 +106,8 @@ export default function MainMenuUltra({ onOpenSettings, onPlayGame }: MainMenuPr
   const [username, setUsername] = useState('Player');
   const [bestScoreVal, setBestScoreVal] = useState<number>(0);
   const [activeThemeName, setActiveThemeName] = useState<string>('Neon');
+  // Re-read each render (the clock re-renders every second), so the mark clears once the shelf is seen
+  const weeklyNew = isWeeklyStockNew();
   const [dailyStreak, setDailyStreak] = useState(() => getDailyStreakState());
   const dailyClaimedToday = dailyStreak.claimedToday;
   const [savedSessionScore, setSavedSessionScore] = useState<number | null>(null);
@@ -443,6 +449,44 @@ export default function MainMenuUltra({ onOpenSettings, onPlayGame }: MainMenuPr
                   </div>
                </div>
 
+               {/* Continue the campaign: the next stage, its goal, and how far the world is */}
+               {(() => {
+                  const stage = getCampaignStage();
+                  const cfg = createCampaignStageConfig(stage, selectedGridSize);
+                  const allDone = stage === CAMPAIGN_STAGE_COUNT && isCampaignStageCompleted(stage);
+                  const worldDone = Array.from({ length: 10 }, (_, i) => (cfg.world - 1) * 10 + i + 1).filter(s => isCampaignStageCompleted(s)).length;
+                  return (
+                     <button
+                        type="button"
+                        data-home-campaign
+                        onClick={() => { audio.playTap(); onPlayGame(selectedGridSize, 'level'); }}
+                        aria-label={`Continue campaign: stage ${stage}, ${describeCampaignGoal(cfg)}`}
+                        className="nx-raise mt-3 w-full bg-surface rounded-card p-3.5 flex items-center gap-3 cursor-pointer text-left"
+                     >
+                        <div className="w-11 h-11 rounded-btn bg-ink text-on-ink flex flex-col items-center justify-center shrink-0 font-display font-extrabold leading-none">
+                           <span className="text-[10px] font-sans font-semibold opacity-80">Stage</span>
+                           <span className="text-[17px] tabular-nums">{stage}</span>
+                        </div>
+                        <div className="min-w-0 flex-1">
+                           <p className="text-[13px] text-ink-muted leading-tight flex items-center gap-1.5">
+                              <span className="truncate">Campaign · {cfg.worldName}{cfg.isBoss ? ' boss' : ''}</span>
+                              <span className="inline-flex items-center gap-0.5 text-ink font-semibold tabular-nums shrink-0"><Star className="w-3 h-3 fill-accent" aria-hidden="true" />{getCampaignStarTotal()}</span>
+                           </p>
+                           <p className="font-display text-[16px] font-bold text-ink leading-snug">{allDone ? 'Every stage cleared. Go for 3 stars.' : describeCampaignGoal(cfg)}</p>
+                           <div className="mt-1.5 flex gap-[3px]" aria-hidden="true">
+                              {Array.from({ length: 10 }, (_, i) => (
+                                 <span key={i} className={cn('h-1.5 flex-1 rounded-full', i < worldDone ? 'bg-ink' : i === cfg.worldStage - 1 ? 'bg-accent' : 'bg-line')} />
+                              ))}
+                           </div>
+                        </div>
+                        <span className="flex items-center gap-1 text-[14px] font-semibold text-ink shrink-0">
+                           Play
+                           <ChevronRight className="w-4 h-4" aria-hidden="true" />
+                        </span>
+                     </button>
+                  );
+               })()}
+
                {/* All game modes */}
                <button
                   type="button"
@@ -490,7 +534,7 @@ export default function MainMenuUltra({ onOpenSettings, onPlayGame }: MainMenuPr
                   <div className="grid grid-cols-4 gap-2 sm:gap-2.5">
                      {[
                         { id: 'theme', icon: Palette, label: 'Themes', sub: activeThemeName, tile: 'bg-violet-soft text-violet-ink' },
-                        { id: 'shop', icon: ShoppingCart, label: 'Store', sub: 'Ad-free', tile: 'bg-tangerine-soft text-tangerine-ink' },
+                        { id: 'shop', icon: ShoppingCart, label: 'Store', sub: weeklyNew ? 'New stock' : 'This week', tile: 'bg-tangerine-soft text-tangerine-ink', dot: weeklyNew },
                         { id: 'ranks', icon: Trophy, label: 'Ranks', sub: rankProgress.tier, tile: 'bg-sky-soft text-sky-ink' },
                         { id: 'missions', icon: Target, label: 'Missions', sub: 'Daily', tile: 'bg-mint-soft text-mint-ink' },
                      ].map((action) => (
@@ -501,6 +545,9 @@ export default function MainMenuUltra({ onOpenSettings, onPlayGame }: MainMenuPr
                            onClick={() => openModal(action.id)}
                            className="nx-raise flex flex-col items-center justify-center py-2.5 px-1.5 rounded-card bg-surface group relative overflow-hidden cursor-pointer"
                         >
+                           {'dot' in action && action.dot && (
+                              <span className="absolute top-2 right-2 w-2.5 h-2.5 rounded-full bg-coral ring-2 ring-surface" data-store-new aria-hidden="true" />
+                           )}
                            <div className={`w-10 h-10 rounded-btn flex items-center justify-center mb-1.5 ${action.tile}`}>
                               <action.icon className="w-5 h-5" aria-hidden="true" />
                            </div>

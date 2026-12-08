@@ -122,6 +122,15 @@ export function weekNumber(now: number = Date.now()): number {
   return Math.floor((dayNumber(now) + 3) / 7);
 }
 
+/** True until the player opens this week's shelf (drives the "New stock" mark on Home). */
+export function isWeeklyStockNew(now: number = Date.now()): boolean {
+  try { return localStorage.getItem('nx_weekly_seen') !== String(weekNumber(now)); } catch { return false; }
+}
+
+export function markWeeklyStockSeen(now: number = Date.now()): void {
+  try { localStorage.setItem('nx_weekly_seen', String(weekNumber(now))); } catch { /* storage off */ }
+}
+
 export interface WeeklyBundle extends StoreItem {
   /** What the same items cost bought one at a time, for the struck-through price. */
   normalPrice: number;

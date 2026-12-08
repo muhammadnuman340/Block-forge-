@@ -68,3 +68,17 @@ test('Logo: one source for the app, Android icons, splash and web icons', () => 
   const cap = JSON.parse(fs.readFileSync(path.join(root, 'capacitor.config.json'), 'utf8'));
   assert.equal(cap.plugins.SplashScreen.backgroundColor, '#ffc414', 'splash fills with the logo yellow');
 });
+
+test('Home: a Continue campaign card plays the next stage and shows its goal', () => {
+  const home = read('MainMenuUltra.tsx');
+  assert.match(home, /data-home-campaign/);
+  assert.match(home, /onPlayGame\(selectedGridSize, 'level'\)/);
+  assert.match(home, /describeCampaignGoal\(cfg\)/);
+});
+
+test('Home: the Store button marks new weekly stock until the shelf is opened', () => {
+  assert.match(read('MainMenuUltra.tsx'), /isWeeklyStockNew\(\)/);
+  assert.match(read('PremiumShop.tsx'), /if \(activeTab === 'week'\) markWeeklyStockSeen\(now\)/);
+  const cat = read('storeCatalog.ts');
+  assert.match(cat, /localStorage\.getItem\('nx_weekly_seen'\) !== String\(weekNumber\(now\)\)/);
+});

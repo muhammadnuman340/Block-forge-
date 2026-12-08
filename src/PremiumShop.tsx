@@ -24,8 +24,7 @@ import {
   isWeeklyBought,
   pickWeeklyTheme,
   type BuyResult,
-  type StoreItem,
-} from './storeCatalog';
+  type StoreItem, markWeeklyStockSeen } from './storeCatalog';
 import { TabIndicator } from './ui/TabIndicator';
 
 // Real-money items (coin packs, bundles, remove ads) are not built yet. They need Google Play
@@ -143,6 +142,10 @@ export default function PremiumShop() {
     const t = window.setInterval(() => setNow(Date.now()), 30_000);
     return () => { unsub(); window.clearInterval(t); };
   }, []);
+
+  useEffect(() => {
+    if (activeTab === 'week') markWeeklyStockSeen(now);
+  }, [activeTab, now]);
 
   useEffect(() => {
     if (!pending) return;
