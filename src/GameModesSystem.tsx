@@ -31,6 +31,8 @@ import { clsx, type ClassValue } from 'clsx';
 import { twMerge } from './ui/cn';
 import { NX_DURATION, NX_EASE, nxStagger } from './designTokens';
 import { useFirstOpen } from './ui/Reveal';
+import { useBoardSize } from './ui/boardSize';
+import { BoardSizeSwitch } from './ui/BoardSizeSwitch';
 
 function cn(...inputs: ClassValue[]) {
   return twMerge(clsx(inputs));
@@ -439,18 +441,10 @@ export function getCategoryTitle(category: ModeCategory): string {
     return MODE_CATEGORY_SECTIONS.find(s => s.id === category)?.title || category;
 }
 
-const GRID_SIZE_KEY = 'nx_modes_grid_size';
-
 export default function GameModesSystem({ onPlayGame }: { onPlayGame?: (size: number, mode?: string) => void }) {
-    // Board size for a tile tap: the last size picked on a mode's detail screen, 8×8 to start with
-    const [selectedGridSize, setSelectedGridSizeState] = useState<number>(() => {
-        const v = typeof localStorage !== 'undefined' ? Number(localStorage.getItem(GRID_SIZE_KEY)) : NaN;
-        return v === 6 || v === 8 || v === 10 ? v : 8;
-    });
-    const setSelectedGridSize = (size: number) => {
-        setSelectedGridSizeState(size);
-        try { localStorage.setItem(GRID_SIZE_KEY, String(size)); } catch { /* private mode */ }
-    };
+    // Board size for a tile tap: shared with the home screen (src/ui/boardSize.ts) and picked with
+    // the switch at the top of this screen, so it is never more than a glance away
+    const [selectedGridSize] = useBoardSize();
     const [detailMode, setDetailMode] = useState<ModeProps | null>(null);
     const [selectedDna, setSelectedDna] = useState<DnaMutationId>(() => getSelectedDnaMutation());
     const [campaignStage, setCampaignStageState] = useState<number>(() => getCampaignStage());
@@ -488,12 +482,6 @@ export default function GameModesSystem({ onPlayGame }: { onPlayGame?: (size: nu
             window.removeEventListener('nx_settings_updated', sync);
         };
     }, []);
-
-    const GRID_OPTIONS = [
-        { size: 6, label: "6×6", desc: "Fast" },
-        { size: 8, label: "8×8", desc: "Classic" },
-        { size: 10, label: "10×10", desc: "Strategic" },
-    ];
 
     const [ticketError, setTicketError] = useState<string | null>(null);
 
@@ -603,6 +591,8 @@ export default function GameModesSystem({ onPlayGame }: { onPlayGame?: (size: nu
                                             ? `Play puzzle ${puzzleStage}`
                                             : `Play ${selectedGridSize}×${selectedGridSize}`}
                         </button>
+                        {/* Board size right under Play, not at the bottom of the page */}
+                        <BoardSizeSwitch className="mt-2.5" />
                     </div>
                 </div>
 
@@ -684,32 +674,6 @@ export default function GameModesSystem({ onPlayGame }: { onPlayGame?: (size: nu
                         
                         <div className="bg-surface border border-line rounded-card p-6 flex flex-col gap-6 sticky top-8">
                             
-                            <div className="space-y-3">
-                                <div className="flex items-center justify-between">
-                                    <h3 className="text-[13px] font-semibold text-ink-muted">Board size</h3>
-                                    <span className="text-[13px] font-bold text-ink">{selectedGridSize}×{selectedGridSize}</span>
-                                </div>
-                                <div className="grid grid-cols-3 gap-2">
-                                    {GRID_OPTIONS.map((opt) => (
-                                        <button 
-                                            key={opt.size}
-                                            type="button"
-                                            aria-pressed={selectedGridSize === opt.size}
-                                            onClick={() => { audio.playTap(); setSelectedGridSize(opt.size); }}
-                                            className={cn(
-                                                "flex flex-col items-center justify-center min-h-[56px] px-2 rounded-btn border-[1.5px] transition-colors",
-                                                selectedGridSize === opt.size 
-                                                    ? "bg-accent border-ink text-ink" 
-                                                    : "bg-surface border-line text-ink-muted hover:bg-accent-soft hover:text-ink"
-                                            )}
-                                        >
-                                            <span className="text-[15px] font-black">{opt.label}</span>
-                                            <span className="text-[13px] mt-0.5">{opt.desc}</span>
-                                        </button>
-                                    ))}
-                                </div>
-                            </div>
-
                             {/* Mode-Specific Pre-Match Setup (Phase 2) */}
                             {detailMode.id === 'dna' && (
                                 <div className="space-y-2.5 bg-surface-soft p-3.5 rounded-btn border border-line">
@@ -937,8 +901,10 @@ export default function GameModesSystem({ onPlayGame }: { onPlayGame?: (size: nu
 
     return (
         <div className="flex flex-col h-full w-full bg-surface text-ink overflow-hidden pb-12 sm:pb-0">
-            <div className="px-4 py-3 border-b border-line shrink-0 bg-surface">
-                <p className="text-[15px] text-ink-muted">Tap a mode to play. ⓘ shows the rules and options.</p>
+            <div className="px-4 pt-3 pb-3 border-b border-line shrink-0 bg-surface flex flex-col gap-2.5">
+                {/* Board size sits above the modes and never scrolls away */}
+                <BoardSizeSwitch />
+                <p className="text-[14px] text-ink-muted">Tap a mode to play {selectedGridSize}×{selectedGridSize}. ⓘ for rules.</p>
             </div>
 
             <div className="flex-1 overflow-y-auto px-4 pt-4 pb-8 flex flex-col gap-5">

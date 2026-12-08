@@ -29,6 +29,7 @@ import { peekIsolatedSession } from './GameEngine';
 
 import { clsx, type ClassValue } from 'clsx';
 import { twMerge } from './ui/cn';
+import { useBoardSize } from './ui/boardSize';
 import { NX_DURATION, NX_EASE, nxStagger } from './designTokens';
 
 function cn(...inputs: ClassValue[]) {
@@ -89,7 +90,8 @@ export default function MainMenuUltra({ onOpenSettings, onPlayGame }: MainMenuPr
   const [activeTab, setActiveTab] = useState<'home' | 'modes' | 'events' | 'shop' | 'profile'>('home');
   const [carouselIndex, setCarouselIndex] = useState(0);
   const [voiceCues, setVoiceCues] = useState(false);
-  const [selectedGridSize, setSelectedGridSize] = useState<number>(8);
+  // Shared with the modes screen (src/ui/boardSize.ts): one board size everywhere, remembered
+  const [selectedGridSize, setSelectedGridSize] = useBoardSize();
   const [coins, setCoins] = useState('0');
   const [gems, setGems] = useState('0');
   const [xp, setXp] = useState('0');
