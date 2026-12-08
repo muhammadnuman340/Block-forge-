@@ -76,7 +76,7 @@ export function buyWithTokens(item: StoreItem): BuyResult {
   return { ok: true };
 }
 
-// --- Daily: one free box and one half-price deal per UTC day ---------------------------
+// --- Daily: one free box per UTC day ------------------------------------------------
 
 export function utcDayKey(now: number = Date.now()): string {
   return new Date(now).toISOString().slice(0, 10);
@@ -94,14 +94,7 @@ export const FREE_BOX: StoreItem = {
   grants: [{ kind: 'coins', amount: 150 }, { kind: 'powerup', id: 'hammer', amount: 1 }],
 };
 
-/** Today's deal: one of the power-up packs at half its normal price, rotating each UTC day. */
-export function getDailyDeal(now: number = Date.now()): StoreItem & { normalPrice: number } {
-  const base = POWER_UP_PACKS[dayNumber(now) % POWER_UP_PACKS.length];
-  return { ...base, id: `deal_${base.id}`, normalPrice: base.price, price: Math.floor(base.price / 2) };
-}
-
 const freeKey = (now: number) => `nx_free_flashbox_${utcDayKey(now)}`;
-const dealKey = (now: number) => `nx_daily_deal_${utcDayKey(now)}`;
 
 function read(key: string): boolean {
   try { return localStorage.getItem(key) === 'true'; } catch { return false; }
@@ -111,7 +104,6 @@ function mark(key: string): boolean {
 }
 
 export const isFreeBoxClaimed = (now: number = Date.now()) => read(freeKey(now));
-export const isDailyDealBought = (now: number = Date.now()) => read(dealKey(now));
 
 export function claimFreeBox(now: number = Date.now()): BuyResult {
   if (isFreeBoxClaimed(now)) return { ok: false, reason: 'Already claimed today. A new box arrives at 00:00 UTC.' };
@@ -120,13 +112,62 @@ export function claimFreeBox(now: number = Date.now()): BuyResult {
   return { ok: true };
 }
 
-export function buyDailyDeal(now: number = Date.now()): BuyResult {
-  if (isDailyDealBought(now)) return { ok: false, reason: 'Bought today. A new deal arrives at 00:00 UTC.' };
-  const deal = getDailyDeal(now);
-  if (!spendCoins(deal.price)) {
-    return { ok: false, reason: `You need ${deal.price.toLocaleString()} coins. You have ${getCoins().toLocaleString()}.` };
+// --- Weekly shelf: restocks every Monday 00:00 UTC --------------------------------------
+// Three bundles a week, the same three for everyone, each about 30% under buying the same
+// power-ups one by one (POWERUP_COIN_COST in PowerUpsSystem; a test checks every discount).
+// One of each per week. Plus one theme of the week at 30% off (see PremiumShop).
+
+/** Week number with weeks starting on Monday 00:00 UTC (1 Jan 1970 was a Thursday). */
+export function weekNumber(now: number = Date.now()): number {
+  return Math.floor((dayNumber(now) + 3) / 7);
+}
+
+export interface WeeklyBundle extends StoreItem {
+  /** What the same items cost bought one at a time, for the struck-through price. */
+  normalPrice: number;
+}
+
+export const WEEKLY_POOL: WeeklyBundle[] = [
+  { id: 'w_starter', name: 'Starter crate', gives: '3 hammers and 4 shuffles.', normalPrice: 660, price: 460, grants: [{ kind: 'powerup', id: 'hammer', amount: 3 }, { kind: 'powerup', id: 'shuffle', amount: 4 }] },
+  { id: 'w_blast', name: 'Blast kit', gives: '2 line blasters and 1 board bomb.', normalPrice: 620, price: 430, grants: [{ kind: 'powerup', id: 'line_blaster', amount: 2 }, { kind: 'powerup', id: 'grid_bomb', amount: 1 }] },
+  { id: 'w_combo', name: 'Combo week', gives: '4 combo boosts. Score ×2 for 3 moves and combo +2.', normalPrice: 640, price: 450, grants: [{ kind: 'powerup', id: 'combo_boost', amount: 4 }] },
+  { id: 'w_freeze', name: 'Time pack', gives: '3 freezes. Each stops the clock in Blitz.', normalPrice: 540, price: 380, grants: [{ kind: 'powerup', id: 'freeze', amount: 3 }] },
+  { id: 'w_builder', name: 'Builder kit', gives: '2 magnets and 2 wild pieces.', normalPrice: 760, price: 530, grants: [{ kind: 'powerup', id: 'magnet', amount: 2 }, { kind: 'powerup', id: 'wild', amount: 2 }] },
+  { id: 'w_phoenix', name: 'Second chances', gives: '2 phoenix saves. Each clears the middle once when no piece fits.', normalPrice: 800, price: 560, grants: [{ kind: 'powerup', id: 'phoenix', amount: 2 }] },
+  { id: 'w_gold', name: 'Gold rush', gives: '2 golden rains.', normalPrice: 700, price: 490, grants: [{ kind: 'powerup', id: 'golden_rain', amount: 2 }] },
+  { id: 'w_clone', name: 'Clone pack', gives: '3 clones. Each copies your smallest piece over your biggest.', normalPrice: 600, price: 420, grants: [{ kind: 'powerup', id: 'clone', amount: 3 }] },
+  { id: 'w_tickets', name: 'Tournament week', gives: '4 tickets for the weekly tournament.', normalPrice: 800, price: 560, grants: [{ kind: 'tickets', amount: 4 }] },
+];
+
+/**
+ * This week's three bundles, the same on every device. Week w takes pool slots 4w, 4w+1 and
+ * 4w+2 (mod 9): consecutive weeks never share a bundle, and the trios change over a 9-week cycle.
+ */
+export function getWeeklyShelf(now: number = Date.now()): WeeklyBundle[] {
+  const n = WEEKLY_POOL.length;
+  const start = ((weekNumber(now) * 4) % n + n) % n;
+  return [0, 1, 2].map(k => WEEKLY_POOL[(start + k) % n]);
+}
+
+/** Pick for the theme of the week from a list of theme ids (the shop passes the paid ones). */
+export function pickWeeklyTheme<T extends { id: string }>(themes: readonly T[], now: number = Date.now()): T | null {
+  if (themes.length === 0) return null;
+  return themes[weekNumber(now) % themes.length];
+}
+
+export const WEEKLY_THEME_DISCOUNT = 0.3;
+
+const weeklyKey = (id: string, now: number) => `nx_weekly_${weekNumber(now)}_${id}`;
+export const isWeeklyBought = (id: string, now: number = Date.now()) => read(weeklyKey(id, now));
+
+export function buyWeeklyBundle(id: string, now: number = Date.now()): BuyResult {
+  const item = getWeeklyShelf(now).find(b => b.id === id);
+  if (!item) return { ok: false, reason: 'Not on the shelf this week.' };
+  if (isWeeklyBought(id, now)) return { ok: false, reason: 'Bought this week. New stock arrives Monday 00:00 UTC.' };
+  if (!spendCoins(item.price)) {
+    return { ok: false, reason: `You need ${item.price.toLocaleString()} coins. You have ${getCoins().toLocaleString()}.` };
   }
-  mark(dealKey(now));
-  applyGrants(deal.grants);
+  mark(weeklyKey(id, now));
+  applyGrants(item.grants);
   return { ok: true };
 }

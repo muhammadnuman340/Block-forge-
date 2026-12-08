@@ -425,7 +425,8 @@ export function themeForUi(theme: ThemeProps, nightUi: boolean): ThemeProps {
     return ALL_THEMES.find(t => t.id === 'theme_night') ?? theme;
 }
 
-export function purchaseThemeById(themeId: string): { success: boolean; error?: string } {
+/** Buy a theme. `priceOverride` is the Store's theme-of-the-week price (already discounted). */
+export function purchaseThemeById(themeId: string, priceOverride?: number): { success: boolean; error?: string } {
     const detailTheme = ALL_THEMES.find(t => t.id === themeId);
     if (!detailTheme) {
         return { success: false, error: 'Theme not found.' };
@@ -433,7 +434,7 @@ export function purchaseThemeById(themeId: string): { success: boolean; error?: 
     if (detailTheme.isOwned || (typeof localStorage !== 'undefined' && localStorage.getItem(`nx_theme_owned_${detailTheme.id}`) === 'true')) {
         return { success: true };
     }
-    const basePrice = detailTheme.price || 0;
+    const basePrice = priceOverride !== undefined && priceOverride > 0 ? Math.floor(priceOverride) : (detailTheme.price || 0);
     if (detailTheme.lockedReason && basePrice <= 0) {
         return { success: false, error: detailTheme.lockedReason };
     }
@@ -446,7 +447,7 @@ export function purchaseThemeById(themeId: string): { success: boolean; error?: 
                 };
             }
         } else {
-            const effectiveCoins = getEffectiveShopPrice(basePrice);
+            const effectiveCoins = priceOverride !== undefined ? basePrice : getEffectiveShopPrice(basePrice);
             if (!spendCoins(effectiveCoins)) {
                 return {
                     success: false,
