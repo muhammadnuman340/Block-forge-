@@ -57,7 +57,7 @@ test('Phase 9.2: Gradle configuration aligns with com.numanx.blockforge v1.2.0 (
   // Verify alignment with ANDROID_APP_CONFIG
   assert.equal(ANDROID_APP_CONFIG.appId, 'com.numanx.blockforge');
   assert.equal(ANDROID_APP_CONFIG.versionName, '1.2.0');
-  assert.equal(ANDROID_APP_CONFIG.versionCode, 3);
+  assert.equal(ANDROID_APP_CONFIG.versionCode, 4);
   const pkg = JSON.parse(fs.readFileSync(path.join(ROOT_DIR, 'package.json'), 'utf8'));
   assert.equal(pkg.version, ANDROID_APP_CONFIG.versionName, 'package.json version must match the Android versionName');
   assert.equal(ANDROID_APP_CONFIG.minSdkVersion, 24);
