@@ -505,7 +505,7 @@ export default function SettingsSystem({ onClose }: { onClose?: () => void }) {
                     <Divider />
 
                     <SettingRow icon={VolumeX} title="Mute all" desc="Silence every sound">
-                      <Toggle enabled={muteAll} onChange={(v) => { setMuteAll(v); audio.setVolumes(v ? 0 : masterVol/100, sfx/100, music/100, voiceVol/100, ambienceVol/100); if (!v) audio.playClear(2); }} color="nx-cyan" />
+                      <Toggle enabled={muteAll} onChange={(v) => { setMuteAll(v); audio.setMuted(v); if (!v) { audio.setVolumes(masterVol/100, sfx/100, music/100, voiceVol/100, ambienceVol/100); audio.playClear(2); } }} color="nx-cyan" />
                     </SettingRow>
                     <SettingRow icon={Moon} title="Night mode EQ" desc="Cuts high notes and softens line clears for quiet listening">
                       <Toggle enabled={nightMode} onChange={(v) => { setNightMode(v); audio.setNightMode(v); audio.playClear(2); }} color="nx-cyan" />

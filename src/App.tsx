@@ -31,13 +31,20 @@ export default function App() {
     };
     const handleBlur = () => audio.suspendForBackground();
     const handleFocus = () => audio.resumeFromBackground();
+    // Some phones send "blur" for the notification shade but no "focus" when it closes.
+    // A tap on the visible app always means it is back in front.
+    const handlePointer = () => {
+      if (audio.isInBackground() && !document.hidden) audio.resumeFromBackground();
+    };
     document.addEventListener("visibilitychange", handleVisibility);
     window.addEventListener("blur", handleBlur);
     window.addEventListener("focus", handleFocus);
+    window.addEventListener("pointerdown", handlePointer, true);
     return () => {
       document.removeEventListener("visibilitychange", handleVisibility);
       window.removeEventListener("blur", handleBlur);
       window.removeEventListener("focus", handleFocus);
+      window.removeEventListener("pointerdown", handlePointer, true);
     };
   }, []);
 

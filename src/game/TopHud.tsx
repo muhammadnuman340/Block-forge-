@@ -385,13 +385,15 @@ export const TopHud = ({ gameMode, gridSize, onOpenSettings, activeTargetPowerUp
                     <span className="text-[13px] font-black text-ink whitespace-nowrap"><span className="max-[400px]:sr-only">Hardcore </span>×2</span>
                 </div>
             ) : (gameMode === 'survival' && pressure > 80) || (gameMode === 'classic' && momentum >= 90) ? (
-            <div className={cn(
-                "flex items-center gap-1.5 bg-surface border rounded-btn px-3 py-1.5 transition-all",
+            <div data-testid="hud-bonus-chip" className={cn(
+                "flex items-center gap-1.5 bg-surface border rounded-btn px-3 max-[400px]:px-2 py-1.5 transition-all",
                 gameMode === 'survival' ? "border-danger" : "border-ink"
             )}>
-                <Flame className={cn("w-4 h-4", gameMode === 'survival' ? "text-danger" : "text-ink")} aria-hidden="true" />
-                <span className="text-[13px] font-black text-ink">
-                    {gameMode === 'survival' ? 'High pressure ×1.5' : 'Fast play ×1.5'}
+                <Flame className={cn("w-4 h-4 shrink-0", gameMode === 'survival' ? "text-danger" : "text-ink")} aria-hidden="true" />
+                {/* One line always. On narrow phones (the side column is about 85px at 360dp) the words
+                    stay for screen readers and the chip shows the flame and ×1.5, like the Hardcore ×2 chip. */}
+                <span className="text-[13px] font-black text-ink whitespace-nowrap">
+                    <span className="max-[400px]:sr-only">{gameMode === 'survival' ? 'High pressure ' : 'Fast play '}</span>×1.5
                 </span>
             </div>
             ) : null}

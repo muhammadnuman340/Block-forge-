@@ -169,9 +169,15 @@ export default function MainMenuUltra({ onOpenSettings, onPlayGame }: MainMenuPr
       window.removeEventListener('touchstart', playMenuMusic);
     };
     
-    // Defer playing the sound to the first interaction to prevent autoplay block
-    window.addEventListener('click', playMenuMusic);
-    window.addEventListener('touchstart', playMenuMusic);
+    if (audio.isUnlocked()) {
+      // Coming back to Home (after a game, from Settings): sound is already allowed, so the
+      // menu music starts at once instead of waiting for a tap.
+      audio.playMusic('menu');
+    } else {
+      // First visit: browsers only allow sound after the first tap
+      window.addEventListener('click', playMenuMusic);
+      window.addEventListener('touchstart', playMenuMusic);
+    }
     
     const int = setInterval(() => {
       setCarouselIndex(prev => (prev + 1) % CAROUSEL_CARDS.length);
@@ -511,7 +517,8 @@ export default function MainMenuUltra({ onOpenSettings, onPlayGame }: MainMenuPr
 
             {/* RIGHT COLUMN (Desktop 5 cols): QUICK ACTIONS + PASS/DAILY + LIVE SPOTLIGHTS */}
             <div className="w-full lg:col-span-5 flex flex-col gap-3.5">
-               {/* QUICK ACTIONS BENTO ROW (4-Column Responsive Grid - Live Data) */}
+               {/* QUICK ACTIONS BENTO ROW (3 tiles, live data). The Store is not here: it has its own
+                   tab in the bottom bar, which carries the weekly "New stock" dot. */}
                <motion.section 
                   initial={{ y: 12, opacity: 0 }}
                   animate={{ y: 0, opacity: 1 }}
@@ -531,23 +538,19 @@ export default function MainMenuUltra({ onOpenSettings, onPlayGame }: MainMenuPr
                      </button>
                   </div>
 
-                  <div className="grid grid-cols-4 gap-2 sm:gap-2.5">
+                  <div className="grid grid-cols-3 gap-2 sm:gap-2.5" data-quick-actions>
                      {[
                         { id: 'theme', icon: Palette, label: 'Themes', sub: activeThemeName, tile: 'bg-violet-soft text-violet-ink' },
-                        { id: 'shop', icon: ShoppingCart, label: 'Store', sub: weeklyNew ? 'New stock' : 'This week', tile: 'bg-tangerine-soft text-tangerine-ink', dot: weeklyNew },
                         { id: 'ranks', icon: Trophy, label: 'Ranks', sub: rankProgress.tier, tile: 'bg-sky-soft text-sky-ink' },
                         { id: 'missions', icon: Target, label: 'Missions', sub: 'Daily', tile: 'bg-mint-soft text-mint-ink' },
                      ].map((action) => (
-                        <motion.button 
-                           key={action.id} 
+                        <motion.button
+                           key={action.id}
                            whileHover={{ y: -2, scale: 1.02 }}
                            whileTap={{ scale: 0.96 }}
                            onClick={() => openModal(action.id)}
                            className="nx-raise flex flex-col items-center justify-center py-2.5 px-1.5 rounded-card bg-surface group relative overflow-hidden cursor-pointer"
                         >
-                           {'dot' in action && action.dot && (
-                              <span className="absolute top-2 right-2 w-2.5 h-2.5 rounded-full bg-coral ring-2 ring-surface" data-store-new aria-hidden="true" />
-                           )}
                            <div className={`w-10 h-10 rounded-btn flex items-center justify-center mb-1.5 ${action.tile}`}>
                               <action.icon className="w-5 h-5" aria-hidden="true" />
                            </div>
@@ -714,9 +717,12 @@ export default function MainMenuUltra({ onOpenSettings, onPlayGame }: MainMenuPr
                { id: 'profile', icon: UserCircle, label: 'Profile' },
             ].map(tab => {
                const isActive = activeTab === tab.id;
+               // Weekly restock: a dot on the Store tab until the "This week" shelf has been opened
+               const showNewStock = tab.id === 'shop' && weeklyNew;
                return (
-                  <button 
+                  <button
                      key={tab.id}
+                     aria-label={showNewStock ? `${tab.label}, new stock this week` : undefined}
                      onClick={() => {
                         audio.playMenuHover();
                         if (voiceCues) audio.announce(tab.label);
@@ -733,7 +739,12 @@ export default function MainMenuUltra({ onOpenSettings, onPlayGame }: MainMenuPr
                            <div className="absolute top-0 left-1/2 -translate-x-1/2 w-5 h-0.5 bg-ink rounded-full" />
                         </motion.div>
                      )}
-                     <tab.icon className={`w-4 h-4 transition-transform relative z-10 ${isActive ? 'text-ink scale-105' : ''}`} />
+                     <span className="relative z-10 inline-flex">
+                        <tab.icon className={`w-4 h-4 transition-transform ${isActive ? 'text-ink scale-105' : ''}`} />
+                        {showNewStock && (
+                           <span className="absolute -top-1 -right-1.5 w-2.5 h-2.5 rounded-full bg-coral ring-2 ring-surface" data-store-new aria-hidden="true" />
+                        )}
+                     </span>
                      <span className={`font-display text-[13px] font-bold tracking-wide relative z-10 ${isActive ? 'text-ink' : 'text-ink-muted'}`}>
                         {tab.label}
                      </span>

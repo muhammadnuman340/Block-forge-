@@ -1858,7 +1858,8 @@ export default function GameBoard({ onGoBack, onOpenSettings, gridSize = 8, game
                 if (!isGameOver && !isPaused) {
                     setIsPaused(true);
                 }
-                audio.stopMusic();
+                // The music is silenced by App (audio.suspendForBackground) and starts again when
+                // the app comes back; calling stopMusic() here would make it stay silent.
             }
         };
 
@@ -3066,19 +3067,20 @@ export default function GameBoard({ onGoBack, onOpenSettings, gridSize = 8, game
                         <div key={idx} className={cn(
                             "w-20 h-20 sm:w-24 sm:h-24 flex flex-col items-center justify-center relative touch-none group rounded-btn transition-all",
                             isHintedPiece && "ring-2 ring-ink bg-surface-soft",
-                            !isPlayable && "opacity-45 grayscale-[35%]",
                             // Rarity backdrop glow
                             block.rarity === 'rare' && "after:absolute after:inset-0 after:bg-surface-soft after:blur-xl after:-z-10",
                             block.rarity === 'epic' && "after:absolute after:inset-0 after:bg-surface-soft after:blur-2xl after:-z-10",
                             block.rarity === 'legendary' && "after:absolute after:inset-0 after:bg-accent-soft after:blur-3xl after:-z-10"
                         )}>
-                            {/* Unplaceable indicator */}
+                            {/* Unplaceable indicator: a caption under the piece. The top edge belongs to the
+                                rarity label and the BOMB / GOLD / 2× badge, so the two can never overlap
+                                (side by side they need about 90px and the slot is 80px wide). */}
                             {!isPlayable && (
-                                <span className="absolute -top-2.5 right-0 z-20 px-1.5 leading-[18px] rounded-nx-sm bg-surface border border-danger text-danger text-[13px] font-bold">
+                                <span data-testid="tray-no-fit" className="absolute -bottom-2.5 left-1/2 -translate-x-1/2 z-20 px-1.5 leading-[18px] whitespace-nowrap rounded-nx-sm bg-surface border border-danger text-danger text-[13px] font-bold pointer-events-none">
                                     No fit
                                 </span>
                             )}
-                            {/* Rarity label (a special piece shows its BOMB / GOLD / 2× badge instead, so they never overlap) */}
+                            {/* Rarity label, top left (a special piece shows its BOMB / GOLD / 2× badge instead, so they never overlap) */}
                             {block.rarity !== 'common' && (!block.type || block.type === 'standard') && (
                                 <span className={cn(
                                     "absolute -top-2.5 left-0 z-20 text-[13px] font-bold px-1.5 leading-[18px] rounded-nx-sm border pointer-events-none",
@@ -3143,11 +3145,12 @@ export default function GameBoard({ onGoBack, onOpenSettings, gridSize = 8, game
                                             {block.type === 'bomb' ? 'BOMB' : block.type === 'gold' ? 'GOLD' : '2×'}
                                         </span>
                                     )}
-                                    <div 
+                                    <div
                                        className={cn(
-                                           "grid gap-[2px]",
-                                           block.type !== 'standard' && ""
-                                       )} 
+                                           "grid gap-[2px] transition-[opacity,filter]",
+                                           // Dim only the piece, so the No fit and rarity labels stay readable
+                                           !isPlayable && "opacity-45 grayscale-[35%]"
+                                       )}
                                        style={{ 
                                            gridTemplateColumns: `repeat(${block.grid[0].length}, 1fr)`
                                        }}
