@@ -2,6 +2,8 @@
 // Normalizes localStorage keys, performs non-destructive migration,
 // prevents negative balances, and dispatches live update events.
 
+import { PUZZLE_COUNT } from './GameEngine';
+
 export const FORGE_PASS_CONFIG = {
   costCoins: 5000,
   costGems: 100,
@@ -858,8 +860,8 @@ export function getPuzzleStage(
   storage: Storage | null = hasLocalStorage() ? localStorage : null
 ): number {
   if (!storage) return 1;
-  const stage = parseNonNegativeInt(safeGetItem(storage, 'nx_puzzle_stage'), 1, 10);
-  return Math.max(1, Math.min(10, stage));
+  const stage = parseNonNegativeInt(safeGetItem(storage, 'nx_puzzle_stage'), 1, PUZZLE_COUNT);
+  return Math.max(1, Math.min(PUZZLE_COUNT, stage));
 }
 
 export function setPuzzleStage(
@@ -867,7 +869,7 @@ export function setPuzzleStage(
   storage: Storage | null = hasLocalStorage() ? localStorage : null
 ): number {
   const safeStage = Number.isFinite(stage) ? Math.floor(stage) : 1;
-  const clamped = Math.max(1, Math.min(10, safeStage));
+  const clamped = Math.max(1, Math.min(PUZZLE_COUNT, safeStage));
   if (storage && safeSetItem(storage, 'nx_puzzle_stage', clamped.toString())) {
     emitEconomyUpdate();
   }
@@ -888,10 +890,10 @@ export function completePuzzleStage(
   storage: Storage | null = hasLocalStorage() ? localStorage : null
 ): { firstSolve: boolean; nextStage: number; coinsAwarded: number } {
   const safeStageNum = Number.isFinite(stage) ? Math.floor(stage) : 1;
-  const cleanStage = Math.max(1, Math.min(10, safeStageNum));
+  const cleanStage = Math.max(1, Math.min(PUZZLE_COUNT, safeStageNum));
   const alreadySolved = isPuzzleStageCompleted(cleanStage, storage);
   const currentMax = getPuzzleStage(storage);
-  const nextStage = cleanStage < 10 ? Math.max(currentMax, cleanStage + 1) : currentMax;
+  const nextStage = cleanStage < PUZZLE_COUNT ? Math.max(currentMax, cleanStage + 1) : currentMax;
 
   let coinsAwarded = 0;
   const safeReward = Number.isFinite(rewardCoins) && rewardCoins > 0 ? Math.floor(rewardCoins) : 0;

@@ -14,7 +14,7 @@ import {
 const WORLD_COUNT = CAMPAIGN_STAGE_COUNT / CAMPAIGN_WORLD_SIZE;
 const GOAL_TAG: Record<string, string> = { score: 'Score', lines: 'Lines', obstacles: 'Break', combo: 'Streak' };
 
-/** Tiny picture of a stage's starting board: stone dark, ice outlined. */
+/** Tiny picture of a stage's starting board: stone brown, ice pale blue, as on the board. */
 const StagePreview = ({ grid }: { grid: number[][] }) => (
   <div
     className="grid gap-[2px] p-1 rounded-nx-sm bg-surface-soft border border-line shrink-0"
@@ -26,8 +26,8 @@ const StagePreview = ({ grid }: { grid: number[][] }) => (
         <span
           key={`${r}-${c}`}
           className={
-            v === STONE_CELL_VALUE ? 'rounded-cell bg-ink'
-            : v === ICE_CELL_VALUE ? 'rounded-cell bg-sky-soft border border-sky-ink'
+            v === STONE_CELL_VALUE ? 'rounded-cell nx-stone nx-light-scope border border-ink'
+            : v === ICE_CELL_VALUE ? 'rounded-cell nx-ice nx-light-scope border border-sky-ink'
             : 'rounded-cell bg-line'
           }
         />

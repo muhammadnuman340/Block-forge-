@@ -25,7 +25,7 @@ import {
   hasUsedDailyTry,
   isPuzzleStageCompleted,
 } from './EconomyManager';
-import { createPuzzleDefinition, PUZZLE_COUNT } from './GameEngine';
+import { createPuzzleDefinition, PUZZLE_COUNT, PUZZLE_TIERS, getPuzzleTier } from './GameEngine';
 import { getRecentGames } from './lifetimeStats';
 import { clsx, type ClassValue } from 'clsx';
 import { twMerge } from './ui/cn';
@@ -111,7 +111,7 @@ export const MENU_MODE_GROUPS: readonly MenuModeGroup[] = [
         subtitle: 'Something new to solve',
         modes: [
             { id: 'daily', tagline: 'Same pieces for everyone today.' },
-            { id: 'puzzle', tagline: '10 hand-made puzzles.' },
+            { id: 'puzzle', tagline: `${PUZZLE_COUNT} hand-made puzzles in ${PUZZLE_TIERS.length} tiers.` },
         ],
     },
 ] as const;
@@ -155,7 +155,7 @@ export const MODE_CATEGORY_SECTIONS: readonly ModeCategorySection[] = [
     {
         id: 'other',
         title: 'Other modes',
-        subtitle: 'A daily run, 10 puzzles, rule changes and Hardcore.',
+        subtitle: `A daily run, ${PUZZLE_COUNT} puzzles, rule changes and Hardcore.`,
         badge: '4 modes',
         isFeaturedSection: false,
         accentColor: 'text-ink',
@@ -371,17 +371,17 @@ export const ALL_MODES: ModeProps[] = [
     {
         id: 'puzzle',
         title: 'Puzzle lab',
-        description: '10 hand-made puzzles. Clear the target lines with 3 pieces.',
-        fullDescription: "10 puzzles, each with a set board and 3 pieces. Clear the target lines to solve it. Solve one to open the next.",
+        description: `${PUZZLE_COUNT} hand-made puzzles. Clear the target lines with 3 pieces.`,
+        fullDescription: `${PUZZLE_COUNT} puzzles in ${PUZZLE_TIERS.length} tiers, each with a set board and 3 pieces. Clear the target lines to solve it. Solve one to open the next.`,
         icon: Brain,
         color: 'text-ink',
         bgGradient: 'border-ink',
         category: 'other',
         difficulty: 4,
-        tags: ["10 puzzles", "3 moves"],
+        tags: [`${PUZZLE_COUNT} puzzles`, "3 moves"],
         featured: false,
         rules: ["Use only the 3 pieces you are given", "Clear the target lines to solve it", "Order matters in some puzzles"],
-        systems: ["Reset a puzzle at any time", "After puzzle 10 you can replay any you have solved"],
+        systems: ["Reset a puzzle at any time", `Tiers: ${PUZZLE_TIERS.map(t => t.name).join(', ')}`, "Replay any puzzle you have solved"],
         progression: ["120 coins and 180 XP the first time you solve each puzzle"],
         entryCost: { type: 'free', amount: 0 }
     },
@@ -736,11 +736,19 @@ export default function GameModesSystem({ onPlayGame }: { onPlayGame?: (size: nu
                                         <span className="text-[13px] text-ink-muted tabular-nums whitespace-nowrap">{solved.filter(Boolean).length} of {PUZZLE_COUNT} solved</span>
                                     </div>
                                     <p className="text-[13px] text-ink">
-                                        {def.description} Clear {def.targetLines} lines with 3 pieces.
+                                        <span className="font-bold">{getPuzzleTier(puzzleStage).name}.</span> {def.description} Clear {def.targetLines} lines with 3 pieces.
                                     </p>
-                                    <ol className="grid grid-cols-5 gap-1.5 pt-1" aria-label="Puzzles">
-                                        {solved.map((done, i) => {
-                                            const st = i + 1;
+                                    {PUZZLE_TIERS.map(tier => {
+                                        const tierSolved = solved.slice(tier.first - 1, tier.last).filter(Boolean).length;
+                                        return (
+                                    <section key={tier.name} className="pt-1.5" data-puzzle-tier={tier.name}>
+                                    <div className="flex items-baseline justify-between gap-2 pb-1">
+                                        <h4 className="text-[13px] font-black text-ink">{tier.name}</h4>
+                                        <span className="text-[13px] text-ink-muted tabular-nums">{tier.first}–{tier.last} · {tierSolved} solved</span>
+                                    </div>
+                                    <ol className="grid grid-cols-5 gap-1.5" aria-label={`${tier.name} puzzles`}>
+                                        {solved.slice(tier.first - 1, tier.last).map((done, j) => {
+                                            const st = tier.first + j;
                                             const open = done || st === firstOpen;
                                             return (
                                             <li key={st}>
@@ -771,6 +779,9 @@ export default function GameModesSystem({ onPlayGame }: { onPlayGame?: (size: nu
                                             );
                                         })}
                                     </ol>
+                                    </section>
+                                        );
+                                    })}
                                 </div>
                                 );
                             })()}

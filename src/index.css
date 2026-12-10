@@ -573,6 +573,27 @@ html.extra-large-btns button {
   box-shadow: inset 0 0 0 2px var(--color-ink);
 }
 
+/* Campaign obstacles (changed 10 Dec 2026, players found them flat: stone was a white square
+   that looked empty and ice a black one). They carry the block depth (.nx-tile bevel, gloss and
+   drop) so they stand up like blocks, but each has its own colour and surface so neither looks
+   like a piece: stone is a warm brown rock with a crack drawn on it, ice a pale blue crystal with
+   frost streaks and a snowflake. Both are mixed from palette tokens and also carry
+   .nx-light-scope, so they keep the same colours at night. */
+.nx-stone {
+  background-color: color-mix(in srgb, var(--color-tangerine-ink) 50%, var(--color-line-strong));
+}
+.nx-ice {
+  background-color: color-mix(in srgb, var(--color-sky) 35%, var(--color-sky-soft));
+  background-image: linear-gradient(
+    135deg,
+    transparent 18%,
+    rgb(255 255 255 / 0.75) 18% 27%,
+    transparent 27% 42%,
+    rgb(255 255 255 / 0.5) 42% 47%,
+    transparent 47%
+  );
+}
+
 /* "Soft raised" theme: a lighter top edge and a soft shade at the bottom, still flat colour */
 .block-raised,
 .block-tactile.block-raised {

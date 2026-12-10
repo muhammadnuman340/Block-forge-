@@ -1056,9 +1056,9 @@ export interface PuzzleDefinition {
   tray: BlockShape[];
 }
 
-// Puzzle Lab: 10 hand-made puzzles. Each is built for any board size (6, 8 or 10) from
-// target lines with holes; the tray has exactly the pieces to fill them. A test solves every
-// stage on every board size (src/__tests__/phase13.test.ts).
+// Puzzle Lab: 30 hand-made puzzles in three tiers of 10. Each is built for any board size
+// (6, 8 or 10) from target lines with holes; the tray has exactly the pieces to fill them.
+// A test solves every stage on every board size (src/__tests__/phase13.test.ts).
 type Cell = [number, number];
 interface PuzzleSpec {
   name: string;
@@ -1066,7 +1066,31 @@ interface PuzzleSpec {
   build: (s: number, m: number) => { rows: number[]; cols: number[]; holes: Cell[]; tray: number[][][]; targetLines?: number };
 }
 
-export const PUZZLE_COUNT = 10;
+export const PUZZLE_COUNT = 30;
+
+/** The picker groups puzzles into these tiers. They cover 1..PUZZLE_COUNT with no gaps. */
+export const PUZZLE_TIERS: { name: string; first: number; last: number }[] = [
+  { name: 'Starter', first: 1, last: 10 },
+  { name: 'Tricky', first: 11, last: 20 },
+  { name: 'Expert', first: 21, last: 30 },
+];
+
+export function getPuzzleTier(stage: number): { name: string; first: number; last: number } {
+  return PUZZLE_TIERS.find(t => stage >= t.first && stage <= t.last) ?? PUZZLE_TIERS[PUZZLE_TIERS.length - 1];
+}
+
+// Piece shapes used by the puzzles from 11 on (all are in the game's own piece list).
+const P_I1 = [[1]], P_I2 = [[1, 1]], P_I2V = [[1], [1]], P_I3V = [[1], [1], [1]], P_I4V = [[1], [1], [1], [1]];
+const P_O = [[1, 1], [1, 1]], P_O3 = [[1, 1, 1], [1, 1, 1], [1, 1, 1]];
+const P_R23 = [[1, 1, 1], [1, 1, 1]], P_R32 = [[1, 1], [1, 1], [1, 1]];
+const P_LB = [[0, 1], [1, 1]], P_LC = [[1, 1], [1, 0]];
+const P_TDN = [[1, 1, 1], [0, 1, 0]], P_TUP = [[0, 1, 0], [1, 1, 1]], P_TRT = [[1, 0], [1, 1], [1, 0]];
+const P_S = [[0, 1, 1], [1, 1, 0]], P_Z = [[1, 1, 0], [0, 1, 1]], P_SV = [[1, 0], [1, 1], [0, 1]];
+const P_U = [[1, 0, 1], [1, 1, 1]], P_UN = [[1, 1, 1], [1, 0, 1]];
+const P_PLUS = [[0, 1, 0], [1, 1, 1], [0, 1, 0]];
+const P_BL1 = [[1, 0, 0], [1, 0, 0], [1, 1, 1]], P_BL2 = [[0, 0, 1], [0, 0, 1], [1, 1, 1]];
+const P_BL3 = [[1, 1, 1], [1, 0, 0], [1, 0, 0]], P_BL4 = [[1, 1, 1], [0, 0, 1], [0, 0, 1]];
+const P_L4G = [[1, 0, 0], [1, 1, 1]], P_L4H = [[0, 0, 1], [1, 1, 1]];
 
 const PUZZLES: PuzzleSpec[] = [
   {
@@ -1157,6 +1181,189 @@ const PUZZLES: PuzzleSpec[] = [
       rows: [m], cols: [m - 1, m + 1],
       holes: [[m, m - 1], [m, m], [m, m + 1], [0, m - 1], [s - 1, m + 1]],
       tray: [[[1, 1, 1]], [[1]], [[1]]],
+    }),
+  },
+  // Tricky (11-20)
+  {
+    name: 'Big square',
+    description: 'Three rows share one square hole. Only one piece fills it exactly.',
+    build: (_s, m) => ({
+      rows: [m - 1, m, m + 1], cols: [],
+      holes: [m - 1, m, m + 1].flatMap(r => [[r, m - 1], [r, m], [r, m + 1]] as Cell[]),
+      tray: [P_R23, P_O3, P_R32],
+    }),
+  },
+  {
+    name: 'Lid',
+    description: 'Three columns are open at the top. Put a lid on them.',
+    build: (_s, m) => ({
+      rows: [], cols: [m - 1, m, m + 1],
+      holes: [[0, m - 1], [0, m], [0, m + 1], [1, m - 1], [1, m], [1, m + 1]],
+      tray: [P_R32, P_O, P_R23],
+    }),
+  },
+  {
+    name: 'Deep well',
+    description: 'A narrow well four rows deep. Clear all four rows with one piece.',
+    build: s => ({
+      rows: [s - 4, s - 3, s - 2, s - 1], cols: [],
+      holes: [[s - 4, s - 1], [s - 3, s - 1], [s - 2, s - 1], [s - 1, s - 1]],
+      tray: [P_I3V, P_I4V, P_I2],
+    }),
+  },
+  {
+    name: 'Staircase',
+    description: 'Six gaps in steps. One piece is a trap.',
+    build: (s, m) => ({
+      rows: [m - 1, m, m + 1], cols: [],
+      holes: [[m - 1, s - 1], [m, s - 2], [m, s - 1], [m + 1, s - 3], [m + 1, s - 2], [m + 1, s - 1]],
+      tray: [P_LB, P_BL2, P_I1],
+    }),
+  },
+  {
+    name: 'Zigzag',
+    description: 'One zigzag finishes two rows. The other zigzag does not fit.',
+    build: (s, m) => ({
+      rows: [m - 1, m, m + 1], cols: [],
+      holes: [[m - 1, 1], [m - 1, 2], [m, 0], [m, 1], [m + 1, s - 2], [m + 1, s - 1]],
+      tray: [P_Z, P_S, P_I2],
+    }),
+  },
+  {
+    name: 'Two hooks',
+    description: 'Two hooks lock into the bottom rows.',
+    build: s => ({
+      rows: [s - 2, s - 1], cols: [],
+      holes: [[s - 2, 0], [s - 1, 0], [s - 1, 1], [s - 1, 2], [s - 2, s - 1], [s - 1, s - 3], [s - 1, s - 2], [s - 1, s - 1]],
+      tray: [P_TUP, P_L4G, P_L4H],
+    }),
+  },
+  {
+    name: 'U-turn',
+    description: 'One U fits the gap. The other is upside down.',
+    build: s => ({
+      rows: [s - 2, s - 1], cols: [],
+      holes: [[s - 2, 0], [s - 2, 1], [s - 2, 2], [s - 1, 0], [s - 1, 2], [s - 2, s - 1], [s - 1, s - 1]],
+      tray: [P_U, P_UN, P_I2V],
+    }),
+  },
+  {
+    name: 'Make room',
+    description: 'The big square does not fit yet. Clear the row in its way first.',
+    build: s => ({
+      rows: [s - 3, s - 1], cols: [],
+      holes: [[s - 3, 0], [s - 1, s - 3], [s - 1, s - 2], [s - 1, s - 1]],
+      tray: [P_O3, P_I1, P_R32],
+    }),
+  },
+  {
+    name: 'Pair of Ts',
+    description: 'Two Ts, one up and one down, close two rows.',
+    build: (s, m) => ({
+      rows: [m - 1, m], cols: [],
+      holes: [[m - 1, 0], [m - 1, 1], [m - 1, 2], [m, 1], [m - 1, s - 2], [m, s - 3], [m, s - 2], [m, s - 1]],
+      tray: [P_TDN, P_TRT, P_TUP],
+    }),
+  },
+  {
+    name: 'Comb',
+    description: 'Three columns with six teeth missing. One piece fills five of them.',
+    build: (s, m) => ({
+      rows: [], cols: [m - 1, m, m + 1],
+      holes: [[0, m - 1], [0, m + 1], [1, m - 1], [1, m], [1, m + 1], [s - 1, m]],
+      tray: [P_U, P_I1, P_UN],
+    }),
+  },
+  // Expert (21-30)
+  {
+    name: 'Last bar',
+    description: 'Place the corner first. Then one bar clears two rows and a column together.',
+    build: (s, m) => ({
+      rows: [m - 1, m], cols: [s - 1],
+      holes: [[m - 1, 0], [m - 1, 1], [m - 1, 2], [m, 0], [m - 1, s - 1], [m, s - 1], [m + 1, s - 1]],
+      tray: [P_BL3, P_I3V, P_I2],
+    }),
+  },
+  {
+    name: 'Domino effect',
+    description: 'Clear the top row to make room. Then the big square clears three columns at once.',
+    build: s => ({
+      rows: [0], cols: [0, 1, 2],
+      holes: [[0, s - 1], [1, 0], [2, 0], [1, 1], [2, 1], [1, 2], [2, 2]],
+      tray: [P_O3, P_I1, P_R32],
+    }),
+  },
+  {
+    name: 'Overhang',
+    description: 'Each corner finishes one line. Clearing one breaks the other where they cross. The cross mends it.',
+    build: (s, m) => ({
+      rows: [m], cols: [m],
+      holes: [[m, 0], [m, 1], [m, 2], [s - 1, m], [s - 2, m], [s - 3, m]],
+      tray: [P_BL1, P_BL4, P_PLUS],
+    }),
+  },
+  {
+    name: 'Hash',
+    description: 'Four lines cross. Finish the ends first, then clear all four at once.',
+    build: (_s, m) => ({
+      rows: [m - 1, m + 1], cols: [m - 1, m + 1],
+      holes: [[m - 1, m], [m + 1, m], [m, m - 1], [m, m + 1], [m - 1, 0], [0, m + 1]],
+      tray: [P_PLUS, P_I1, P_I1],
+    }),
+  },
+  {
+    name: 'Squeeze',
+    description: 'Two rows and a column meet at the right edge. Keep the bar for their meeting point until last.',
+    build: (s, m) => ({
+      rows: [m - 1, m + 1], cols: [s - 1],
+      holes: [[m - 1, s - 1], [m, s - 1], [m + 1, s - 1], [m - 1, 0], [m + 1, 0], [0, s - 1]],
+      tray: [P_I3V, P_I3V, P_I1],
+    }),
+  },
+  {
+    name: 'Tower and floor',
+    description: 'Whatever you clear first breaks the other. Use the spare bar to repair it.',
+    build: (s, m) => ({
+      rows: [s - 1], cols: [m - 1, m],
+      holes: [[0, m - 1], [1, m - 1], [1, m], [2, m], [s - 1, s - 2], [s - 1, s - 1]],
+      tray: [P_SV, P_I2, P_I2],
+    }),
+  },
+  {
+    name: 'Elbow',
+    description: 'A row and a column share a corner piece. It has to be the last move.',
+    build: (s, m) => ({
+      rows: [m], cols: [m],
+      holes: [[m, m - 2], [m, m - 1], [m, m], [m + 1, m], [m + 2, m], [m, s - 1], [0, m]],
+      tray: [P_BL4, P_I1, P_I1],
+    }),
+  },
+  {
+    name: 'Window',
+    description: 'Fill the edges first. Then one square clears four lines.',
+    build: (_s, m) => ({
+      rows: [m - 1, m], cols: [m - 1, m],
+      holes: [[m - 1, m - 1], [m - 1, m], [m, m - 1], [m, m], [m - 1, 0], [m, 0], [0, m - 1], [0, m]],
+      tray: [P_O, P_I2V, P_I2],
+    }),
+  },
+  {
+    name: 'Frame',
+    description: 'Four open corners, three pieces. Close two corners, then the single block finishes two sides.',
+    build: s => ({
+      rows: [0, s - 1], cols: [0, s - 1],
+      holes: [[0, 0], [0, 1], [1, 0], [s - 1, s - 1], [s - 1, s - 2], [s - 2, s - 1], [0, s - 1], [s - 1, 0]],
+      tray: [P_LC, P_LB, P_I1],
+      targetLines: 2,
+    }),
+  },
+  {
+    name: 'Hook',
+    description: 'A big corner clears a row and a column at once. Then repair the top row\'s corner.',
+    build: s => ({
+      rows: [0, s - 1], cols: [0],
+      holes: [[s - 1, 0], [s - 1, 1], [s - 1, 2], [s - 2, 0], [s - 3, 0], [0, s - 2], [0, s - 1]],
+      tray: [P_BL1, P_I2, P_I1],
     }),
   },
 ];

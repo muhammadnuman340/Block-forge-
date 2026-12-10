@@ -154,6 +154,14 @@ Both are self-hosted in `public/fonts/` (SIL OFL) because the game runs offline.
   UI switch the depth off (flat tiles with the old ink ring). Still no glow. "Night board" is the same
   blocks on a dark board.
   Dark-board themes set `cellWell` so empty squares are dark too.
+- Campaign obstacles (changed 10 Dec 2026, players found them flat): stone and ice carry the same
+  `.nx-tile` bevel, gloss and drop as blocks, so they stand up off the board, but have their own
+  colour and surface so neither looks like a piece. Stone (`.nx-stone`): a warm brown rock,
+  `tangerine-ink` mixed half and half with `line-strong`, ink outline, a crack drawn on it (mirrored
+  on every other square). Ice (`.nx-ice`): a pale blue crystal, `sky` 35% into `sky-soft`, `sky-ink`
+  outline, two white frost streaks and a `sky-ink` snowflake. Both carry `.nx-light-scope`, so they
+  look the same at night, and stay apart without colour (crack against snowflake). Ice that has been
+  cleared once turns into a normal block. The Campaign map's stage picture uses the same two classes.
 - Dragging (changed 8 Dec 2026): the floating piece is drawn at the board's own square size and
   floats `dragLift` px (48, moved by Drag sensitivity) above the finger; the landing square comes
   from the same measured board, so the piece lands exactly under where it is drawn. The landing
@@ -206,6 +214,11 @@ and a white floating card (`.nx-float`) with the board size and the single prima
   next stage breathes (`.nx-stage-next`, off with reduced motion and battery saver). The top bar shows
   the goal's progress and the moves left (red at 3 or fewer). Numbers are tuned with the greedy bot in
   `src/__tests__/campaignBot.ts`; `campaign.test.ts` checks every stage on all three board sizes.
+- Puzzle lab (10 Dec 2026): 30 hand-made puzzles in three tiers of 10, Starter, Tricky and Expert
+  (`PUZZLE_TIERS` in `GameEngine.ts`). The picker on the detail screen shows each tier as a heading
+  with its range and solved count over a 5-column grid of 44 px buttons (solved ink, selected yellow,
+  next open white, the rest locked); the line above the grid starts with the selected puzzle's tier.
+  Every puzzle gives exactly 3 pieces; `phase13.test.ts` solves all 30 on all three board sizes.
 - Raised cards: `.nx-raise` gives home cards the NumanX ink offset shadow (3px down-right, pressed
   in on tap). At night the edge is `line-strong` and the shadow a warm grey side.
 - Flat UI otherwise (blocks are the exception, see Block depth above). Only floating things get

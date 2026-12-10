@@ -1,7 +1,7 @@
 import { setUsePRNG, getDailySeed, getWeeklySeed } from './PRNG';
 import React, { useState, useEffect, useRef, useCallback } from 'react';
 import { motion, AnimatePresence } from 'motion/react';
-import { Check, Pause, Settings, Trophy, ShieldAlert, Shield, Crosshair, Zap, Flame, Crown, Cloud, Target, Sparkles, Timer, Ghost, Skull, Dna, Lock, Volume2, VolumeX, Lightbulb, Keyboard, Magnet } from 'lucide-react';
+import { Check, Pause, Settings, Trophy, ShieldAlert, Snowflake, Crosshair, Zap, Flame, Crown, Cloud, Target, Sparkles, Timer, Ghost, Skull, Dna, Lock, Volume2, VolumeX, Lightbulb, Keyboard, Magnet } from 'lucide-react';
 import { clsx, type ClassValue } from 'clsx';
 import { twMerge } from './ui/cn';
 import { 
@@ -2453,9 +2453,9 @@ export default function GameBoard({ onGoBack, onOpenSettings, gridSize = 8, game
                       : value === 99 
                           ? "bg-danger border-danger" 
                           : value === STONE_CELL_VALUE
-                              ? "bg-surface border-line-strong"
+                              ? "nx-stone nx-light-scope block-tactile nx-tile border-ink"
                               : value === ICE_CELL_VALUE
-                                  ? "bg-ink border-ink"
+                                  ? "nx-ice nx-light-scope block-tactile nx-tile border-sky-ink"
                                   : cn(!activeTheme.blockTextureUrl && getBlockColor(value), "block-tactile nx-tile bg-cover bg-center"),
                     isNeonTarget && value !== 0 && "ring-2 ring-ink",
                     // Custom hover states
@@ -2627,13 +2627,17 @@ export default function GameBoard({ onGoBack, onOpenSettings, gridSize = 8, game
                     </div>
                 )}
                 {value === STONE_CELL_VALUE && (
-                    <div className="absolute inset-0 flex items-center justify-center opacity-95 pointer-events-none z-10">
-                        <Shield className="w-3/5 h-3/5 text-ink" />
+                    // A crack, mirrored on every other square so a row of stones does not look stamped
+                    <div className="absolute inset-[18%] pointer-events-none z-10" data-obstacle="stone" style={(r + c) % 2 ? { transform: 'scaleX(-1)' } : undefined}>
+                        <svg viewBox="0 0 24 24" className="w-full h-full text-ink/60" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                            <path d="M7 2 L11 8 L8 13 L13 17 L12 22" />
+                            <path d="M11 8 L16 7 L20 11" />
+                        </svg>
                     </div>
                 )}
                 {value === ICE_CELL_VALUE && (
-                    <div className="absolute inset-0 flex items-center justify-center opacity-95 pointer-events-none z-10">
-                        <Sparkles className="w-3/5 h-3/5 text-ink" />
+                    <div className="absolute inset-0 flex items-center justify-center pointer-events-none z-10" data-obstacle="ice">
+                        <Snowflake className="w-1/2 h-1/2 text-sky-ink" strokeWidth={2.5} aria-hidden="true" />
                     </div>
                 )}
                 {isNeonTarget && value === 0 && (

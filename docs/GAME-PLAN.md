@@ -240,16 +240,16 @@ in Android Studio, run the phone checklist. Backup has no restore yet: decide be
 | Zen | Random standard pieces; board empties when stuck | Endless, no game over | No | Yes, per board size |
 | Blitz | Random pieces, 3-minute clock | Endless within 3 minutes | No, ends at 0:00 or no fit | Yes, per board size |
 | Survival | Random pieces, rising pressure, virus blocks | Endless | No, ends at 100% pressure or no fit | Yes, per board size |
-| Campaign | Fixed stage layouts of ice and stone, rising target | **50 stages** (one formula: target 800 + 450 per stage) | Yes, each stage (bot clears stage 1, 25 and 50 on 8×8) | Yes (mode `level`), per board size |
+| Campaign | Fixed stage layouts of ice and stone, rising target | **50 stages** (one formula: target 800 + 450 per stage); 200 stages in 20 worlds since Campaign 2.0 (see DESIGN.md) | Yes, each stage (bot clears stage 1, 25 and 50 on 8×8) | Yes (mode `level`), per board size |
 | Ghost rival | Random pieces; a formula rival (points per second and per move) | Endless | You can pass the rival; game ends on no fit | Yes, per board size |
 | Token hunt | Random pieces; 4 marked squares that move after each clear | Endless | No | Yes, per board size |
 | Weekly tournament | One seed per week (Monday 00:00 UTC), 3-minute clock | **1 seeded game per week** | No | Yes, per board size |
 | Daily challenge | One seed per UTC day, one try | **1 seeded game per day** | No | Yes, per board size |
-| Puzzle lab | Hand-made board + 3 fixed pieces | **10 puzzles**, each on every board size | Yes, each puzzle (test solves all 30) | Score saved (Ranks), solved puzzles saved |
+| Puzzle lab | Hand-made board + 3 fixed pieces | **30 puzzles** in 3 tiers (Starter, Tricky, Expert; was 10 until 10 Dec 2026), each on every board size | Yes, each puzzle (test solves all 90 board layouts) | Score saved (Ranks), solved puzzles saved |
 | DNA lab | Random pieces + 1 of **3 rule changes** | Endless | No | Yes, one best per board size for all 3 rules |
 | Hardcore | Random pieces, ×2 points, draining meter | Endless | No, ends on no fit or empty meter | Yes, per board size |
 
-After stage 50 or puzzle 10 the game says it was the last one; every cleared stage and solved
+After the last stage or puzzle the game says it was the last one; every cleared stage and solved
 puzzle can be replayed from its map or picker (no coins the second time).
 
 #### What changed
@@ -402,6 +402,54 @@ Grade A: no critical or high findings in the app. Fixed on branch `security-hard
 
 Still to check on a phone: share score opens the share sheet with the image.
 When Play billing goes in: grant paid items from Play's purchase records, never from localStorage.
+
+### Notes round from the phone (10 Dec 2026, 1.2.0)
+
+The three items in `NEXT-FIXES.md`, plus 20 more puzzles and colourful obstacles.
+
+- **Music stays on.** The engine remembers which track the screen wants (`wantedMusicType`), even
+  while muted, at volume 0 or in the background, and starts it again when the app comes back, on
+  unmute, when the music slider goes up and on Home (Home plays at once once sound is allowed).
+  A tap also brings the sound back, for phones that send "blur" for the notification shade but never
+  "focus". Only `stopMusic()` (game over, for example) forgets the track. Every start resets the
+  intensity to calm. The Settings mute switch saves before it unmutes (it read the old value).
+- **Music levels.** Layer levels (`MUSIC_LAYER_LEVEL`), a trim per theme (`MUSIC_THEME_TRIM`) and a
+  level per waveform (`waveLevel`: square 0.45, sawtooth 0.5, triangle 0.9, sine 1) were set by
+  rendering every theme at intensity 0, 1, 2, 3 and 5 offline and measuring it with a phone-speaker
+  weighting (lows a phone cannot play dropped, presence range lifted). The calm level now has a
+  quiet arpeggio bed and a bass overtone, because the bass alone (52–110 Hz) is silent on a phone
+  speaker; the old square snare is a filtered noise burst; the kick is lower; square and sawtooth
+  are low-passed at 2.6 kHz. Compressor: threshold −14 dB, ratio 3, knee 10 (was −24, 12, 30), so
+  sound effects no longer pump the music.
+
+  | | Before | After |
+  | --- | --- | --- |
+  | Calm level (intensity 0), by theme | −52.6 to −34.4 dB | −40.9 to −40.3 dB |
+  | Jump from calm to full (intensity 5) | 4–19 dB | 3.0–3.9 dB |
+  | Spread between themes when calm | 18.3 dB | 0.6 dB |
+  | Range over every theme and level | 22.4 dB | 4.1 dB |
+
+- **Labels.** "No fit" moved under the tray piece (the rarity label stays at the top), and only
+  the piece's cells are dimmed, not its labels. The Fast play / High pressure chip shows "×1.5" on
+  one line under 400 px wide; the words stay for screen readers.
+- **Store once.** The Store tile left Home's Quick actions (three tiles now); the weekly "New stock"
+  dot sits on the Store tab of the bottom bar, which also says it to screen readers.
+- **Puzzle lab: 30 puzzles.** Twenty new ones in two tiers. Tricky (11–20): Big square, Lid,
+  Deep well, Staircase, Zigzag, Two hooks, U-turn, Make room, Pair of Ts, Comb. Expert (21–30): Last
+  bar, Domino effect, Overhang, Hash, Squeeze, Tower and floor, Elbow, Window, Frame, Hook. Expert
+  puzzles need the right order: clearing one line breaks another, or a row must be cleared to make
+  room. Each was checked with an exhaustive solver on 6×6, 8×8 and 10×10 (`phase13` does it for
+  all 30), no line starts full, and no layout repeats. The picker groups them by tier with a solved
+  count each; saved progress went past 10 (it was capped there).
+- **Obstacles.** Stone was a white square that looked empty and ice a black one with an invisible
+  icon. Both now have the block bevel and their own colour: stone a warm brown rock with a crack,
+  ice a pale blue crystal with frost streaks and a snowflake (DESIGN.md "Game screen"). The Campaign
+  map picture uses the same colours.
+
+Checked: 164 tests (163 pass, 1 skipped as before), the production build at 390×844 and 360×640
+(board with obstacles by day and at night, Puzzle lab picker, Campaign map, Home). axe-core shows
+no new problems; the ones it lists were there before (board-size and power-up buttons whose labels
+do not start with their visible text, one heading level on the mode details).
 
 ### Later
 
