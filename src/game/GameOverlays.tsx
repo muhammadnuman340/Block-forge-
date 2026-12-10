@@ -176,11 +176,11 @@ export const GameOverModal = React.memo((props: GameOverModalProps) => {
               <p className="text-ink-muted text-[15px] mb-4 text-center">
                 {gameMode === 'puzzle'
                   ? puzzleStatus === 'solved'
-                    ? puzzleStage < PUZZLE_COUNT ? 'The next puzzle is open.' : `That was the last puzzle. All ${PUZZLE_COUNT} can be replayed from the Puzzle lab screen.`
-                    : 'The target lines were not all cleared. Where you put each piece, and in what order, matters.'
+                    ? puzzleStage < PUZZLE_COUNT ? 'The game picks the next puzzle for you.' : `That was the last puzzle. Next, the game plays all ${PUZZLE_COUNT} again in order.`
+                    : 'The target lines were not all cleared. Where you put each piece, and in what order, matters. After 2 tries the game shows where the first piece goes.'
                   : gameMode === 'level' || gameMode === 'campaign'
                     ? campaignWon
-                      ? campaignStage < CAMPAIGN_STAGE_COUNT ? `Goal done: ${campaignGoalText}.` : 'That was the last stage. Any stage can be replayed from the map.'
+                      ? campaignStage < CAMPAIGN_STAGE_COUNT ? `Goal done: ${campaignGoalText}.` : 'That was the last stage. Next, the game picks the stages where you have the fewest stars.'
                       : campaignOutOfMoves
                         ? `Out of moves. The goal was: ${campaignGoalText}.`
                         : `The goal was: ${campaignGoalText}.`
@@ -270,17 +270,19 @@ export const GameOverModal = React.memo((props: GameOverModalProps) => {
                       Continue (clears the middle)
                     </button>
                   )}
-                {(gameMode === 'level' || gameMode === 'campaign') && campaignWon && campaignStage < CAMPAIGN_STAGE_COUNT && (
+                {/* The game picks what comes next (src/levelPicker.ts): Next stage, or Try again */}
+                {(gameMode === 'level' || gameMode === 'campaign') && campaignWon && (
                   <button
                     onClick={onNextCampaignStage}
                     type="button"
+                    data-next-stage
                     className="w-full min-h-[52px] rounded-btn bg-ink hover:bg-ink/85 font-display font-bold text-on-ink text-lg transition-colors flex items-center justify-center gap-2"
                   >
                     <CheckCircle2 className="w-5 h-5" aria-hidden="true" />
-                    Play next stage
+                    Next stage
                   </button>
                 )}
-                {gameMode === 'puzzle' && puzzleStatus === 'solved' && puzzleStage < PUZZLE_COUNT && (
+                {gameMode === 'puzzle' && puzzleStatus === 'solved' && (
                   <button
                     onClick={onNextPuzzleStage}
                     type="button"
@@ -293,12 +295,18 @@ export const GameOverModal = React.memo((props: GameOverModalProps) => {
                 {gameMode !== 'daily' ? (
                   <button
                     onClick={onRetry}
-                    className="w-full min-h-[52px] rounded-btn font-display font-bold text-on-ink text-lg bg-ink hover:bg-ink/85 transition-colors flex items-center justify-center gap-2"
+                    data-try-again
+                    className={
+                      // Second choice when the game offers the next stage or puzzle
+                      ((gameMode === 'level' || gameMode === 'campaign') && campaignWon) || (gameMode === 'puzzle' && puzzleStatus === 'solved')
+                        ? 'w-full min-h-[52px] rounded-btn font-display font-bold text-ink text-lg bg-surface border-[1.5px] border-ink hover:bg-surface-soft transition-colors flex items-center justify-center gap-2'
+                        : 'w-full min-h-[52px] rounded-btn font-display font-bold text-on-ink text-lg bg-ink hover:bg-ink/85 transition-colors flex items-center justify-center gap-2'
+                    }
                   >
                     <Repeat className="w-5 h-5" />
                     {gameMode === 'weekly'
                       ? 'Play again (1 ticket)'
-                      : gameMode === 'puzzle' && puzzleStatus !== 'solved'
+                      : gameMode === 'puzzle' || gameMode === 'level' || gameMode === 'campaign'
                         ? 'Try again'
                         : 'Play again'}
                   </button>

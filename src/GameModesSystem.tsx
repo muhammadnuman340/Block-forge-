@@ -1,13 +1,9 @@
 import { getDailySeed } from './PRNG';
 import { CampaignMap } from './game/CampaignMap';
+import { nextCampaignStageToPlay, pickNextPuzzle, PUZZLE_HINT_AFTER_FAILS } from './levelPicker';
 import React, { useState } from 'react';
 import { motion, AnimatePresence } from 'motion/react';
-import { 
-  Play, Trophy, Timer, Infinity as InfinityIcon, Zap, 
-  Brain, Users, Sparkles, Heart, Shield, Skull, Ghost, Calendar, Flame,
-  ArrowRight, LayoutGrid, Clock, Star, Medal, Cpu, Atom, ChevronLeft,
-  Settings, CheckCircle2, AlertTriangle, Lock, TrendingUp, BarChart2, Coins, Ticket, Crosshair, ArrowDownCircle, ArrowUpCircle, Info
-} from 'lucide-react';
+import { Play, Trophy, Timer, Infinity as InfinityIcon, Zap, Brain, Users, Sparkles, Heart, Shield, Skull, Ghost, Calendar, Flame, ArrowRight, LayoutGrid, Clock, Star, Medal, Cpu, Atom, ChevronLeft, Settings, CheckCircle2, AlertTriangle, TrendingUp, BarChart2, Coins, Ticket, Crosshair, ArrowDownCircle, ArrowUpCircle, Info } from 'lucide-react';
 import { audio } from './AudioEngine';
 import { formatTimeLeft, msUntilNextUtcDay, msUntilNextUtcMonday } from './EventsSystem';
 import {
@@ -15,10 +11,6 @@ import {
   DnaMutationId,
   getSelectedDnaMutation,
   setSelectedDnaMutation,
-  getCampaignStage,
-  setCampaignStage,
-  getPuzzleStage,
-  setPuzzleStage,
   getEventTokens,
   spendTickets,
   getModeBestScore,
@@ -447,8 +439,11 @@ export default function GameModesSystem({ onPlayGame }: { onPlayGame?: (size: nu
     const [selectedGridSize] = useBoardSize();
     const [detailMode, setDetailMode] = useState<ModeProps | null>(null);
     const [selectedDna, setSelectedDna] = useState<DnaMutationId>(() => getSelectedDnaMutation());
-    const [campaignStage, setCampaignStageState] = useState<number>(() => getCampaignStage());
-    const [puzzleStage, setPuzzleStageState] = useState<number>(() => getPuzzleStage());
+    // The game picks the stage and the puzzle (no picker). Re-read when progress changes.
+    const [, setProgressTick] = useState(0);
+    const nextCampaign = nextCampaignStageToPlay(selectedGridSize);
+    const campaignStage = nextCampaign.stage;
+    const puzzleStage = pickNextPuzzle();
     const [eventTokens, setEventTokensState] = useState<number>(() => getEventTokens());
     // Cards stagger in the first time the screen opens this session, then appear at once
     const firstOpen = useFirstOpen('game-modes');
@@ -464,8 +459,7 @@ export default function GameModesSystem({ onPlayGame }: { onPlayGame?: (size: nu
     React.useEffect(() => {
         const sync = () => {
             setSelectedDna(getSelectedDnaMutation());
-            setCampaignStageState(getCampaignStage());
-            setPuzzleStageState(getPuzzleStage());
+            setProgressTick(t => t + 1);
             setEventTokensState(getEventTokens());
             if (typeof localStorage !== 'undefined') {
                 setReduceMotion(
@@ -586,7 +580,7 @@ export default function GameModesSystem({ onPlayGame }: { onPlayGame?: (size: nu
                                 : detailMode.id === 'weekly'
                                     ? 'Enter (1 ticket)'
                                     : detailMode.id === 'level'
-                                        ? `Play stage ${campaignStage}`
+                                        ? `${nextCampaign.resumed ? 'Resume' : 'Play'} stage ${campaignStage}`
                                         : detailMode.id === 'puzzle'
                                             ? `Play puzzle ${puzzleStage}`
                                             : `Play ${selectedGridSize}×${selectedGridSize}`}
@@ -715,73 +709,48 @@ export default function GameModesSystem({ onPlayGame }: { onPlayGame?: (size: nu
 
                             {detailMode.id === 'level' && (
                                 <CampaignMap
-                                    selected={campaignStage}
+                                    next={campaignStage}
+                                    easier={nextCampaign.easier}
                                     gridSize={selectedGridSize}
-                                    onSelect={(st) => {
-                                        audio.playTap();
-                                        setCampaignStage(st);
-                                        setCampaignStageState(st);
-                                    }}
                                 />
                             )}
 
                             {detailMode.id === 'puzzle' && (() => {
+                                // Progress view only: the game picks the puzzle (the first unsolved one)
                                 const solved = Array.from({ length: PUZZLE_COUNT }, (_, i) => isPuzzleStageCompleted(i + 1));
-                                const firstOpen = (solved.findIndex(x => !x) + 1) || PUZZLE_COUNT;
+                                const solvedCount = solved.filter(Boolean).length;
                                 const def = createPuzzleDefinition(puzzleStage, selectedGridSize);
                                 return (
-                                <div className="space-y-2 bg-surface-soft p-3.5 rounded-btn border border-line">
+                                <div className="space-y-2 bg-surface-soft p-3.5 rounded-btn border border-line" data-puzzle-progress>
                                     <div className="flex items-baseline justify-between gap-2">
-                                        <span className="text-[14px] font-bold text-ink">Puzzle {puzzleStage}: {def.name}</span>
-                                        <span className="text-[13px] text-ink-muted tabular-nums whitespace-nowrap">{solved.filter(Boolean).length} of {PUZZLE_COUNT} solved</span>
+                                        <span className="text-[14px] font-bold text-ink">Next: puzzle {puzzleStage}, {def.name}</span>
+                                        <span className="text-[13px] text-ink-muted tabular-nums whitespace-nowrap">{solvedCount} of {PUZZLE_COUNT} solved</span>
                                     </div>
                                     <p className="text-[13px] text-ink">
                                         <span className="font-bold">{getPuzzleTier(puzzleStage).name}.</span> {def.description} Clear {def.targetLines} lines with 3 pieces.
                                     </p>
-                                    {PUZZLE_TIERS.map(tier => {
-                                        const tierSolved = solved.slice(tier.first - 1, tier.last).filter(Boolean).length;
-                                        return (
-                                    <section key={tier.name} className="pt-1.5" data-puzzle-tier={tier.name}>
-                                    <div className="flex items-baseline justify-between gap-2 pb-1">
-                                        <h4 className="text-[13px] font-black text-ink">{tier.name}</h4>
-                                        <span className="text-[13px] text-ink-muted tabular-nums">{tier.first}–{tier.last} · {tierSolved} solved</span>
-                                    </div>
-                                    <ol className="grid grid-cols-5 gap-1.5" aria-label={`${tier.name} puzzles`}>
-                                        {solved.slice(tier.first - 1, tier.last).map((done, j) => {
-                                            const st = tier.first + j;
-                                            const open = done || st === firstOpen;
+                                    <p className="text-[13px] text-ink-muted leading-snug">
+                                        {solvedCount === PUZZLE_COUNT
+                                            ? 'All solved. The game plays them again in order.'
+                                            : `The game picks the next puzzle. After ${PUZZLE_HINT_AFTER_FAILS} failed tries it shows where the first piece goes.`}
+                                    </p>
+                                    <ul className="space-y-2 pt-1">
+                                        {PUZZLE_TIERS.map(tier => {
+                                            const size = tier.last - tier.first + 1;
+                                            const tierSolved = solved.slice(tier.first - 1, tier.last).filter(Boolean).length;
                                             return (
-                                            <li key={st}>
-                                            <button
-                                                type="button"
-                                                disabled={!open}
-                                                aria-pressed={puzzleStage === st}
-                                                aria-label={`Puzzle ${st}${done ? ', solved' : open ? ', next' : ', locked'}`}
-                                                onClick={() => {
-                                                    audio.playTap();
-                                                    setPuzzleStage(st);
-                                                    setPuzzleStageState(st);
-                                                }}
-                                                className={cn(
-                                                    "w-full min-h-[44px] rounded-nx-sm text-[14px] font-black border-[1.5px] transition-colors flex items-center justify-center",
-                                                    puzzleStage === st
-                                                        ? "bg-accent border-ink text-ink"
-                                                        : done
-                                                            ? "bg-ink border-ink text-on-ink"
-                                                            : open
-                                                                ? "bg-surface border-ink text-ink hover:bg-accent-soft"
-                                                                : "bg-surface-soft border-line text-ink-muted cursor-not-allowed"
-                                                )}
-                                            >
-                                                {open ? st : <Lock className="w-4 h-4" aria-hidden="true" />}
-                                            </button>
-                                            </li>
+                                                <li key={tier.name} data-puzzle-tier={tier.name}>
+                                                    <div className="flex items-baseline justify-between gap-2 text-[13px]">
+                                                        <span className="font-black text-ink">{tier.name}</span>
+                                                        <span className="text-ink-muted tabular-nums">{tier.first}–{tier.last} · {tierSolved} of {size} solved</span>
+                                                    </div>
+                                                    <div className="mt-1 h-1.5 bg-line rounded-full overflow-hidden" aria-hidden="true">
+                                                        <div className="h-full bg-ink rounded-full" style={{ width: `${(tierSolved / size) * 100}%` }} />
+                                                    </div>
+                                                </li>
                                             );
                                         })}
-                                    </ol>
-                                    </section>
-                                        );
-                                    })}
+                                    </ul>
                                 </div>
                                 );
                             })()}

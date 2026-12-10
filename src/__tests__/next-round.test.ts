@@ -45,3 +45,149 @@ test('Top bar: the phone Power meter sits in the top bar, not above the board', 
   assert.doesNotMatch(board, /Mobile-only Compact Power meter/);
   assert.match(board, /powerDimmed=\{isPaused \|\| isGameOver\}/);
 });
+
+class MemStorage {
+  private m = new Map<string, string>();
+  get length() { return this.m.size; }
+  clear() { this.m.clear(); }
+  getItem(k: string) { return this.m.has(k) ? this.m.get(k)! : null; }
+  key(i: number) { return [...this.m.keys()][i] ?? null; }
+  removeItem(k: string) { this.m.delete(k); }
+  setItem(k: string, v: string) { this.m.set(k, String(v)); }
+}
+const mem = () => new MemStorage() as unknown as Storage;
+
+test('Level picking: the game plays the first stage not cleared yet', async () => {
+  const P = await import('../levelPicker');
+  const eco = await import('../EconomyManager');
+  const st = mem();
+  assert.equal(P.pickNextCampaignStage(st), 1);
+  for (let s = 1; s <= 5; s++) eco.completeCampaignStage(s, 150, st);
+  assert.equal(P.pickNextCampaignStage(st), 6);
+  // An old build let you pick stage 3 to replay: the stored stage no longer decides
+  eco.setCampaignStage(3, st);
+  assert.equal(P.pickNextCampaignStage(st), 6);
+});
+
+test('Level picking: everything cleared, the game picks the fewest stars, after the last one played', async () => {
+  const P = await import('../levelPicker');
+  const eco = await import('../EconomyManager');
+  const { CAMPAIGN_STAGE_COUNT } = await import('../GameEngine');
+  const st = mem();
+  for (let s = 1; s <= CAMPAIGN_STAGE_COUNT; s++) { eco.completeCampaignStage(s, 0, st); eco.recordCampaignStars(s, 3, st); }
+  st.setItem('nx_campaign_stars_40', '1');
+  st.setItem('nx_campaign_stars_120', '1');
+  st.setItem('nx_campaign_stars_7', '2');
+  assert.equal(P.isCampaignAllCleared(st), true);
+  eco.setCampaignStage(50, st);
+  assert.equal(P.pickNextCampaignStage(st), 120, 'fewest stars (1), first after stage 50');
+  eco.setCampaignStage(120, st);
+  assert.equal(P.pickNextCampaignStage(st), 40, 'wraps round to the other 1-star stage');
+});
+
+test('Level picking: 3 losses in a row make an easier version; clearing resets it', async () => {
+  const P = await import('../levelPicker');
+  const eco = await import('../EconomyManager');
+  const E = await import('../GameEngine');
+  const st = mem();
+  for (let s = 1; s <= 11; s++) eco.completeCampaignStage(s, 0, st);
+  const stage = P.pickNextCampaignStage(st);
+  assert.equal(stage, 12);
+  eco.recordCampaignLoss(stage, st); eco.recordCampaignLoss(stage, st);
+  assert.equal(P.isEasierCampaignStage(stage, st), false, 'not after 2');
+  eco.recordCampaignLoss(stage, st);
+  assert.equal(P.isEasierCampaignStage(stage, st), true, 'after 3');
+  const normal = E.createCampaignStageConfig(stage, 8);
+  const easy = P.campaignConfigToPlay(stage, 8, st);
+  assert.equal(easy.easier, true);
+  assert.equal(normal.easier, undefined);
+  if (normal.moveLimit > 0) assert.equal(easy.moveLimit, Math.ceil(normal.moveLimit * 1.2), 'about 20% more moves');
+  assert.ok(E.countObstacles(easy.initialGrid) < E.countObstacles(normal.initialGrid), 'fewer obstacles');
+  assert.deepEqual(easy.starMoves, normal.starMoves, 'the star bar stays the same');
+  eco.completeCampaignStage(stage, 0, st);
+  assert.equal(eco.getCampaignLosses(stage, st), 0, 'clearing resets the losses');
+  assert.equal(P.isEasierCampaignStage(stage, st), false);
+});
+
+test('Level picking: every easier version is a fair, smaller version of its stage', async () => {
+  const E = await import('../GameEngine');
+  for (const size of [6, 8, 10]) {
+    for (let stage = 1; stage <= E.CAMPAIGN_STAGE_COUNT; stage++) {
+      const n = E.createCampaignStageConfig(stage, size);
+      const e = E.createCampaignStageConfig(stage, size, { easier: true });
+      assert.ok(E.countObstacles(e.initialGrid) <= E.countObstacles(n.initialGrid), `stage ${stage} ${size}: no more obstacles`);
+      assert.ok(E.countObstacles(e.initialGrid) >= 1, `stage ${stage} ${size}: at least one obstacle left`);
+      assert.ok(e.moveLimit >= n.moveLimit, `stage ${stage} ${size}: no fewer moves`);
+      if (e.goal.kind === 'obstacles') assert.equal(e.goal.target, E.countObstacles(e.initialGrid), 'the break goal matches the board');
+      else assert.deepEqual(e.goal, n.goal);
+    }
+  }
+});
+
+test('Level picking: a saved Campaign game resumes its own stage, old saves keep the stored stage', async () => {
+  const P = await import('../levelPicker');
+  const eco = await import('../EconomyManager');
+  const E = await import('../GameEngine');
+  const st = mem();
+  for (let s = 1; s <= 9; s++) eco.completeCampaignStage(s, 0, st);
+  const base = { gameMode: 'level', gridSize: 8, grid: E.createEmptyGrid(8), score: 10, blocksInTray: [null, null, null], comboCount: 0, turnsPlayed: 2, momentum: 0, pressure: 0, multiplier: { active: false, duration: 0 }, stats: { linesCleared: 0, blocksPlaced: 2, maxCombo: 0, megaClears: 0, isNewBest: false }, sessionTime: 30 };
+  E.saveIsolatedSession(st, { ...base, campaignStage: 4, campaignEasier: false });
+  assert.deepEqual(P.nextCampaignStageToPlay(8, st), { stage: 4, easier: false, resumed: true });
+  const loaded = E.loadIsolatedSession(st, 'level', 8);
+  assert.equal(loaded?.campaignStage, 4, 'the stage comes back with the board');
+  // A save from 1.2.0 has no stage: the stored stage (the one it was saved with) is used
+  st.setItem('nx_campaign_stage', '7');
+  st.setItem(E.getSessionStorageKey('level', 8), JSON.stringify({ ...base, schemaVersion: undefined }));
+  assert.deepEqual(P.nextCampaignStageToPlay(8, st), { stage: 7, easier: false, resumed: true });
+  assert.equal(E.loadIsolatedSession(st, 'level', 8)?.campaignStage, undefined);
+  // Nothing saved: the game's pick
+  assert.deepEqual(P.nextCampaignStageToPlay(8, st), { stage: 10, easier: false, resumed: false });
+});
+
+test('Level picking: Puzzle lab plays the first unsolved puzzle, and the hint after 2 fails is a real first move', async () => {
+  const P = await import('../levelPicker');
+  const eco = await import('../EconomyManager');
+  const E = await import('../GameEngine');
+  const st = mem();
+  assert.equal(P.pickNextPuzzle(st), 1);
+  for (let s = 1; s <= 4; s++) eco.completePuzzleStage(s, 0, st);
+  assert.equal(P.pickNextPuzzle(st), 5);
+  eco.recordPuzzleFail(5, st);
+  assert.equal(P.shouldShowPuzzleHint(5, st), false, 'not after 1 fail');
+  eco.recordPuzzleFail(5, st);
+  assert.equal(P.shouldShowPuzzleHint(5, st), true, 'after 2 fails');
+  eco.completePuzzleStage(5, 0, st);
+  assert.equal(eco.getPuzzleFails(5, st), 0, 'solving resets the fails');
+  // The hint is the first move of a real solution on every size
+  for (const size of [6, 8, 10]) {
+    for (let stage = 1; stage <= E.PUZZLE_COUNT; stage++) {
+      const def = E.createPuzzleDefinition(stage, size);
+      const mv = P.puzzleFirstMove(stage, size);
+      assert.ok(mv, `puzzle ${stage} ${size}: has a hint`);
+      assert.ok(E.canPlaceBlock(def.initialGrid, def.tray[mv!.piece], mv!.row, mv!.col), 'the hinted piece fits there');
+    }
+  }
+  // All solved: the next one in order
+  for (let s = 1; s <= E.PUZZLE_COUNT; s++) eco.completePuzzleStage(s, 0, st);
+  eco.setPuzzleStage(E.PUZZLE_COUNT, st);
+  assert.equal(P.pickNextPuzzle(st), 1);
+});
+
+test('Level picking: no stage or puzzle picker is left, the end screen offers Next stage and Try again', () => {
+  const map = read('game/CampaignMap.tsx');
+  assert.doesNotMatch(map, /onSelect/);
+  const tiles = map.slice(map.indexOf('<ol className="grid grid-cols-5'), map.indexOf('</ol>'));
+  assert.doesNotMatch(tiles, /<button/, 'stage tiles cannot be tapped');
+  const modes = read('GameModesSystem.tsx');
+  assert.doesNotMatch(modes, /setCampaignStage|setPuzzleStage/, 'the modes screen cannot change the stage');
+  assert.doesNotMatch(modes, /aria-label=\{`Puzzle \$\{st\}/, 'no puzzle buttons');
+  assert.match(modes, /data-puzzle-progress/);
+  const over = read('game/GameOverlays.tsx');
+  assert.doesNotMatch(over, /replayed from the map|replayed from the Puzzle lab screen/);
+  assert.match(over, /Next stage\n/);
+  assert.match(over, /'Try again'/);
+  const board = read('GameBoard.tsx');
+  assert.match(board, /setCampaignStage\(pickNextCampaignStage\(\)\)/, 'Next stage is the game pick');
+  assert.match(board, /setPuzzleStage\(pickNextPuzzle\(\)\)/);
+  assert.match(board, /settleLevelAttempt\(\);\n\s*if \(gameMode === 'level'/, 'Try again counts the loss first');
+});

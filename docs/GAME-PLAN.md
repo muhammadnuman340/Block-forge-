@@ -472,6 +472,17 @@ Choices: Plan A (the game picks the levels), Crate + Bomb + Vine, Campaign 400 s
   Campaign game). Checked at 360 × 640 and 390 × 844, day and night, left-handed, with axe (no
   violations on Classic, Campaign, Puzzle lab, Blitz and Zen).
 
+- **Step 2, the game picks the levels (Plan A).** `src/levelPicker.ts` chooses: the first stage or
+  puzzle not cleared; the easier version of a stage after 3 losses in a row (about 20% more moves,
+  about a third fewer obstacles, the same star bar); the Puzzle lab hint after 2 failed tries (the
+  first move of a solution found by `solvePuzzleDefinition`); the fewest-stars stages once all 200
+  are cleared. The Campaign map and the Puzzle lab screen are progress views with nothing to pick.
+  The end screen offers Next stage / Next puzzle and Try again. Saved Campaign games now store their
+  stage, so a resumed game always matches its board; saves from 1.2.0 still load. Progress keys are
+  unchanged; new keys `nx_campaign_losses_N` and `nx_puzzle_fails_N`. Tests: 10 in
+  `next-round.test.ts` (picking, easier versions on all 200 stages and 3 sizes, hints on all 30
+  puzzles and 3 sizes, saved games).
+
 ### Later
 
 - Daily streak and calendar polish, adventure map, share-your-score card (1200×630, NumanX style).

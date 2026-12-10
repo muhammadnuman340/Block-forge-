@@ -45,16 +45,19 @@ const Stars = ({ n, className = 'w-3 h-3' }: { n: number; className?: string }) 
 );
 
 /**
- * Campaign map: 200 stages in 20 worlds of 10, the 10th a boss. A stage is playable when it's
- * cleared or it's the first uncleared stage. Shows each stage's goal, best stars, and its board.
+ * Campaign map, a progress view: worlds of 10 stages (the 10th a boss), stars, and where you are.
+ * The game picks the stage (src/levelPicker.ts), so nothing here starts a stage; the arrows only
+ * page through the worlds. The card on top shows the stage the game plays next.
  */
 export const CampaignMap = ({
-  selected,
-  onSelect,
+  next,
+  easier = false,
   gridSize = 8,
 }: {
-  selected: number;
-  onSelect: (stage: number) => void;
+  /** The stage the game plays next. */
+  next: number;
+  /** The next stage will be its easier version (after 3 losses in a row). */
+  easier?: boolean;
   gridSize?: number;
 }) => {
   const [tick, setTick] = React.useState(0);
@@ -66,22 +69,22 @@ export const CampaignMap = ({
   const completed = React.useMemo(
     () => Array.from({ length: CAMPAIGN_STAGE_COUNT }, (_, i) => isCampaignStageCompleted(i + 1)),
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [selected, tick]
+    [next, tick]
   );
   const stars = React.useMemo(
     () => Array.from({ length: CAMPAIGN_STAGE_COUNT }, (_, i) => getCampaignStars(i + 1)),
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [selected, tick]
+    [next, tick]
   );
   const firstOpen = Math.min(CAMPAIGN_STAGE_COUNT, (completed.findIndex(c => !c) + 1) || CAMPAIGN_STAGE_COUNT);
   const doneCount = completed.filter(Boolean).length;
   const starTotal = stars.reduce((a, b) => a + b, 0);
-  const [world, setWorld] = React.useState(() => Math.ceil(selected / CAMPAIGN_WORLD_SIZE));
-  React.useEffect(() => setWorld(Math.ceil(selected / CAMPAIGN_WORLD_SIZE)), [selected]);
+  const [world, setWorld] = React.useState(() => Math.ceil(next / CAMPAIGN_WORLD_SIZE));
+  React.useEffect(() => setWorld(Math.ceil(next / CAMPAIGN_WORLD_SIZE)), [next]);
   const start = (world - 1) * CAMPAIGN_WORLD_SIZE + 1;
   const worldStars = stars.slice(start - 1, start - 1 + CAMPAIGN_WORLD_SIZE).reduce((a, b) => a + b, 0);
   const worldLocked = start > firstOpen;
-  const cfg = createCampaignStageConfig(selected, gridSize);
+  const cfg = createCampaignStageConfig(next, gridSize, { easier });
 
   return (
     <div className="bg-surface border border-line rounded-card p-3.5" data-campaign-map>
@@ -92,25 +95,27 @@ export const CampaignMap = ({
         </span>
       </div>
 
-      {/* Selected stage: what to do, and how the board starts */}
-      <div className="flex gap-3 items-start mb-3">
+      {/* The stage the game plays next: what to do, and how the board starts */}
+      <div className="flex gap-3 items-start mb-3" data-campaign-next>
         <StagePreview grid={cfg.initialGrid} />
         <div className="min-w-0 flex-1">
-          <h4 className="font-display text-[17px] font-bold text-ink leading-tight flex items-center gap-1.5">
-            Stage {selected}
+          <h4 className="font-display text-[17px] font-bold text-ink leading-tight flex flex-wrap items-center gap-1.5">
+            Next: stage {next}
             {cfg.isBoss && <span className="px-1.5 rounded-full bg-coral-soft text-coral-ink text-[12px] font-bold inline-flex items-center gap-0.5"><Crown className="w-3 h-3" aria-hidden="true" />Boss</span>}
+            {easier && <span className="px-1.5 rounded-full bg-mint-soft text-mint-ink text-[13px] font-bold" data-campaign-easier>Easier version</span>}
           </h4>
           <p className="text-[14px] text-ink font-semibold leading-snug mt-0.5" data-campaign-goal>{describeCampaignGoal(cfg)}.</p>
           <p className="text-[13px] text-ink-muted leading-snug mt-0.5">
             3★ in {cfg.starMoves[0]} moves, 2★ in {cfg.starMoves[1]}.{' '}
-            {completed[selected - 1]
-              ? <>Best <Stars n={stars[selected - 1]} /></>
+            {completed[next - 1]
+              ? <>Best <Stars n={stars[next - 1]} /></>
               : <>First clear: <span className="font-semibold text-ink tabular-nums">{cfg.rewardCoins}</span> coins.</>}
           </p>
+          {easier && <p className="text-[13px] text-ink-muted leading-snug mt-0.5">After 3 tries: more moves and fewer obstacles.</p>}
         </div>
       </div>
 
-      {/* World switcher */}
+      {/* World pager: looks only, it does not change the stage */}
       <div className="flex items-center justify-between gap-2 mb-2">
         <button
           type="button"
@@ -139,32 +144,28 @@ export const CampaignMap = ({
       <ol className="grid grid-cols-5 gap-2" aria-label={`World ${world}, stages ${start} to ${start + CAMPAIGN_WORLD_SIZE - 1}`}>
         {Array.from({ length: CAMPAIGN_WORLD_SIZE }, (_, i) => start + i).map(stage => {
           const done = completed[stage - 1];
-          const playable = done || stage === firstOpen;
-          const isSelected = stage === selected;
+          const open = done || stage === firstOpen;
+          const isNext = stage === next;
           const st = createCampaignStageConfig(stage, gridSize);
           return (
-            <li key={stage}>
-              <button
-                type="button"
-                disabled={!playable}
-                aria-pressed={isSelected}
-                aria-label={`Stage ${stage}${st.isBoss ? ', boss' : ''}, ${describeCampaignGoal(st)}${done ? `, cleared, ${stars[stage - 1]} stars` : playable ? ', next' : ', locked'}`}
-                onClick={() => onSelect(stage)}
-                className={[
-                  'relative w-full min-h-[58px] rounded-btn border flex flex-col items-center justify-center gap-0.5 font-display font-extrabold text-base tabular-nums transition-colors',
-                  isSelected ? 'bg-accent border-ink border-2 text-ink'
-                    : done ? 'bg-ink border-ink text-on-ink hover:bg-ink/85'
-                    : playable ? 'bg-surface border-ink border-2 text-ink hover:bg-accent-soft nx-stage-next'
-                    : 'bg-surface-soft border-line text-ink-muted cursor-not-allowed',
-                ].join(' ')}
-              >
-                {st.isBoss && playable && <Crown className="absolute -top-1.5 -right-1 w-3.5 h-3.5 text-coral-ink fill-coral-soft" aria-hidden="true" />}
-                {!playable ? <Lock className="w-4 h-4" aria-hidden="true" /> : <span className="leading-none">{stage}</span>}
-                {playable && (done
-                  ? <Stars n={stars[stage - 1]} className="w-2.5 h-2.5" />
-                  : <span className="text-[10px] font-bold font-sans leading-none">{GOAL_TAG[st.goal.kind]}</span>)}
-                {done && !isSelected && stars[stage - 1] === 0 && <Check className="w-3.5 h-3.5 -mt-0.5" aria-hidden="true" />}
-              </button>
+            <li
+              key={stage}
+              data-campaign-stage={stage}
+              aria-label={`Stage ${stage}${st.isBoss ? ', boss' : ''}, ${describeCampaignGoal(st)}${isNext ? ', next' : ''}${done ? `, cleared, ${stars[stage - 1]} stars` : open ? '' : ', locked'}`}
+              className={[
+                'relative w-full min-h-[58px] rounded-btn border flex flex-col items-center justify-center gap-0.5 font-display font-extrabold text-base tabular-nums',
+                isNext ? 'bg-accent border-ink border-2 text-ink nx-stage-next'
+                  : done ? 'bg-ink border-ink text-on-ink'
+                  : open ? 'bg-surface border-ink border-2 text-ink'
+                  : 'bg-surface-soft border-line text-ink-muted',
+              ].join(' ')}
+            >
+              {st.isBoss && open && <Crown className="absolute -top-1.5 -right-1 w-3.5 h-3.5 text-coral-ink fill-coral-soft" aria-hidden="true" />}
+              {!open ? <Lock className="w-4 h-4" aria-hidden="true" /> : <span className="leading-none" aria-hidden="true">{stage}</span>}
+              {open && (done
+                ? <Stars n={stars[stage - 1]} className="w-2.5 h-2.5" />
+                : <span className="text-[10px] font-bold font-sans leading-none" aria-hidden="true">{GOAL_TAG[st.goal.kind]}</span>)}
+              {done && !isNext && stars[stage - 1] === 0 && <Check className="w-3.5 h-3.5 -mt-0.5" aria-hidden="true" />}
             </li>
           );
         })}

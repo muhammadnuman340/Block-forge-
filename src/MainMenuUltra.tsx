@@ -10,6 +10,7 @@ import {
   ChevronRight, Sparkles, Hexagon, Shield, Dna, Palette, Star
 } from 'lucide-react';
 import { audio } from './AudioEngine';
+import { nextCampaignStageToPlay, isCampaignAllCleared } from './levelPicker';
 import { getPlayerName } from './playerName';
 const FeatureModal = React.lazy(() => import('./FeatureModals'));
 import {
@@ -23,13 +24,12 @@ import {
   migrateEconomyStorage,
   subscribeToEconomyUpdates,
   getDailyStreakState,
-  getCampaignStage,
   getCampaignStarTotal,
   isCampaignStageCompleted,
 } from './EconomyManager';
 import { ALL_THEMES } from './ThemesSystem';
 import { isWeeklyStockNew } from './storeCatalog';
-import { peekIsolatedSession, createCampaignStageConfig, describeCampaignGoal, CAMPAIGN_STAGE_COUNT } from './GameEngine';
+import { peekIsolatedSession, createCampaignStageConfig, describeCampaignGoal } from './GameEngine';
 
 import { clsx, type ClassValue } from 'clsx';
 import { twMerge } from './ui/cn';
@@ -457,16 +457,18 @@ export default function MainMenuUltra({ onOpenSettings, onPlayGame }: MainMenuPr
 
                {/* Continue the campaign: the next stage, its goal, and how far the world is */}
                {(() => {
-                  const stage = getCampaignStage();
-                  const cfg = createCampaignStageConfig(stage, selectedGridSize);
-                  const allDone = stage === CAMPAIGN_STAGE_COUNT && isCampaignStageCompleted(stage);
+                  // The game picks the stage (src/levelPicker.ts); a saved game resumes its own stage
+                  const next = nextCampaignStageToPlay(selectedGridSize);
+                  const stage = next.stage;
+                  const cfg = createCampaignStageConfig(stage, selectedGridSize, { easier: next.easier });
+                  const allDone = isCampaignAllCleared();
                   const worldDone = Array.from({ length: 10 }, (_, i) => (cfg.world - 1) * 10 + i + 1).filter(s => isCampaignStageCompleted(s)).length;
                   return (
                      <button
                         type="button"
                         data-home-campaign
                         onClick={() => { audio.playTap(); onPlayGame(selectedGridSize, 'level'); }}
-                        aria-label={`Continue campaign: stage ${stage}, ${describeCampaignGoal(cfg)}`}
+                        aria-label={`${next.resumed ? 'Resume' : 'Play'} campaign: stage ${stage}, ${describeCampaignGoal(cfg)}${next.easier ? ', easier version' : ''}`}
                         className="nx-raise mt-3 w-full bg-surface rounded-card p-3.5 flex items-center gap-3 cursor-pointer text-left"
                      >
                         <div className="w-11 h-11 rounded-btn bg-ink text-on-ink flex flex-col items-center justify-center shrink-0 font-display font-extrabold leading-none">
@@ -475,10 +477,10 @@ export default function MainMenuUltra({ onOpenSettings, onPlayGame }: MainMenuPr
                         </div>
                         <div className="min-w-0 flex-1">
                            <p className="text-[13px] text-ink-muted leading-tight flex items-center gap-1.5">
-                              <span className="truncate">Campaign · {cfg.worldName}{cfg.isBoss ? ' boss' : ''}</span>
+                              <span className="truncate">Campaign · {cfg.worldName}{cfg.isBoss ? ' boss' : ''}{next.easier ? ' · easier version' : ''}</span>
                               <span className="inline-flex items-center gap-0.5 text-ink font-semibold tabular-nums shrink-0"><Star className="w-3 h-3 fill-accent" aria-hidden="true" />{getCampaignStarTotal()}</span>
                            </p>
-                           <p className="font-display text-[16px] font-bold text-ink leading-snug">{allDone ? 'Every stage cleared. Go for 3 stars.' : describeCampaignGoal(cfg)}</p>
+                           <p className="font-display text-[16px] font-bold text-ink leading-snug">{allDone && !next.resumed ? `Every stage cleared. Go for 3 stars: ${describeCampaignGoal(cfg).toLowerCase()}` : describeCampaignGoal(cfg)}</p>
                            <div className="mt-1.5 flex gap-[3px]" aria-hidden="true">
                               {Array.from({ length: 10 }, (_, i) => (
                                  <span key={i} className={cn('h-1.5 flex-1 rounded-full', i < worldDone ? 'bg-ink' : i === cfg.worldStage - 1 ? 'bg-accent' : 'bg-line')} />

@@ -27,7 +27,7 @@ import {
   getPowerUpCount, consumePowerUp, spendTickets,
   getEquippedLoadout, getSelectedDnaMutation, DNA_MUTATIONS,
   getCampaignStage, setCampaignStage, completeCampaignStage, recordCampaignStars, CAMPAIGN_LAST_STAGE,
-  getPuzzleStage, setPuzzleStage, completePuzzleStage, markDailyTryStarted,
+  getPuzzleStage, setPuzzleStage, completePuzzleStage, markDailyTryStarted, recordCampaignLoss, recordPuzzleFail,
   getEventTokens, setEventTokens, addEventTokens, MAX_EVENT_TOKENS_PER_MATCH, subscribeToEconomyUpdates
 } from './EconomyManager';
 import { POWER_UPS } from './PowerUpsSystem';
@@ -53,6 +53,7 @@ import {
 import { GameOverModal, PauseOverlayModal } from './game/GameOverlays';
 import { LeftStatusPanel, RightToolsPanel } from './game/GameSidePanels';
 import { TopHud } from './game/TopHud';
+import { pickNextCampaignStage, pickNextPuzzle, campaignConfigToPlay, nextCampaignStageToPlay, shouldShowPuzzleHint, puzzleFirstMove } from './levelPicker';
 import { NX_EASE } from './designTokens';
 
 function cn(...inputs: ClassValue[]) {
@@ -141,7 +142,10 @@ export default function GameBoard({ onGoBack, onOpenSettings, gridSize = 8, game
     const [freezeTimeRemaining, setFreezeTimeRemaining] = useState<number>(0);
 
     // Phase 2 Mode States
-    const [campaignConfig, setCampaignConfig] = useState(() => createCampaignStageConfig(getCampaignStage(), gridSize));
+    const [campaignConfig, setCampaignConfig] = useState(() => {
+        const next = nextCampaignStageToPlay(gridSize);
+        return createCampaignStageConfig(next.stage, gridSize, { easier: next.easier });
+    });
     const [campaignWon, setCampaignWon] = useState(false);
     /** Stars earned on a campaign win (0 while playing), and whether the stage ran out of moves. */
     const [campaignResult, setCampaignResult] = useState<{ stars: number; outOfMoves: boolean }>({ stars: 0, outOfMoves: false });
@@ -184,6 +188,24 @@ export default function GameBoard({ onGoBack, onOpenSettings, gridSize = 8, game
         () => getBoardTelemetry(grid, blocksInTray),
         [grid, blocksInTray]
     );
+
+    // Puzzle lab: after 2 failed tries, show where the first piece of a real solution goes,
+    // until that first piece is placed
+    const puzzleHint = React.useMemo<TacticalMoveHint | null>(() => {
+        if (gameMode !== 'puzzle' || puzzleStatus !== 'in_progress' || turnsPlayed > 0) return null;
+        if (!shouldShowPuzzleHint(puzzleDef.stage)) return null;
+        const move = puzzleFirstMove(puzzleDef.stage, gridSize);
+        const piece = move ? puzzleDef.tray[move.piece] : null;
+        if (!move || !piece) return null;
+        const cells: { r: number; c: number }[] = [];
+        piece.grid.forEach((row, dr) => row.forEach((v, dc) => { if (v) cells.push({ r: move.row + dr, c: move.col + dc }); }));
+        return { trayIndex: move.piece, row: move.row, col: move.col, linesCleared: 0, cells, scoreWeight: 0 };
+    }, [gameMode, puzzleStatus, turnsPlayed, puzzleDef, gridSize]);
+    const shownHint = tacticalHint ?? puzzleHint;
+    useEffect(() => {
+        if (puzzleHint) setSrAnnouncement(`Hint: piece ${puzzleHint.trayIndex + 1} goes on the marked squares, starting at row ${puzzleHint.row + 1}, column ${puzzleHint.col + 1}.`);
+        // eslint-disable-next-line react-hooks/exhaustive-deps
+    }, [puzzleHint]);
 
     const clearTacticalHint = () => {
         if (tacticalHintTimeoutRef.current !== null) {
@@ -325,6 +347,22 @@ export default function GameBoard({ onGoBack, onOpenSettings, gridSize = 8, game
         gameplayTimeoutsRef.current.add(id);
         return id;
     };
+
+    /**
+     * Counts a lost stage or a failed puzzle once, when the player leaves the end screen without
+     * winning (a Continue is not a loss). 3 losses in a row make the easier version; 2 failed
+     * puzzle tries show the hint. Clearing the stage or solving the puzzle resets the count.
+     */
+    const attemptSettledRef = useRef(false);
+    const settleLevelAttempt = () => {
+        if (!isGameOver || attemptSettledRef.current) return;
+        attemptSettledRef.current = true;
+        if ((gameMode === 'level' || gameMode === 'campaign') && !campaignWon) recordCampaignLoss(campaignConfig.stage);
+        if (gameMode === 'puzzle' && puzzleStatus !== 'solved') recordPuzzleFail(puzzleDef.stage);
+    };
+    useEffect(() => {
+        if (!isGameOver) attemptSettledRef.current = false;
+    }, [isGameOver]);
 
     /**
      * Campaign check after any move. `movesUsed` counts placed pieces, this one included
@@ -700,7 +738,8 @@ export default function GameBoard({ onGoBack, onOpenSettings, gridSize = 8, game
         } else if (gameMode === 'puzzle') {
              setUsePRNG(false);
              clearIsolatedSession(localStorage, gameMode, gridSize);
-             const pDef = createPuzzleDefinition(getPuzzleStage(), gridSize);
+             // The game picks the puzzle (no picker): the first unsolved one
+             const pDef = createPuzzleDefinition(setPuzzleStage(pickNextPuzzle()), gridSize);
              setPuzzleDef(pDef);
              setGrid(pDef.initialGrid.map(r => [...r]));
              setBlocksInTray(pDef.tray.map(b => ({ ...b, grid: b.grid.map(r => [...r]) })));
@@ -728,7 +767,9 @@ export default function GameBoard({ onGoBack, onOpenSettings, gridSize = 8, game
                  setStats(restored.stats);
                  setSessionTime(restored.sessionTime);
                  if (gameMode === 'level' || gameMode === 'campaign') {
-                     setCampaignConfig(createCampaignStageConfig(getCampaignStage(), gridSize));
+                     // A saved game resumes the stage it belongs to (older saves carry none)
+                     const stage = setCampaignStage(restored.campaignStage ?? getCampaignStage());
+                     setCampaignConfig(createCampaignStageConfig(stage, gridSize, { easier: restored.campaignEasier === true }));
                  }
                  if (gameMode === 'event') {
                      const step = typeof restored.neonStep === 'number' ? restored.neonStep : 0;
@@ -738,7 +779,8 @@ export default function GameBoard({ onGoBack, onOpenSettings, gridSize = 8, game
              } else {
                  let freshGrid = createEmptyGrid(gridSize);
                  if (gameMode === 'level' || gameMode === 'campaign') {
-                     const cfg = createCampaignStageConfig(getCampaignStage(), gridSize);
+                     // The game picks the stage (no picker): the first one not cleared yet
+                     const cfg = campaignConfigToPlay(setCampaignStage(pickNextCampaignStage()), gridSize);
                      setCampaignConfig(cfg);
                      freshGrid = cfg.initialGrid.map(r => [...r]);
                  }
@@ -1777,6 +1819,7 @@ export default function GameBoard({ onGoBack, onOpenSettings, gridSize = 8, game
                 stats,
                 sessionTime,
                 neonStep: gameMode === 'event' ? neonStep : undefined,
+                ...(gameMode === 'level' || gameMode === 'campaign' ? { campaignStage: campaignConfig.stage, campaignEasier: campaignConfig.easier === true } : {}),
             });
             
             setShowSaveIndicator(true);
@@ -1785,7 +1828,7 @@ export default function GameBoard({ onGoBack, onOpenSettings, gridSize = 8, game
         } else if (isGameOver) {
             clearIsolatedSession(localStorage, gameMode, gridSize);
         }
-    }, [grid, score, blocksInTray, comboCount, turnsPlayed, momentum, pressure, multiplier, stats, sessionTime, isGameOver, gridSize, gameMode, clearingLines, neonStep]);
+    }, [grid, score, blocksInTray, comboCount, turnsPlayed, momentum, pressure, multiplier, stats, sessionTime, isGameOver, gridSize, gameMode, clearingLines, neonStep, campaignConfig]);
 
     // Handle Restart Intent
     const handleRestartIntent = () => {
@@ -1814,6 +1857,7 @@ export default function GameBoard({ onGoBack, onOpenSettings, gridSize = 8, game
                 stats,
                 sessionTime,
                 neonStep: gameMode === 'event' ? neonStep : undefined,
+                ...(gameMode === 'level' || gameMode === 'campaign' ? { campaignStage: campaignConfig.stage, campaignEasier: campaignConfig.easier === true } : {}),
             });
         }
         onGoBack();
@@ -1951,7 +1995,8 @@ export default function GameBoard({ onGoBack, onOpenSettings, gridSize = 8, game
             setBlocksInTray(pDef.tray.map(b => ({ ...b, grid: b.grid.map(r => [...r]) })));
             setPuzzleMovesLeft(pDef.moveLimit);
         } else if (gameMode === 'level' || gameMode === 'campaign') {
-            const cfg = createCampaignStageConfig(getCampaignStage(), gridSize);
+            // Try again keeps the stage; Next stage set the game's pick before this runs
+            const cfg = campaignConfigToPlay(getCampaignStage(), gridSize);
             setCampaignConfig(cfg);
             const initGrid = cfg.initialGrid.map(r => [...r]);
             setGrid(initGrid);
@@ -2419,9 +2464,9 @@ export default function GameBoard({ onGoBack, onOpenSettings, gridSize = 8, game
             activeTargetPowerUp === 'grid_bomb' ? true : false;
         const isKbCursorCell = kbCursor?.row === r && kbCursor?.col === c && (Boolean(draggingBlock) || Boolean(activeTargetPowerUp));
         const isHintCell = Boolean(
-            allowGhostPreview &&
             !draggingBlock &&
-            tacticalHint?.cells.some(hc => hc.r === r && hc.c === c)
+            ((allowGhostPreview && tacticalHint?.cells.some(hc => hc.r === r && hc.c === c)) ||
+             puzzleHint?.cells.some(hc => hc.r === r && hc.c === c))
         );
 
         const cellTypeLabel =
@@ -3077,13 +3122,14 @@ export default function GameBoard({ onGoBack, onOpenSettings, gridSize = 8, game
                                       </div>
                                   );
                               }
-                              if (tacticalHint) {
+                              if (shownHint) {
                                   return (
-                                      <div className="flex items-center gap-1.5 text-ink tabular-nums font-bold text-[13px]">
+                                      <div className="flex items-center gap-1.5 text-ink tabular-nums font-bold text-[13px]" data-hint-line>
                                           <Lightbulb className="w-3.5 h-3.5 text-ink" />
                                           <span>
-                                              Hint: piece {tacticalHint.trayIndex + 1}
-                                              {tacticalHint.linesCleared > 0 ? ` (clears ${tacticalHint.linesCleared} ${tacticalHint.linesCleared > 1 ? 'lines' : 'line'})` : ''}
+                                              {shownHint === puzzleHint
+                                                  ? `Hint: piece ${shownHint.trayIndex + 1} goes on the marked squares`
+                                                  : <>Hint: piece {shownHint.trayIndex + 1}{shownHint.linesCleared > 0 ? ` (clears ${shownHint.linesCleared} ${shownHint.linesCleared > 1 ? 'lines' : 'line'})` : ''}</>}
                                           </span>
                                       </div>
                                   );
@@ -3100,7 +3146,9 @@ export default function GameBoard({ onGoBack, onOpenSettings, gridSize = 8, game
                               );
                           })()}
                           <div className={cn(
-                              "flex items-center gap-1.5 px-2 py-0.5 rounded-nx-sm border text-[13px] tabular-nums font-bold tabular-nums",
+                              "flex items-center gap-1.5 px-2 py-0.5 rounded-nx-sm border text-[13px] tabular-nums font-bold whitespace-nowrap",
+                              // The Puzzle lab hint needs the whole line on narrow phones
+                              puzzleHint && shownHint === puzzleHint && "hidden",
                               boardTelemetry.occupancyPct >= 85
                                   ? "bg-danger/10 border-line text-danger"
                                   : boardTelemetry.occupancyPct >= 68
@@ -3117,7 +3165,7 @@ export default function GameBoard({ onGoBack, onOpenSettings, gridSize = 8, game
                     if (!block) return <div key={idx} className="w-20 h-20 sm:w-24 sm:h-24" />;
 
                     const isPlayable = boardTelemetry.playableTrayIndices[idx] !== false;
-                    const isHintedPiece = tacticalHint?.trayIndex === idx;
+                    const isHintedPiece = shownHint?.trayIndex === idx;
 
                     return (
                         <div key={idx} className={cn(
@@ -3364,20 +3412,25 @@ export default function GameBoard({ onGoBack, onOpenSettings, gridSize = 8, game
                 eventTokens={matchEventTokens}
                 onRevive={handleRevive}
                 onNextCampaignStage={() => {
-                    setCampaignStage(Math.min(CAMPAIGN_LAST_STAGE, campaignConfig.stage + 1));
+                    // The game picks: the next stage not cleared, or the one with the fewest stars
+                    setCampaignStage(pickNextCampaignStage());
                     handleRetry();
                 }}
                 onNextPuzzleStage={() => {
-                    setPuzzleStage(Math.min(PUZZLE_COUNT, puzzleDef.stage + 1));
+                    setPuzzleStage(pickNextPuzzle());
                     handleRetry();
                 }}
                 onRetry={() => {
-                    // "Play again" replays the same stage or puzzle, even after it was cleared
+                    // "Try again" replays the same stage or puzzle, even after it was cleared
+                    settleLevelAttempt();
                     if (gameMode === 'level' || gameMode === 'campaign') setCampaignStage(campaignConfig.stage);
                     if (gameMode === 'puzzle') setPuzzleStage(puzzleDef.stage);
                     handleRetry();
                 }}
-                onGoBack={onGoBack}
+                onGoBack={() => {
+                    settleLevelAttempt();
+                    onGoBack();
+                }}
             />
 
             <HowToPlayModal isOpen={showHowTo} onClose={closeHowTo} />

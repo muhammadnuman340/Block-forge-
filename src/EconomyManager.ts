@@ -814,6 +814,9 @@ export function completeCampaignStage(
         safeRemoveItem(storage, `nx_campaign_completed_${cleanStage}`);
       }
     }
+    // Cleared: the losses in a row start again from 0 (no easier version next time).
+    // Removed after the coin write so a failed write rolls back in the same order as before.
+    safeRemoveItem(storage, `nx_campaign_losses_${cleanStage}`);
     emitEconomyUpdate();
   }
 
@@ -854,6 +857,56 @@ export function getCampaignStarTotal(
   let sum = 0;
   for (let s = from; s <= to; s++) sum += getCampaignStars(s, storage);
   return sum;
+}
+
+/** Losses in a row on a stage (reset when it is cleared). After 3 the game builds an easier version. */
+export function getCampaignLosses(
+  stage: number,
+  storage: Storage | null = hasLocalStorage() ? localStorage : null
+): number {
+  if (!storage || !Number.isFinite(stage)) return 0;
+  return parseNonNegativeInt(safeGetItem(storage, `nx_campaign_losses_${Math.floor(stage)}`), 0, 999);
+}
+
+export function recordCampaignLoss(
+  stage: number,
+  storage: Storage | null = hasLocalStorage() ? localStorage : null
+): number {
+  const next = Math.min(999, getCampaignLosses(stage, storage) + 1);
+  if (storage && Number.isFinite(stage)) safeSetItem(storage, `nx_campaign_losses_${Math.floor(stage)}`, String(next));
+  return next;
+}
+
+export function clearCampaignLosses(
+  stage: number,
+  storage: Storage | null = hasLocalStorage() ? localStorage : null
+): void {
+  if (storage && Number.isFinite(stage)) safeRemoveItem(storage, `nx_campaign_losses_${Math.floor(stage)}`);
+}
+
+/** Failed tries on a puzzle (reset when it is solved). After 2 the game shows where the first piece goes. */
+export function getPuzzleFails(
+  stage: number,
+  storage: Storage | null = hasLocalStorage() ? localStorage : null
+): number {
+  if (!storage || !Number.isFinite(stage)) return 0;
+  return parseNonNegativeInt(safeGetItem(storage, `nx_puzzle_fails_${Math.floor(stage)}`), 0, 999);
+}
+
+export function recordPuzzleFail(
+  stage: number,
+  storage: Storage | null = hasLocalStorage() ? localStorage : null
+): number {
+  const next = Math.min(999, getPuzzleFails(stage, storage) + 1);
+  if (storage && Number.isFinite(stage)) safeSetItem(storage, `nx_puzzle_fails_${Math.floor(stage)}`, String(next));
+  return next;
+}
+
+export function clearPuzzleFails(
+  stage: number,
+  storage: Storage | null = hasLocalStorage() ? localStorage : null
+): void {
+  if (storage && Number.isFinite(stage)) safeRemoveItem(storage, `nx_puzzle_fails_${Math.floor(stage)}`);
 }
 
 export function getPuzzleStage(
@@ -909,6 +962,8 @@ export function completePuzzleStage(
         safeRemoveItem(storage, `nx_puzzle_solved_${cleanStage}`);
       }
     }
+    // Solved: failed tries start again from 0 (no hint next time)
+    safeRemoveItem(storage, `nx_puzzle_fails_${cleanStage}`);
     emitEconomyUpdate();
   }
 

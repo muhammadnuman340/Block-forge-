@@ -275,7 +275,7 @@ export const TopHud = ({ gameMode, gridSize, onOpenSettings, activeTargetPowerUp
                     </HudLine>
                     <HudBar label="Goal progress" pct={(campaignStatus.current / Math.max(1, campaignStatus.target)) * 100} />
                     <div className="flex items-center w-full gap-3 min-w-0">
-                        <span className="text-[13px] font-semibold text-ink-muted truncate min-w-0 shrink-0 max-w-[50%]">Stage {campaignConfig.stage} · {campaignConfig.isBoss ? 'Boss' : campaignConfig.worldName}</span>
+                        <span className="text-[13px] font-semibold text-ink-muted truncate min-w-0 shrink-0 max-w-[50%]">Stage {campaignConfig.stage} · {campaignConfig.easier ? 'Easier version' : campaignConfig.isBoss ? 'Boss' : campaignConfig.worldName}</span>
                         <div className="flex-1 min-w-0">{power}</div>
                     </div>
                 </div>

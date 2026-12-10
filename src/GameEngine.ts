@@ -888,7 +888,13 @@ export interface CampaignStageConfig {
   stoneCount: number;
   rewardCoins: number;
   initialGrid: number[][];
+  /** Rebuilt a little easier after 3 losses: about 20% more moves and fewer obstacles. */
+  easier?: boolean;
 }
+
+/** How much easier the "Easier version" of a stage is (after 3 losses in a row). */
+export const EASIER_MOVE_FACTOR = 1.2;
+export const EASIER_OBSTACLE_FACTOR = 0.67;
 
 // Order of goals inside a world: [kind, has move limit]
 const WORLD_PLAN: [CampaignGoalKind, boolean][] = [
@@ -932,7 +938,7 @@ function layoutCells(layout: CampaignLayout, size: number, rand: () => number): 
   return [...shuffled(first), ...shuffled(all.filter(x => !firstKeys.has(key(x))))];
 }
 
-export function createCampaignStageConfig(stage: number, gridSize: number = 8): CampaignStageConfig {
+export function createCampaignStageConfig(stage: number, gridSize: number = 8, opts: { easier?: boolean } = {}): CampaignStageConfig {
   const n = Number.isFinite(stage) ? Math.max(1, Math.min(CAMPAIGN_STAGE_COUNT, Math.floor(stage))) : 1;
   const size = gridSize === 6 || gridSize === 8 || gridSize === 10 ? gridSize : 8;
   const world = Math.ceil(n / CAMPAIGN_WORLD_SIZE);
@@ -946,8 +952,11 @@ export function createCampaignStageConfig(stage: number, gridSize: number = 8): 
   // Obstacles: a few early on, up to 12% of the board (15% for bosses, fewer on combo stages)
   const maxShare = isBoss ? 0.15 : 0.12;
   const obstacleShare = 0.03 + t * (maxShare - 0.03) + (kind === 'obstacles' ? 0.02 : kind === 'combo' ? -0.03 : 0);
-  const obstacles = Math.max(2, Math.min(Math.floor(area * maxShare), Math.round(area * obstacleShare)));
+  const normalObstacles = Math.max(2, Math.min(Math.floor(area * maxShare), Math.round(area * obstacleShare)));
   const iceShare = 0.25 + t * 0.3; // more ice (two clears) later on
+  const easier = opts.easier === true;
+  // Easier version: about a third fewer obstacles (at least 1 is left)
+  const obstacles = easier ? Math.max(1, Math.round(normalObstacles * EASIER_OBSTACLE_FACTOR)) : normalObstacles;
   const iceCount = Math.round(obstacles * iceShare);
   const stoneCount = obstacles - iceCount;
 
@@ -962,8 +971,12 @@ export function createCampaignStageConfig(stage: number, gridSize: number = 8): 
   }
   const goal: CampaignGoal = { kind, target };
 
-  const expected = estimateCampaignMoves(goal, size, iceCount);
-  const moveLimit = limited || isBoss ? Math.ceil(expected * (1.8 - t * 0.3)) : 0;
+  // Moves and stars come from the normal stage, so the easier version keeps the same star bar
+  const normalIce = Math.round(normalObstacles * iceShare);
+  const normalGoal: CampaignGoal = kind === 'obstacles' ? { kind, target: normalObstacles } : goal;
+  const expected = estimateCampaignMoves(normalGoal, size, normalIce);
+  const normalLimit = limited || isBoss ? Math.ceil(expected * (1.8 - t * 0.3)) : 0;
+  const moveLimit = easier && normalLimit > 0 ? Math.ceil(normalLimit * EASIER_MOVE_FACTOR) : normalLimit;
   const starMoves: [number, number] = [Math.ceil(expected), Math.ceil(expected * 1.35)];
 
   const layout = LAYOUTS[(n * 5 + world) % LAYOUTS.length];
@@ -989,6 +1002,7 @@ export function createCampaignStageConfig(stage: number, gridSize: number = 8): 
     stoneCount: Math.max(0, Math.min(stoneCount, cells.length - iceCount)),
     rewardCoins: (120 + n * 15) * (isBoss ? 2 : 1),
     initialGrid: grid,
+    ...(easier ? { easier: true } : {}),
   };
 }
 
@@ -1415,6 +1429,50 @@ export function createPuzzleDefinition(stage: number, gridSize: number = 8): Puz
       type: 'standard' as BlockType,
     })),
   };
+}
+
+/** Campaign is stored as 'level' (older builds used 'campaign'). */
+export function isCampaignMode(gameMode: string): boolean {
+  return gameMode === 'level' || gameMode === 'campaign';
+}
+
+export interface PuzzleMove {
+  /** Index of the piece in the tray. */
+  piece: number;
+  row: number;
+  col: number;
+}
+
+/**
+ * Finds a winning order and position for a puzzle's pieces (every order, every square), or null.
+ * Used by the Puzzle lab hint (where the first piece goes) and by the tests.
+ */
+export function solvePuzzleDefinition(def: PuzzleDefinition): PuzzleMove[] | null {
+  const size = def.gridSize;
+  const dfs = (grid: number[][], tray: (BlockShape | null)[], moves: number, lines: number, path: PuzzleMove[]): PuzzleMove[] | null => {
+    for (let i = 0; i < tray.length; i++) {
+      const piece = tray[i];
+      if (!piece) continue;
+      for (let r = 0; r < size; r++) for (let c = 0; c < size; c++) {
+        if (!canPlaceBlock(grid, piece, r, c)) continue;
+        const res = evaluatePlacementMove({
+          grid, block: piece, row: r, col: c, gridSize: size, gameMode: 'puzzle', comboCount: 0,
+          turnsPlayed: 0, momentum: 0, pressure: 0, sessionTime: 0, multiplier: { active: false, duration: 0 },
+        });
+        const nextTray = tray.map((b, j) => (j === i ? null : b));
+        const nextLines = lines + res.linesCleared;
+        const step = [...path, { piece: i, row: r, col: c }];
+        const outcome = evaluatePuzzleOutcome(res.finalGrid, nextTray, moves - 1, nextLines, def.targetLines);
+        if (outcome === 'solved') return step;
+        if (outcome === 'in_progress') {
+          const found = dfs(res.finalGrid, nextTray, moves - 1, nextLines, step);
+          if (found) return found;
+        }
+      }
+    }
+    return null;
+  };
+  return dfs(def.initialGrid, def.tray, def.moveLimit, 0, []);
 }
 
 export function evaluatePuzzleOutcome(
@@ -2166,6 +2224,10 @@ export interface SavedGameSession {
   sessionTime: number;
   /** Token hunt: how many times the marked squares have moved */
   neonStep?: number;
+  /** Campaign: the stage this board belongs to (saves from before 1.3.0 have none). */
+  campaignStage?: number;
+  /** Campaign: the board is the easier version of the stage. */
+  campaignEasier?: boolean;
 }
 
 export function getSessionStorageKey(gameMode: string, gridSize: number): string {
@@ -2428,6 +2490,9 @@ export function loadIsolatedSession(
           ? Math.floor(parsed.sessionTime)
           : getInitialSessionTime(gameMode),
       neonStep: gameMode === 'event' ? safeNonNeg(parsed.neonStep, 0) : undefined,
+      ...(isCampaignMode(gameMode) && Number.isInteger(parsed.campaignStage) && parsed.campaignStage >= 1 && parsed.campaignStage <= CAMPAIGN_STAGE_COUNT
+        ? { campaignStage: parsed.campaignStage, campaignEasier: parsed.campaignEasier === true }
+        : {}),
     };
   } catch {
     safeRemove(key);
