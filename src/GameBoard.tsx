@@ -48,7 +48,6 @@ import {
   LineClearParticles,
   ClearShine,
   FloatingCalloutsLayer,
-  OverdriveMeterBar,
   HoldSlotWidget,
 } from './game/GameVfx';
 import { GameOverModal, PauseOverlayModal } from './game/GameOverlays';
@@ -2826,6 +2825,9 @@ export default function GameBoard({ onGoBack, onOpenSettings, gridSize = 8, game
                 showSaveIndicator={showSaveIndicator}
                 stats={stats}
                 turnsPlayed={turnsPlayed}
+                overdrive={overdrive}
+                overdriveBoostAllowed={overdriveBoostAllowed}
+                powerDimmed={isPaused || isGameOver}
             />
 
             {/* COMBO CINEMATIC TEXT OVERLAYS REMOVED FOR CLEANER UX */}
@@ -2846,12 +2848,7 @@ export default function GameBoard({ onGoBack, onOpenSettings, gridSize = 8, game
                 {/* CENTER ARENA: Board + Mobile Overdrive/Loadout + Tray */}
                 <div className="flex-1 min-h-0 flex flex-col items-center w-full lg:self-stretch">
 
-                    {/* Mobile-only Compact Power meter Gauge (only where a full meter does something) */}
-                    {gameMode !== 'zen' && overdriveBoostAllowed && (
-                        <div className={cn("w-full max-w-[420px] mb-1.5 lg:hidden transition-opacity duration-(--nx-ui) shrink-0", (isPaused || isGameOver) && "opacity-20 pointer-events-none")}>
-                            <OverdriveMeterBar overdrive={overdrive} boostAllowed={overdriveBoostAllowed} compact />
-                        </div>
-                    )}
+                    {/* The phone Power meter lives in the top bar (TopHud), as text with a thin bar */}
 
                     {/* GAME BOARD */}
                     <div className={cn("flex-1 min-h-0 [container-type:size] flex flex-col items-center w-full relative z-10 transition-all duration-(--nx-reveal)", (settings.oneHandMode ? "justify-end pb-6" : "justify-center"), isPaused && "opacity-40 pointer-events-none blur-sm")}>

@@ -458,6 +458,20 @@ Checked: 165 tests pass (the Android bundle check no longer skips once `cap copy
 no new problems; the ones it lists were there before (board-size and power-up buttons whose labels
 do not start with their visible text, one heading level on the mode details).
 
+### Next round (10 Dec 2026, building 1.3.0 from `docs/PLAN-NEXT-ROUND.md`)
+
+Choices: Plan A (the game picks the levels), Crate + Bomb + Vine, Campaign 400 stages, Puzzle lab
+100 puzzles, logo picked from 3 pictures.
+
+- **Step 1, top bar.** Settings was hidden on phones (`hidden sm:flex`); it now shows on every phone,
+  on the right, with Pause and Mute on the left (swapped for left-handed play). The icons lost their
+  bordered squares. The score panel card, the rank pill and the Power meter card are gone: Best,
+  score and rank are plain text, and the goal, moves, stage, timers and Power meter run under the
+  icons as text with thin bars. The phone Power meter moved from above the board into the top bar,
+  so the board is bigger (at 360 × 640 the top area went from about 215 px to about 130 px in a
+  Campaign game). Checked at 360 × 640 and 390 × 844, day and night, left-handed, with axe (no
+  violations on Classic, Campaign, Puzzle lab, Blitz and Zen).
+
 ### Later
 
 - Daily streak and calendar polish, adventure map, share-your-score card (1200×630, NumanX style).

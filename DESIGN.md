@@ -136,8 +136,15 @@ Both are self-hosted in `public/fonts/` (SIL OFL) because the game runs offline.
 
 ## Game screen
 
-- Top bar: three columns (controls, score panel, mode chip). The score panel and the board are always
-  exactly centred; pause and mute stack under 420 px wide.
+- Top bar (changed 10 Dec 2026, 1.3.0): no boxes around text or numbers. One row of plain icons
+  (Pause and Mute on the left, Settings on the right, swapped for left-handed play; no frame, each
+  with a 44 px touch area), with Best, the score and the rank as text in the exact centre. Under it,
+  full width, the mode's details as text with thin bars that have no outline: the Campaign goal and
+  moves, then the stage and the Power meter on one line; the Puzzle lab puzzle, moves and lines;
+  the Blitz clock; Survival pressure; the Hardcore meter and drain level. The mode note (Zen, Daily,
+  Weekly, rival, ×2) and the save tick are text with an icon under Settings. On phones the Power
+  meter is part of the top bar; on desktop it stays in the left panel. Settings shows on every
+  phone. Fits 360 × 640 without wrapping.
 - Board: white with a 1px `line` border. Empty cells are `surface-soft` with a hairline.
 - Blocks (default "NumanX colour" theme): six colours, each with a 2px ink outline: yellow,
   coral, blue, green with a thin ink grid (`.nx-block-grid`), violet with light stripes

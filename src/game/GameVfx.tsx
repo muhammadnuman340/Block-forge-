@@ -213,38 +213,42 @@ export const OverdriveMeterBar = React.memo(
     compact?: boolean;
   }) => {
     const isActive = overdrive.activeMovesLeft > 0;
-    return (
+    const pct = isActive ? 100 : Math.min(100, Math.max(0, overdrive.charge));
+    const label = isActive ? (boostAllowed ? 'Power ×1.5' : 'Power meter full') : compact ? 'Power' : 'Power meter';
+    const value = isActive ? `${overdrive.activeMovesLeft} ${overdrive.activeMovesLeft === 1 ? 'move' : 'moves'} left` : `${Math.round(overdrive.charge)}%`;
+    const icon = isActive ? <Flame className="w-3.5 h-3.5 text-ink shrink-0" aria-hidden="true" /> : <Zap className="w-3.5 h-3.5 text-ink shrink-0" aria-hidden="true" />;
+    // Plain text and a thin bar: no box around the numbers (top bar rule)
+    const bar = (
       <div
-        className={cn(
-          'w-full rounded-btn border transition-all',
-          compact ? 'px-2.5 py-1.5' : 'px-3 py-2.5',
-          isActive
-            ? 'border-[1.5px] border-ink bg-accent-soft'
-            : 'bg-surface border-line-strong'
-        )}
+        className={cn('h-1.5 bg-line rounded-full overflow-hidden', compact ? 'flex-1 min-w-[36px]' : 'w-full')}
+        role="progressbar"
+        aria-label="Power meter"
+        aria-valuemin={0}
+        aria-valuemax={100}
+        aria-valuenow={Math.round(pct)}
       >
-        <div className="flex items-center justify-between text-[13px] tabular-nums font-bold mb-1">
-          <span className={cn('flex items-center gap-1', isActive ? 'text-ink' : 'text-ink')}>
-            {isActive ? <Flame className="w-3.5 h-3.5 text-ink" /> : <Zap className="w-3 h-3 text-ink" />}
-            {isActive
-              ? boostAllowed
-                ? 'Power ×1.5 active'
-                : 'Power meter full'
-              : 'Power meter'}
-          </span>
-          <span className={cn('tabular-nums', isActive ? 'text-ink' : 'text-ink')}>
-            {isActive ? `${overdrive.activeMovesLeft} moves left` : `${Math.round(overdrive.charge)}%`}
-          </span>
+        <div
+          className={cn('h-full rounded-full transition-all bg-accent', isActive && 'bg-ink')}
+          style={{ width: `${pct}%` }}
+        />
+      </div>
+    );
+    if (compact) {
+      return (
+        <div data-power-meter className="w-full flex items-center gap-2 text-[13px] tabular-nums font-bold text-ink">
+          <span className="flex items-center gap-1 whitespace-nowrap">{icon}{label}</span>
+          {bar}
+          <span className="whitespace-nowrap">{value}</span>
         </div>
-        <div className="w-full h-2 bg-line rounded-full overflow-hidden">
-          <div
-            className={cn(
-              'h-full rounded-full transition-all bg-accent',
-              isActive && 'shadow-[inset_0_0_0_1.5px_var(--color-ink)]'
-            )}
-            style={{ width: `${isActive ? 100 : Math.min(100, Math.max(0, overdrive.charge))}%` }}
-          />
+      );
+    }
+    return (
+      <div data-power-meter className="w-full">
+        <div className="flex items-center justify-between text-[13px] tabular-nums font-bold mb-1 text-ink">
+          <span className="flex items-center gap-1">{icon}{isActive && boostAllowed ? 'Power ×1.5 active' : label}</span>
+          <span className="tabular-nums">{value}</span>
         </div>
+        {bar}
       </div>
     );
   }

@@ -1253,7 +1253,10 @@ test('Phase 10.7 Ultra Pro Max: Magnetic Snap, Tactical Hold/Swap, Forge Overdri
   assert.equal(boardSource.includes('advanceOverdriveState'), true, 'GameBoard must wire Forge Overdrive');
   assert.equal(boardSource.includes('GameOverModal'), true, 'GameBoard must use modular GameOverModal');
   assert.equal(boardSource.includes('PauseOverlayModal'), true, 'GameBoard must use modular PauseOverlayModal');
-  assert.equal(boardSource.includes('OverdriveMeterBar'), true, 'GameBoard must render OverdriveMeterBar');
+  // The phone Power meter sits in the top bar; GameBoard hands it the meter state
+  const hudSource = fs.readFileSync(path.join(ROOT_DIR, 'src', 'game', 'TopHud.tsx'), 'utf8');
+  assert.equal(hudSource.includes('<OverdriveMeterBar'), true, 'the top bar must render OverdriveMeterBar');
+  assert.equal(boardSource.includes('overdrive={overdrive}'), true, 'GameBoard must pass the Power meter state to the top bar');
   assert.equal(boardSource.includes('HoldSlotWidget'), true, 'GameBoard must render HoldSlotWidget');
 });
 
