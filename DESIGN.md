@@ -161,7 +161,11 @@ Both are self-hosted in `public/fonts/` (SIL OFL) because the game runs offline.
   on every other square). Ice (`.nx-ice`): a pale blue crystal, `sky` 35% into `sky-soft`, `sky-ink`
   outline, two white frost streaks and a `sky-ink` snowflake. Both carry `.nx-light-scope`, so they
   look the same at night, and stay apart without colour (crack against snowflake). Ice that has been
-  cleared once turns into a normal block. The Campaign map's stage picture uses the same two classes.
+  cleared once is broken (it counts for the goal and scored then) and stays as cracked ice
+  (`.nx-ice-cracked`, value 96): paler, no frost, a `sky-ink` fracture instead of the snowflake; it
+  clears like a block (it used to turn into a yellow block). When an obstacle breaks, six chips of
+  stone or shards of ice fly off the square and fade (`.nx-shard`, 550 ms); not drawn with Reduce
+  motion, battery saver or the system setting. The Campaign map's stage picture uses the same classes.
 - Dragging (changed 8 Dec 2026): the floating piece is drawn at the board's own square size and
   floats `dragLift` px (48, moved by Drag sensitivity) above the finger; the landing square comes
   from the same measured board, so the piece lands exactly under where it is drawn. The landing

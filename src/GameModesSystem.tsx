@@ -291,7 +291,7 @@ export const ALL_MODES: ModeProps[] = [
         difficulty: 4,
         tags: ["200 stages", "Stars"],
         featured: true,
-        rules: ["Meet the stage goal shown on the map and at the top of the board", "Stages with a move limit end when the moves run out", "Ice and stone blocks: stone goes with one clear, ice needs two; each scores 120", "Clear a stage to unlock the next"],
+        rules: ["Meet the stage goal shown on the map and at the top of the board", "Stages with a move limit end when the moves run out", "Stone breaks with one clear. Ice cracks on the first clear (that counts as broken) and goes on the second. Each scores 120 when it breaks", "Clear a stage to unlock the next"],
         systems: ["20 worlds of 10 stages; stage 10 of each world is a boss", "Up to 3 stars per stage, for clearing it in few moves"],
         progression: ["Coins the first time you clear a stage: 135 at stage 1, 15 more each stage, double on bosses", "250 XP each time you clear a stage, 400 on bosses"],
         entryCost: { type: 'free', amount: 0 }

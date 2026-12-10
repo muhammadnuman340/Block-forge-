@@ -23,6 +23,7 @@ import {
   createPuzzleDefinition,
   evaluatePuzzleOutcome,
   checkLines,
+  CRACKED_ICE_CELL_VALUE,
   applyGravityCompaction,
   computeSimulatedGhostScore,
   generateNeonTargetZones,
@@ -795,7 +796,7 @@ test('Phase 8.2 Gate: Adversarial Replay — all 12 power-ups scoreDelta tamperi
   assert.equal(undoReplayRes.valid, false);
   assert.match(undoReplayRes.reason || '', /Unsupported action type/);
 
-  // 5. Verify Hammer against ordinary blocks and Ice blocks (98 -> 0 with +50 scoreDelta), while checkLines cracks 98 -> 1
+  // 5. Verify Hammer against ordinary blocks and Ice blocks (98 -> 0 with +50 scoreDelta), while checkLines cracks 98 -> 96
   const iceGrid = createEmptyGrid(8);
   iceGrid[3][3] = 1; // Ordinary block
   iceGrid[3][4] = 98; // Frozen Ice block
@@ -835,11 +836,11 @@ test('Phase 8.2 Gate: Adversarial Replay — all 12 power-ups scoreDelta tamperi
   assert.equal(hitIce.grid[3][4], 0, 'Hammer on Ice block (98) smashes it directly to 0 with +50 scoreDelta');
   assert.equal(hitIce.scoreDelta, 50);
 
-  // Verify line clear on Ice block (98) cracks it to 1 on first clear and 0 on second clear
+  // Verify line clear on Ice block (98) cracks it to 96 on first clear and 0 on second clear
   const rowIceGrid = createEmptyGrid(8);
   for (let c = 0; c < 8; c++) rowIceGrid[0][c] = c === 0 ? 98 : 1;
   const firstClear = checkLines(rowIceGrid);
-  assert.equal(firstClear.grid[0][0], 1, 'Line clear cracks Ice cell (98) into normal cell (1)');
+  assert.equal(firstClear.grid[0][0], CRACKED_ICE_CELL_VALUE, 'Line clear cracks Ice cell (98) into cracked ice (96)');
   for (let c = 1; c < 8; c++) firstClear.grid[0][c] = 1;
   const secondClear = checkLines(firstClear.grid);
   assert.equal(secondClear.grid[0][0], 0, 'Second line clear removes cracked Ice cell (0)');

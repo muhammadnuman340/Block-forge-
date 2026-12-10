@@ -16,6 +16,7 @@ import {
   generateNeonTargetZones,
   executePowerUpAction,
   STONE_CELL_VALUE,
+  CRACKED_ICE_CELL_VALUE,
   ICE_CELL_VALUE,
   VIRUS_CELL_VALUE,
   BlockShape,
@@ -160,7 +161,7 @@ test('Phase 2.3 - Campaign stage generation, Ice/Stone obstacle behavior, and no
   assert.ok(iceCount > 0, 'Stage 3 should include Ice obstacles');
   assert.ok(emptyCount >= 40, 'Campaign board must remain playable and winnable');
 
-  // Verify Ice (98) cracks into standard block (1) on first line clear, while Stone (97) clears to 0
+  // Verify Ice (98) cracks into cracked ice (96) on first line clear, while Stone (97) clears to 0
   const testGrid = createEmptyGrid(6);
   for (let c = 0; c < 6; c++) testGrid[0][c] = 1;
   testGrid[0][2] = STONE_CELL_VALUE;
@@ -169,7 +170,7 @@ test('Phase 2.3 - Campaign stage generation, Ice/Stone obstacle behavior, and no
   const lineRes1 = checkLines(testGrid);
   assert.deepEqual(lineRes1.clearedRows, [0]);
   assert.equal(lineRes1.grid[0][2], 0, 'Stone clears to 0 on line completion');
-  assert.equal(lineRes1.grid[0][4], 1, 'Ice cracks to standard block 1 on first line clear');
+  assert.equal(lineRes1.grid[0][4], CRACKED_ICE_CELL_VALUE, 'Ice cracks to cracked ice (96) on first line clear');
 
   // Second clear on row 0 clears the cracked ice block completely
   for (let c = 0; c < 6; c++) lineRes1.grid[0][c] = 1;

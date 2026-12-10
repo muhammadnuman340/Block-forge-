@@ -346,17 +346,18 @@ export function checkLines(grid: number[][]): { grid: number[][], clearedRows: n
     if (full) clearedCols.push(c);
   }
 
-  // Clear them (Ice 98 cracks into standard crystal 1 on first clear; Stone 97 and standard blocks clear to 0)
+  // Clear them. Ice (98) breaks on its first clear and leaves cracked ice (96), which is no longer an
+  // obstacle and clears like any block. Stone (97), cracked ice and standard blocks clear to 0.
   for (let r of clearedRows) {
     for (let c = 0; c < size; c++) {
-      newGrid[r][c] = grid[r][c] === 98 ? 1 : 0;
+      newGrid[r][c] = grid[r][c] === ICE_CELL_VALUE ? CRACKED_ICE_CELL_VALUE : 0;
     }
   }
   for (let c of clearedCols) {
     for (let r = 0; r < size; r++) {
       if (!clearedRows.includes(r)) {
-        newGrid[r][c] = grid[r][c] === 98 ? 1 : 0;
-      } else if (grid[r][c] === 98) {
+        newGrid[r][c] = grid[r][c] === ICE_CELL_VALUE ? CRACKED_ICE_CELL_VALUE : 0;
+      } else if (grid[r][c] === ICE_CELL_VALUE) {
         // Intersection of simultaneous row + col clear shatters Ice completely!
         newGrid[r][c] = 0;
       }
@@ -379,6 +380,9 @@ export function getPotentialClears(grid: number[][], block: BlockShape, row: num
 
 export const STONE_CELL_VALUE = 97;
 export const ICE_CELL_VALUE = 98;
+/** What ice leaves after its first clear: already broken (it counts as broken for the goal and
+ *  scored when it cracked), it clears like any block. Campaign only, like stone and ice. */
+export const CRACKED_ICE_CELL_VALUE = 96;
 export const VIRUS_CELL_VALUE = 99;
 export const BLITZ_DURATION_SECONDS = 180;
 
@@ -1006,6 +1010,23 @@ export interface CampaignProgress {
   grid: number[][];
 }
 
+/** Obstacle squares that broke between two boards (a line clear, a bomb or a power-up), for the
+ *  break effect: stone that went, ice that cracked or shattered, and cracked ice that went. */
+export function findBrokenObstacles(before: number[][], after: number[][]): { r: number; c: number; kind: 'stone' | 'ice' }[] {
+  const out: { r: number; c: number; kind: 'stone' | 'ice' }[] = [];
+  for (let r = 0; r < before.length; r++) {
+    for (let c = 0; c < (before[r]?.length ?? 0); c++) {
+      const was = before[r][c];
+      const now = after[r]?.[c];
+      if (was === STONE_CELL_VALUE && now === 0) out.push({ r, c, kind: 'stone' });
+      else if (was === ICE_CELL_VALUE && now !== ICE_CELL_VALUE) out.push({ r, c, kind: 'ice' });
+      else if (was === CRACKED_ICE_CELL_VALUE && now === 0) out.push({ r, c, kind: 'ice' });
+    }
+  }
+  return out;
+}
+
+/** Obstacles still to break: stone and whole ice. Cracked ice is already broken. */
 export function countObstacles(grid: number[][]): number {
   let n = 0;
   for (const row of grid) for (const v of row) if (v === ICE_CELL_VALUE || v === STONE_CELL_VALUE) n++;
@@ -2170,8 +2191,8 @@ export function sanitizeSessionGrid(
       } else if (val === VIRUS_CELL_VALUE) {
         // Virus cells (99) are strictly exclusive to Survival mode
         cleanRow.push(gameMode === 'survival' ? VIRUS_CELL_VALUE : 0);
-      } else if (val === STONE_CELL_VALUE || val === ICE_CELL_VALUE) {
-        // Campaign obstacles (97, 98) are exclusive to Campaign ('level' / 'campaign')
+      } else if (val === STONE_CELL_VALUE || val === ICE_CELL_VALUE || val === CRACKED_ICE_CELL_VALUE) {
+        // Campaign obstacles (97, 98) and cracked ice (96) are exclusive to Campaign ('level' / 'campaign')
         cleanRow.push(gameMode === 'level' || gameMode === 'campaign' ? val : 0);
       } else if (val > 9) {
         cleanRow.push(0);
@@ -2318,7 +2339,7 @@ export function loadIsolatedSession(
         parsed.grid.some(
           (r: unknown) =>
             Array.isArray(r) &&
-            (r.includes(STONE_CELL_VALUE) || r.includes(ICE_CELL_VALUE))
+            (r.includes(STONE_CELL_VALUE) || r.includes(ICE_CELL_VALUE) || r.includes(CRACKED_ICE_CELL_VALUE))
         );
       if (hasVirusCells && gameMode !== 'survival') {
         // Do not allow a legacy survival board to bleed into Zen/Classic/Endless

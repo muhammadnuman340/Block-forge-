@@ -215,7 +215,7 @@ test('Campaign obstacles: stone and ice stand up like blocks, each in its own co
   assert.match(board, /<Snowflake className="[^"]*text-sky-ink/, 'the ice icon shows on the ice (it was ink on ink)');
   assert.match(board, /data-obstacle="stone"[\s\S]{0,400}<svg/, 'stone has a crack drawn on it');
   const css = fs.readFileSync(path.join(process.cwd(), 'src', 'index.css'), 'utf8');
-  for (const cls of ['.nx-stone', '.nx-ice']) {
+  for (const cls of ['.nx-stone', '.nx-ice', '.nx-ice-cracked', '.nx-shard-ice']) {
     const start = css.indexOf(`\n${cls} {`);
     assert.ok(start > 0, `${cls} is defined`);
     const rule = css.slice(start, css.indexOf('\n}', start));
@@ -225,6 +225,57 @@ test('Campaign obstacles: stone and ice stand up like blocks, each in its own co
   const map = read('game/CampaignMap.tsx');
   assert.match(map, /STONE_CELL_VALUE \? 'rounded-cell nx-stone/, 'the map picture matches the board');
   assert.match(map, /ICE_CELL_VALUE \? 'rounded-cell nx-ice/);
+});
+
+test('Campaign obstacles: broken ice stays as cracked ice, and breaking throws chips and shards', async () => {
+  const E = await import('../GameEngine');
+  const g = E.createEmptyGrid(6);
+  for (let c = 0; c < 6; c++) g[0][c] = 1;
+  g[0][1] = E.ICE_CELL_VALUE;
+  g[0][3] = E.STONE_CELL_VALUE;
+  const once = E.checkLines(g).grid;
+  assert.equal(once[0][1], E.CRACKED_ICE_CELL_VALUE, 'ice cracks on its first clear');
+  assert.equal(once[0][3], 0, 'stone goes with one clear');
+  assert.equal(E.countObstacles(once), 0, 'cracked ice counts as broken for the goal, as it did before');
+  assert.deepEqual(E.findBrokenObstacles(g, once), [{ r: 0, c: 1, kind: 'ice' }, { r: 0, c: 3, kind: 'stone' }]);
+
+  for (let c = 0; c < 6; c++) if (c !== 1) once[0][c] = 2;
+  const twice = E.checkLines(once).grid;
+  assert.equal(twice[0][1], 0, 'cracked ice goes on the next clear, like any block');
+  assert.deepEqual(E.findBrokenObstacles(once, twice), [{ r: 0, c: 1, kind: 'ice' }]);
+
+  const cross = E.createEmptyGrid(6);
+  for (let i = 0; i < 6; i++) { cross[2][i] = 1; cross[i][2] = 1; }
+  cross[2][2] = E.ICE_CELL_VALUE;
+  assert.equal(E.checkLines(cross).grid[2][2], 0, 'a row and a column through the same ice still shatter it');
+
+  // The placement result is unchanged: cracking ice is what counts and scores
+  const move = E.createEmptyGrid(6);
+  for (let c = 0; c < 5; c++) move[5][c] = 1;
+  move[5][0] = E.ICE_CELL_VALUE;
+  const res = E.evaluatePlacementMove({
+    grid: move, block: { id: 'x', grid: [[1]], color: 1, rarity: 'common', type: 'standard' }, row: 5, col: 5,
+    gridSize: 6, gameMode: 'level', comboCount: 0, turnsPlayed: 0, momentum: 0, pressure: 0, sessionTime: 0,
+    multiplier: { active: false, duration: 0 },
+  });
+  assert.equal(res.obstaclesCleared, 1);
+  assert.equal(res.finalGrid[5][0], E.CRACKED_ICE_CELL_VALUE);
+
+  const saved = [[E.CRACKED_ICE_CELL_VALUE, 0], [0, E.ICE_CELL_VALUE]];
+  assert.deepEqual(E.sanitizeSessionGrid(saved, 2, 'level'), saved, 'a saved Campaign game keeps its cracked ice');
+  assert.deepEqual(E.sanitizeSessionGrid(saved, 2, 'classic'), [[0, 0], [0, 0]], 'and no other mode gets it');
+
+  const board = read('GameBoard.tsx');
+  assert.match(board, /value === CRACKED_ICE_CELL_VALUE\s*\?\s*"nx-ice-cracked nx-light-scope block-tactile nx-tile border-sky-ink"/);
+  assert.match(board, /data-obstacle="cracked-ice"/);
+  assert.match(board, /', cracked ice \(broken, clears like a block\)'/, 'screen readers hear it is already broken');
+  assert.match(board, /burstObstacles\(grid, finalGrid\);/, 'a drop breaks obstacles with the effect');
+  assert.equal((board.match(/burstObstacles\(grid, res\.grid\);/g) || []).length, 2, 'and so do both power-up paths');
+  assert.match(board, /if \(settings\.reduceMotion \|\| settings\.batterySaver\) return;/, 'no effect with Reduce motion or battery saver');
+  assert.match(board, /obstacle\$\{obstaclesCleared > 1 \? 's' : ''\} broken/);
+  const css = fs.readFileSync(path.join(process.cwd(), 'src', 'index.css'), 'utf8');
+  assert.match(css, /@media \(prefers-reduced-motion: reduce\) \{\n  \.nx-shard \{ display: none; \}/, 'nor with the system setting');
+  assert.match(read('GameModesSystem.tsx'), /Ice cracks on the first clear \(that counts as broken\) and goes on the second/);
 });
 
 test('Store: only in the bottom bar, which carries the weekly "New stock" dot', () => {

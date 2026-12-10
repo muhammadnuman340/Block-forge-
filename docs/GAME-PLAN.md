@@ -445,8 +445,15 @@ The three items in `NEXT-FIXES.md`, plus 20 more puzzles and colourful obstacles
   icon. Both now have the block bevel and their own colour: stone a warm brown rock with a crack,
   ice a pale blue crystal with frost streaks and a snowflake (DESIGN.md "Game screen"). The Campaign
   map picture uses the same colours.
+- **Obstacles, second pass.** Broken ice now stays on the board as cracked ice (value 96) instead of
+  turning into a yellow block, so you can see it still needs one more clear. The rules did not
+  change: cracking counts as breaking for the goal and scores the 120, as before (the campaign bot's
+  results on every obstacle stage are identical before and after: 77% / 66% / 61% on 6×6 / 8×8 /
+  10×10). Saved Campaign games keep cracked ice. When stone or ice breaks (line clear, bomb block or
+  power-up), chips or shards fly off it; off with Reduce motion and battery saver. The callout says
+  "obstacles broken" and the Campaign rules spell out how ice works.
 
-Checked: 164 tests (163 pass, 1 skipped as before), the production build at 390×844 and 360×640
+Checked: 165 tests pass (the Android bundle check no longer skips once `cap copy` has run), the production build at 390×844 and 360×640
 (board with obstacles by day and at night, Puzzle lab picker, Campaign map, Home). axe-core shows
 no new problems; the ones it lists were there before (board-size and power-up buttons whose labels
 do not start with their visible text, one heading level on the mode details).

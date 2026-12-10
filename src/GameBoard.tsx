@@ -12,7 +12,7 @@ import {
   isCountdownMode, getInitialSessionTime, canShowGhostPreview, arePowerUpsAllowedInMode,
   doesModeDrainMomentumFatal, createCampaignStageConfig, isCampaignGoalMet, campaignStars, describeCampaignGoal, campaignGoalProgress, type CampaignProgress, createPuzzleDefinition, PUZZLE_COUNT,
   evaluatePuzzleOutcome, computeSimulatedGhostScore, generateNeonTargetZones,
-  executePowerUpAction, STONE_CELL_VALUE, ICE_CELL_VALUE,
+  executePowerUpAction, STONE_CELL_VALUE, ICE_CELL_VALUE, CRACKED_ICE_CELL_VALUE, findBrokenObstacles,
   getBoardTelemetry, findBestTacticalMove, type TacticalMoveHint,
   findMagneticSnapCell, canUseHoldSlotInMode, executeHoldPieceSwap,
   isOverdriveScoreBoostAllowed, advanceOverdriveState, type OverdriveState,
@@ -95,6 +95,16 @@ export function measureBoardGeom(board: HTMLElement | null, gridSize: number) {
     const gap = Math.max(1, pitch - first.offsetWidth * (Number.isFinite(scale) && scale > 0 ? scale : 1));
     return { left: ax - pitch / 2, top: ay - pitch / 2, pitch, gap };
 }
+
+/** Where the six pieces of a breaking obstacle fly, in multiples of their own size (index.css .nx-shard). */
+const OBSTACLE_SHARDS: { dx: string; dy: string; rot: string }[] = [
+    { dx: '-170%', dy: '-150%', rot: '-140deg' },
+    { dx: '10%', dy: '-210%', rot: '110deg' },
+    { dx: '180%', dy: '-130%', rot: '190deg' },
+    { dx: '-200%', dy: '90%', rot: '-100deg' },
+    { dx: '-10%', dy: '210%', rot: '150deg' },
+    { dx: '190%', dy: '120%', rot: '-200deg' },
+];
 
 export default function GameBoard({ onGoBack, onOpenSettings, gridSize = 8, gameMode = 'endless' }: { onGoBack: () => void, onOpenSettings?: () => void, gridSize?: number, gameMode?: 'endless' | 'classic' | 'zen' | 'survival' | 'daily' | 'weekly' | string }) {
     const [grid, setGrid] = useState(createEmptyGrid(gridSize));
@@ -270,6 +280,17 @@ export default function GameBoard({ onGoBack, onOpenSettings, gridSize = 8, game
     
     // Loaded Settings (modularized via ./game/GameTypes)
     const [settings, setSettings] = useState<GameSettings>(() => loadGameSettings());
+    // Campaign obstacles that broke this move: chips of stone or shards of ice fly off them
+    const [obstacleBursts, setObstacleBursts] = useState<{ batch: number; r: number; c: number; kind: 'stone' | 'ice' }[]>([]);
+    const burstObstacles = useCallback((before: number[][], after: number[][]) => {
+        if (gameMode !== 'level' && gameMode !== 'campaign') return;
+        if (settings.reduceMotion || settings.batterySaver) return;
+        const broken = findBrokenObstacles(before, after);
+        if (broken.length === 0) return;
+        const batch = Date.now() + Math.random();
+        setObstacleBursts(prev => [...prev, ...broken.map(b => ({ ...b, batch }))]);
+        window.setTimeout(() => setObstacleBursts(prev => prev.filter(b => b.batch !== batch)), 700);
+    }, [gameMode, settings.reduceMotion, settings.batterySaver]);
     // Power-ups used this game, for the daily "Use 2 power-ups" mission
     const powerUpsUsedRef = useRef(0);
     const consumePowerUpCounted = (id: string, amount: number) => {
@@ -1202,10 +1223,11 @@ export default function GameBoard({ onGoBack, onOpenSettings, gridSize = 8, game
 
                     // Campaign obstacle clear callout & stage win check
                     if (gameMode === 'level' || gameMode === 'campaign') {
+                        burstObstacles(grid, finalGrid);
                         if (obstaclesCleared > 0) {
                             setFloatingTexts(prev => [...prev, {
                                 id: Date.now() + 11,
-                                text: `${obstaclesCleared} obstacle${obstaclesCleared > 1 ? 's' : ''} cleared`,
+                                text: `${obstaclesCleared} obstacle${obstaclesCleared > 1 ? 's' : ''} broken`,
                                 x: window.innerWidth / 2,
                                 y: window.innerHeight / 2 - 70,
                                 color: "text-ink font-black text-sm"
@@ -2222,6 +2244,7 @@ export default function GameBoard({ onGoBack, onOpenSettings, gridSize = 8, game
                 },
             ]);
         }
+        burstObstacles(grid, res.grid);
         checkCampaignAfterMove({
             score: updatedScore,
             lines: stats.linesCleared,
@@ -2409,6 +2432,8 @@ export default function GameBoard({ onGoBack, onOpenSettings, gridSize = 8, game
                     ? ', stone obstacle'
                     : value === ICE_CELL_VALUE
                         ? ', ice obstacle (needs 2 clears)'
+                        : value === CRACKED_ICE_CELL_VALUE
+                            ? ', cracked ice (broken, clears like a block)'
                         : value === 99
                             ? ', virus hazard'
                             : value === 7
@@ -2456,6 +2481,8 @@ export default function GameBoard({ onGoBack, onOpenSettings, gridSize = 8, game
                               ? "nx-stone nx-light-scope block-tactile nx-tile border-ink"
                               : value === ICE_CELL_VALUE
                                   ? "nx-ice nx-light-scope block-tactile nx-tile border-sky-ink"
+                                  : value === CRACKED_ICE_CELL_VALUE
+                                      ? "nx-ice-cracked nx-light-scope block-tactile nx-tile border-sky-ink"
                                   : cn(!activeTheme.blockTextureUrl && getBlockColor(value), "block-tactile nx-tile bg-cover bg-center"),
                     isNeonTarget && value !== 0 && "ring-2 ring-ink",
                     // Custom hover states
@@ -2550,6 +2577,7 @@ export default function GameBoard({ onGoBack, onOpenSettings, gridSize = 8, game
                             },
                         ]);
                     }
+                    burstObstacles(grid, res.grid);
                     checkCampaignAfterMove({
                         score: updatedScore,
                         lines: stats.linesCleared,
@@ -2638,6 +2666,15 @@ export default function GameBoard({ onGoBack, onOpenSettings, gridSize = 8, game
                 {value === ICE_CELL_VALUE && (
                     <div className="absolute inset-0 flex items-center justify-center pointer-events-none z-10" data-obstacle="ice">
                         <Snowflake className="w-1/2 h-1/2 text-sky-ink" strokeWidth={2.5} aria-hidden="true" />
+                    </div>
+                )}
+                {value === CRACKED_ICE_CELL_VALUE && (
+                    // Broken ice: the snowflake is gone and a fracture runs from where it was hit
+                    <div className="absolute inset-[14%] pointer-events-none z-10" data-obstacle="cracked-ice" style={(r + c) % 2 ? { transform: 'scaleX(-1)' } : undefined}>
+                        <svg viewBox="0 0 24 24" className="w-full h-full text-sky-ink" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                            <path d="M10 10 L3 4 M10 10 L12 2 M10 10 L21 7 M10 10 L22 17 M10 10 L14 22 M10 10 L3 19" />
+                            <path d="M6.5 7 L8 4.5 M16 8.5 L17 12 M12.5 16 L9 17" />
+                        </svg>
                     </div>
                 )}
                 {isNeonTarget && value === 0 && (
@@ -2896,6 +2933,24 @@ export default function GameBoard({ onGoBack, onOpenSettings, gridSize = 8, game
                                     </div>
                                 ))}
                             </div>
+                            {obstacleBursts.length > 0 && (
+                                <div className="absolute inset-1.5 sm:inset-3 pointer-events-none z-30 nx-light-scope" aria-hidden="true" data-obstacle-bursts>
+                                    {obstacleBursts.map(b => OBSTACLE_SHARDS.map((d, i) => (
+                                        <span
+                                            key={`${b.batch}-${b.r}-${b.c}-${i}`}
+                                            className={cn("nx-shard absolute aspect-square", b.kind === 'stone' ? "nx-stone nx-shard-stone" : "nx-shard-ice")}
+                                            style={{
+                                                left: `${((b.c + 0.5) / gridSize) * 100}%`,
+                                                top: `${((b.r + 0.5) / gridSize) * 100}%`,
+                                                width: `${(i % 2 ? 36 : 46) / gridSize}%`,
+                                                ['--dx' as string]: d.dx,
+                                                ['--dy' as string]: d.dy,
+                                                ['--rot' as string]: d.rot,
+                                            }}
+                                        />
+                                    )))}
+                                </div>
+                            )}
                         </motion.div>
                     </div>
 

@@ -577,8 +577,8 @@ html.extra-large-btns button {
    that looked empty and ice a black one). They carry the block depth (.nx-tile bevel, gloss and
    drop) so they stand up like blocks, but each has its own colour and surface so neither looks
    like a piece: stone is a warm brown rock with a crack drawn on it, ice a pale blue crystal with
-   frost streaks and a snowflake. Both are mixed from palette tokens and also carry
-   .nx-light-scope, so they keep the same colours at night. */
+   frost streaks and a snowflake; once broken it turns pale and cracked. All are mixed from palette
+   tokens and also carry .nx-light-scope, so they keep the same colours at night. */
 .nx-stone {
   background-color: color-mix(in srgb, var(--color-tangerine-ink) 50%, var(--color-line-strong));
 }
@@ -592,6 +592,35 @@ html.extra-large-btns button {
     rgb(255 255 255 / 0.5) 42% 47%,
     transparent 47%
   );
+}
+/* Broken ice (after its first clear): paler, the frost gone, a fracture drawn over it. It is no
+   longer an obstacle and clears like a block. */
+.nx-ice-cracked {
+  background-color: color-mix(in srgb, var(--color-sky) 16%, var(--color-sky-soft));
+}
+
+/* An obstacle breaking: six chips of stone or shards of ice fly off the square and fade, over
+   --nx-reveal (550ms). Not drawn with Reduce motion, battery saver or the system setting. */
+@keyframes nx-shard {
+  0% { transform: translate(-50%, -50%) rotate(0deg) scale(1); opacity: 1; }
+  60% { opacity: 1; }
+  100% { transform: translate(calc(-50% + var(--dx)), calc(-50% + var(--dy))) rotate(var(--rot)) scale(0.55); opacity: 0; }
+}
+.nx-shard {
+  /* a gentler start than --ease-nx, so the pieces are seen leaving the square */
+  animation: nx-shard var(--nx-reveal) cubic-bezier(.25,.6,.4,1) forwards;
+}
+.nx-shard-stone {
+  box-shadow: inset 0 0 0 1.5px var(--color-ink);
+  clip-path: polygon(12% 18%, 68% 0, 100% 52%, 62% 100%, 0 78%);
+}
+.nx-shard-ice {
+  background-color: color-mix(in srgb, var(--color-sky) 55%, var(--color-sky-soft));
+  box-shadow: inset 0 0 0 1.5px var(--color-sky-ink);
+  clip-path: polygon(50% 0, 100% 62%, 42% 100%, 0 38%);
+}
+@media (prefers-reduced-motion: reduce) {
+  .nx-shard { display: none; }
 }
 
 /* "Soft raised" theme: a lighter top edge and a soft shade at the bottom, still flat colour */
