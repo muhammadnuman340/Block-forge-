@@ -160,26 +160,28 @@ test('Labels: the Fast play / High pressure chip stays on one line at 360dp', ()
   assert.match(chip, /max-\[400px\]:sr-only">\{gameMode === 'survival' \? 'High pressure ' : 'Fast play '\}<\/span>×1\.5/, 'the words stay for screen readers on narrow phones');
 });
 
-test('Puzzle lab: 30 puzzles in three tiers, and saved progress goes past puzzle 10', async () => {
+test('Puzzle lab: 100 puzzles in five tiers, and saved progress goes past puzzle 10', async () => {
   const { PUZZLE_COUNT, PUZZLE_TIERS, getPuzzleTier, createPuzzleDefinition } = await import('../GameEngine');
   const eco = await import('../EconomyManager');
-  assert.equal(PUZZLE_COUNT, 30);
+  assert.equal(PUZZLE_COUNT, 100);
   let next = 1;
   for (const t of PUZZLE_TIERS) {
     assert.equal(t.first, next, `${t.name} starts right after the tier before it`);
-    assert.equal(t.last - t.first + 1, 10, `${t.name} has 10 puzzles`);
+    assert.equal(t.last - t.first + 1, t.first <= 30 ? 10 : 35, `${t.name} has ${t.first <= 30 ? 10 : 35} puzzles`);
     next = t.last + 1;
   }
   assert.equal(next - 1, PUZZLE_COUNT, 'the tiers cover every puzzle');
-  assert.deepEqual([1, 10, 11, 20, 21, 30].map(s => getPuzzleTier(s).name), ['Starter', 'Starter', 'Tricky', 'Tricky', 'Expert', 'Expert']);
+  assert.deepEqual([1, 10, 11, 20, 21, 30, 31, 65, 66, 100].map(s => getPuzzleTier(s).name),
+    ['Starter', 'Starter', 'Tricky', 'Tricky', 'Expert', 'Expert', 'Master', 'Master', 'Genius', 'Genius']);
   for (const size of [6, 8, 10]) {
     const names = new Set<string>();
     for (let s = 1; s <= PUZZLE_COUNT; s++) {
       const def = createPuzzleDefinition(s, size);
-      names.add(def.name);
+      if (s <= 30) names.add(def.name);
+      else assert.equal(def.name, getPuzzleTier(s).name, 'generated puzzles go by their tier, not a made-up name');
       assert.equal(def.tray.length, 3, `puzzle ${s} gives 3 pieces, as the screen says`);
     }
-    assert.equal(names.size, PUZZLE_COUNT, 'every puzzle has its own name');
+    assert.equal(names.size, 30, 'every hand-made puzzle has its own name');
   }
 
   const store = new Map<string, string>();
@@ -196,7 +198,7 @@ test('Puzzle lab: 30 puzzles in three tiers, and saved progress goes past puzzle
   assert.equal(eco.isPuzzleStageCompleted(10, storage), true);
   assert.equal(eco.setPuzzleStage(25, storage), 25, 'a later puzzle can be selected');
   assert.equal(eco.getPuzzleStage(storage), 25, 'and it is remembered');
-  assert.equal(eco.setPuzzleStage(99, storage), PUZZLE_COUNT, 'nothing past the last puzzle');
+  assert.equal(eco.setPuzzleStage(999, storage), PUZZLE_COUNT, 'nothing past the last puzzle');
   const last = eco.completePuzzleStage(PUZZLE_COUNT, 120, storage);
   assert.equal(last.firstSolve, true);
   assert.equal(last.nextStage, PUZZLE_COUNT, 'the last puzzle opens nothing new');

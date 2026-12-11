@@ -11,6 +11,7 @@ import {
   recordCampaignStars, setCampaignStage,
 } from '../EconomyManager';
 import { readFileSync } from 'node:fs';
+import { createHash } from 'node:crypto';
 import { join } from 'node:path';
 
 class MemStore implements Storage {
@@ -25,8 +26,10 @@ class MemStore implements Storage {
 
 const SIZES = [6, 8, 10] as const;
 
-test('Campaign: 200 stages in 20 named worlds, a boss at the end of each', () => {
-  assert.equal(CAMPAIGN_STAGE_COUNT, 200);
+test('Campaign: 400 stages in 40 named worlds, a boss at the end of each', () => {
+  assert.equal(CAMPAIGN_STAGE_COUNT, 400);
+  assert.equal(new Set(CAMPAIGN_WORLDS).size, 40, 'every world has its own name');
+  assert.deepEqual(CAMPAIGN_WORLDS.slice(20), ['Aurora', 'Basalt', 'Coral', 'Delta', 'Ember', 'Fjord', 'Geyser', 'Hollow', 'Isles', 'Jungle', 'Kiln', 'Lumen', 'Mesa', 'Nimbus', 'Oasis', 'Prism', 'Quartz', 'Rift', 'Steppe', 'Zenith']);
   assert.equal(CAMPAIGN_WORLDS.length, CAMPAIGN_STAGE_COUNT / CAMPAIGN_WORLD_SIZE);
   for (let s = 1; s <= CAMPAIGN_STAGE_COUNT; s++) {
     const c = createCampaignStageConfig(s, 8);
@@ -35,7 +38,7 @@ test('Campaign: 200 stages in 20 named worlds, a boss at the end of each', () =>
     assert.equal(c.isBoss, s % 10 === 0);
     if (c.isBoss) {
       assert.ok(c.moveLimit > 0, `boss ${s} has a move limit`);
-      assert.equal(c.rewardCoins, (120 + s * 15) * 2, 'boss pays double');
+      assert.equal(c.rewardCoins, (120 + Math.min(s, 200) * 15 + Math.max(0, s - 200) * 5) * 2, 'boss pays double');
     }
   }
 });
@@ -50,6 +53,39 @@ test('Campaign: every world mixes all four goals and several layouts', () => {
   // later worlds ask for more
   const a = createCampaignStageConfig(1, 8), b = createCampaignStageConfig(191, 8);
   assert.ok(b.goal.target > a.goal.target && countObstacles(b.initialGrid) > countObstacles(a.initialGrid));
+});
+
+test('Campaign: stages 1-200 are exactly as they were before 1.3.0', () => {
+  // Fingerprint of every stage 1-200 on every size, normal and easier, taken from 1.2 (0 changes).
+  const h = createHash('sha256');
+  for (const size of SIZES) for (let s = 1; s <= 200; s++) for (const easier of [false, true]) {
+    h.update(JSON.stringify(createCampaignStageConfig(s, size, { easier })));
+  }
+  assert.equal(h.digest('hex'), '973d4dd1dc960b40a5efa3fe9ea76cbef65f137c9db6f61fa8c82949e3c4206e');
+});
+
+test('Campaign: stages 201-400 mix every obstacle, ask for more and give fewer moves', () => {
+  for (const size of SIZES) {
+    for (let w = 21; w <= 40; w++) {
+      const stages = Array.from({ length: 10 }, (_, i) => createCampaignStageConfig((w - 1) * 10 + i + 1, size));
+      const sum = (f: (c: typeof stages[number]) => number) => stages.reduce((n, c) => n + f(c), 0);
+      assert.ok(sum(c => c.iceCount) > 0 && sum(c => c.crateCount) > 0, `${size}x${size} world ${w} has ice and crates`);
+      assert.ok(sum(c => c.bombCount) >= 3 && sum(c => c.vineCount) >= 3, `${size}x${size} world ${w} has bombs and vines`);
+      assert.ok(stages.filter(c => c.goal.kind !== 'combo').every(c => c.moveLimit > 0), `${size}x${size} world ${w}: every goal but lines-in-a-row has a move limit`);
+      assert.ok(stages[9].isBoss && stages[9].moveLimit > 0, `world ${w} ends with a boss`);
+    }
+    // The same place in a world asks for more in the second round, with fewer spare moves
+    for (let s = 1; s <= 200; s++) {
+      const a = createCampaignStageConfig(s, size), b = createCampaignStageConfig(s + 200, size);
+      assert.equal(a.goal.kind, b.goal.kind);
+      if (a.goal.kind === 'score' || a.goal.kind === 'lines') assert.ok(b.goal.target > a.goal.target, `${size}x${size} stage ${s + 200} has a bigger goal than ${s}`);
+      if (a.moveLimit && b.moveLimit) {
+        // spare moves over the expected count (rounding can add one move)
+        const spare = (c: typeof a) => (c.moveLimit - 1) / c.starMoves[0];
+        assert.ok(spare(b) <= a.moveLimit / a.starMoves[0], `${size}x${size} stage ${s + 200} gives fewer spare moves than ${s}`);
+      }
+    }
+  }
 });
 
 test('Campaign: boards are fair, deterministic and fit every size', () => {
@@ -94,9 +130,9 @@ test('Campaign: goal progress, stars and the goal line', () => {
 });
 
 test('Campaign: a simple bot can clear every sampled stage inside its move limit', () => {
-  // [size, every n-th stage, tries per stage]. 8x8 is checked most; all 200 stages on every
-  // size were checked by hand with 8 tries each (none never cleared on 6x6 and 8x8).
-  const plan: [number, number, number][] = [[8, 2, 6], [6, 7, 6], [10, 9, 12]];
+  // [size, every n-th stage, tries per stage]. 8x8 is checked most; all 400 stages on every
+  // size were checked by hand with the same bot (scripts in the PR notes).
+  const plan: [number, number, number][] = [[8, 3, 6], [6, 7, 6], [10, 9, 12]];
   for (const [size, step, tries] of plan) {
     let wins = 0, games = 0;
     for (let s = 1; s <= CAMPAIGN_STAGE_COUNT; s += step) {
@@ -113,13 +149,17 @@ test('Campaign: a simple bot can clear every sampled stage inside its move limit
   }
 });
 
-test('Campaign: progress reaches stage 200 and keeps the best stars', () => {
+test('Campaign: progress reaches stage 400 and keeps the best stars', () => {
   const store = new MemStore();
   assert.equal(CAMPAIGN_LAST_STAGE, CAMPAIGN_STAGE_COUNT);
   assert.equal(setCampaignStage(150, store), 150);
-  assert.equal(setCampaignStage(999, store), 200);
-  assert.equal(getCampaignStage(store), 200);
-  assert.equal(completeCampaignStage(199, 10, store).nextStage, 200);
+  assert.equal(setCampaignStage(999, store), 400);
+  assert.equal(getCampaignStage(store), 400);
+  const fresh = new MemStore();
+  assert.equal(completeCampaignStage(199, 10, fresh).nextStage, 200);
+  assert.equal(completeCampaignStage(200, 10, fresh).nextStage, 201, 'stage 200 now opens the second round');
+  assert.equal(completeCampaignStage(399, 10, fresh).nextStage, 400);
+  assert.equal(completeCampaignStage(400, 10, fresh).nextStage, 400, 'nothing past the last stage');
   assert.equal(recordCampaignStars(12, 2, store), 2);
   assert.equal(recordCampaignStars(12, 1, store), 2, 'a worse run keeps the best');
   assert.equal(recordCampaignStars(12, 3, store), 3);

@@ -2,7 +2,7 @@
 // Normalizes localStorage keys, performs non-destructive migration,
 // prevents negative balances, and dispatches live update events.
 
-import { PUZZLE_COUNT } from './GameEngine';
+import { PUZZLE_COUNT, CAMPAIGN_STAGE_COUNT } from './GameEngine';
 
 export const FORGE_PASS_CONFIG = {
   costCoins: 5000,
@@ -758,8 +758,8 @@ export function setSelectedDnaMutation(
   return valid;
 }
 
-/** Last campaign stage (GameEngine.CAMPAIGN_STAGE_COUNT; kept here to avoid a module cycle). */
-export const CAMPAIGN_LAST_STAGE = 200;
+/** Last campaign stage (400 from 1.3.0). Progress saved with 200 stages carries on as it was. */
+export const CAMPAIGN_LAST_STAGE = CAMPAIGN_STAGE_COUNT;
 
 export function getCampaignStage(
   storage: Storage | null = hasLocalStorage() ? localStorage : null

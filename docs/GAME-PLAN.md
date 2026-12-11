@@ -492,6 +492,22 @@ Choices: Plan A (the game picks the levels), Crate + Bomb + Vine, Campaign 400 s
   in the board itself (100 + moves left) and the vine count in the saved game and Undo, so saves
   and Undo bring them back exactly. A one-time card shows each new type. The test bot now defuses
   bombs and cuts vines; it still clears every sampled stage. Tests: 7 more in `next-round.test.ts`.
+- **Step 4, Campaign 400 stages and Puzzle lab 100 puzzles.** Twenty new worlds (Aurora, Basalt,
+  Coral, Delta, Ember, Fjord, Geyser, Hollow, Isles, Jungle, Kiln, Lumen, Mesa, Nimbus, Oasis, Prism,
+  Quartz, Rift, Steppe, Zenith). Stages 1-200 are exactly as before (a fingerprint test). Stages
+  201-400 mix ice, stone, crates, bombs and vines in every world, ask for more (score up to 6,000 on
+  8×8, up to 20 lines), give fewer spare moves (never below the two-star bar), and end each world
+  with a boss. First-clear coins go up by 5 a stage after 200. Players who cleared all 200 get stage
+  201 next. Fairness fix: on boards with obstacles the dealer no longer gives a piece that fits
+  nowhere (a 4×4 on a striped 10×10 ended games for no reason); other modes deal as before. With it
+  the bot clears about 70% of stages 201-400 on 6×6, 66% on 8×8 and 75% on 10×10 (101-200: 60%, 72%,
+  79%), and every one of them at least once. Puzzle lab: 70 new puzzles from a generator that builds
+  each one backwards from a solution on a 6×6 core, then a fast solver (`puzzleOrdersThatWork`)
+  checks it on 6×6, 8×8 and 10×10 and counts the orders that win: Master 31-65 (at least one order
+  fails), Genius 66-100 (at most two work, 4-6 lines). The hint now uses the fast solver too. Tests:
+  a fingerprint of stages 1-200, the late-stage mix, every new puzzle on every size (each winning
+  order replayed through the real rules, and the solver checked against a full search), and 1.2
+  saves carrying on.
 
 ### Later
 

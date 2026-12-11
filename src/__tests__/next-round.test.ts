@@ -279,7 +279,8 @@ test('Obstacles: crates from world 3, bombs from world 7, vines from world 11, o
       if (c.world < E.BOMB_FIRST_WORLD) assert.equal(c.bombCount, 0, `stage ${s}`);
       if (c.world < E.VINE_FIRST_WORLD) assert.equal(c.vineCount, 0, `stage ${s}`);
       if (c.bombCount) {
-        assert.ok(c.bombTimer >= 6 && c.bombTimer <= 9, `stage ${s}: bombs start with 6 to 9 moves`);
+        const least = s <= 200 ? 6 : 5;
+        assert.ok(c.bombTimer >= least && c.bombTimer <= 9, `stage ${s}: bombs start with ${least} to 9 moves`);
         for (const row of c.initialGrid) for (const v of row) if (E.isBombCell(v)) assert.equal(E.bombTimer(v), c.bombTimer);
       }
       const easy = E.createCampaignStageConfig(s, size, { easier: true });
@@ -371,4 +372,104 @@ test('Callouts and score pops are text with no box; the obstacle goal line has n
   assert.doesNotMatch(pop, /bg-accent|border border-ink|rounded-pill/, 'the "+120" has no pill');
   const hud = read('game/TopHud.tsx');
   assert.match(hud, /<span className="sr-only">\{OBSTACLE_NAMES\[o\.kind\]\}<\/span>/, 'names only for screen readers');
+});
+
+// --- Step 4: Campaign 400 stages and Puzzle lab 100 puzzles ---
+
+test('Puzzle lab 31-100: solvable on every size, and the order of the pieces matters', async () => {
+  const E = await import('../GameEngine');
+  const { GENERATED_PUZZLES } = await import('../puzzleData');
+  assert.equal(GENERATED_PUZZLES.length, 70);
+  const seen = new Set<string>();
+  for (let s = 31; s <= E.PUZZLE_COUNT; s++) {
+    const p = GENERATED_PUZZLES[s - 31];
+    const tier = E.getPuzzleTier(s).name;
+    for (const [k, size] of [6, 8, 10].entries()) {
+      const def = E.createPuzzleDefinition(s, size);
+      const sols = E.puzzleOrdersThatWork(def);
+      assert.ok(sols.length > 0, `puzzle ${s} on ${size}x${size} has no solution`);
+      assert.equal(sols.length, p.orders[k], `puzzle ${s} on ${size}x${size}: the saved count of orders is right`);
+      if (tier === 'Master') assert.ok(sols.length < 6, `puzzle ${s} (${size}x${size}): at least one order fails`);
+      if (tier === 'Genius') assert.ok(sols.length <= 2, `puzzle ${s} (${size}x${size}): at most two orders work`);
+      // The text tells the truth about this board size
+      assert.match(def.description, sols.length === 1 ? /^Only one order of the pieces works\.$/ : new RegExp(`^${sols.length} of the 6 orders`));
+      // Play every winning line through the real game rules
+      for (const sol of sols) {
+        assert.equal(sol.moves.length, 3, `puzzle ${s} needs all 3 pieces`);
+        let grid = def.initialGrid, lines = 0;
+        const tray: (import('../GameEngine').BlockShape | null)[] = [...def.tray];
+        let outcome = 'in_progress';
+        sol.moves.forEach((m, i) => {
+          assert.ok(E.canPlaceBlock(grid, tray[m.piece]!, m.row, m.col), `puzzle ${s}: move ${i + 1} fits`);
+          const res = E.evaluatePlacementMove({
+            grid, block: tray[m.piece]!, row: m.row, col: m.col, gridSize: size, gameMode: 'puzzle', comboCount: 0,
+            turnsPlayed: 0, momentum: 0, pressure: 0, sessionTime: 0, multiplier: { active: false, duration: 0 },
+          });
+          grid = res.finalGrid; lines += res.linesCleared; tray[m.piece] = null;
+          outcome = E.evaluatePuzzleOutcome(grid, tray, def.moveLimit - i - 1, lines, def.targetLines);
+        });
+        assert.equal(outcome, 'solved', `puzzle ${s} on ${size}x${size}: order ${sol.order.join('')} really wins`);
+      }
+      seen.add(JSON.stringify([size, def.initialGrid, def.tray.map(b => b.grid)]));
+    }
+  }
+  assert.equal(seen.size, 70 * 3, 'no generated puzzle repeats');
+});
+
+test('Puzzle lab: the fast solver agrees with a full search on the real rules', async () => {
+  const E = await import('../GameEngine');
+  // For a few puzzles, force each order through the slow engine search and compare
+  const slowOrderWorks = (def: import('../GameEngine').PuzzleDefinition, order: number[]) => {
+    const size = def.gridSize;
+    const dfs = (grid: number[][], k: number, lines: number): boolean => {
+      const piece = def.tray[order[k]];
+      for (let r = 0; r < size; r++) for (let c = 0; c < size; c++) {
+        if (!E.canPlaceBlock(grid, piece, r, c)) continue;
+        const res = E.evaluatePlacementMove({
+          grid, block: piece, row: r, col: c, gridSize: size, gameMode: 'puzzle', comboCount: 0,
+          turnsPlayed: 0, momentum: 0, pressure: 0, sessionTime: 0, multiplier: { active: false, duration: 0 },
+        });
+        const left = def.tray.map((b, j) => (order.slice(0, k + 1).includes(j) ? null : b));
+        const out = E.evaluatePuzzleOutcome(res.finalGrid, left, def.moveLimit - k - 1, lines + res.linesCleared, def.targetLines);
+        if (out === 'solved') return true;
+        if (out === 'in_progress' && dfs(res.finalGrid, k + 1, lines + res.linesCleared)) return true;
+      }
+      return false;
+    };
+    return dfs(def.initialGrid, 0, 0);
+  };
+  const orders = [[0, 1, 2], [0, 2, 1], [1, 0, 2], [1, 2, 0], [2, 0, 1], [2, 1, 0]];
+  for (const [stage, size] of [[5, 6], [31, 6], [64, 6], [80, 6], [100, 6], [66, 8]] as const) {
+    const def = E.createPuzzleDefinition(stage, size);
+    const fast = new Set(E.puzzleOrdersThatWork(def).map(s => s.order.join('')));
+    for (const o of orders) assert.equal(slowOrderWorks(def, o), fast.has(o.join('')), `puzzle ${stage} ${size}x${size} order ${o.join('')}`);
+  }
+});
+
+test('Players who finished 1.2 carry on: stage 201 and puzzle 31 come next', async () => {
+  const { pickNextCampaignStage, pickNextPuzzle } = await import('../levelPicker');
+  const store = new Map<string, string>();
+  const storage = {
+    getItem: (k: string) => (store.has(k) ? store.get(k)! : null),
+    setItem: (k: string, v: string) => { store.set(k, String(v)); },
+    removeItem: (k: string) => { store.delete(k); },
+    clear: () => store.clear(), key: () => null, get length() { return store.size; },
+  } as unknown as Storage;
+  // A 1.2 save: all 200 stages and all 30 puzzles done, the stage stuck at the old last one
+  for (let s = 1; s <= 200; s++) { store.set(`nx_campaign_completed_${s}`, 'true'); store.set(`nx_campaign_stars_${s}`, '3'); }
+  store.set('nx_campaign_stage', '200');
+  for (let s = 1; s <= 30; s++) store.set(`nx_puzzle_solved_${s}`, 'true');
+  store.set('nx_puzzle_stage', '30');
+  assert.equal(pickNextCampaignStage(storage), 201);
+  assert.equal(pickNextPuzzle(storage), 31);
+});
+
+test('Step 4 copy: 400 stages in 40 worlds, 100 puzzles, nothing says 200 or hand-made', () => {
+  const modes = read('GameModesSystem.tsx');
+  assert.match(modes, /400 stages in 40 worlds/);
+  assert.match(modes, /"400 stages"/);
+  assert.doesNotMatch(modes, /200 stages|20 worlds|hand-made/);
+  assert.match(read('MainMenuUltra.tsx'), /badge: "400 stages"/);
+  assert.doesNotMatch(read('MainMenuUltra.tsx'), /200 stages/);
+  assert.match(read('../package.json'), /"puzzles": "tsx scripts\/puzzles\/generate\.ts"/);
 });

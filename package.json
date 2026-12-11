@@ -9,6 +9,7 @@
     "preview": "vite preview",
     "clean": "rm -rf dist",
     "lint": "tsc --noEmit",
+    "puzzles": "tsx scripts/puzzles/generate.ts",
     "test": "tsx --test src/__tests__/phase1.test.ts src/__tests__/phase2.test.ts src/__tests__/phase3.test.ts src/__tests__/phase4.test.ts src/__tests__/phase5.test.ts src/__tests__/phase6a.test.ts src/__tests__/phase6b.test.ts src/__tests__/phase7.test.ts src/__tests__/phase8.test.ts src/__tests__/phase9.test.ts src/__tests__/phase10.test.ts src/__tests__/phase11.test.ts src/__tests__/phase12.test.ts src/__tests__/phase13.test.ts src/__tests__/design-tokens.test.ts src/__tests__/design-moments.test.tsx src/__tests__/design-night.test.ts src/__tests__/design-modes.test.ts src/__tests__/phone-fixes.test.ts src/__tests__/upgrade.test.ts src/__tests__/campaign.test.ts src/__tests__/next-fixes.test.ts src/__tests__/next-round.test.ts",
     "test:release": "npm run android:sync && REQUIRE_ANDROID_SYNC=1 npm test",
     "tokens": "node scripts/sync-tokens.mjs",

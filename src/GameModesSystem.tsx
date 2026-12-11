@@ -103,7 +103,7 @@ export const MENU_MODE_GROUPS: readonly MenuModeGroup[] = [
         subtitle: 'Something new to solve',
         modes: [
             { id: 'daily', tagline: 'Same pieces for everyone today.' },
-            { id: 'puzzle', tagline: `${PUZZLE_COUNT} hand-made puzzles in ${PUZZLE_TIERS.length} tiers.` },
+            { id: 'puzzle', tagline: `${PUZZLE_COUNT} puzzles in ${PUZZLE_TIERS.length} tiers.` },
         ],
     },
 ] as const;
@@ -275,16 +275,16 @@ export const ALL_MODES: ModeProps[] = [
         id: 'level',
         title: 'Campaign',
         description: 'Stages with targets and obstacles. Clear one to unlock the next.',
-        fullDescription: "200 stages in 20 worlds. Each stage has its own goal: a score, a number of lines, lines in a row, or breaking every obstacle. Some give you a set number of moves. Clear it in fewer moves for up to 3 stars.",
+        fullDescription: "400 stages in 40 worlds. Each stage has its own goal: a score, a number of lines, lines in a row, or breaking every obstacle. Some give you a set number of moves. Clear it in fewer moves for up to 3 stars.",
         icon: Star,
         color: 'text-ink',
         bgGradient: 'border-ink',
         category: 'challenge',
         difficulty: 4,
-        tags: ["200 stages", "Stars"],
+        tags: ["400 stages", "Stars"],
         featured: true,
         rules: ["Meet the stage goal shown on the map and at the top of the board", "Stages with a move limit end when the moves run out", "Stone breaks with one clear. Ice cracks on the first clear (that counts as broken) and goes on the second. Each scores 120 when it breaks", "From world 3, crates: one clear opens a crate for 10 coins. From world 7, bombs: clear one before its number reaches 0, or the 8 squares around it turn to stone. From world 11, vines: one grows after 3 moves without clearing a vine", "Clear a stage to unlock the next"],
-        systems: ["20 worlds of 10 stages; stage 10 of each world is a boss", "Up to 3 stars per stage, for clearing it in few moves"],
+        systems: ["40 worlds of 10 stages; stage 10 of each world is a boss", "From stage 201, every obstacle type, bigger goals and fewer moves", "Up to 3 stars per stage, for clearing it in few moves"],
         progression: ["Coins the first time you clear a stage: 135 at stage 1, 15 more each stage, double on bosses", "250 XP each time you clear a stage, 400 on bosses"],
         entryCost: { type: 'free', amount: 0 }
     },
@@ -363,7 +363,7 @@ export const ALL_MODES: ModeProps[] = [
     {
         id: 'puzzle',
         title: 'Puzzle lab',
-        description: `${PUZZLE_COUNT} hand-made puzzles. Clear the target lines with 3 pieces.`,
+        description: `${PUZZLE_COUNT} puzzles. Clear the target lines with 3 pieces.`,
         fullDescription: `${PUZZLE_COUNT} puzzles in ${PUZZLE_TIERS.length} tiers, each with a set board and 3 pieces. Clear the target lines to solve it. Solve one to open the next.`,
         icon: Brain,
         color: 'text-ink',
@@ -372,7 +372,7 @@ export const ALL_MODES: ModeProps[] = [
         difficulty: 4,
         tags: [`${PUZZLE_COUNT} puzzles`, "3 moves"],
         featured: false,
-        rules: ["Use only the 3 pieces you are given", "Clear the target lines to solve it", "Order matters in some puzzles"],
+        rules: ["Use only the 3 pieces you are given", "Clear the target lines to solve it", "The order of the pieces matters in many puzzles, and in every one from Master on"],
         systems: ["Reset a puzzle at any time", `Tiers: ${PUZZLE_TIERS.map(t => t.name).join(', ')}`, "Replay any puzzle you have solved"],
         progression: ["120 coins and 180 XP the first time you solve each puzzle"],
         entryCost: { type: 'free', amount: 0 }
@@ -727,7 +727,7 @@ export default function GameModesSystem({ onPlayGame }: { onPlayGame?: (size: nu
                                         <span className="text-[13px] text-ink-muted tabular-nums whitespace-nowrap">{solvedCount} of {PUZZLE_COUNT} solved</span>
                                     </div>
                                     <p className="text-[13px] text-ink">
-                                        <span className="font-bold">{getPuzzleTier(puzzleStage).name}.</span> {def.description} Clear {def.targetLines} lines with 3 pieces.
+                                        {def.name !== getPuzzleTier(puzzleStage).name && <><span className="font-bold">{getPuzzleTier(puzzleStage).name}.</span>{' '}</>}{def.description} Clear {def.targetLines} lines with 3 pieces.
                                     </p>
                                     <p className="text-[13px] text-ink-muted leading-snug">
                                         {solvedCount === PUZZLE_COUNT

@@ -50,7 +50,7 @@ interface MainMenuProps {
 const CAROUSEL_CARDS = [
   { title: "Weekly tournament", badge: "New pieces every Monday", bg: "", target: "tournaments", icon: Trophy },
   { title: "Token hunt", badge: "Event, always on", bg: "", target: "events", icon: Sparkles },
-  { title: "Campaign", badge: "200 stages", bg: "", target: "modes", icon: LayoutDashboard },
+  { title: "Campaign", badge: "400 stages", bg: "", target: "modes", icon: LayoutDashboard },
   { title: "Daily missions", badge: "3 new each day", bg: "", target: "missions", icon: Target },
   { title: "Block themes", badge: "Change the look", bg: "", target: "theme", icon: Palette },
   { title: "Daily reward", badge: "Free once a day", bg: "", target: "dailyrewards", icon: Gift },

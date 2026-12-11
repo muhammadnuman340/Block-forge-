@@ -109,6 +109,7 @@ export const SPECIAL_BLOCKS: Omit<BlockShape, 'id'>[] = [
 ];
 
 import { gameRandom, getPRNGState } from './PRNG';
+import { GENERATED_PUZZLES, type GeneratedPuzzle } from './puzzleData';
 
 // --- Gentle start for new players ---
 // The first few trays of a new player's first games use simpler pieces (up to 4 blocks, nothing
@@ -157,6 +158,20 @@ export function getRandomBlocks(count: number, grid?: number[][], isEndless: boo
       .sort((a, b) => a.grid.flat().filter(Boolean).length - b.grid.flat().filter(Boolean).length)
       .find(s => fitsSomewhere({ ...s, id: 'probe' } as BlockShape));
     if (smallest) dealt[0] = { ...smallest, id: `fair-${Math.floor(Math.random() * 1e9).toString(36)}`, grid: smallest.grid.map(r => [...r]) } as BlockShape;
+  }
+  // Campaign boards hold obstacles that stay until a line clears them, so a big piece can fit
+  // nowhere for many moves (a 4x4 on a striped 10x10). Swap any piece that fits nowhere now for
+  // one that does. Boards without obstacles (every other mode) deal as before.
+  if (grid.some(row => row.some(isObstacleCell))) {
+    const fitting = [...BASE_SHAPES, ...EXTRA_SHAPES]
+      .filter(s => (!s.minGridSize || grid.length >= s.minGridSize) && fitsSomewhere({ ...s, id: 'probe' } as BlockShape));
+    if (fitting.length > 0) {
+      dealt = dealt.map((b, i) => {
+        if (fitsSomewhere(b)) return b;
+        const pick = fitting[Math.floor(gameRandom() * fitting.length)];
+        return { ...pick, id: `fit-${i}-${Math.floor(gameRandom() * 1e9).toString(36)}`, grid: pick.grid.map(r => [...r]) } as BlockShape;
+      });
+    }
   }
   return dealt;
 }
@@ -897,18 +912,23 @@ export function doesModeDrainMomentumFatal(gameMode: string): boolean {
   return gameMode === 'hardcore';
 }
 
-// --- Campaign: 200 stages in 20 worlds of 10 ------------------------------------------------
+// --- Campaign: 400 stages in 40 worlds of 10 ------------------------------------------------
 // Every stage is built from its number, so it is the same on every device. A world runs through
 // the goal types in a fixed order and ends with a boss (dense obstacles, a move limit, double
 // coins). Targets grow across the worlds; layouts change stage to stage. The central 2x2 always
 // starts empty. src/__tests__/campaign.test.ts plays every stage with a simple bot to check that
-// each one can be cleared inside its move limit.
+// each one can be cleared inside its move limit. Stages 1-200 are the first round (1.2.0) and keep
+// their goals; 201-400 (1.3.0) mix every obstacle, ask for more and give fewer moves.
 
-export const CAMPAIGN_STAGE_COUNT = 200;
+export const CAMPAIGN_STAGE_COUNT = 400;
+/** The stages from before 1.3.0: their goals and difficulty stay as they were. */
+export const CAMPAIGN_FIRST_ROUND = 200;
 export const CAMPAIGN_WORLD_SIZE = 10;
 export const CAMPAIGN_WORLDS = [
   'Meadow', 'Harbour', 'Quarry', 'Orchard', 'Canyon', 'Glacier', 'Bazaar', 'Lagoon', 'Foundry', 'Summit',
   'Dunes', 'Grove', 'Reef', 'Citadel', 'Tundra', 'Marsh', 'Volcano', 'Skyway', 'Nebula', 'Forge',
+  'Aurora', 'Basalt', 'Coral', 'Delta', 'Ember', 'Fjord', 'Geyser', 'Hollow', 'Isles', 'Jungle',
+  'Kiln', 'Lumen', 'Mesa', 'Nimbus', 'Oasis', 'Prism', 'Quartz', 'Rift', 'Steppe', 'Zenith',
 ] as const;
 
 export type CampaignGoalKind = 'score' | 'lines' | 'obstacles' | 'combo';
@@ -967,6 +987,9 @@ export const BOMB_FIRST_WORLD = 7;
 export const VINE_FIRST_WORLD = 11;
 const BOMB_WORLD_STAGES = new Set([3, 4, 8, 10]);
 const VINE_WORLD_STAGES = new Set([2, 6, 7, 10]);
+// From stage 201 on, more stages carry bombs and vines (bosses carry two of each)
+const BOMB_LATE_STAGES = new Set([1, 3, 4, 6, 8, 10]);
+const VINE_LATE_STAGES = new Set([2, 3, 6, 7, 9, 10]);
 
 function campaignRng(seed: number) {
   let s = (seed * 2654435761 + 1013904223) >>> 0;
@@ -1009,16 +1032,21 @@ export function createCampaignStageConfig(stage: number, gridSize: number = 8, o
   const world = Math.ceil(n / CAMPAIGN_WORLD_SIZE);
   const worldStage = n - (world - 1) * CAMPAIGN_WORLD_SIZE;
   const isBoss = worldStage === CAMPAIGN_WORLD_SIZE;
-  const [kind, limited] = WORLD_PLAN[worldStage - 1];
-  const t = (n - 1) / (CAMPAIGN_STAGE_COUNT - 1); // 0 at stage 1, 1 at stage 200
+  const [kind, plannedLimit] = WORLD_PLAN[worldStage - 1];
+  // t runs 0 to 1 over stages 1-200 exactly as before 1.3.0; u runs 0 to 1 over 201-400
+  const t = (Math.min(n, CAMPAIGN_FIRST_ROUND) - 1) / (CAMPAIGN_FIRST_ROUND - 1);
+  const u = n > CAMPAIGN_FIRST_ROUND ? (n - CAMPAIGN_FIRST_ROUND - 1) / (CAMPAIGN_STAGE_COUNT - CAMPAIGN_FIRST_ROUND - 1) : 0;
+  const late = n > CAMPAIGN_FIRST_ROUND;
+  // Later stages: a move limit on every goal but the lines-in-a-row one
+  const limited = plannedLimit || (late && kind !== 'combo');
   const area = size * size;
   const rand = campaignRng(n * 7919 + size);
 
   // Obstacles: a few early on, up to 12% of the board (15% for bosses, fewer on combo stages)
-  const maxShare = isBoss ? 0.15 : 0.12;
+  const maxShare = isBoss ? 0.15 : 0.12 + (kind === 'combo' ? 0 : u * 0.02);
   const obstacleShare = 0.03 + t * (maxShare - 0.03) + (kind === 'obstacles' ? 0.02 : kind === 'combo' ? -0.03 : 0);
   const normalObstacles = Math.max(2, Math.min(Math.floor(area * maxShare), Math.round(area * obstacleShare)));
-  const iceShare = 0.25 + t * 0.3; // more ice (two clears) later on
+  const iceShare = 0.25 + t * 0.3 - u * 0.2; // more ice (two clears) up to stage 200, then room for the other types
   const easier = opts.easier === true;
   // Easier version: about a third fewer obstacles (at least 1 is left)
   const obstacles = easier ? Math.max(1, Math.round(normalObstacles * EASIER_OBSTACLE_FACTOR)) : normalObstacles;
@@ -1028,8 +1056,8 @@ export function createCampaignStageConfig(stage: number, gridSize: number = 8, o
   const sizeK = size / 8;
   let target: number;
   switch (kind) {
-    case 'score': target = Math.round((600 + t * 3400) * sizeK / 50) * 50; break;
-    case 'lines': target = Math.round(4 + t * 10); break;
+    case 'score': target = Math.round((600 + t * 3400 + u * 2000) * sizeK / 50) * 50; break;
+    case 'lines': target = Math.round(4 + t * 10 + u * 6); break;
     case 'combo': target = t < 0.4 ? 2 : 3; break;
     default: target = obstacles; // break every obstacle
   }
@@ -1039,9 +1067,9 @@ export function createCampaignStageConfig(stage: number, gridSize: number = 8, o
   // stages (two on later bosses), then about 40% of the stone that is left becomes crates.
   const composeStone = (stone: number) => {
     let left = stone;
-    const bombs = world >= BOMB_FIRST_WORLD && BOMB_WORLD_STAGES.has(worldStage) ? Math.min(left, isBoss && world >= 13 ? 2 : 1) : 0;
+    const bombs = world >= BOMB_FIRST_WORLD && (late ? BOMB_LATE_STAGES : BOMB_WORLD_STAGES).has(worldStage) ? Math.min(left, isBoss && world >= 13 ? 2 : 1) : 0;
     left -= bombs;
-    const vines = world >= VINE_FIRST_WORLD && VINE_WORLD_STAGES.has(worldStage) ? Math.min(left, isBoss && world >= 15 ? 2 : 1) : 0;
+    const vines = world >= VINE_FIRST_WORLD && (late ? VINE_LATE_STAGES : VINE_WORLD_STAGES).has(worldStage) ? Math.min(left, isBoss && world >= 15 ? 2 : 1) : 0;
     left -= vines;
     const crates = world >= CRATE_FIRST_WORLD && left > 0 ? Math.max(1, Math.round(left * 0.4)) : 0;
     return { bombs, vines, crates, stone: left - crates };
@@ -1053,7 +1081,9 @@ export function createCampaignStageConfig(stage: number, gridSize: number = 8, o
   const normalGoal: CampaignGoal = kind === 'obstacles' ? { kind, target: normalObstacles } : goal;
   const normalNew = composeStone(normalObstacles - normalIce);
   const expected = estimateCampaignMoves(normalGoal, size, normalIce) + (normalNew.bombs * 2 + normalNew.vines * 3) * sizeK * sizeK;
-  const normalLimit = limited || isBoss ? Math.ceil(expected * (1.8 - t * 0.3)) : 0;
+  // From stage 201 the limit gets a little tighter (less so on 10x10: bigger pieces, slower
+  // clears), and always stays above the two-star bar (1.35 x expected)
+  const normalLimit = limited || isBoss ? Math.ceil(expected * (1.8 - t * 0.3 - u * (size === 10 ? 0.05 : 0.1))) : 0;
   const moveLimit = easier && normalLimit > 0 ? Math.ceil(normalLimit * EASIER_MOVE_FACTOR) : normalLimit;
   const starMoves: [number, number] = [Math.ceil(expected), Math.ceil(expected * 1.35)];
 
@@ -1064,9 +1094,9 @@ export function createCampaignStageConfig(stage: number, gridSize: number = 8, o
   const iceOnBoard = Math.min(iceCount, placed);
 
   const { bombs: bombCount, vines: vineCount, crates: crateCount, stone: stoneLeft } = composeStone(placed - iceOnBoard);
-  // Bombs start with 8 moves (6 late on), one more on 10x10 and two more in the easier version
+  // Bombs start with 8 moves (6 by stage 200, 5 by 400), one more on 10x10 and two more in the easier version
   const bombTimer = bombCount > 0
-    ? Math.min(BOMB_MAX_TIMER, 9 - Math.round(t * 3) + (size === 10 ? 1 : 0) + (easier ? 2 : 0))
+    ? Math.min(BOMB_MAX_TIMER, 9 - Math.round(t * 3) - Math.round(u) + (size === 10 ? 1 : 0) + (easier ? 2 : 0))
     : 0;
 
   for (let i = 0; i < placed; i++) {
@@ -1096,7 +1126,8 @@ export function createCampaignStageConfig(stage: number, gridSize: number = 8, o
     bombCount,
     vineCount,
     bombTimer,
-    rewardCoins: (120 + n * 15) * (isBoss ? 2 : 1),
+    // 15 more coins a stage up to 200, then 5 more a stage
+    rewardCoins: (120 + Math.min(n, CAMPAIGN_FIRST_ROUND) * 15 + Math.max(0, n - CAMPAIGN_FIRST_ROUND) * 5) * (isBoss ? 2 : 1),
     initialGrid: grid,
     ...(easier ? { easier: true } : {}),
   };
@@ -1305,23 +1336,30 @@ export interface PuzzleDefinition {
   tray: BlockShape[];
 }
 
-// Puzzle Lab: 30 hand-made puzzles in three tiers of 10. Each is built for any board size
-// (6, 8 or 10) from target lines with holes; the tray has exactly the pieces to fill them.
-// A test solves every stage on every board size (src/__tests__/phase13.test.ts).
+// Puzzle Lab: 100 puzzles in five tiers. Puzzles 1-30 are hand-made: each is built for any board
+// size (6, 8 or 10) from target lines with holes; the tray has exactly the pieces to fill them.
+// Puzzles 31-100 come from scripts/puzzles/generate.ts (src/puzzleData.ts): a 6x6 core placed in
+// the middle of the board, with its target lines running across the whole board. In Master
+// (31-65) at least one order of the three pieces fails; in Genius (66-100) at most two work.
+// Tests solve every puzzle on every board size (phase13, next-round).
 type Cell = [number, number];
+/** Side of the generated puzzles' core (fits the 6x6 board). */
+export const PUZZLE_CORE = 6;
 interface PuzzleSpec {
   name: string;
   description: string;
   build: (s: number, m: number) => { rows: number[]; cols: number[]; holes: Cell[]; tray: number[][][]; targetLines?: number };
 }
 
-export const PUZZLE_COUNT = 30;
+export const PUZZLE_COUNT = 30 + GENERATED_PUZZLES.length;
 
 /** The picker groups puzzles into these tiers. They cover 1..PUZZLE_COUNT with no gaps. */
 export const PUZZLE_TIERS: { name: string; first: number; last: number }[] = [
   { name: 'Starter', first: 1, last: 10 },
   { name: 'Tricky', first: 11, last: 20 },
   { name: 'Expert', first: 21, last: 30 },
+  { name: 'Master', first: 31, last: 65 },
+  { name: 'Genius', first: 66, last: 100 },
 ];
 
 export function getPuzzleTier(stage: number): { name: string; first: number; last: number } {
@@ -1617,22 +1655,44 @@ const PUZZLES: PuzzleSpec[] = [
   },
 ];
 
-export function createPuzzleDefinition(stage: number, gridSize: number = 8): PuzzleDefinition {
-  const cleanStage = Number.isFinite(stage) ? Math.max(1, Math.min(PUZZLE_COUNT, Math.floor(stage))) : 1;
-  const size = gridSize === 6 || gridSize === 8 || gridSize === 10 ? gridSize : 8;
-  const mid = Math.floor(size / 2);
-  const spec = PUZZLES[cleanStage - 1];
+interface BuiltPuzzle { grid: number[][]; tray: number[][][]; name: string; description: string; targetLines: number }
+
+function buildHandMadePuzzle(spec: PuzzleSpec, size: number, mid: number): BuiltPuzzle {
   const { rows, cols, holes, tray, targetLines } = spec.build(size, mid);
   const grid = createEmptyGrid(size);
   for (const r of rows) for (let c = 0; c < size; c++) grid[r][c] = ((r + c) % 6) + 1;
   for (const c of cols) for (let r = 0; r < size; r++) grid[r][c] = ((r + c) % 6) + 1;
   for (const [r, c] of holes) grid[r][c] = 0;
+  return { grid, tray, name: spec.name, description: spec.description, targetLines: targetLines ?? rows.length + cols.length };
+}
+
+/** Places a generated 6x6 core in the middle of the board; its target lines run across the whole board. */
+export function buildGeneratedPuzzle(p: GeneratedPuzzle, size: number, tierName: string): BuiltPuzzle {
+  const o = (size - PUZZLE_CORE) / 2;
+  const grid = createEmptyGrid(size);
+  const fill = (r: number, c: number) => { grid[r][c] = ((r + c) % 6) + 1; };
+  for (const r of p.rows) for (let c = 0; c < size; c++) if (c < o || c >= o + PUZZLE_CORE) fill(r + o, c);
+  for (const c of p.cols) for (let r = 0; r < size; r++) if (r < o || r >= o + PUZZLE_CORE) fill(r, c + o);
+  p.core.forEach((line, r) => { for (let c = 0; c < PUZZLE_CORE; c++) if (line[c] === '1') fill(r + o, c + o); });
+  const orders = p.orders[size === 6 ? 0 : size === 8 ? 1 : 2];
+  const how = orders >= 6 ? 'Any order works.' : orders === 1 ? 'Only one order of the pieces works.' : `${orders} of the 6 orders of the pieces work.`;
+  return { grid, tray: p.tray, name: tierName, description: how, targetLines: p.lines };
+}
+
+export function createPuzzleDefinition(stage: number, gridSize: number = 8): PuzzleDefinition {
+  const cleanStage = Number.isFinite(stage) ? Math.max(1, Math.min(PUZZLE_COUNT, Math.floor(stage))) : 1;
+  const size = gridSize === 6 || gridSize === 8 || gridSize === 10 ? gridSize : 8;
+  const mid = Math.floor(size / 2);
+  const made = cleanStage <= PUZZLES.length
+    ? buildHandMadePuzzle(PUZZLES[cleanStage - 1], size, mid)
+    : buildGeneratedPuzzle(GENERATED_PUZZLES[cleanStage - PUZZLES.length - 1], size, getPuzzleTier(cleanStage).name);
+  const { grid, tray, name, description, targetLines } = made;
   return {
     stage: cleanStage,
-    name: spec.name,
-    description: spec.description,
+    name,
+    description,
     moveLimit: tray.length,
-    targetLines: targetLines ?? rows.length + cols.length,
+    targetLines,
     gridSize: size,
     initialGrid: grid,
     tray: tray.map((shape, i) => ({
@@ -1657,36 +1717,75 @@ export interface PuzzleMove {
   col: number;
 }
 
+/** A way to solve a puzzle that places the pieces in this order. */
+export interface PuzzleOrderSolution {
+  /** Tray indexes in the order they are placed (every piece, even if the puzzle is solved sooner). */
+  order: number[];
+  moves: PuzzleMove[];
+}
+
+function permutations(n: number): number[][] {
+  if (n <= 0) return [[]];
+  const out: number[][] = [];
+  for (const rest of permutations(n - 1)) for (let i = 0; i <= rest.length; i++) out.push([...rest.slice(0, i), n - 1, ...rest.slice(i)]);
+  return out.sort((a, b) => a.join().localeCompare(b.join()));
+}
+
+/**
+ * Fast puzzle search on row bitmasks (same rules as evaluatePlacementMove: full rows and columns
+ * clear together; solved when the target is reached or the board is empty). For every order of the
+ * tray, returns one solution if that order can win. Used by the hint, the generator and the tests.
+ */
+export function puzzleOrdersThatWork(def: PuzzleDefinition, firstOnly = false): PuzzleOrderSolution[] {
+  const size = def.gridSize;
+  const full = (1 << size) - 1;
+  const start = def.initialGrid.map(row => row.reduce((m, v, c) => (v !== 0 ? m | (1 << c) : m), 0));
+  const pieces = def.tray.map(b => ({
+    h: b.grid.length,
+    w: Math.max(...b.grid.map(r => r.length)),
+    rows: b.grid.map(r => r.reduce((m, v, c) => (v ? m | (1 << c) : m), 0)),
+  }));
+  const dfs = (rows: number[], order: number[], k: number, lines: number, path: PuzzleMove[]): PuzzleMove[] | null => {
+    const idx = order[k];
+    const pc = pieces[idx];
+    for (let r = 0; r + pc.h <= size; r++) for (let c = 0; c + pc.w <= size; c++) {
+      let fits = true;
+      for (let i = 0; i < pc.h; i++) if (rows[r + i] & (pc.rows[i] << c)) { fits = false; break; }
+      if (!fits) continue;
+      const next = rows.slice();
+      for (let i = 0; i < pc.h; i++) next[r + i] |= pc.rows[i] << c;
+      let colsFull = full;
+      for (let i = 0; i < size; i++) colsFull &= next[i];
+      let cleared = 0;
+      for (let b = colsFull; b; b &= b - 1) cleared++;
+      let empty = true;
+      for (let i = 0; i < size; i++) {
+        if (next[i] === full) { cleared++; next[i] = 0; } else next[i] &= ~colsFull;
+        if (next[i]) empty = false;
+      }
+      const step = [...path, { piece: idx, row: r, col: c }];
+      if (empty || lines + cleared >= def.targetLines) return step;
+      if (k + 1 < order.length) {
+        const found = dfs(next, order, k + 1, lines + cleared, step);
+        if (found) return found;
+      }
+    }
+    return null;
+  };
+  const out: PuzzleOrderSolution[] = [];
+  for (const order of permutations(pieces.length)) {
+    const moves = dfs(start, order, 0, 0, []);
+    if (moves) { out.push({ order, moves }); if (firstOnly) break; }
+  }
+  return out;
+}
+
 /**
  * Finds a winning order and position for a puzzle's pieces (every order, every square), or null.
  * Used by the Puzzle lab hint (where the first piece goes) and by the tests.
  */
 export function solvePuzzleDefinition(def: PuzzleDefinition): PuzzleMove[] | null {
-  const size = def.gridSize;
-  const dfs = (grid: number[][], tray: (BlockShape | null)[], moves: number, lines: number, path: PuzzleMove[]): PuzzleMove[] | null => {
-    for (let i = 0; i < tray.length; i++) {
-      const piece = tray[i];
-      if (!piece) continue;
-      for (let r = 0; r < size; r++) for (let c = 0; c < size; c++) {
-        if (!canPlaceBlock(grid, piece, r, c)) continue;
-        const res = evaluatePlacementMove({
-          grid, block: piece, row: r, col: c, gridSize: size, gameMode: 'puzzle', comboCount: 0,
-          turnsPlayed: 0, momentum: 0, pressure: 0, sessionTime: 0, multiplier: { active: false, duration: 0 },
-        });
-        const nextTray = tray.map((b, j) => (j === i ? null : b));
-        const nextLines = lines + res.linesCleared;
-        const step = [...path, { piece: i, row: r, col: c }];
-        const outcome = evaluatePuzzleOutcome(res.finalGrid, nextTray, moves - 1, nextLines, def.targetLines);
-        if (outcome === 'solved') return step;
-        if (outcome === 'in_progress') {
-          const found = dfs(res.finalGrid, nextTray, moves - 1, nextLines, step);
-          if (found) return found;
-        }
-      }
-    }
-    return null;
-  };
-  return dfs(def.initialGrid, def.tray, def.moveLimit, 0, []);
+  return puzzleOrdersThatWork(def, true)[0]?.moves ?? null;
 }
 
 export function evaluatePuzzleOutcome(

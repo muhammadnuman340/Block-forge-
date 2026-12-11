@@ -241,7 +241,10 @@ and a white floating card (`.nx-float`) with the board size and the single prima
   Tapping a tile starts the mode at once (board size: the last one picked on a detail screen, 8×8 at
   first; Campaign and Puzzle lab at the stage the game picks, see "Level picking"). The ⓘ button on a tile opens its detail
   screen, which has Play at the top. The daily, once played, opens its details instead.
-- Campaign: 200 stages in 20 named worlds of 10 (`CAMPAIGN_WORLDS`); stage 10 of each world is a
+- Campaign: 400 stages in 40 named worlds of 10 (`CAMPAIGN_WORLDS`; 200 in 20 before 1.3.0, and
+  stages 1-200 are unchanged, which a fingerprint test checks). Stages 201-400 (Aurora to Zenith) mix
+  every obstacle type, ask for bigger scores and more lines, and put a move limit on every goal but
+  lines-in-a-row; bombs start with as few as 5 moves. Stage 10 of each world is a
   boss (more obstacles, a move limit, double coins). Each stage has one goal: a score, a number of
   lines, lines in a row, or breaking every obstacle, and some have a move limit. Stars: 3 at or under
   `starMoves[0]` moves, 2 at or under `starMoves[1]`, else 1; the best is kept. The map shows a world
@@ -250,10 +253,14 @@ and a white floating card (`.nx-float`) with the board size and the single prima
   view: the stage tiles cannot be tapped, the arrows only page through the worlds. The top bar shows
   the goal's progress and the moves left (red at 3 or fewer). Numbers are tuned with the greedy bot in
   `src/__tests__/campaignBot.ts`; `campaign.test.ts` checks every stage on all three board sizes.
-- Puzzle lab (10 Dec 2026): 30 hand-made puzzles in three tiers of 10, Starter, Tricky and Expert
-  (`PUZZLE_TIERS` in `GameEngine.ts`). The detail screen is a progress view: the next puzzle (name,
-  tier, goal), then each tier with its range, solved count and a thin bar. Nothing to pick.
-  Every puzzle gives exactly 3 pieces; `phase13.test.ts` solves all 30 on all three board sizes.
+- Puzzle lab: 100 puzzles in five tiers (`PUZZLE_TIERS` in `GameEngine.ts`): Starter 1-10, Tricky
+  11-20 and Expert 21-30 are hand-made with names; Master 31-65 and Genius 66-100 come from
+  `scripts/puzzles/generate.ts` (`npm run puzzles`, writes `src/puzzleData.ts`). They have no made-up
+  names: the top bar says "Puzzle 41 of 100: Master". Their text says how many of the 6 orders of the
+  pieces can win on this board size (Master: at least one fails; Genius: at most two work), counted
+  by the solver. The detail screen is a progress view: the next puzzle, then each tier with its
+  range, solved count and a thin bar. Nothing to pick. Every puzzle gives exactly 3 pieces; tests
+  solve all 100 on all three board sizes and play every winning order through the real rules.
 - Level picking (Plan A, 10 Dec 2026, `src/levelPicker.ts`): the game picks the stage and the
   puzzle; there is no picker. Next is the first stage or puzzle not cleared. 3 losses in a row on a
   stage build its easier version (`EASIER_MOVE_FACTOR` 1.2× moves, `EASIER_OBSTACLE_FACTOR` 0.67×
