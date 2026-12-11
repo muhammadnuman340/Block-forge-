@@ -2,6 +2,8 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import * as E from '../GameEngine';
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
 import { playStage } from './campaignBot';
 
 const memStore = () => {
@@ -155,4 +157,12 @@ test('the new obstacles have 3D pictures, names, first-time cards, guide rows, m
   // themed textures stay off obstacles whatever their number
   assert.doesNotMatch(src('GameBoard.tsx'), /value < 90 &&/);
   assert.match(src('GameBoard.tsx'), /\+\$\{back\} moves/);
+});
+
+test('1.6.0 release notes fit Play Console', () => {
+  const notes = readFileSync(join(process.cwd(), 'docs', 'RELEASE.md'), 'utf8');
+  const m = notes.match(/What's new in 1\.6\.0 \(versionCode 8\)[\s\S]*?```\n([\s\S]*?)```/);
+  assert.ok(m);
+  assert.ok(m![1].length < 500);
+  assert.doesNotMatch(m![1], /!/);
 });

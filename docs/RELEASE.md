@@ -71,6 +71,17 @@ Project facts Play will ask about: package `com.numanx.blockforge`, min SDK 24, 
 SDK 36, permissions: INTERNET only (the Capacitor framework adds it; the game sends nothing).
 Play Console answers for Data safety are in `store-assets/data-safety.md`.
 
+## What's new in 1.6.0 (versionCode 8)
+
+Text for Play Console, "Release notes" (under 500 characters):
+
+```
+Three new Campaign obstacles: hourglasses give you 3 extra moves, dynamite blasts the squares around it, and locks only open when you clear their key.
+New stage twists: Blast zone and Locked.
+Three-star goals in the later worlds are measured again for the new obstacles.
+Your saved games and best scores carry over.
+```
+
 ## What's new in 1.5.0 (versionCode 7)
 
 Text for Play Console, "Release notes" (under 500 characters):

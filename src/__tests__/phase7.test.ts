@@ -19,8 +19,8 @@ test('Phase 7.1: Capacitor Android configuration and unique application ID are p
   assert.equal(capConfig.android?.webContentsDebuggingEnabled, false);
 
   assert.equal(ANDROID_APP_CONFIG.appId, 'com.numanx.blockforge');
-  assert.equal(ANDROID_APP_CONFIG.versionName, '1.5.0');
-  assert.equal(ANDROID_APP_CONFIG.versionCode, 7);
+  assert.equal(ANDROID_APP_CONFIG.versionName, '1.6.0');
+  assert.equal(ANDROID_APP_CONFIG.versionCode, 8);
   assert.equal(ANDROID_APP_CONFIG.orientation, 'portrait');
   assert.equal(ANDROID_APP_CONFIG.permissions.length, 0);
 });

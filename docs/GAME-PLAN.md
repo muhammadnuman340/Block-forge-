@@ -649,8 +649,9 @@ from the map, Game modes as its own full screen. Logo settled later.
   world 27: clear it and it blasts the 8 squares around it (blocks go, obstacles take a hit, nearby
   dynamite goes off too). Locks and keys from world 31: line clears can't break a lock; clear the key
   and every lock opens. New twists: Blast zone and Locked; bosses from world 31 have a key and two
-  locks. Each has a 3D picture, a first-time card, a guide row and its own sound. Worlds 1 to 22
-  are exactly as before, so games saved mid-stage there still load.
+  locks. Each has a 3D picture, a first-time card, a guide row and its own sound. The bot measured
+  the 3-star bars of stages 221 to 400 again with the new obstacles; no stage needs extra moves. Worlds 1 to 22
+  are exactly as before, so games saved mid-stage there still load. Version 1.6.0 (versionCode 8).
 - Daily streak and calendar polish, adventure map, share-your-score card (1200×630, NumanX style).
 
 ## Sources
