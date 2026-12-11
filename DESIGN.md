@@ -375,6 +375,14 @@ and a white floating card (`.nx-float`) with the board size and the single prima
   goes dark and a dent appears with each clear (whole, dented, cracked). Balloon breaks use violet
   (`nx-burst-balloon`, `nx-shard-balloon`); steel uses grey line colours. Tokens
   `--color-ob-balloon`, `--color-ob-balloon-dark` and `--color-ob-lamp` are for the flat fallback.
+- Star chest (1.5.0, `src/game/WorldChest.tsx`, `scripts/blender/props.py`): a wooden 3D chest
+  with gold bands stands at the end of each world's road (76px), with a pill under it: "14/20 ★"
+  on the surface, then "Open" in yellow when it can be opened (yellow is for this hero moment
+  only), then "Opened" under the open chest full of coins. A ready chest rocks every 2.6 s and
+  glows yellow on the ground (`.nx-chest-ready`, `.nx-chest-glow`); opening it pops the picture with
+  a yellow burst (`.nx-chest-pop`, `.nx-chest-burst`). All of it is still with reduced motion or
+  battery saver. Its card is a bottom sheet like the stage card: a 112px chest, "Inside: 320 coins
+  and 1 Line blaster.", a star bar, and a yellow **Open chest** button with an ink border.
 - Score count-up (1.3.0, `AnimatedCounter`): the score counts up to its new value with ease-out
   cubic, like the design system's `.count`, over 450 ms to 1.1 s (longer for a bigger gain), in
   the colour of the gain (`gainTone`: under 10 sky, under 30 mint, under 80 violet, then coral),

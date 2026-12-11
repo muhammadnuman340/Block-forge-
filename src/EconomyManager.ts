@@ -1280,3 +1280,45 @@ export function shouldWelcomeBack(now: number = Date.now(), storage: Storage | n
   safeSetItem(storage, 'nx_last_open', String(now));
   return Number.isFinite(last) && last > 0 && now - last >= 86_400_000;
 }
+
+/** Stars a world needs (of its 30) to open its chest: 2 stars on every stage. */
+export const CHEST_STARS = 20;
+/** The tool in each world's chest, in turn. */
+export const CHEST_TOOLS = ['hammer', 'line_blaster', 'shuffle', 'undo'] as const;
+
+/** What a world's chest holds: coins that grow with the world, and one tool. */
+export function worldChestReward(world: number): { coins: number; tool: (typeof CHEST_TOOLS)[number] } {
+  const w = Math.max(1, Math.floor(Number.isFinite(world) ? world : 1));
+  return { coins: 200 + 20 * w, tool: CHEST_TOOLS[(w - 1) % CHEST_TOOLS.length] };
+}
+
+export function isWorldChestOpened(
+  world: number,
+  storage: Storage | null = hasLocalStorage() ? localStorage : null
+): boolean {
+  if (!storage || !Number.isFinite(world)) return false;
+  return safeGetItem(storage, `nx_campaign_chest_${Math.floor(world)}`) === 'true';
+}
+
+/**
+ * Open a world's chest once it has CHEST_STARS stars: pays its coins and tool and remembers it.
+ * Returns what it gave, or null (not enough stars, already open, or nothing could be saved).
+ */
+export function openWorldChest(
+  world: number,
+  storage: Storage | null = hasLocalStorage() ? localStorage : null
+): { coins: number; tool: (typeof CHEST_TOOLS)[number] } | null {
+  if (!storage || !Number.isFinite(world)) return null;
+  const w = Math.floor(world);
+  if (isWorldChestOpened(w, storage) || getCampaignStarTotal(w, storage) < CHEST_STARS) return null;
+  if (!safeSetItem(storage, `nx_campaign_chest_${w}`, 'true')) return null;
+  const reward = worldChestReward(w);
+  const coins = parseNonNegativeInt(safeGetItem(storage, 'nx_coins'), 500, MAX_CURRENCY);
+  safeSetItem(storage, 'nx_coins', Math.min(MAX_CURRENCY, coins + reward.coins).toString());
+  const toolKey = `nx_powerup_${reward.tool}`;
+  const saved = safeGetItem(storage, toolKey);
+  const have = saved === null ? (DEFAULT_POWERUP_INVENTORY[reward.tool] ?? 0) : parseNonNegativeInt(saved, 0, MAX_POWERUP_COUNT);
+  safeSetItem(storage, toolKey, Math.min(MAX_POWERUP_COUNT, have + 1).toString());
+  emitEconomyUpdate();
+  return reward;
+}

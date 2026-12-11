@@ -1136,3 +1136,28 @@ html.battery-saver .nx-map-pin { animation: none; }
 @media (prefers-reduced-motion: reduce) { .nx-stage-next { animation: none; } }
 html.reduce-motion .nx-stage-next,
 html.battery-saver .nx-stage-next { animation: none; }
+
+/* Campaign map: a star chest that can be opened rocks and glows; opening it pops with a burst */
+@keyframes nx-chest-ready {
+  0%, 80%, 100% { transform: rotate(0deg) translateY(0); }
+  84% { transform: rotate(-6deg) translateY(-3px); }
+  88% { transform: rotate(5deg) translateY(-3px); }
+  92% { transform: rotate(-3deg) translateY(-1px); }
+}
+@keyframes nx-chest-glow { 0%, 100% { opacity: 0.55; } 50% { opacity: 1; } }
+@keyframes nx-chest-pop { 0% { transform: scale(0.8); } 55% { transform: scale(1.12); } 100% { transform: scale(1); } }
+@keyframes nx-chest-burst {
+  0% { transform: scale(0.3); opacity: 0.9; }
+  100% { transform: scale(1.6); opacity: 0; }
+}
+.nx-chest-ready { animation: nx-chest-ready 2.6s ease-in-out infinite; transform-origin: 50% 85%; }
+.nx-chest-glow { animation: nx-chest-glow 1.8s ease-in-out infinite; }
+.nx-chest-pop { animation: nx-chest-pop 0.45s ease-out both; }
+.nx-chest-burst {
+  background: radial-gradient(circle, color-mix(in srgb, var(--color-accent) 85%, transparent) 0%, color-mix(in srgb, var(--color-accent) 30%, transparent) 45%, transparent 70%);
+  animation: nx-chest-burst 0.7s ease-out both;
+}
+@media (prefers-reduced-motion: reduce) { .nx-chest-ready, .nx-chest-glow, .nx-chest-pop { animation: none; } .nx-chest-burst { display: none; } }
+html.reduce-motion .nx-chest-ready, html.reduce-motion .nx-chest-glow, html.reduce-motion .nx-chest-pop,
+html.battery-saver .nx-chest-ready, html.battery-saver .nx-chest-glow, html.battery-saver .nx-chest-pop { animation: none; }
+html.reduce-motion .nx-chest-burst, html.battery-saver .nx-chest-burst { display: none; }

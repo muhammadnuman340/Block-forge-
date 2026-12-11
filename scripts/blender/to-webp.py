@@ -8,7 +8,7 @@ import os
 from PIL import Image
 
 SIZE = 384  # landmarks; obstacles are smaller (a board square)
-SIZES = {'obstacle-': 192, 'trophy': 320, 'star': 144, 'prop-castle': 256, 'prop-cloud': 256, 'prop-': 128}  # first match wins
+SIZES = {'obstacle-': 192, 'trophy': 320, 'star': 144, 'prop-castle': 256, 'prop-cloud': 256, 'prop-chest': 224, 'prop-': 128}  # first match wins
 HERE = os.path.dirname(os.path.abspath(__file__))
 
 

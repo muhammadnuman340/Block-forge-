@@ -627,6 +627,9 @@ from the map, Game modes as its own full screen. Logo settled later.
 
 ### Later
 
+- **Star chests (1.5.0, docs/PLAN-REWARDS.md).** A 3D chest at the end of each world's road opens
+  with 20 of the world's 30 stars: coins (200 plus 20 per world) and one tool (Hammer, Line blaster,
+  Shuffle or Undo in turn). It rocks and glows when it can be opened; each opens once.
 - Daily streak and calendar polish, adventure map, share-your-score card (1200×630, NumanX style).
 
 ## Sources

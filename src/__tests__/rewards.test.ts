@@ -1,0 +1,75 @@
+// Rewards round (1.5.0): docs/PLAN-REWARDS.md.
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { readFileSync, existsSync, statSync } from 'node:fs';
+import { join } from 'node:path';
+import * as M from '../EconomyManager';
+
+const read = (f: string) => readFileSync(join(process.cwd(), 'src', f), 'utf8');
+
+const memStore = () => {
+  const m = new Map<string, string>();
+  return {
+    getItem: (k: string) => (m.has(k) ? m.get(k)! : null),
+    setItem: (k: string, v: string) => void m.set(k, String(v)),
+    removeItem: (k: string) => void m.delete(k),
+    clear: () => m.clear(),
+    key: (i: number) => [...m.keys()][i] ?? null,
+    get length() { return m.size; },
+  } as Storage;
+};
+
+const giveStars = (s: Storage, world: number, perStage: number[]) => {
+  perStage.forEach((n, i) => s.setItem(`nx_campaign_stars_${(world - 1) * 10 + i + 1}`, String(n)));
+};
+
+test('a world chest holds more coins in later worlds and one tool in turn', () => {
+  assert.equal(M.CHEST_STARS, 20);
+  assert.deepEqual(M.worldChestReward(1), { coins: 220, tool: 'hammer' });
+  assert.deepEqual(M.worldChestReward(2), { coins: 240, tool: 'line_blaster' });
+  assert.deepEqual(M.worldChestReward(5), { coins: 300, tool: 'hammer' });
+  assert.equal(M.worldChestReward(40).coins, 1000);
+});
+
+test('a chest opens only with 20 stars in its world, and only once', () => {
+  const s = memStore();
+  s.setItem('nx_coins', '100');
+  giveStars(s, 3, [2, 2, 2, 2, 2, 2, 2, 2, 2, 1]); // 19 stars
+  assert.equal(M.openWorldChest(3, s), null);
+  assert.equal(M.isWorldChestOpened(3, s), false);
+  assert.equal(s.getItem('nx_coins'), '100');
+  s.setItem('nx_campaign_stars_30', '2'); // 20 stars
+  const r = M.openWorldChest(3, s);
+  assert.deepEqual(r, { coins: 260, tool: 'shuffle' });
+  assert.equal(s.getItem('nx_coins'), '360');
+  // shuffle starts at 3 in a new game: one more
+  assert.equal(s.getItem('nx_powerup_shuffle'), String((M.DEFAULT_POWERUP_INVENTORY.shuffle ?? 0) + 1));
+  assert.equal(M.isWorldChestOpened(3, s), true);
+  assert.equal(M.openWorldChest(3, s), null, 'a second open gives nothing');
+  assert.equal(s.getItem('nx_coins'), '360');
+});
+
+test('stars in other worlds do not count for a chest', () => {
+  const s = memStore();
+  giveStars(s, 1, Array(10).fill(3));
+  assert.equal(M.openWorldChest(2, s), null);
+  assert.ok(M.openWorldChest(1, s));
+});
+
+test('the map shows the chest at the end of the road, with its 3D pictures', () => {
+  const map = read('game/CampaignMap.tsx');
+  assert.match(map, /<WorldChestStop/);
+  assert.match(map, /pathPoints\(CAMPAIGN_WORLD_SIZE \+ 1\)/);
+  const chest = read('game/WorldChest.tsx');
+  assert.match(chest, /openWorldChest\(world\)/);
+  assert.match(chest, /playChestOpen/);
+  for (const f of ['prop-chest.webp', 'prop-chest-open.webp']) {
+    const p = join(process.cwd(), 'public', '3d', f);
+    assert.ok(existsSync(p), f);
+    assert.ok(statSync(p).size < 20_000, `${f} stays small`);
+  }
+  // still for reduced motion and battery saver
+  const css = read('index.css');
+  assert.match(css, /prefers-reduced-motion: reduce\) \{ \.nx-chest-ready, \.nx-chest-glow, \.nx-chest-pop \{ animation: none; \}/);
+  assert.match(css, /html\.battery-saver \.nx-chest-ready/);
+});

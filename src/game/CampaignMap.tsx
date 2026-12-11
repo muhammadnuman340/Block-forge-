@@ -16,6 +16,7 @@ import { requestCampaignReplay } from '../levelPicker';
 import { MapScenery, MapLandmark, MapGroundPatches, MapClouds, landTintIndex, landPictures } from './MapScenery';
 import { preloadImages } from '../ui/preload';
 import { ObstacleObject, obstacleLookOf, type ObstacleLook } from './ObstacleArt';
+import { WorldChestStop, ChestCard, CHEST_PICTURES } from './WorldChest';
 
 export const WORLD_COUNT = CAMPAIGN_STAGE_COUNT / CAMPAIGN_WORLD_SIZE;
 /** 8 world colours (--color-world-1..8, with night versions) that repeat over the 40 worlds. */
@@ -191,10 +192,12 @@ export const CampaignMap = ({
   const [world, setWorld] = React.useState(() => Math.ceil(next / CAMPAIGN_WORLD_SIZE));
   // The worlds either side are one swipe away: have their pictures ready
   React.useEffect(() => {
-    preloadImages([world - 1, world + 1].filter(w => w >= 1 && w <= CAMPAIGN_WORLDS.length).flatMap(landPictures));
+    preloadImages([...CHEST_PICTURES, ...[world - 1, world + 1].filter(w => w >= 1 && w <= CAMPAIGN_WORLDS.length).flatMap(landPictures)]);
   }, [world]);
   React.useEffect(() => setWorld(Math.ceil(next / CAMPAIGN_WORLD_SIZE)), [next]);
   const [cardStage, setCardStage] = React.useState<number | null>(null);
+  const [chestOpen, setChestOpen] = React.useState(false);
+  React.useEffect(() => setChestOpen(false), [world]);
   const start = (world - 1) * CAMPAIGN_WORLD_SIZE + 1;
   const stages = Array.from({ length: CAMPAIGN_WORLD_SIZE }, (_, i) => start + i);
   const configs = React.useMemo(
@@ -224,7 +227,10 @@ export const CampaignMap = ({
   };
 
   const pts = pathPoints();
-  const height = pts[pts.length - 1].y + 72;
+  // The road goes on past the boss to the world's star chest
+  const chestPt = pathPoints(CAMPAIGN_WORLD_SIZE + 1)[CAMPAIGN_WORLD_SIZE];
+  const road = [...pts, chestPt];
+  const height = chestPt.y + 84;
   const lastDone = stages.reduce((n, s, i) => (completed[s - 1] ? i : n), -1);
   const replay = (stage: number) => { if (requestCampaignReplay(stage)) onPlay(); };
 
@@ -286,12 +292,12 @@ export const CampaignMap = ({
             <svg className="absolute inset-0 w-full h-full" viewBox={`0 0 100 ${height}`} preserveAspectRatio="none" aria-hidden="true">
               <MapGroundPatches world={world} height={height} />
               {/* worn ground either side of the road */}
-              <path d={pathD(pts)} fill="none" stroke="var(--color-surface)" strokeOpacity="0.32" strokeWidth="50" strokeLinecap="round" vectorEffect="non-scaling-stroke" />
+              <path d={pathD(road)} fill="none" stroke="var(--color-surface)" strokeOpacity="0.32" strokeWidth="50" strokeLinecap="round" vectorEffect="non-scaling-stroke" />
               {/* the road: a dirt track with edges; a dashed centre ahead, a solid one up to the next stop */}
-              <path d={pathD(pts)} fill="none" stroke="var(--color-map-road-edge)" strokeWidth="30" strokeLinecap="round" vectorEffect="non-scaling-stroke" />
-              <path d={pathD(pts)} fill="none" stroke="var(--color-map-road)" strokeWidth="24" strokeLinecap="round" vectorEffect="non-scaling-stroke" />
-              <path d={pathD(pts)} fill="none" stroke="var(--color-map-road-edge)" strokeWidth="3" strokeLinecap="round" vectorEffect="non-scaling-stroke" strokeDasharray="6 12" />
-              {lastDone >= 0 && <path d={pathD(pts.slice(0, Math.min(pts.length, lastDone + 2)))} fill="none" stroke="var(--color-ink)" strokeWidth="5" strokeLinecap="round" vectorEffect="non-scaling-stroke" />}
+              <path d={pathD(road)} fill="none" stroke="var(--color-map-road-edge)" strokeWidth="30" strokeLinecap="round" vectorEffect="non-scaling-stroke" />
+              <path d={pathD(road)} fill="none" stroke="var(--color-map-road)" strokeWidth="24" strokeLinecap="round" vectorEffect="non-scaling-stroke" />
+              <path d={pathD(road)} fill="none" stroke="var(--color-map-road-edge)" strokeWidth="3" strokeLinecap="round" vectorEffect="non-scaling-stroke" strokeDasharray="6 12" />
+              {lastDone >= 0 && <path d={pathD(road.slice(0, Math.min(road.length, lastDone + 2)))} fill="none" stroke="var(--color-ink)" strokeWidth="5" strokeLinecap="round" vectorEffect="non-scaling-stroke" />}
             </svg>
             <MapScenery world={world} pts={pts} />
             <MapLandmark world={world} pts={pts} />
@@ -360,6 +366,7 @@ export const CampaignMap = ({
                 );
               })}
             </ol>
+            <WorldChestStop world={world} worldStars={worldStars} x={chestPt.x} y={chestPt.y} onOpenCard={() => setChestOpen(true)} />
           </div>
         </div>
       </div>
@@ -377,6 +384,7 @@ export const CampaignMap = ({
         </div>
       </div>
 
+      {chestOpen && <ChestCard world={world} worldStars={worldStars} onClose={() => setChestOpen(false)} />}
       {cardStage !== null && (
         <StageCard
           cfg={createCampaignStageConfig(cardStage, gridSize, { easier: cardStage === next && easier })}

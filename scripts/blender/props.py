@@ -175,9 +175,72 @@ def cloud():
     return 0.05, 2.0
 
 
+GOLD, WOOD, WOOD_DARK = '#ffc414', '#a8662c', '#6e421b'
+
+
+def half_cyl(r, length, loc, colour, **kw):
+    """The top half of a log lying along x: a chest lid or a band on it."""
+    o = b.cyl(r, length, loc, colour, verts=40, rot=(0, math.pi / 2, 0), **kw)
+    bm = bmesh.new()
+    bm.from_mesh(o.data)
+    # local x points down once the log is turned on its side: cut that half off (the ends stay
+    # closed), then close the flat face
+    geom = bm.verts[:] + bm.edges[:] + bm.faces[:]
+    bmesh.ops.bisect_plane(bm, geom=geom, plane_co=(0, 0, 0), plane_no=(1, 0, 0), clear_outer=True)
+    filled = bmesh.ops.holes_fill(bm, edges=[e for e in bm.edges if e.is_boundary], sides=0)
+    for f in filled['faces']:
+        f.smooth = False
+    bm.to_mesh(o.data)
+    bm.free()
+    return o
+
+
+def chest(opened=False):
+    """The star chest at the end of each world's road: wood, gold bands and a lock; open, it is full of coins."""
+    from mathutils import Matrix, Vector
+    w, d, h = 0.72, 0.46, 0.36
+    b.box((w, d, h), (0, 0, h / 2), WOOD, bevel=0.025, rough=0.7)
+    for x in (-0.24, 0.24):
+        b.box((0.07, d + 0.02, h + 0.01), (x, 0, h / 2), GOLD, bevel=0.01, rough=0.3, metal=0.8)
+    b.box((w + 0.02, d + 0.02, 0.05), (0, 0, 0.03), WOOD_DARK, bevel=0.01, rough=0.7)
+    # the lid: half a log with gold bands
+    lid = [
+        half_cyl(d / 2, w, (0, 0, h), WOOD, rough=0.7),
+        half_cyl(d / 2 + 0.012, 0.07, (-0.24, 0, h), GOLD, rough=0.3, metal=0.8),
+        half_cyl(d / 2 + 0.012, 0.07, (0.24, 0, h), GOLD, rough=0.3, metal=0.8),
+        # its inside face, just under the lid (hidden in the body while it is shut)
+        b.box((w + 0.01, d + 0.01, 0.012), (0, 0, h - 0.008), WOOD_DARK, bevel=0.0, rough=0.8),
+    ]
+    if not opened:
+        b.box((0.11, 0.05, 0.13), (0, -d / 2 - 0.02, h - 0.02), GOLD, bevel=0.015, rough=0.25, metal=0.85)
+        b.ball(0.022, (0, -d / 2 - 0.05, h - 0.03), '#3a2a10', rough=0.5)
+    else:
+        # tip the lid back on its hinge at the top of the back
+        hinge = Vector((0, d / 2, h))
+        turn = Matrix.Translation(hinge) @ Matrix.Rotation(math.radians(-105), 4, 'X') @ Matrix.Translation(-hinge)
+        for o in lid:
+            o.matrix_world = turn @ o.matrix_world
+        # a heap of coins and a few gems inside, catching the light
+        rnd = random.Random(7)
+        for i in range(26):
+            x, y = rnd.uniform(-0.28, 0.28), rnd.uniform(-0.16, 0.14)
+            z = h + 0.01 + 0.07 * (1 - (x / 0.34) ** 2) * (1 - (y / 0.2) ** 2) + rnd.uniform(0, 0.02)
+            b.cyl(0.055, 0.018, (x, y, z), GOLD, verts=24, rot=(rnd.uniform(-0.5, 0.5), rnd.uniform(-0.5, 0.5), 0), rough=0.25, metal=0.9)
+        for (x, y, c) in [(-0.12, -0.05, '#e8433a'), (0.14, -0.02, '#3aa0e8'), (0.02, 0.06, '#3ce07a')]:
+            bpy.ops.mesh.primitive_ico_sphere_add(subdivisions=1, radius=0.05, location=(x, y, h + 0.1))
+            b.finish(bpy.context.object, c, rough=0.1, coat=1.0, smooth=False)
+        b.box((w - 0.04, d - 0.04, 0.02), (0, 0, h - 0.01), '#4a2c10', bevel=0.0, rough=0.9)
+    return 0.32, 1.35
+
+
+def chest_open():
+    return chest(opened=True)
+
+
 PROPS = {
     'tree': tree, 'bush': bush, 'pine': pine, 'palm': palm, 'cactus': cactus, 'rock': rock, 'rocks': rocks,
     'crystal': crystal, 'reeds': reeds, 'flowers': flowers, 'deadtree': deadtree, 'castle': castle, 'cloud': cloud,
+    'chest': chest, 'chest-open': chest_open,
 }
 
 
