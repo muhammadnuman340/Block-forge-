@@ -301,3 +301,18 @@ test('Richer Campaign map: a landmark per land, textured ground, numbered stops,
   assert.match(css, /\.nx-map-pin \{ animation: nx-map-pin/);
   assert.match(css, /html\.reduce-motion \.nx-map-pin/, 'the pin stays still with reduce motion');
 });
+
+test('3D landmarks: one small Blender render per land, with the flat drawing as a fallback', async () => {
+  const { landmarkImage } = await import('../game/MapScenery');
+  const { statSync, existsSync } = await import('node:fs');
+  for (const land of ['grass', 'water', 'rock', 'snow', 'sand', 'fire', 'sky'] as const) {
+    const file = join(process.cwd(), 'public', landmarkImage(land));
+    assert.ok(existsSync(file), `${land} has a 3D picture`);
+    assert.ok(statSync(file).size < 60 * 1024, `${land} stays small for the offline app`);
+  }
+  assert.ok(!landmarkImage('grass').startsWith('/'), 'a relative path, so it loads inside the Android app');
+  const scen = read('game/MapScenery.tsx');
+  assert.match(scen, /onError=\{\(\) => setFailed\(true\)\}/, 'falls back to the drawing');
+  assert.match(scen, /alt="" draggable=\{false\} aria-hidden="true"/, 'decoration only');
+  assert.ok(existsSync(join(process.cwd(), 'scripts', 'blender', 'landmarks.py')), 'the Blender scene script is kept');
+});

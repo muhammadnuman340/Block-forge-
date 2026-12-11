@@ -606,6 +606,10 @@ from the map, Game modes as its own full screen. Logo settled later.
 - **A richer Campaign map.** A landmark in every world (cottage, lighthouse, mountains, volcano and
   more), textured ground, more scenery, raised stops that show their numbers even when locked, and a
   "you are here" pin by the next stage.
+- **3D landmarks (Blender).** The seven landmarks are now 3D dioramas made in Blender: a cottage with
+  trees, a lighthouse with a boat, rocky mountains, snowy peaks with pines, a pyramid with a palm, a
+  smoking volcano with lava, and a floating island with crystals. The Blender script is in
+  `scripts/blender/`, so they can be changed and rendered again.
 
 ### Later
 

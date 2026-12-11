@@ -338,6 +338,12 @@ and a white floating card (`.nx-float`) with the board size and the single prima
   scenery is denser and keeps clear of the landmark. Stops are raised buttons (5px lower edge,
   soft ground shadow) and always show their number; a locked stop adds a small lock badge. A
   "you are here" pin bobs beside the next stop, tilted towards it (still with reduce motion).
+- 3D landmarks: each land's landmark is a small 3D diorama rendered in Blender
+  (`scripts/blender/landmarks.py`, then `scripts/blender/to-webp.py`), shown at 136px from
+  `public/3d/landmark-<land>.webp` (384px, 10-19 KB each, transparent with a soft shadow). Simple
+  rounded shapes, one sun from the top left, the game's palette. If a picture can't load, the flat
+  SVG drawing shows instead. To change one: edit the script, run
+  `blender -b -P scripts/blender/landmarks.py -- <land>` and `python3 scripts/blender/to-webp.py`.
 - Score count-up (1.3.0, `AnimatedCounter`): the score counts up to its new value with ease-out
   cubic, like the design system's `.count`, over 450 ms to 1.1 s (longer for a bigger gain), in
   the colour of the gain (`gainTone`: under 10 sky, under 30 mint, under 80 violet, then coral),

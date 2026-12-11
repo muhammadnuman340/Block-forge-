@@ -178,12 +178,26 @@ const LandmarkArt = ({ land }: { land: Land }) => {
 /** Where a world's landmark stands: left of the road between stops 2 and 3 (the road is on the right there). */
 export const landmarkSpot = (pts: { x: number; y: number }[]) => ({ x: 0.22, y: ((pts[1]?.y ?? 148) + (pts[2]?.y ?? 240)) / 2 });
 
+/** The 3D landmark pictures, rendered in Blender by scripts/blender/landmarks.py (public/3d). */
+export const landmarkImage = (land: Land) => `3d/landmark-${land}.webp`;
+
 export const MapLandmark = ({ world, pts, width = 100 }: { world: number; pts: { x: number; y: number }[]; width?: number }) => {
   const spot = landmarkSpot(pts);
   const land = landOfWorld(world);
+  const [failed, setFailed] = React.useState(false);
+  React.useEffect(() => setFailed(false), [land]);
+  const style = { left: `${spot.x * width}%`, top: spot.y };
+  if (!failed) {
+    // A 3D diorama; the flat drawing below stands in if the picture can't load
+    return (
+      <img src={landmarkImage(land)} alt="" draggable={false} aria-hidden="true" data-map-landmark={land} data-map-landmark-3d
+        className="absolute -translate-x-1/2 -translate-y-1/2 pointer-events-none select-none"
+        style={{ ...style, width: 136, height: 136 }} onError={() => setFailed(true)} />
+    );
+  }
   return (
     <svg viewBox="0 0 100 100" className="absolute -translate-x-1/2 -translate-y-1/2 pointer-events-none" aria-hidden="true" data-map-landmark={land}
-      style={{ left: `${spot.x * width}%`, top: spot.y, width: 112, height: 112 }}>
+      style={{ ...style, width: 112, height: 112 }}>
       <LandmarkArt land={land} />
     </svg>
   );
