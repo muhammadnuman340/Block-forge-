@@ -555,6 +555,13 @@ from the map, Game modes as its own full screen. Logo settled later.
   vanish at 0.75 s, so it was never fully visible; now it is in at once, held, then out over 1 s.
   Fixed: "Milestone" waits for the move's own popups instead of landing on "Board clear", and a
   resumed game does not repeat a milestone already passed.
+- **Polish 3, obstacles as real objects** (design A). Each obstacle is a thing on an empty
+  square, never a block tile: a grey boulder with facets and a crack, a glassy ice cube (paler and
+  cracked after its first clear), a wooden crate with planks, a brace and nails, a round bomb with a
+  lit fuse and its count (red with a pulsing glow at 3 or fewer), a vine with leaves and a berry
+  that curls across the square. One drawing (`ObstacleObject` in `src/game/ObstacleArt.tsx`) is used
+  on the board, in the goal line, on the map preview and on the new-type card. Colours are the
+  `--color-ob-*` tokens; they stay the same at night. Breaking effects are unchanged.
 
 ### Later
 

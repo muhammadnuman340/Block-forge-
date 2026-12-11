@@ -209,15 +209,18 @@ test('Puzzle lab: 100 puzzles in five tiers, and saved progress goes past puzzle
   assert.equal(read('EconomyManager.ts').includes('Math.min(10, '), false, 'progress is not capped at 10');
 });
 
-test('Campaign obstacles: stone and ice stand up like blocks, each in its own colour', () => {
+test('Campaign obstacles: real objects on an empty square, never a block tile', () => {
+  // Changed in the polish round (design A): a boulder, an ice cube, a crate, a bomb and a vine
   const board = read('GameBoard.tsx');
-  assert.match(board, /value === STONE_CELL_VALUE\s*\?\s*"nx-stone nx-light-scope block-tactile nx-tile border-ink"/, 'stone has the block bevel');
-  assert.match(board, /value === ICE_CELL_VALUE\s*\?\s*"nx-ice nx-light-scope block-tactile nx-tile border-sky-ink"/, 'ice has the block bevel');
-  assert.doesNotMatch(board, /\? "bg-ink border-ink"\s*: cn\(!activeTheme\.blockTextureUrl/, 'ice is no longer a black square');
-  assert.match(board, /<Snowflake className="[^"]*text-sky-ink/, 'the ice icon shows on the ice (it was ink on ink)');
-  assert.match(board, /data-obstacle="stone"[\s\S]{0,400}<svg/, 'stone has a crack drawn on it');
+  assert.match(board, /: isObstacleSquare\(value\)\s*\? cn\(activeTheme\.cellWell \?\? "cell-well border-line", "nx-obj-cell"\)/, 'the square stays empty under the object');
+  assert.doesNotMatch(board, /nx-stone nx-light-scope block-tactile/, 'no block bevel on an obstacle');
+  assert.match(board, /<ObstacleObject kind=\{obstacleLookOf\(value\)!\}/);
+  const art = read('game/ObstacleArt.tsx');
+  for (const k of ['stone', 'crate', 'bomb', 'vine']) assert.match(art, new RegExp(`kind === '${k}' &&`), `${k} has its own drawing`);
+  assert.match(art, /kind === 'ice' \|\| kind === 'cracked-ice'/);
+  assert.doesNotMatch(art, /#[0-9a-f]{3,8}\b/i, 'colours come from tokens');
   const css = fs.readFileSync(path.join(process.cwd(), 'src', 'index.css'), 'utf8');
-  for (const cls of ['.nx-stone', '.nx-ice', '.nx-ice-cracked', '.nx-shard-ice']) {
+  for (const cls of ['.nx-stone', '.nx-shard-ice']) {
     const start = css.indexOf(`\n${cls} {`);
     assert.ok(start > 0, `${cls} is defined`);
     const rule = css.slice(start, css.indexOf('\n}', start));
@@ -225,8 +228,7 @@ test('Campaign obstacles: stone and ice stand up like blocks, each in its own co
     assert.doesNotMatch(rule, /#[0-9a-f]{3,8}\b/i, `${cls} has no hard-coded colour`);
   }
   const map = read('game/CampaignMap.tsx');
-  assert.match(map, /STONE_CELL_VALUE \? 'rounded-cell nx-stone/, 'the map picture matches the board');
-  assert.match(map, /ICE_CELL_VALUE \? 'rounded-cell nx-ice/);
+  assert.match(map, /<ObstacleObject kind=\{obstacleLookOf\(v\)!\}/, 'the map picture matches the board');
 });
 
 test('Campaign obstacles: broken ice stays as cracked ice, and breaking throws chips and shards', async () => {
@@ -268,8 +270,8 @@ test('Campaign obstacles: broken ice stays as cracked ice, and breaking throws c
   assert.deepEqual(E.sanitizeSessionGrid(saved, 2, 'classic'), [[0, 0], [0, 0]], 'and no other mode gets it');
 
   const board = read('GameBoard.tsx');
-  assert.match(board, /value === CRACKED_ICE_CELL_VALUE\s*\?\s*"nx-ice-cracked nx-light-scope block-tactile nx-tile border-sky-ink"/);
-  assert.match(board, /data-obstacle="cracked-ice"/);
+  assert.match(board, /data-obstacle=\{obstacleLookOf\(value\)\}/);
+  assert.match(read('game/ObstacleArt.tsx'), /if \(value === CRACKED_ICE_CELL_VALUE\) return 'cracked-ice';/, 'cracked ice has its own, paler drawing');
   assert.match(board, /', cracked ice \(broken, clears like a block\)'/, 'screen readers hear it is already broken');
   assert.match(board, /burstObstacles\(grid, clearedGrid, /, 'a drop breaks obstacles with the effect');
   assert.equal((board.match(/burstObstacles\(grid, res\.grid\)/g) || []).length, 2, 'and so do both power-up paths');

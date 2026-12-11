@@ -337,7 +337,7 @@ test('Obstacles: sounds, vibration, pops, shake, art and the one-time cards are 
   assert.ok(/nx-bomb-live/.test(board) && /nx-vine-live/.test(board), 'bombs breathe and vines sway');
   assert.match(board, /tickObstacles\(grid, clearedGrid, stats\.blocksPlaced \+ 1\)/, 'bombs and vines move after each placed piece');
   assert.match(board, /data-obstacle-pops/);
-  for (const k of ['crate', 'vine', 'bomb']) assert.match(board, new RegExp(`data-obstacle="${k}"`));
+  assert.match(board, /data-obstacle=\{obstacleLookOf\(value\)\}/, 'each obstacle square names its type');
   assert.match(board, /className="nx-sparkle"/, 'ice catches the light now and then');
   assert.match(board, /vineMoves,\n/, 'Undo brings back the vine count');
   assert.match(board, /<ObstacleIntroModal kind=\{showHowTo \|\| isGameOver \? null : obstacleIntro\}/);
@@ -353,7 +353,7 @@ test('Obstacles: sounds, vibration, pops, shake, art and the one-time cards are 
   assert.match(art, /title: 'New: vines'/);
   assert.doesNotMatch(art + read('game/ObstacleIntro.tsx'), /!['"`]/, 'no exclamation marks');
   const css = readFileSync(join(process.cwd(), 'src', 'index.css'), 'utf8');
-  for (const cls of ['.nx-crate', '.nx-bomb', '.nx-bomb-hot', '.nx-vine', '.nx-shard-crate', '.nx-shard-vine', '.nx-shard-bomb']) {
+  for (const cls of ['.nx-shard-crate', '.nx-shard-vine', '.nx-shard-bomb']) {
     const start = css.indexOf(`\n${cls} {`);
     assert.ok(start > 0, `${cls} is defined`);
     const rule = css.slice(start, css.indexOf('\n}', start));

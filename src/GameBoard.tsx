@@ -1,7 +1,7 @@
 import { setUsePRNG, getDailySeed, getWeeklySeed } from './PRNG';
 import React, { useState, useEffect, useRef, useCallback } from 'react';
 import { motion, AnimatePresence } from 'motion/react';
-import { Check, Coins, Pause, Settings, Trophy, ShieldAlert, Snowflake, Crosshair, Zap, Flame, Crown, Cloud, Target, Sparkles, Timer, Ghost, Skull, Dna, Lock, Volume2, VolumeX, Lightbulb, Keyboard, Magnet, Undo2 } from 'lucide-react';
+import { Check, Coins, Pause, Settings, Trophy, ShieldAlert, Crosshair, Zap, Flame, Crown, Cloud, Target, Sparkles, Timer, Ghost, Skull, Dna, Lock, Volume2, VolumeX, Lightbulb, Keyboard, Magnet, Undo2 } from 'lucide-react';
 import { clsx, type ClassValue } from 'clsx';
 import { twMerge } from './ui/cn';
 import { 
@@ -43,7 +43,7 @@ import {
   type FloatingCallout,
 } from './game/GameTypes';
 import { HowToPlayModal, hasSeenHowToPlay, markHowToPlaySeen } from './game/HowToPlay';
-import { ObstacleGlyph, nextObstacleIntro, markObstacleSeen } from './game/ObstacleArt';
+import { ObstacleObject, obstacleLookOf, isObstacleSquare, nextObstacleIntro, markObstacleSeen } from './game/ObstacleArt';
 import { ObstacleIntroModal } from './game/ObstacleIntro';
 import { recordFinishedGame, addRecentGame, getLifetimeStats } from './lifetimeStats';
 import { recordDailyProgress } from './dailyMissions';
@@ -2769,18 +2769,9 @@ export default function GameBoard({ onGoBack, onOpenSettings, gridSize = 8, game
                               : (activeTheme.cellWell ?? "cell-well border-line")) 
                       : value === 99 
                           ? "bg-danger border-danger" 
-                          : value === STONE_CELL_VALUE
-                              ? "nx-stone nx-light-scope block-tactile nx-tile border-ink"
-                              : value === ICE_CELL_VALUE
-                                  ? "nx-ice nx-light-scope block-tactile nx-tile border-sky-ink"
-                                  : value === CRACKED_ICE_CELL_VALUE
-                                      ? "nx-ice-cracked nx-light-scope block-tactile nx-tile border-sky-ink"
-                                  : value === CRATE_CELL_VALUE
-                                      ? "nx-crate nx-light-scope block-tactile nx-tile border-tangerine-ink"
-                                  : value === VINE_CELL_VALUE
-                                      ? "nx-vine nx-light-scope block-tactile nx-tile border-mint-ink"
-                                  : isBombCell(value)
-                                      ? (bombTimer(value) <= 3 ? "nx-bomb nx-bomb-hot nx-light-scope block-tactile nx-tile border-danger" : "nx-bomb nx-light-scope block-tactile nx-tile border-ink")
+                          // Obstacles are objects on an empty square (ObstacleObject below), never a block tile
+                          : isObstacleSquare(value)
+                              ? cn(activeTheme.cellWell ?? "cell-well border-line", "nx-obj-cell")
                                   : cn(!activeTheme.blockTextureUrl && getBlockColor(value), "block-tactile nx-tile bg-cover bg-center"),
                     isNeonTarget && value !== 0 && "ring-2 ring-ink",
                     // Custom hover states
@@ -2954,39 +2945,21 @@ export default function GameBoard({ onGoBack, onOpenSettings, gridSize = 8, game
                          <ShieldAlert className="w-3/5 h-3/5 text-danger" />
                     </div>
                 )}
-                {value === STONE_CELL_VALUE && (
-                    // A crack, mirrored on every other square so a row of stones does not look stamped
-                    <div className="absolute inset-[18%] pointer-events-none z-10" data-obstacle="stone" style={(r + c) % 2 ? { transform: 'scaleX(-1)' } : undefined}>
-                        <svg viewBox="0 0 24 24" className="w-full h-full text-ink/60" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-                            <path d="M7 2 L11 8 L8 13 L13 17 L12 22" />
-                            <path d="M11 8 L16 7 L20 11" />
-                        </svg>
+                {isObstacleSquare(value) && (
+                    // The obstacle as a thing: boulder, ice cube, crate, bomb or vine (mirrored on every other square)
+                    <div
+                        className={cn(
+                            "absolute inset-0 pointer-events-none z-10",
+                            isBombCell(value) && !settings.reduceMotion && !settings.batterySaver && "nx-bomb-live",
+                            isBombCell(value) && bombTimer(value) <= 3 && "nx-bomb-urgent",
+                            value === VINE_CELL_VALUE && !settings.reduceMotion && !settings.batterySaver && "nx-vine-live"
+                        )}
+                        data-obstacle={obstacleLookOf(value)}
+                        style={value === VINE_CELL_VALUE ? { animationDelay: `${((r * 5 + c * 3) % 7) * -0.35}s` } : undefined}
+                    >
+                        <ObstacleObject kind={obstacleLookOf(value)!} timer={isBombCell(value) ? bombTimer(value) : 0} mirror={(r + c) % 2 === 1} />
+                        {value === ICE_CELL_VALUE && <span className="nx-sparkle" style={{ animationDelay: `${((r * 7 + c * 3) % 9) * 0.7}s` }} aria-hidden="true" />}
                     </div>
-                )}
-                {value === ICE_CELL_VALUE && (
-                    <div className="absolute inset-0 flex items-center justify-center pointer-events-none z-10" data-obstacle="ice">
-                        <Snowflake className="w-1/2 h-1/2 text-sky-ink" strokeWidth={2.5} aria-hidden="true" />
-                        {/* a glint now and then, one square at a time */}
-                        <span className="nx-sparkle" style={{ animationDelay: `${((r * 7 + c * 3) % 9) * 0.7}s` }} aria-hidden="true" />
-                    </div>
-                )}
-                {value === CRACKED_ICE_CELL_VALUE && (
-                    // Broken ice: the snowflake is gone and a fracture runs from where it was hit
-                    <div className="absolute inset-[14%] pointer-events-none z-10" data-obstacle="cracked-ice" style={(r + c) % 2 ? { transform: 'scaleX(-1)' } : undefined}>
-                        <svg viewBox="0 0 24 24" className="w-full h-full text-sky-ink" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-                            <path d="M10 10 L3 4 M10 10 L12 2 M10 10 L21 7 M10 10 L22 17 M10 10 L14 22 M10 10 L3 19" />
-                            <path d="M6.5 7 L8 4.5 M16 8.5 L17 12 M12.5 16 L9 17" />
-                        </svg>
-                    </div>
-                )}
-                {value === CRATE_CELL_VALUE && (
-                    <div className="absolute inset-[16%] pointer-events-none z-10" data-obstacle="crate"><ObstacleGlyph kind="crate" /></div>
-                )}
-                {value === VINE_CELL_VALUE && (
-                    <div className="absolute inset-[14%] pointer-events-none z-10" data-obstacle="vine" style={(r + c) % 2 ? { transform: 'scaleX(-1)' } : undefined}><div className={cn("w-full h-full", !settings.reduceMotion && !settings.batterySaver && "nx-vine-live")} style={{ animationDelay: `${((r * 5 + c * 3) % 7) * -0.35}s` }}><ObstacleGlyph kind="vine" /></div></div>
-                )}
-                {isBombCell(value) && (
-                    <div className={cn("absolute inset-[16%] pointer-events-none z-10", !settings.reduceMotion && !settings.batterySaver && "nx-bomb-live", bombTimer(value) <= 3 && "nx-bomb-urgent")} data-obstacle="bomb"><ObstacleGlyph kind="bomb" timer={bombTimer(value)} /></div>
                 )}
                 {isNeonTarget && value === 0 && (
                     <div className="absolute inset-0 flex items-center justify-center opacity-75 pointer-events-none">

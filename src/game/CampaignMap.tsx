@@ -7,18 +7,14 @@ import {
   CAMPAIGN_STAGE_COUNT,
   CAMPAIGN_WORLD_SIZE,
   CAMPAIGN_WORLDS,
-  ICE_CELL_VALUE,
-  STONE_CELL_VALUE,
-  obstacleKind,
   CAMPAIGN_TWISTS,
 } from '../GameEngine';
-import { obstacleTileClass } from './ObstacleArt';
+import { ObstacleObject, obstacleLookOf } from './ObstacleArt';
 
 const WORLD_COUNT = CAMPAIGN_STAGE_COUNT / CAMPAIGN_WORLD_SIZE;
 const GOAL_TAG: Record<string, string> = { score: 'Score', lines: 'Lines', obstacles: 'Break', combo: 'Streak' };
 
-/** Tiny picture of a stage's starting board, coloured as on the board: stone brown, ice pale
- *  blue, crates wood, bombs dark, vines green. */
+/** Tiny picture of a stage's starting board, with the obstacles drawn as on the board. */
 const StagePreview = ({ grid }: { grid: number[][] }) => (
   <div
     className="grid gap-[2px] p-1 rounded-nx-sm bg-surface-soft border border-line shrink-0"
@@ -27,16 +23,14 @@ const StagePreview = ({ grid }: { grid: number[][] }) => (
   >
     {grid.flatMap((row, r) =>
       row.map((v, c) => (
-        <span
-          key={`${r}-${c}`}
-          className={
-            v === STONE_CELL_VALUE ? 'rounded-cell nx-stone nx-light-scope border border-ink'
-            : v === ICE_CELL_VALUE ? 'rounded-cell nx-ice nx-light-scope border border-sky-ink'
-            : obstacleKind(v) ? `rounded-cell border ${obstacleTileClass(obstacleKind(v)!)}`
-            : v >= 1 && v <= 9 ? 'rounded-cell bg-ink-muted' // a plain block (Cluttered stages)
-            : 'rounded-cell bg-line'
-          }
-        />
+        obstacleLookOf(v) ? (
+          // The same objects as on the board, tiny
+          <span key={`${r}-${c}`} className="rounded-cell bg-line relative">
+            <ObstacleObject kind={obstacleLookOf(v)!} className="absolute -inset-px w-[calc(100%+2px)] h-[calc(100%+2px)]" />
+          </span>
+        ) : (
+          <span key={`${r}-${c}`} className={v >= 1 && v <= 9 ? 'rounded-cell bg-ink-muted' /* a plain block (Cluttered stages) */ : 'rounded-cell bg-line'} />
+        )
       ))
     )}
   </div>

@@ -112,3 +112,21 @@ test('Milestone waits for the move\'s own popups and is not repeated after a res
   assert.match(board, /if \(prev === 0\) \{ milestoneRef\.current = reached; return; \}/);
   assert.match(board, /const MILESTONE_AFTER_POSTER_MS = 1400;/);
 });
+
+test('Obstacles are real objects drawn from tokens, the same on the board, goal line, map and card', () => {
+  const art = read('game/ObstacleArt.tsx');
+  assert.match(art, /export const ObstacleObject/);
+  assert.doesNotMatch(art, /#[0-9a-f]{3,8}\b/i);
+  const css = read('index.css');
+  const used = new Set([...art.matchAll(/V\('([a-z-]+)'\)/g)].map(m => m[1]));
+  assert.ok(used.size >= 15);
+  for (const name of used) assert.match(css, new RegExp(`--color-${name}:`), `token --color-${name}`);
+  // The --color-ob-* tokens sit in a plain :root block, so the page has them although no class uses them
+  const root = css.slice(css.indexOf('\n:root {'), css.indexOf('\n}', css.indexOf('\n:root {')));
+  assert.match(root, /--color-ob-stone:/);
+  assert.match(read('game/CampaignMap.tsx'), /<ObstacleObject/);
+  assert.match(art, /size === 'lg'[\s\S]{0,200}<ObstacleObject kind=\{kind\} timer=\{timer\}/);
+  // A hot bomb glows; spark and glow stop with Reduce motion
+  assert.match(art, /const hot = kind === 'bomb' && timer > 0 && timer <= 3/);
+  assert.match(css, /prefers-reduced-motion: reduce\) \{\n  :is\(\.nx-fuse-spark, \.nx-bomb-glow\) \{ animation: none; \}/);
+});

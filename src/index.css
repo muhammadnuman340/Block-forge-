@@ -117,6 +117,33 @@
   }
 }
 
+/* Obstacle objects (Polish 3): real things, the same by day and night. Used as var() in the
+   SVG of ObstacleObject, so they live here and not in @theme (which drops colours no class uses).
+   Outlines use --color-accent-ink, which is dark in both. */
+:root {
+  --color-ob-stone: #8d96a0;
+  --color-ob-stone-light: #b9c0c8;
+  --color-ob-stone-mid: #a3abb4;
+  --color-ob-stone-dark: #6b737d;
+  --color-ob-ice-hi: #e6f6ff;
+  --color-ob-ice-lo: #8fd0f7;
+  --color-ob-ice-edge: #2b7bbf;
+  --color-ob-ice-crack: #1d4ed8;
+  --color-ob-wood: #c98a4b;
+  --color-ob-plank: #8a5a2b;
+  --color-ob-frame: #7a4a1e;
+  --color-ob-nail: #e8c9a0;
+  --color-ob-bomb: #2b2f36;
+  --color-ob-bomb-hot: #3a1412;
+  --color-ob-bomb-glow: #ff5a4e;
+  --color-ob-bomb-count-hot: #ff8a7f;
+  --color-ob-stem-dark: #1f7a43;
+  --color-ob-stem: #2e9e5b;
+  --color-ob-leaf: #5fd08b;
+  --color-ob-berry: #ff5a4e;
+  --color-ob-shine: #ffffff;
+}
+
 /* ---------------------------------------------------------------------------------------
    Night UI (Settings > Appearance; src/ui/appearance.ts sets <html data-ui="night">).
    Same rule as the design repo's themes: swap tokens only, change no component.
@@ -590,22 +617,7 @@ html.extra-large-btns button {
     linear-gradient(135deg, color-mix(in srgb, var(--color-surface) 20%, transparent) 0 34%, transparent 34%),
     linear-gradient(to bottom, transparent 55%, color-mix(in srgb, var(--color-ink) 34%, transparent) 100%);
 }
-.nx-ice {
-  background-color: color-mix(in srgb, var(--color-sky) 35%, var(--color-sky-soft));
-  background-image: linear-gradient(
-    135deg,
-    transparent 18%,
-    rgb(255 255 255 / 0.75) 18% 27%,
-    transparent 27% 42%,
-    rgb(255 255 255 / 0.5) 42% 47%,
-    transparent 47%
-  );
-}
-/* Broken ice (after its first clear): paler, the frost gone, a fracture drawn over it. It is no
-   longer an obstacle and clears like a block. */
-.nx-ice-cracked {
-  background-color: color-mix(in srgb, var(--color-sky) 16%, var(--color-sky-soft));
-}
+
 
 /* An obstacle breaking: six chips of stone or shards of ice fly off the square and fade, over
    --nx-reveal (550ms). Not drawn with Reduce motion, battery saver or the system setting. */
@@ -721,26 +733,17 @@ html.battery-saver .nx-sparkle { display: none; }
   .nx-sparkle { display: none; }
 }
 
-/* New obstacles (11 Dec 2026). Crate: warm wood with plank lines (tangerine, the coin family, as
-   it drops coins). Bomb: a dark round charge with its moves left in white; red with 3 or fewer.
-   Vine: leafy green with a curl drawn on it. Mixed from palette tokens like stone and ice. */
-.nx-crate {
-  background-color: color-mix(in srgb, var(--color-tangerine) 55%, var(--color-tangerine-soft));
-  background-image:
-    repeating-linear-gradient(to bottom, transparent 0 30%, color-mix(in srgb, var(--color-tangerine-ink) 22%, transparent) 30% 33%);
-}
-.nx-bomb {
-  background-color: color-mix(in srgb, var(--color-ink) 82%, var(--color-line-strong));
-  background-image: radial-gradient(circle at 36% 32%, color-mix(in srgb, var(--color-surface) 30%, transparent) 0 14%, transparent 34%);
-}
-.nx-bomb-hot {
-  background-color: color-mix(in srgb, var(--color-danger) 88%, var(--color-ink));
-}
-.nx-vine {
-  background-color: color-mix(in srgb, var(--color-mint) 42%, var(--color-mint-soft));
-  background-image:
-    radial-gradient(circle at 78% 78%, color-mix(in srgb, var(--color-mint-ink) 22%, transparent) 0 18%, transparent 19%),
-    radial-gradient(circle at 20% 24%, color-mix(in srgb, var(--color-mint-ink) 16%, transparent) 0 14%, transparent 15%);
+/* The obstacles themselves are drawn by ObstacleObject (src/game/ObstacleArt.tsx) since the
+   polish round; .nx-stone stays for the stone chips. A bomb's fuse spark flickers and a hot bomb's
+   glow pulses, both off with Reduce motion, Battery saver or the system setting. */
+.nx-fuse-spark { transform-box: fill-box; transform-origin: center; animation: nx-fuse-spark calc(var(--nx-mask) / 2) steps(2, jump-none) infinite alternate; }
+@keyframes nx-fuse-spark { from { transform: scale(0.8) rotate(0deg); } to { transform: scale(1.15) rotate(18deg); } }
+.nx-bomb-glow { transform-box: fill-box; transform-origin: center; animation: nx-bomb-glow var(--nx-reveal) ease-in-out infinite alternate; }
+@keyframes nx-bomb-glow { from { opacity: 0.18; } to { opacity: 0.42; } }
+html.reduce-motion :is(.nx-fuse-spark, .nx-bomb-glow),
+html.battery-saver :is(.nx-fuse-spark, .nx-bomb-glow) { animation: none; }
+@media (prefers-reduced-motion: reduce) {
+  :is(.nx-fuse-spark, .nx-bomb-glow) { animation: none; }
 }
 .nx-shard-crate {
   background-color: color-mix(in srgb, var(--color-tangerine) 60%, var(--color-tangerine-soft));

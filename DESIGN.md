@@ -293,6 +293,10 @@ and a white floating card (`.nx-float`) with the board size and the single prima
   `src/game/popupTone.ts`), no box, page-colour outline (`.nx-callout`). Yellow only for "Board
   clear", with a dark outline (`.nx-callout-hero`). Obstacle points use the obstacle's colour
   (`obstacleTone`). A popup is held for most of its second (`POPUP_SECONDS`).
+- Obstacles (1.3.0): real objects on an empty square (`ObstacleObject`), so the shape alone says
+  "not a block": boulder, ice cube, crate, bomb with count, vine. Dark outline from
+  `--color-accent-ink` by day and night; fills from `--color-ob-*` (a plain `:root` block, as no
+  class uses them). The fuse spark flickers and a hot bomb's glow pulses, off with Reduce motion.
 - Announcer: 40 lines (`VOICE_LINES` in `src/voiceClips.ts`, list in `docs/VOICE-LINES.md`). A line
   said right after another waits for it (`audio.announceNext`).
 - Level picking (Plan A, 10 Dec 2026, `src/levelPicker.ts`): the game picks the stage and the
