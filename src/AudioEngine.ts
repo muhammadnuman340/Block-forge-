@@ -11,8 +11,53 @@ export const MUSIC_THEMES = [
   'Lo-Fi Study Pack',
 ] as const;
 
+/**
+ * Peak level of each music layer before the music volume slider. Kept close together so the
+ * music grows fuller as the board fills or a combo builds, without jumping in loudness.
+ */
+export const MUSIC_LAYER_LEVEL = {
+  bass: 0.34,
+  /** Share of the bass level given to the octave above, which phone speakers can play. */
+  bassOvertone: 0.45,
+  kick: 0.27,
+  snare: 0.37,
+  /** The arpeggio at full strength (intensity 3+ and on Home). */
+  arp: 0.12,
+  /** The arpeggio as a quiet bed under a calm game. */
+  arpBed: 0.094,
+  tension: 0.06,
+} as const;
+
+/**
+ * Per-theme trim on the bass and arpeggio, so low keys and bright waveforms even out.
+ * Measured: each theme's calm level against the average of all six, through a phone-speaker
+ * weighting (cut below 180 Hz, +4 dB above 1.5 kHz).
+ */
+export const MUSIC_THEME_TRIM: Record<string, number> = {
+  'Block Forge Anthem': 1.23,
+  'Cyber Neon Pack': 0.95,
+  'Retro Arcade Pack': 0.64,
+  'Space Nexus Pack': 0.94,
+  'Desert Forge Pack': 1.05,
+  'Lo-Fi Study Pack': 1.36,
+};
+
+/**
+ * Square and sawtooth waves carry many more harmonics than sine and triangle waves and sound
+ * about twice as loud at the same level, so their themes are turned down to match.
+ */
+export function waveLevel(type: OscillatorType): number {
+  switch (type) {
+    case 'square': return 0.45;
+    case 'sawtooth': return 0.5;
+    case 'triangle': return 0.9;
+    default: return 1;
+  }
+}
+
 export class AudioEngine {
   private ctx: AudioContext | null = null;
+  private noiseBuffer: AudioBuffer | null = null;
   private masterGain: GainNode | null = null;
   private sfxGain: GainNode | null = null;
   private musicGain: GainNode | null = null;
@@ -45,7 +90,14 @@ export class AudioEngine {
   private lowerBassEnabled = false;
 
   private musicOscillators: OscillatorNode[] = [];
+  /** The track that is playing right now (null while stopped, muted or in the background). */
   private currentMusicType: 'menu' | 'game' | 'zen' | null = null;
+  /**
+   * The track the screen asked for. It survives anything that only pauses the sound (the app
+   * losing focus, mute, the music slider at 0) so the music can start again by itself afterwards.
+   * Only a screen calling stopMusic() clears it.
+   */
+  private wantedMusicType: 'menu' | 'game' | 'zen' | null = null;
   private currentMusicTheme: string = 'Futuristic Cyber';
   private currentAmbientTheme: string = 'Space Theme';
   private playedStartup = false;
@@ -77,8 +129,11 @@ export class AudioEngine {
   }
 
   public toggleMute(): boolean {
-    const currentlyMuted = this.isMuted();
-    const nextMuted = !currentlyMuted;
+    return this.setMuted(!this.isMuted());
+  }
+
+  /** Mute or unmute everything. Saves the choice first so every later check sees it. */
+  public setMuted(nextMuted: boolean): boolean {
     try {
       if (typeof localStorage !== 'undefined') {
         localStorage.setItem('nx_opt_muteAll', nextMuted ? 'true' : 'false');
@@ -87,12 +142,13 @@ export class AudioEngine {
     if (nextMuted) {
       this.masterVol = 0;
       this.clearPendingSfx();
-      this.stopMusic();
+      this.haltMusic();
     } else {
       const savedMaster = Number(this.safeGetItem('nx_opt_master') || 100);
       this.masterVol = Math.max(0.1, (Number.isFinite(savedMaster) ? savedMaster : 100) / 100);
     }
     this.updateVolumes();
+    if (!nextMuted) this.restoreWantedMusic();
     return nextMuted;
   }
 
@@ -190,13 +246,14 @@ export class AudioEngine {
       this.spatialPanner = this.ctx.createStereoPanner();
       this.spatialPanner.pan.value = 0; // Will be animated if spatial is enabled
 
-      // Create advanced dynamic mixing engine compressor
+      // Gentle safety compressor: it only catches peaks (a big clear over the music). The old one
+      // (-24 dB, ratio 12) squashed the music on every sound effect and then let it swell back.
       this.masterCompressor = this.ctx.createDynamicsCompressor();
-      this.masterCompressor.threshold.value = -24;
-      this.masterCompressor.knee.value = 30;
-      this.masterCompressor.ratio.value = 12;
-      this.masterCompressor.attack.value = 0.003;
-      this.masterCompressor.release.value = 0.25;
+      this.masterCompressor.threshold.value = -14;
+      this.masterCompressor.knee.value = 10;
+      this.masterCompressor.ratio.value = 3;
+      this.masterCompressor.attack.value = 0.01;
+      this.masterCompressor.release.value = 0.3;
 
       // Routing
       this.sfxGain.connect(this.masterGain);
@@ -231,9 +288,13 @@ export class AudioEngine {
     this.ambienceVol = clamp01(ambience, this.ambienceVol);
     if (this.masterVol <= 0) {
       this.clearPendingSfx();
-      this.stopMusic();
+      this.haltMusic();
+    } else if (this.musicVol <= 0) {
+      this.haltMusic();
     }
     this.updateVolumes();
+    // Turning the sound or the music back up starts the screen's music again.
+    this.restoreWantedMusic();
   }
 
   public setHaptics(enabled: boolean) {
@@ -326,9 +387,8 @@ export class AudioEngine {
   public setMusicTheme(theme: string) {
     this.currentMusicTheme = theme;
     if (this.currentMusicType) {
-       const type = this.currentMusicType;
-       this.stopMusic();
-       this.playMusic(type);
+       this.haltMusic();
+       this.restoreWantedMusic();
     }
   }
 
@@ -351,16 +411,24 @@ export class AudioEngine {
   private sequencerNextNoteTime: number = 0;
   private sequencerTempo: number = 110;
   private currentIntensityLevel: number = 0;
-  private scheduledNodes: { osc: OscillatorNode, gain: GainNode }[] = [];
+  private scheduledNodes: { osc: AudioScheduledSourceNode, gain: GainNode }[] = [];
+  private inBackground = false;
 
+  /**
+   * Ask for a track. It is remembered even while the sound is muted, the music slider is at 0
+   * or the app is in the background, and starts as soon as it can be heard.
+   */
   public playMusic(type: 'menu' | 'game' | 'zen') {
-    if (this.isMuted() || this.musicVol <= 0) return;
+    this.wantedMusicType = type;
+    if (this.isMuted() || this.musicVol <= 0 || this.inBackground) return;
     this.init();
     if (!this.ctx || !this.musicGain) return;
     if (this.currentMusicType === type) return;
 
-    this.stopMusic();
+    this.haltMusic();
     this.currentMusicType = type;
+    // Every track starts calm: a combo or a full board from the last game must not carry over.
+    this.currentIntensityLevel = 0;
 
     // Start playing background sequence
     this.sequencerStep = 0;
@@ -372,17 +440,42 @@ export class AudioEngine {
     }
   }
 
+  /** True once the first tap has created the audio context, so music may start without a tap. */
+  public isUnlocked(): boolean {
+    return this.ctx !== null;
+  }
+
+  /** True between suspendForBackground() and resumeFromBackground(). */
+  public isInBackground(): boolean {
+    return this.inBackground;
+  }
+
+  /** Start the remembered track again if it is not playing and can be heard. */
+  private restoreWantedMusic(): void {
+    const wanted = this.wantedMusicType;
+    if (!wanted || this.currentMusicType === wanted) return;
+    if (this.isMuted() || this.musicVol <= 0 || this.inBackground) return;
+    if (!this.ctx) return; // never create the audio context without a tap
+    this.playMusic(wanted);
+  }
+
   public suspendForBackground(): void {
+    this.inBackground = true;
     this.clearPendingSfx();
-    this.stopMusic();
+    this.haltMusic();
     if (this.ctx && this.ctx.state === 'running') {
       this.ctx.suspend().catch(() => {});
     }
   }
 
   public resumeFromBackground(): void {
-    if (!this.isMuted() && this.ctx && this.ctx.state === 'suspended') {
-      this.ctx.resume().catch(() => {});
+    this.inBackground = false;
+    if (this.isMuted() || !this.ctx) return;
+    if (this.ctx.state === 'suspended') {
+      // Start the music once the clock runs again, so the first notes are not bunched up.
+      this.ctx.resume().then(() => this.restoreWantedMusic()).catch(() => {});
+    } else {
+      this.restoreWantedMusic();
     }
   }
 
@@ -398,7 +491,7 @@ export class AudioEngine {
     
     // Clean up and disconnect finished nodes to free Web Audio graph memory
     const now = this.ctx.currentTime;
-    const activeNodes: { osc: OscillatorNode; gain: GainNode }[] = [];
+    const activeNodes: { osc: AudioScheduledSourceNode; gain: GainNode }[] = [];
     for (const node of this.scheduledNodes) {
       const stopTime = (node.osc as any).stopTime;
       if (typeof stopTime === 'number' && now < stopTime) {
@@ -412,6 +505,19 @@ export class AudioEngine {
     
     this.musicIntervalId = setTimeout(this.scheduleSequencer, lookahead);
   };
+
+  /** Half a second of white noise, made once and reused by every snare hit. */
+  private getNoiseBuffer(): AudioBuffer | null {
+    if (!this.ctx) return null;
+    if (!this.noiseBuffer || this.noiseBuffer.sampleRate !== this.ctx.sampleRate) {
+      const length = Math.floor(this.ctx.sampleRate * 0.5);
+      const buffer = this.ctx.createBuffer(1, length, this.ctx.sampleRate);
+      const data = buffer.getChannelData(0);
+      for (let i = 0; i < length; i++) data[i] = Math.random() * 2 - 1;
+      this.noiseBuffer = buffer;
+    }
+    return this.noiseBuffer;
+  }
 
   private advanceStep() {
       // 16th notes based on tempo
@@ -462,26 +568,38 @@ export class AudioEngine {
           this.sequencerTempo = this.currentMusicTheme === 'Lo-Fi Study Pack' ? 85 : 110;
       }
 
+      // Layer levels were matched with an analyser (phone-speaker weighting, see docs/GAME-PLAN.md
+      // "Music levels") so that adding a layer makes the music fuller, not suddenly louder, and
+      // every theme sits at about the same loudness whatever its waveform and key.
+      const bassType: OscillatorType = this.currentMusicTheme === 'Retro Arcade Pack' ? 'square' : 'triangle';
+      const trim = MUSIC_THEME_TRIM[this.currentMusicTheme] ?? 1;
+
       // 1. DYNAMIC BASS GENERATION (Always active)
       if (step % 2 === 0) {
-          const bassOsc = this.ctx.createOscillator();
-          const bassGain = this.ctx.createGain();
-          bassOsc.type = this.currentMusicTheme === 'Retro Arcade Pack' ? 'square' : 'triangle';
           // Follow the root progression roughly
           let shift = step < 8 ? 0 : (step < 12 ? -5 : -2);
-          bassOsc.frequency.value = rootNote * 0.5 * Math.pow(2, shift / 12);
-          
-          bassGain.gain.setValueAtTime(0, time);
-          bassGain.gain.linearRampToValueAtTime(0.3, time + 0.05);
-          bassGain.gain.exponentialRampToValueAtTime(0.001, time + 0.3);
+          const bassFreq = rootNote * 0.5 * Math.pow(2, shift / 12);
+          const bassPeak = MUSIC_LAYER_LEVEL.bass * waveLevel(bassType) * trim;
+          // The fundamental (52-110 Hz) is below what a phone speaker can play, so a quieter
+          // octave above it carries the bass line on phones.
+          for (const [mult, share] of [[1, 1], [2, MUSIC_LAYER_LEVEL.bassOvertone]] as const) {
+              const bassOsc = this.ctx.createOscillator();
+              const bassGain = this.ctx.createGain();
+              bassOsc.type = bassType;
+              bassOsc.frequency.value = bassFreq * mult;
 
-          bassOsc.connect(bassGain);
-          bassGain.connect(this.musicGain);
+              bassGain.gain.setValueAtTime(0, time);
+              bassGain.gain.linearRampToValueAtTime(Math.max(0.0011, bassPeak * share), time + 0.05);
+              bassGain.gain.exponentialRampToValueAtTime(0.001, time + 0.3);
 
-          bassOsc.start(time);
-          bassOsc.stop(time + 0.3);
-          (bassOsc as any).stopTime = time + 0.3;
-          this.scheduledNodes.push({ osc: bassOsc, gain: bassGain });
+              bassOsc.connect(bassGain);
+              bassGain.connect(this.musicGain);
+
+              bassOsc.start(time);
+              bassOsc.stop(time + 0.3);
+              (bassOsc as any).stopTime = time + 0.3;
+              this.scheduledNodes.push({ osc: bassOsc, gain: bassGain });
+          }
       }
 
       // 2. DYNAMIC DRUMS (Intensity >= 1)
@@ -494,7 +612,7 @@ export class AudioEngine {
               kickOsc.frequency.setValueAtTime(150, time);
               kickOsc.frequency.exponentialRampToValueAtTime(40, time + 0.1);
               
-              kickGain.gain.setValueAtTime(0.6, time);
+              kickGain.gain.setValueAtTime(MUSIC_LAYER_LEVEL.kick, time);
               kickGain.gain.exponentialRampToValueAtTime(0.001, time + 0.3);
 
               kickOsc.connect(kickGain);
@@ -508,48 +626,58 @@ export class AudioEngine {
 
           // Snare / Clap on 4, 12 (Intensity >= 2)
           if (this.currentIntensityLevel >= 2 && (step === 4 || step === 12)) {
-              // Creating a noise burst for snare (simplified)
-              const snareOsc = this.ctx.createOscillator();
+              // A soft brushed snare: a short burst of noise through a band-pass filter.
+              // (It used to be a 300 Hz square wave, which sounded like a harsh buzz.)
+              const snareSrc = this.ctx.createBufferSource();
+              snareSrc.buffer = this.getNoiseBuffer();
+              const snareFilter = this.ctx.createBiquadFilter();
+              snareFilter.type = 'bandpass';
+              snareFilter.frequency.value = 1800;
+              snareFilter.Q.value = 0.8;
               const snareGain = this.ctx.createGain();
-              snareOsc.type = 'square';
-              snareOsc.frequency.setValueAtTime(300, time);
-              snareGain.gain.setValueAtTime(0.3, time);
-              snareGain.gain.exponentialRampToValueAtTime(0.01, time + 0.2);
-              
-              snareOsc.connect(snareGain);
+              snareGain.gain.setValueAtTime(MUSIC_LAYER_LEVEL.snare, time);
+              snareGain.gain.exponentialRampToValueAtTime(0.001, time + 0.14);
+
+              snareSrc.connect(snareFilter);
+              snareFilter.connect(snareGain);
               snareGain.connect(this.musicGain);
 
-              snareOsc.start(time);
-              snareOsc.stop(time + 0.2);
-              (snareOsc as any).stopTime = time + 0.2;
-              this.scheduledNodes.push({ osc: snareOsc, gain: snareGain });
+              snareSrc.start(time);
+              snareSrc.stop(time + 0.15);
+              (snareSrc as any).stopTime = time + 0.15;
+              this.scheduledNodes.push({ osc: snareSrc, gain: snareGain });
           }
       }
 
-      // 3. ARP MELODY (Intensity >= 3 or Menu)
-      if (this.currentIntensityLevel >= 3 || this.currentMusicType === 'menu') {
+      // 3. ARP MELODY: always on, quietly, because it is the part a phone speaker plays well
+      // (without it a calm game sounded muted on phones). Full level at intensity 3+ and on Home.
+      {
+          const fullArp = this.currentIntensityLevel >= 3 || this.currentMusicType === 'menu';
+          const arpLevel = (fullArp ? MUSIC_LAYER_LEVEL.arp : MUSIC_LAYER_LEVEL.arpBed) * trim;
           // Play 8th note arpeggios
           if (step % 2 === 0) {
               const arpIndex = (step / 2) % arpSeq.length;
               const arpOsc = this.ctx.createOscillator();
               const arpGain = this.ctx.createGain();
               
-              // Filter out intense highs if setting enabled
+              // Soft sensory cuts the highs hard; square and sawtooth themes always lose their
+              // fizz above 2.6 kHz so they are not much brighter than the others.
               let targetOsc: AudioNode = arpOsc;
-              if (this.softSensoryEnabled) {
+              const isBuzzy = oscType === 'square' || oscType === 'sawtooth';
+              if (this.softSensoryEnabled || isBuzzy) {
                   const lpFilter = this.ctx.createBiquadFilter();
                   lpFilter.type = 'lowpass';
-                  lpFilter.frequency.value = 1000;
+                  lpFilter.frequency.value = this.softSensoryEnabled ? 1000 : 2600;
                   arpOsc.connect(lpFilter);
                   targetOsc = lpFilter;
               }
-              
+
               arpOsc.type = oscType;
               let scaleVal = arpSeq[arpIndex];
               arpOsc.frequency.value = rootNote * 2 * Math.pow(2, scaleVal / 12);
 
               arpGain.gain.setValueAtTime(0, time);
-              arpGain.gain.linearRampToValueAtTime(0.08, time + 0.02);
+              arpGain.gain.linearRampToValueAtTime(arpLevel * waveLevel(oscType), time + 0.02);
               arpGain.gain.exponentialRampToValueAtTime(0.001, time + 0.25);
 
               targetOsc.connect(arpGain);
@@ -566,11 +694,11 @@ export class AudioEngine {
       if (this.currentIntensityLevel >= 5 && step % 4 === 0) {
           const beatOsc = this.ctx.createOscillator();
           const beatGain = this.ctx.createGain();
-          beatOsc.type = 'sawtooth';
+          beatOsc.type = 'triangle'; // was a sawtooth that cut through everything
           beatOsc.frequency.setValueAtTime(rootNote * 4, time); // High pitched tension pulse
-          
-          beatGain.gain.setValueAtTime(0.02, time);
-          beatGain.gain.exponentialRampToValueAtTime(0.1, time + 0.1);
+
+          beatGain.gain.setValueAtTime(0.001, time);
+          beatGain.gain.exponentialRampToValueAtTime(MUSIC_LAYER_LEVEL.tension, time + 0.1);
           beatGain.gain.exponentialRampToValueAtTime(0.001, time + 0.4);
 
 
@@ -584,7 +712,15 @@ export class AudioEngine {
       }
   }
 
+  /** A screen is done with its music (game over, leaving the game). It will not come back by itself. */
   public stopMusic() {
+    this.wantedMusicType = null;
+    this.haltMusic();
+  }
+
+  /** Silence the music but remember which track was wanted, so it can start again later. */
+  private haltMusic() {
+    this.currentIntensityLevel = 0;
     if (this.musicIntervalId) {
         clearTimeout(this.musicIntervalId);
         this.musicIntervalId = null;
@@ -715,20 +851,22 @@ export class AudioEngine {
     this.voiceEndsAt = 0;
   }
 
-  private async playVoiceClips(urls: string[], text: string) {
-    const token = ++this.voiceToken;
+  private async playVoiceClips(urls: string[], text: string, after = false) {
+    const token = after ? this.voiceToken : ++this.voiceToken;
     const buffers = await Promise.all(urls.map((url) => this.loadVoiceBuffer(url)));
     if (token !== this.voiceToken) return; // a newer line was asked for
     const ctx = this.ctx;
     const out = this.voiceGain;
     if (!ctx || !out || buffers.some((b) => !b)) {
-      this.speakWithDevice(text);
+      this.speakWithDevice(text, after);
       return;
     }
     // Let a line that is nearly finished end, otherwise fade it out and start the new one.
+    // A line asked for "after" waits for whatever is playing.
     const now = ctx.currentTime;
     let t = now + 0.01;
-    if (this.voiceEndsAt - now > 0 && this.voiceEndsAt - now < 0.6) t = this.voiceEndsAt + 0.02;
+    if (after) t = Math.max(t, this.voiceEndsAt + 0.08);
+    else if (this.voiceEndsAt - now > 0 && this.voiceEndsAt - now < 0.6) t = this.voiceEndsAt + 0.02;
     else this.stopVoiceClips();
     for (const buffer of buffers as AudioBuffer[]) {
       const src = ctx.createBufferSource();
@@ -751,11 +889,11 @@ export class AudioEngine {
     this.voiceEndsAt = t;
   }
 
-  private speakWithDevice(text: string) {
-    this.playTone(600, 'sine', 0.1, 0.3);
+  private speakWithDevice(text: string, after = false) {
+    if (!after) this.playTone(600, 'sine', 0.1, 0.3);
     if (typeof window !== 'undefined' && 'speechSynthesis' in window) {
       try {
-        window.speechSynthesis.cancel();
+        if (!after) window.speechSynthesis.cancel();
         const utterance = new SpeechSynthesisUtterance(text);
         utterance.volume = Math.min(1, Math.max(0, this.voiceVol * this.masterVol));
         utterance.rate = 1.1;
@@ -768,6 +906,20 @@ export class AudioEngine {
         window.speechSynthesis.speak(utterance);
       } catch {}
     }
+  }
+
+  /** Says a line after the one playing now instead of cutting it off (an obstacle line after
+   *  "Great!", "Three stars!" after "Stage clear!"). */
+  public announceNext(text: string) {
+    if (this.isMuted() || this.masterVol <= 0 || this.voiceVol <= 0.05) return;
+    if (this.streamerSafeEnabled) return;
+    this.init();
+    const urls = voiceClipUrlsFor(text);
+    if (urls && this.ctx && this.voiceGain) {
+      void this.playVoiceClips(urls, text, true);
+      return;
+    }
+    this.speakWithDevice(text, true);
   }
 
   public announce(text: string, force: boolean = false) {
@@ -936,7 +1088,7 @@ export class AudioEngine {
     this.triggerHaptic('heavy');
   }
 
-  public playGameOver() {
+  public playGameOver(line = "Game over.") {
     this.init();
     this.stopMusic();
     
@@ -945,7 +1097,7 @@ export class AudioEngine {
        this.scheduleSfx(() => this.playTone(freq, 'sine', 1.0, 0.4, freq * 0.9), idx * 300);
     });
     this.triggerHaptic('heavy');
-    this.announce("Game Over.");
+    this.announce(line);
   }
 
   public playVictory() {
@@ -967,10 +1119,29 @@ export class AudioEngine {
      this.lowDistraction = enabled;
   }
 
+  /** Zen: softer clear sounds (a low chime and a light tap instead of the bright run). */
+  private calm = false;
+  public setCalm(on: boolean) {
+    this.calm = on;
+  }
+
+  /** Blitz, last 10 seconds: a short tick each second. */
+  public playClockTick(last = false) {
+    this.init();
+    this.playTone(last ? 1320 : 1100, 'square', 0.035, last ? 0.12 : 0.07);
+  }
+
   public playClear(lines: number) {
     this.init();
     
     const volMod = this.nightModeEnabled ? 0.4 : 1.0;
+
+    if (this.calm) {
+      this.playTone(330 + lines * 45, 'sine', 0.55, 0.14 * volMod);
+      if (lines >= 2) this.scheduleSfx(() => this.playTone((330 + lines * 45) * 1.5, 'sine', 0.6, 0.09 * volMod), 120);
+      this.triggerHaptic('light');
+      return;
+    }
     
     if (this.lowDistraction) {
        this.playTone(400, 'sine', 0.1, 0.1 * volMod);
@@ -1049,6 +1220,112 @@ export class AudioEngine {
     this.init();
     this.playReward();
     this.scheduleSfx(() => this.announce("Daily Mission Complete."), 400);
+  }
+
+  /** A short burst of filtered noise: the body of cracks, splinters and shatters. */
+  private playNoise(duration: number, vol: number, type: BiquadFilterType, freq: number, q = 1, sweepTo?: number) {
+    if (!this.ctx || !this.sfxGain || this.isMuted() || this.masterVol <= 0 || this.sfxVol <= 0) return;
+    const buffer = this.getNoiseBuffer();
+    if (!buffer) return;
+    const src = this.ctx.createBufferSource();
+    src.buffer = buffer;
+    const filter = this.ctx.createBiquadFilter();
+    filter.type = type;
+    filter.Q.value = q;
+    const gain = this.ctx.createGain();
+    const t0 = this.ctx.currentTime;
+    filter.frequency.setValueAtTime(freq, t0);
+    if (sweepTo) filter.frequency.exponentialRampToValueAtTime(Math.max(20, sweepTo), t0 + duration);
+    gain.gain.setValueAtTime(0.0001, t0);
+    gain.gain.linearRampToValueAtTime(Math.max(0.0002, vol), t0 + 0.004);
+    gain.gain.exponentialRampToValueAtTime(0.0001, t0 + duration);
+    src.connect(filter);
+    filter.connect(gain);
+    gain.connect(this.sfxGain);
+    src.onended = () => {
+      try { src.disconnect(); filter.disconnect(); gain.disconnect(); } catch {}
+    };
+    src.start(t0, Math.random() * 0.3);
+    src.stop(t0 + duration + 0.02);
+  }
+
+  /**
+   * Obstacles breaking, each with its own sound (played just after the line-clear sound): a heavy
+   * crack for stone, a glassy crack for ice, a shatter when cracked ice goes, splintering wood and
+   * coins for a crate, a snap for a vine, a fizzle for a defused bomb. One short vibration that
+   * follows the Haptic intensity setting, stronger for 3 or more.
+   */
+  public playObstacleBreak(kinds: string[]) {
+    this.init();
+    if (kinds.length === 0) return;
+    const has = (k: string) => kinds.includes(k);
+    const soft = this.lowDistraction || this.nightModeEnabled ? 0.5 : 1;
+    const many = kinds.filter(k => k !== 'cracked-ice').length;
+    this.scheduleSfx(() => {
+      // A low hit under every break, heavier the more obstacles go at once, so it is felt
+      if (many > 0) {
+        this.playTone(95, 'sine', 0.22, (0.32 + Math.min(many, 6) * 0.05) * soft, 38);
+        if (many >= 3) this.playNoise(0.24, 0.32 * soft, 'lowpass', 1400, 0.8, 200);
+      }
+      if (has('stone')) {
+        this.playTone(150, 'triangle', 0.22, 0.45 * soft, 60);
+        this.playNoise(0.14, 0.5 * soft, 'bandpass', 900, 0.9, 300);
+        this.scheduleSfx(() => this.playNoise(0.08, 0.35 * soft, 'bandpass', 1800, 1.2), 45);
+      }
+      if (has('ice')) {
+        this.playTone(2400, 'sine', 0.12, 0.16 * soft, 1700);
+        this.playNoise(0.1, 0.3 * soft, 'highpass', 3500, 0.7);
+        this.scheduleSfx(() => this.playTone(3100, 'sine', 0.09, 0.1 * soft, 2600), 35);
+      }
+      if (has('cracked-ice')) {
+        [0, 28, 55, 85].forEach((d, i) => this.scheduleSfx(() => this.playTone(2200 + i * 450 + Math.random() * 300, 'sine', 0.08, 0.1 * soft), d));
+        this.playNoise(0.18, 0.25 * soft, 'highpass', 4500, 0.6);
+      }
+      if (has('crate')) {
+        this.playTone(260, 'triangle', 0.12, 0.35 * soft, 140);
+        this.playNoise(0.12, 0.4 * soft, 'bandpass', 650, 1.5);
+        this.scheduleSfx(() => this.playTone(1320, 'sine', 0.12, 0.14 * soft), 90);
+        this.scheduleSfx(() => this.playTone(1760, 'sine', 0.16, 0.14 * soft), 150);
+      }
+      if (has('vine')) {
+        this.playNoise(0.06, 0.35 * soft, 'bandpass', 2400, 2);
+        this.playTone(520, 'triangle', 0.1, 0.2 * soft, 260);
+      }
+      if (has('bomb')) {
+        this.playNoise(0.3, 0.25 * soft, 'lowpass', 3000, 0.7, 400);
+        this.scheduleSfx(() => this.playTone(880, 'sine', 0.18, 0.16 * soft, 1100), 120);
+      }
+    }, 60);
+    const scored = kinds.filter(k => k !== 'cracked-ice').length;
+    if (scored > 0) setTimeout(() => this.triggerHaptic(scored >= 2 ? 'heavy' : 'medium'), 70);
+  }
+
+  /** A bomb reached 0: a low boom. */
+  public playBombBurst() {
+    this.init();
+    const soft = this.lowDistraction || this.nightModeEnabled ? 0.5 : 1;
+    this.playNoise(0.6, 0.7 * soft, 'lowpass', 1100, 0.8, 90);
+    this.playTone(110, 'sine', 0.55, 0.6 * soft, 32);
+    // a second rumble as the stone settles
+    this.scheduleSfx(() => this.playNoise(0.35, 0.35 * soft, 'lowpass', 500, 0.7, 120), 140);
+    this.triggerHaptic('heavy');
+    setTimeout(() => this.triggerHaptic('heavy'), 160);
+  }
+
+  /** A vine grew: a soft rising rustle. */
+  public playVineGrow() {
+    this.init();
+    const soft = this.lowDistraction || this.nightModeEnabled ? 0.5 : 1;
+    this.playNoise(0.22, 0.18 * soft, 'bandpass', 1200, 1.5, 2600);
+    this.playTone(330, 'triangle', 0.18, 0.12 * soft, 495);
+  }
+
+  /** A bomb has 3 moves left: two quick ticks. */
+  public playBombWarning() {
+    this.init();
+    this.playTone(1500, 'square', 0.03, 0.08);
+    this.scheduleSfx(() => this.playTone(1500, 'square', 0.03, 0.08), 140);
+    this.triggerHaptic('light');
   }
 
   public playMenuHover() {

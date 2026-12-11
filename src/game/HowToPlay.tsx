@@ -65,7 +65,7 @@ const ClearArt = () => (
       <line key={i} x1={x1} y1={y1} x2={x2} y2={y2} stroke={INK} strokeWidth={3} strokeLinecap="round" />
     ))}
     <rect x={124} y={150} width={66} height={32} rx={9} fill={YELLOW} stroke={INK} strokeWidth={3} />
-    <text x={157} y={172} textAnchor="middle" fontFamily="Archivo, sans-serif" fontWeight={900} fontSize={17} fill={INK}>+130</text>
+    <text x={157} y={172} textAnchor="middle" fontFamily="Archivo, sans-serif" fontWeight={900} fontSize={17} fill={INK}>+13</text>
   </svg>
 );
 
@@ -87,7 +87,7 @@ const NoFitArt = () => (
 
 const BadgeArt = () => (
   <svg viewBox="0 0 210 200" className="w-full h-full" aria-hidden="true">
-    {[['Bronze', '0', 30, WHITE], ['Silver', '10,000', 82, WHITE], ['Gold', '30,000', 134, YELLOW]].map(([name, pts, y, fill]) => (
+    {[['Bronze', '0', 30, WHITE], ['Silver', '1,000', 82, WHITE], ['Gold', '3,000', 134, YELLOW]].map(([name, pts, y, fill]) => (
       <g key={name as string}>
         <rect x={30} y={y as number} width={150} height={40} rx={20} fill={fill as string} stroke={INK} strokeWidth={3} />
         <text x={52} y={(y as number) + 26} fontFamily="Archivo, sans-serif" fontWeight={900} fontSize={17} fill={INK}>{name}</text>
@@ -131,7 +131,7 @@ const STEPS: { title: string; body: string; mark?: string; Art: React.ComponentT
   },
   {
     title: 'Points and badges',
-    body: 'One line scores 100, two 250, three 400, plus 10 for each square you place. Each clear in a row adds 50 more. Clearing the whole board adds 2,000. Your score earns a badge: Silver at 10,000, Gold at 30,000, up to Legend at 500,000.',
+    body: 'One line scores 10, two 25, three 40, plus 1 for each square you place. Each clear in a row adds 5 more. Clearing the whole board adds 200. Your score earns a badge: Silver at 1,000, Gold at 3,000, up to Legend at 50,000.',
     Art: BadgeArt,
   },
 ];

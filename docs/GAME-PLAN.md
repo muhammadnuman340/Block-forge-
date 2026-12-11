@@ -240,16 +240,16 @@ in Android Studio, run the phone checklist. Backup has no restore yet: decide be
 | Zen | Random standard pieces; board empties when stuck | Endless, no game over | No | Yes, per board size |
 | Blitz | Random pieces, 3-minute clock | Endless within 3 minutes | No, ends at 0:00 or no fit | Yes, per board size |
 | Survival | Random pieces, rising pressure, virus blocks | Endless | No, ends at 100% pressure or no fit | Yes, per board size |
-| Campaign | Fixed stage layouts of ice and stone, rising target | **50 stages** (one formula: target 800 + 450 per stage) | Yes, each stage (bot clears stage 1, 25 and 50 on 8×8) | Yes (mode `level`), per board size |
+| Campaign | Fixed stage layouts of ice and stone, rising target | **50 stages** (one formula: target 800 + 450 per stage); 200 stages in 20 worlds since Campaign 2.0 (see DESIGN.md) | Yes, each stage (bot clears stage 1, 25 and 50 on 8×8) | Yes (mode `level`), per board size |
 | Ghost rival | Random pieces; a formula rival (points per second and per move) | Endless | You can pass the rival; game ends on no fit | Yes, per board size |
 | Token hunt | Random pieces; 4 marked squares that move after each clear | Endless | No | Yes, per board size |
 | Weekly tournament | One seed per week (Monday 00:00 UTC), 3-minute clock | **1 seeded game per week** | No | Yes, per board size |
 | Daily challenge | One seed per UTC day, one try | **1 seeded game per day** | No | Yes, per board size |
-| Puzzle lab | Hand-made board + 3 fixed pieces | **10 puzzles**, each on every board size | Yes, each puzzle (test solves all 30) | Score saved (Ranks), solved puzzles saved |
+| Puzzle lab | Hand-made board + 3 fixed pieces | **30 puzzles** in 3 tiers (Starter, Tricky, Expert; was 10 until 10 Dec 2026), each on every board size | Yes, each puzzle (test solves all 90 board layouts) | Score saved (Ranks), solved puzzles saved |
 | DNA lab | Random pieces + 1 of **3 rule changes** | Endless | No | Yes, one best per board size for all 3 rules |
 | Hardcore | Random pieces, ×2 points, draining meter | Endless | No, ends on no fit or empty meter | Yes, per board size |
 
-After stage 50 or puzzle 10 the game says it was the last one; every cleared stage and solved
+After the last stage or puzzle the game says it was the last one; every cleared stage and solved
 puzzle can be replayed from its map or picker (no coins the second time).
 
 #### What changed
@@ -269,8 +269,8 @@ puzzle can be replayed from its map or picker (no coins the second time).
   10×10 sometimes. Map shows the first-clear coins; texts say ice needs two clears. "Play again"
   replays the same stage, "Play next stage" goes to stage + 1 (both jumped to your furthest stage).
 - **Mode screens** rewritten from the engine: Hardcore's draining meter (it ends the game) and
-  ×2, Survival's 100% game over, virus blocks above 40%, Purge −50% for 1,000 points, Zen's
-  fade every 15 s, coins at the end (1 per 100 points + 10, Blitz and weekly + 15), Campaign
+  ×2, Survival's 100% game over, virus blocks above 40%, Purge −50% for 100 points, Zen's
+  fade every 15 s, coins at the end (1 per 10 points + 10, Blitz and weekly + 15), Campaign
   coins. Invented play times ("10m" for a 3-minute run) removed. DNA "Explosive combos" now
   removes blocks next to the cleared line (it removed the top-left blocks); "Volatile gravity"
   is called "Falling blocks".
@@ -402,6 +402,199 @@ Grade A: no critical or high findings in the app. Fixed on branch `security-hard
 
 Still to check on a phone: share score opens the share sheet with the image.
 When Play billing goes in: grant paid items from Play's purchase records, never from localStorage.
+
+### Notes round from the phone (10 Dec 2026, 1.2.0)
+
+The three items in `NEXT-FIXES.md`, plus 20 more puzzles and colourful obstacles.
+
+- **Music stays on.** The engine remembers which track the screen wants (`wantedMusicType`), even
+  while muted, at volume 0 or in the background, and starts it again when the app comes back, on
+  unmute, when the music slider goes up and on Home (Home plays at once once sound is allowed).
+  A tap also brings the sound back, for phones that send "blur" for the notification shade but never
+  "focus". Only `stopMusic()` (game over, for example) forgets the track. Every start resets the
+  intensity to calm. The Settings mute switch saves before it unmutes (it read the old value).
+- **Music levels.** Layer levels (`MUSIC_LAYER_LEVEL`), a trim per theme (`MUSIC_THEME_TRIM`) and a
+  level per waveform (`waveLevel`: square 0.45, sawtooth 0.5, triangle 0.9, sine 1) were set by
+  rendering every theme at intensity 0, 1, 2, 3 and 5 offline and measuring it with a phone-speaker
+  weighting (lows a phone cannot play dropped, presence range lifted). The calm level now has a
+  quiet arpeggio bed and a bass overtone, because the bass alone (52–110 Hz) is silent on a phone
+  speaker; the old square snare is a filtered noise burst; the kick is lower; square and sawtooth
+  are low-passed at 2.6 kHz. Compressor: threshold −14 dB, ratio 3, knee 10 (was −24, 12, 30), so
+  sound effects no longer pump the music.
+
+  | | Before | After |
+  | --- | --- | --- |
+  | Calm level (intensity 0), by theme | −52.6 to −34.4 dB | −40.9 to −40.3 dB |
+  | Jump from calm to full (intensity 5) | 4–19 dB | 3.0–3.9 dB |
+  | Spread between themes when calm | 18.3 dB | 0.6 dB |
+  | Range over every theme and level | 22.4 dB | 4.1 dB |
+
+- **Labels.** "No fit" moved under the tray piece (the rarity label stays at the top), and only
+  the piece's cells are dimmed, not its labels. The Fast play / High pressure chip shows "×1.5" on
+  one line under 400 px wide; the words stay for screen readers.
+- **Store once.** The Store tile left Home's Quick actions (three tiles now); the weekly "New stock"
+  dot sits on the Store tab of the bottom bar, which also says it to screen readers.
+- **Puzzle lab: 30 puzzles.** Twenty new ones in two tiers. Tricky (11–20): Big square, Lid,
+  Deep well, Staircase, Zigzag, Two hooks, U-turn, Make room, Pair of Ts, Comb. Expert (21–30): Last
+  bar, Domino effect, Overhang, Hash, Squeeze, Tower and floor, Elbow, Window, Frame, Hook. Expert
+  puzzles need the right order: clearing one line breaks another, or a row must be cleared to make
+  room. Each was checked with an exhaustive solver on 6×6, 8×8 and 10×10 (`phase13` does it for
+  all 30), no line starts full, and no layout repeats. The picker groups them by tier with a solved
+  count each; saved progress went past 10 (it was capped there).
+- **Obstacles.** Stone was a white square that looked empty and ice a black one with an invisible
+  icon. Both now have the block bevel and their own colour: stone a warm brown rock with a crack,
+  ice a pale blue crystal with frost streaks and a snowflake (DESIGN.md "Game screen"). The Campaign
+  map picture uses the same colours.
+- **Obstacles, second pass.** Broken ice now stays on the board as cracked ice (value 96) instead of
+  turning into a yellow block, so you can see it still needs one more clear. The rules did not
+  change: cracking counts as breaking for the goal and scores the 120, as before (the campaign bot's
+  results on every obstacle stage are identical before and after: 77% / 66% / 61% on 6×6 / 8×8 /
+  10×10). Saved Campaign games keep cracked ice. When stone or ice breaks (line clear, bomb block or
+  power-up), chips or shards fly off it; off with Reduce motion and battery saver. The callout says
+  "obstacles broken" and the Campaign rules spell out how ice works.
+
+Checked: 165 tests pass (the Android bundle check no longer skips once `cap copy` has run), the production build at 390×844 and 360×640
+(board with obstacles by day and at night, Puzzle lab picker, Campaign map, Home). axe-core shows
+no new problems; the ones it lists were there before (board-size and power-up buttons whose labels
+do not start with their visible text, one heading level on the mode details).
+
+### Next round (10 Dec 2026, building 1.3.0 from `docs/PLAN-NEXT-ROUND.md`)
+
+Choices: Plan A (the game picks the levels), Crate + Bomb + Vine, Campaign 400 stages, Puzzle lab
+100 puzzles, logo picked from 3 pictures.
+
+- **Step 1, top bar.** Settings was hidden on phones (`hidden sm:flex`); it now shows on every phone,
+  on the right, with Pause and Mute on the left (swapped for left-handed play). The icons lost their
+  bordered squares. The score panel card, the rank pill and the Power meter card are gone: Best,
+  score and rank are plain text, and the goal, moves, stage, timers and Power meter run under the
+  icons as text with thin bars. The phone Power meter moved from above the board into the top bar,
+  so the board is bigger (at 360 × 640 the top area went from about 215 px to about 130 px in a
+  Campaign game). Checked at 360 × 640 and 390 × 844, day and night, left-handed, with axe (no
+  violations on Classic, Campaign, Puzzle lab, Blitz and Zen).
+
+- **Step 2, the game picks the levels (Plan A).** `src/levelPicker.ts` chooses: the first stage or
+  puzzle not cleared; the easier version of a stage after 3 losses in a row (about 20% more moves,
+  about a third fewer obstacles, the same star bar); the Puzzle lab hint after 2 failed tries (the
+  first move of a solution found by `solvePuzzleDefinition`); the fewest-stars stages once all 200
+  are cleared. The Campaign map and the Puzzle lab screen are progress views with nothing to pick.
+  The end screen offers Next stage / Next puzzle and Try again. Saved Campaign games now store their
+  stage, so a resumed game always matches its board; saves from 1.2.0 still load. Progress keys are
+  unchanged; new keys `nx_campaign_losses_N` and `nx_puzzle_fails_N`. Tests: 10 in
+  `next-round.test.ts` (picking, easier versions on all 200 stages and 3 sizes, hints on all 30
+  puzzles and 3 sizes, saved games).
+- **Step 3, obstacles that feel good, then crates, bombs and vines.** Stone and ice get their own
+  sounds, a vibration, "+120" pops from each square, a small shake for 3 or more breaks (not with
+  Reduce motion or Battery saver), richer art (carved stone, ice that sparkles now and then) and a
+  goal line that counts what is left by type. New types replace some stone on the same squares:
+  crates from world 3 (one clear, 10 coins), bombs from world 7 (count down by 1 each placed piece;
+  at 0 the 8 squares around turn to stone), vines from world 11 (one grows after 3 moves without
+  clearing a vine). Worlds 1 and 2 are unchanged; cleared stages keep their stars. Bombs are stored
+  in the board itself (100 + moves left) and the vine count in the saved game and Undo, so saves
+  and Undo bring them back exactly. A one-time card shows each new type. The test bot now defuses
+  bombs and cuts vines; it still clears every sampled stage. Tests: 7 more in `next-round.test.ts`.
+- **Step 4, Campaign 400 stages and Puzzle lab 100 puzzles.** Twenty new worlds (Aurora, Basalt,
+  Coral, Delta, Ember, Fjord, Geyser, Hollow, Isles, Jungle, Kiln, Lumen, Mesa, Nimbus, Oasis, Prism,
+  Quartz, Rift, Steppe, Zenith). Stages 1-200 are exactly as before (a fingerprint test). Stages
+  201-400 mix ice, stone, crates, bombs and vines in every world, ask for more (score up to 6,000 on
+  8×8, up to 20 lines), give fewer spare moves (never below the two-star bar), and end each world
+  with a boss. First-clear coins go up by 5 a stage after 200. Players who cleared all 200 get stage
+  201 next. Fairness fix: on boards with obstacles the dealer no longer gives a piece that fits
+  nowhere (a 4×4 on a striped 10×10 ended games for no reason); other modes deal as before. With it
+  the bot clears about 70% of stages 201-400 on 6×6, 66% on 8×8 and 75% on 10×10 (101-200: 60%, 72%,
+  79%), and every one of them at least once. Puzzle lab: 70 new puzzles from a generator that builds
+  each one backwards from a solution on a 6×6 core, then a fast solver (`puzzleOrdersThatWork`)
+  checks it on 6×6, 8×8 and 10×10 and counts the orders that win: Master 31-65 (at least one order
+  fails), Genius 66-100 (at most two work, 4-6 lines). The hint now uses the fast solver too. Tests:
+  a fingerprint of stages 1-200, the late-stage mix, every new puzzle on every size (each winning
+  order replayed through the real rules, and the solver checked against a full search), and 1.2
+  saves carrying on.
+- **Step 5a and 5b, stages that each feel different, and bigger breaks** (asked after Step 4: "every
+  level must not be the upgraded copy of the last one", "should not be easy enough to cross",
+  obstacles "still feel too flat"). All 400 stages are rebuilt (stage design 2): each has its own
+  obstacle shape (34 shapes, turned or mirrored, none twice in a world or twice in a row) and a
+  twist (Cluttered, Frozen, Crate hoard, Stone fort, Bomb rush, Overgrown, or plain), and worlds
+  after the first shuffle their goals. Difficulty now rises over all 400 stages: more obstacles,
+  bigger goals and tighter move limits, with a limit on every goal but lines in a row from world 2.
+  The test bot (no hold, hints or power-ups) clears about 90% of stages 1-50 and 50-60% of
+  351-400; every sampled stage was cleared at least once. Stage numbers, stars and first-clear
+  coins are kept; a game saved mid-stage before the change starts that stage again. Breaks now
+  flash, ring, throw falling chips and sparks, shake the board every time, show "Smash ×N" for 3 or
+  more, and hit harder in sound and vibration; a bursting bomb sends a wide red ring. Bombs breathe
+  and vines sway.
+- **Step 5c, mode upgrades and 22 new voice lines** (`docs/PLAN-NEXT-ROUND.md` section 5 and 6).
+  Classic: a "Milestone" callout every 500 points and "New best score" once you pass your best.
+  Blitz: +2 seconds for a 2-line clear, +3 for a cross, a tick in the last 10 seconds and a red
+  clock from 0:10. Zen: the top bar shows time played instead of the score, a full board fades away
+  calmly instead of a sudden reset, and clears play a softer chime. Daily: the detail screen shows
+  your last 7 days, the top bar shows yesterday's score to beat, and playing on a new day in a row
+  says "Daily streak". Puzzle lab: a free Undo for the last move, also on the "Puzzle not solved"
+  screen. The 22 Part B lines of `docs/VOICEOVER-SCRIPT.md` are now said by the game (stage clear,
+  three stars, new world, boss stage, out of moves, puzzle solved, try again, time's up, ten
+  seconds left, time bonus, new best score, power meter full, ice cracked, stone smashed, all
+  obstacles broken, crate opened, watch the bomb, the vines are growing, daily streak, welcome
+  back, take your time, milestone). A second line waits for the first instead of cutting it off.
+
+### Polish round (11 Dec 2026, building 1.3.0 from `docs/PLAN-POLISH.md`)
+
+Choices: obstacles as real objects (design A), all points divided by 10, replay cleared stages
+from the map, Game modes as its own full screen. Logo settled later.
+
+- **Polish 1, smaller numbers.** Every point value is a tenth of before (`POINT_SCALE`,
+  `scalePoints` in `src/GameEngine.ts`): 1 a square placed, lines 10/25/40/60/80/100, +5 for each
+  clear in a row, 200 for a clear board, 12 an obstacle, Purge 100. Badges: Silver 1,000, Gold
+  3,000, Platinum 6,000, Diamond 10,000, Master 20,000, Legend 50,000. Classic milestone every 500,
+  campaign score goals 70 to about 650, coins 1 per 10 points + 10, XP 10 for each point (same XP as
+  before). Saved best scores, daily scores, recent games and saved games are divided by 10 once on
+  the first open (`migratePointScale`, flag `nx_point_scale`), so old bests still compare fairly.
+- **Polish 2, coloured popups.** Each line of a popup has the colour of what it says
+  (`src/game/popupTone.ts`): Clear sky, Double clear green, Triple clear violet, Mega clear coral,
+  a cross tangerine, Combo violet, coins tangerine, seconds sky, Board clear yellow with a dark
+  outline (the one hero moment), points and Milestone ink, errors red. Points over a broken
+  obstacle take the obstacle's colour (stone grey, ice blue, crate orange, bomb red, vine green).
+  A clear now shows its points too ("+48"). Fixed: a normal popup used to fade in for 0.65 s and
+  vanish at 0.75 s, so it was never fully visible; now it is in at once, held, then out over 1 s.
+  Fixed: "Milestone" waits for the move's own popups instead of landing on "Board clear", and a
+  resumed game does not repeat a milestone already passed.
+- **Polish 3, obstacles as real objects** (design A). Each obstacle is a thing on an empty
+  square, never a block tile: a grey boulder with facets and a crack, a glassy ice cube (paler and
+  cracked after its first clear), a wooden crate with planks, a brace and nails, a round bomb with a
+  lit fuse and its count (red with a pulsing glow at 3 or fewer), a vine with leaves and a berry
+  that curls across the square. One drawing (`ObstacleObject` in `src/game/ObstacleArt.tsx`) is used
+  on the board, in the goal line, on the map preview and on the new-type card. Colours are the
+  `--color-ob-*` tokens; they stay the same at night. Breaking effects are unchanged.
+- **Polish 4a, Game modes screen.** Game modes is a full screen like Settings: a back arrow and
+  "Game modes" at the top, the modes below, and the menu's bottom bar still showing (Play is
+  lit). The phone's back button closes it as before. It used to be a floating card.
+- **Polish 4b, Campaign map screen.** The Campaign tile opens a full map: 40 worlds, one per page
+  (arrows or swipe), each with its own colour, name, stars and the twists you will meet, shown as
+  their objects. The 10 stages wind down a road, cleared ones solid with their stars, the next one
+  yellow, the rest locked; every 10th is a boss with a crown. A bar at the bottom says the next
+  goal and plays it. Tap a stage for its card: goal, star moves, your best. A cleared stage can be
+  played again for more stars (it does not move your progress; Next stays the first stage not
+  cleared). A replay starts with "Replay: stage N" instead of the world or twist intro.
+
+- **Clean 1, no boxes.** The tools under the board are icons with names, not boxes; only the one in
+  use is yellow. No tags on pieces (Rare, Epic, No fit), and a special piece shows its mark inside
+  it. The piece count and "% full" line is gone. The tray is open, with a thin line above it.
+
+- **Clean 2, numbers that count.** The score counts up after each move in the colour of what you
+  gained (small sky, a line green, a double violet, big coral), and the "+48" popup counts too.
+  When you pass your best, "New best" shows in orange and counts along. The black combo pill that
+  covered the score is gone.
+
+- **Clean 3, natural obstacles and map.** The obstacles look like real things: a mossy boulder, a
+  clear ice block, a wooden crate with grain and iron corners, an iron bomb with a rope fuse, a
+  leafy vine with berries, each with a soft shadow and no black outline. On the map, every world is
+  a land of its own (grass, water, rock, snow, sand, fire or sky) with its ground colour and things
+  beside a dirt road: trees and flowers, reeds and waves, rocks and crystals, snowy pines, cactuses
+  and palms, lava and sparks.
+
+- **Clean 4, wide screens too.** On a computer or tablet, the side panels lose their boxes: plain
+  sections with small headings, the same tool buttons as on phones, and no board-space box.
+
+- **Version 1.3.0 (versionCode 5)** set in `package.json`, `android/app/build.gradle` and
+  `src/AndroidReadiness.ts` (Settings shows it). Play Console release notes are in
+  `docs/RELEASE.md`. The app icon stays as it is until the logo is chosen.
 
 ### Later
 

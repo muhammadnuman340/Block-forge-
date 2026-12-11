@@ -30,8 +30,30 @@ example `good-move.m4a`.
 | 16 | Achievement unlocked! | achievement-unlocked. | An achievement unlocks |
 | 17 | Daily mission complete. | daily-mission-complete. | A daily mission is finished |
 | 18 | Voice active. | voice-active. | Moving the Voice slider in Settings |
+| 19 | Stage clear! | stage-clear. | A Campaign stage is won |
+| 20 | Three stars! | three-stars. | A stage is won with 3 stars (after "Stage clear!") |
+| 21 | New world! | new-world. | The first stage of a new world starts |
+| 22 | Boss stage. Good luck. | boss-stage. | A boss stage starts |
+| 23 | Out of moves. | out-of-moves. | A stage is lost on moves |
+| 24 | Puzzle solved! | puzzle-solved. | A puzzle is solved |
+| 25 | Try again. | try-again. | A puzzle is not solved |
+| 26 | Time's up! | times-up. | The Blitz clock reaches 0:00 |
+| 27 | Ten seconds left! | ten-seconds. | The Blitz clock reaches 0:10 |
+| 28 | Time bonus! | time-bonus. | Blitz adds seconds for a 2-line clear or a cross |
+| 29 | New best score! | new-best. | You pass your best score during a game |
+| 30 | Power meter full! | power-full. | The Power meter fills |
+| 31 | Ice cracked! | ice-cracked. | The first ice of a stage cracks |
+| 32 | Stone smashed! | stone-smashed. | 3 or more obstacles break with one move |
+| 33 | All obstacles broken! | all-obstacles. | The last obstacle on the board breaks |
+| 34 | Crate opened! | crate-opened. | The first crate of a stage opens |
+| 35 | Watch the bomb! | bomb-warning. | A bomb has 3 moves left |
+| 36 | The vines are growing. | vines-growing. | Vines spread for the first time in a stage |
+| 37 | Daily streak! | daily-streak. | You play the daily challenge on a new day in a row |
+| 38 | Welcome back. | welcome-back. | The game opens after a day or more away |
+| 39 | Take your time. | take-your-time. | A Zen game starts |
+| 40 | Milestone! | milestone. | Every 5,000 points in Classic |
 
-Lines 1 to 9 are heard most; record those first. Menu tab names (Settings → Display and access →
+Lines 1 to 9 are heard most; record those first. Lines 19 to 40 came with version 1.3.0. Menu tab names (Settings → Display and access →
 Menu voice cues) change with the menu, so they stay with text-to-speech.
 
 ## How to record

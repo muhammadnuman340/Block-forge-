@@ -1,5 +1,5 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { Check, Clock, Coins, Copy, Flame, Gem, Gift, Hammer, Palette, Shuffle, Sparkles, Ticket, Zap } from 'lucide-react';
+import { Bomb, CalendarClock, Check, Coins, Copy, Flame, Gem, Gift, Hammer, Magnet, Palette, Shuffle, Snowflake, Sparkles, Ticket, Zap } from 'lucide-react';
 import { audio } from './AudioEngine';
 import {
   getCoins,
@@ -9,21 +9,22 @@ import {
   subscribeToEconomyUpdates,
 } from './EconomyManager';
 import { ALL_THEMES, purchaseThemeById } from './ThemesSystem';
-import { msUntilNextUtcDay, formatTimeLeft } from './EventsSystem';
+import { msUntilNextUtcDay, msUntilNextUtcMonday, formatTimeLeft } from './EventsSystem';
 import {
   FREE_BOX,
   POWER_UP_PACKS,
   TOKEN_SHOP,
-  buyDailyDeal,
+  WEEKLY_THEME_DISCOUNT,
+  buyWeeklyBundle,
   buyWithCoins,
   buyWithTokens,
   claimFreeBox,
-  getDailyDeal,
-  isDailyDealBought,
+  getWeeklyShelf,
   isFreeBoxClaimed,
+  isWeeklyBought,
+  pickWeeklyTheme,
   type BuyResult,
-  type StoreItem,
-} from './storeCatalog';
+  type StoreItem, markWeeklyStockSeen } from './storeCatalog';
 import { TabIndicator } from './ui/TabIndicator';
 
 // Real-money items (coin packs, bundles, remove ads) are not built yet. They need Google Play
@@ -42,7 +43,7 @@ export const THEMES_STORE = ALL_THEMES
     currency: (t.currencyType === 'gems' ? 'gems' : 'coins') as 'coins' | 'gems',
   }));
 
-type Tab = 'today' | 'themes' | 'powerups' | 'tokens';
+type Tab = 'week' | 'themes' | 'powerups' | 'tokens';
 type Currency = 'coins' | 'gems' | 'tokens';
 
 const CURRENCY_ICON: Record<Currency, React.ComponentType<{ className?: string }>> = {
@@ -59,6 +60,8 @@ const CURRENCY_TONE: Record<Currency, string> = {
 const ITEM_ICON: Record<string, React.ComponentType<{ className?: string }>> = {
   p1: Hammer, p2: Shuffle, p3: Flame, p4: Copy, p5: Ticket,
   e_ticket: Ticket, e_hammers: Hammer, e_shuffles: Shuffle, e_coins: Coins, e_phoenix: Zap,
+  w_starter: Hammer, w_blast: Bomb, w_combo: Flame, w_freeze: Snowflake, w_builder: Magnet,
+  w_phoenix: Zap, w_gold: Sparkles, w_clone: Copy, w_tickets: Ticket,
 };
 
 const isOwned = (id: string) => {
@@ -123,7 +126,7 @@ const BuyButton = ({ label, onClick, disabled }: { label: string; onClick: () =>
 );
 
 export default function PremiumShop() {
-  const [activeTab, setActiveTab] = useState<Tab>('today');
+  const [activeTab, setActiveTab] = useState<Tab>('week');
   const [balances, setBalances] = useState(() => ({ coins: getCoins(), gems: getGems(), tokens: getEventTokens() }));
   const [now, setNow] = useState(() => Date.now());
   const [pending, setPending] = useState<Pending | null>(null);
@@ -141,6 +144,10 @@ export default function PremiumShop() {
   }, []);
 
   useEffect(() => {
+    if (activeTab === 'week') markWeeklyStockSeen(now);
+  }, [activeTab, now]);
+
+  useEffect(() => {
     if (!pending) return;
     buyRef.current?.focus();
     const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape') { e.stopPropagation(); setPending(null); } };
@@ -149,7 +156,7 @@ export default function PremiumShop() {
   }, [pending]);
 
   const tabs: { id: Tab; label: string; Icon: React.ComponentType<{ className?: string }> }[] = [
-    { id: 'today', label: 'Today', Icon: Clock },
+    { id: 'week', label: 'This week', Icon: CalendarClock },
     { id: 'themes', label: 'Themes', Icon: Palette },
     { id: 'powerups', label: 'Power-ups', Icon: Zap },
     { id: 'tokens', label: 'Token shop', Icon: Sparkles },
@@ -191,50 +198,104 @@ export default function PremiumShop() {
 
   const resetIn = formatTimeLeft(msUntilNextUtcDay(now)).replace(' left', '');
 
-  const renderToday = () => {
+  const renderWeek = () => {
     const freeClaimed = isFreeBoxClaimed(now);
-    const deal = getDailyDeal(now);
-    const dealBought = isDailyDealBought(now);
-    const DealIcon = ITEM_ICON[deal.id.replace('deal_', '')] ?? Gift;
+    const shelf = getWeeklyShelf(now);
+    const restockIn = formatTimeLeft(msUntilNextUtcMonday(now)).replace(' left', '');
+    // Theme of the week: a paid theme you don't own yet, 30% off until Monday
+    const weekTheme = pickWeeklyTheme(THEMES_STORE.filter(t => !isOwned(t.themeId)), now);
+    const weekThemePrice = weekTheme ? Math.floor(weekTheme.price * (1 - WEEKLY_THEME_DISCOUNT)) : 0;
     return (
       <div className="flex flex-col gap-3">
-        <p className="text-[14px] text-ink-muted">New items every day at 00:00 UTC, in {resetIn}.</p>
+        <div className="bg-accent rounded-card border-[1.5px] border-ink p-3.5 flex items-center gap-3" data-testid="store-week-banner">
+          <CalendarClock className="w-6 h-6 shrink-0 text-ink" aria-hidden="true" />
+          <div className="min-w-0">
+            <p className="font-display font-bold text-[15px] text-ink leading-tight">New stock every Monday</p>
+            <p className="text-[13px] text-ink">Next restock in <span className="font-semibold tabular-nums">{restockIn}</span> (00:00 UTC).</p>
+          </div>
+        </div>
+
         <ItemCard
           Icon={Gift}
           tone="bg-tangerine-soft text-tangerine-ink"
           title={FREE_BOX.name}
-          gives={FREE_BOX.gives}
+          gives={`${FREE_BOX.gives} A new box every day, in ${resetIn}.`}
           footer={<span className="font-display font-bold text-[15px] text-ink">Free</span>}
           action={<BuyButton label={freeClaimed ? 'Claimed' : 'Claim'} disabled={freeClaimed} onClick={claimFree} />}
         />
-        <ItemCard
-          Icon={DealIcon}
-          tone="bg-coral-soft text-coral-ink"
-          title={`Deal of the day: ${deal.name.toLowerCase()}`}
-          gives={`${deal.gives} Half the usual price, once today.`}
-          footer={
-            <span className="flex items-center gap-2 flex-wrap">
-              <Price amount={deal.price} currency="coins" />
-              <span className="text-[13px] text-ink-muted line-through tabular-nums">
-                <span className="sr-only">Usually </span>{deal.normalPrice.toLocaleString()}
+
+        {weekTheme && (
+          <ItemCard
+            Icon={Palette}
+            tone="bg-violet-soft text-violet-ink"
+            title={`Theme of the week: ${weekTheme.name}`}
+            gives="New board and block colours, 30% off until Monday."
+            footer={
+              <span className="flex items-center gap-2 flex-wrap">
+                <Price amount={weekThemePrice} currency={weekTheme.currency} />
+                <span className="text-[13px] text-ink-muted line-through tabular-nums">
+                  <span className="sr-only">Usually </span>{weekTheme.price.toLocaleString()}
+                </span>
               </span>
-            </span>
-          }
-          action={
-            <BuyButton
-              label={dealBought ? 'Bought' : 'Buy'}
-              disabled={dealBought}
-              onClick={() => ask({
-                title: `Deal of the day: ${deal.name.toLowerCase()}`,
-                gives: deal.gives,
-                price: deal.price,
-                currency: 'coins',
-                run: () => buyDailyDeal(),
-                done: `Added: ${deal.gives.split('.')[0]}.`,
-              })}
+            }
+            action={
+              <BuyButton
+                label="Buy"
+                onClick={() => ask({
+                  title: `${weekTheme.name} theme`,
+                  gives: 'Unlocks the theme and switches to it now.',
+                  price: weekThemePrice,
+                  currency: weekTheme.currency,
+                  run: () => {
+                    const res = purchaseThemeById(weekTheme.themeId, weekThemePrice);
+                    if (!res.success) return { ok: false, reason: res.error || 'Could not unlock this theme.' };
+                    try { localStorage.setItem('nx_active_theme', weekTheme.themeId); } catch { /* storage blocked */ }
+                    window.dispatchEvent(new Event('theme_changed'));
+                    return { ok: true };
+                  },
+                  done: `${weekTheme.name} unlocked and switched on.`,
+                })}
+              />
+            }
+          />
+        )}
+
+        <h3 className="mt-1 text-[13px] font-semibold text-ink-muted">This week's bundles, one of each</h3>
+        {shelf.map(item => {
+          const bought = isWeeklyBought(item.id, now);
+          const pct = Math.round((1 - item.price / item.normalPrice) * 100);
+          return (
+            <ItemCard
+              key={item.id}
+              Icon={ITEM_ICON[item.id] ?? Gift}
+              tone="bg-coral-soft text-coral-ink"
+              title={item.name}
+              gives={`${item.gives} ${pct}% off.`}
+              footer={
+                <span className="flex items-center gap-2 flex-wrap">
+                  <Price amount={item.price} currency="coins" />
+                  <span className="text-[13px] text-ink-muted line-through tabular-nums">
+                    <span className="sr-only">Usually </span>{item.normalPrice.toLocaleString()}
+                  </span>
+                </span>
+              }
+              action={
+                <BuyButton
+                  label={bought ? 'Bought' : 'Buy'}
+                  disabled={bought}
+                  onClick={() => ask({
+                    title: item.name,
+                    gives: item.gives,
+                    price: item.price,
+                    currency: 'coins',
+                    run: () => buyWeeklyBundle(item.id),
+                    done: `Added: ${item.gives.split('.')[0]}.`,
+                  })}
+                />
+              }
             />
-          }
-        />
+          );
+        })}
       </div>
     );
   };
@@ -331,7 +392,6 @@ export default function PremiumShop() {
               key={tab.id}
               type="button"
               aria-pressed={activeTab === tab.id}
-              ref={activeTab === tab.id ? (el) => el?.scrollIntoView({ block: 'nearest', inline: 'nearest' }) : undefined}
               onClick={() => { audio.playTap(); setActiveTab(tab.id); setNotice(null); }}
               className="nx-tab"
             >
@@ -349,7 +409,7 @@ export default function PremiumShop() {
           )}
         </div>
 
-        {activeTab === 'today' && renderToday()}
+        {activeTab === 'week' && renderWeek()}
         {activeTab === 'themes' && renderThemes()}
         {activeTab === 'powerups' && renderPacks(POWER_UP_PACKS, 'coins', 'Optional tools for a better score. You never need them to play.')}
         {activeTab === 'tokens' && renderPacks(TOKEN_SHOP, 'tokens', 'Spend event tokens from Token hunt: 5 for each marked square you clear, up to 50 a game.')}

@@ -82,12 +82,12 @@ export function loadGameSettings(): GameSettings {
 
 /** Score badges for a single game. Shown in the HUD and on game over, explained in How to play. */
 export const RANK_TIERS: { name: string; minScore: number }[] = [
-  { name: 'Legend', minScore: 500000 },
-  { name: 'Master', minScore: 200000 },
-  { name: 'Diamond', minScore: 100000 },
-  { name: 'Platinum', minScore: 60000 },
-  { name: 'Gold', minScore: 30000 },
-  { name: 'Silver', minScore: 10000 },
+  { name: 'Legend', minScore: 50000 },
+  { name: 'Master', minScore: 20000 },
+  { name: 'Diamond', minScore: 10000 },
+  { name: 'Platinum', minScore: 6000 },
+  { name: 'Gold', minScore: 3000 },
+  { name: 'Silver', minScore: 1000 },
   { name: 'Bronze', minScore: 0 },
 ];
 

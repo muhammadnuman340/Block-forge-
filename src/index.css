@@ -117,6 +117,69 @@
   }
 }
 
+/* Obstacle objects (Polish 3): real things, the same by day and night. Used as var() in the
+   SVG of ObstacleObject, so they live here and not in @theme (which drops colours no class uses).
+   Outlines use --color-accent-ink, which is dark in both. */
+:root {
+  --color-ob-stone: #8d96a0;
+  --color-ob-stone-light: #b9c0c8;
+  --color-ob-stone-mid: #a3abb4;
+  --color-ob-stone-dark: #6b737d;
+  --color-ob-ice-hi: #e6f6ff;
+  --color-ob-ice-lo: #8fd0f7;
+  --color-ob-ice-edge: #2b7bbf;
+  --color-ob-ice-crack: #1d4ed8;
+  --color-ob-wood: #c98a4b;
+  --color-ob-plank: #8a5a2b;
+  --color-ob-frame: #7a4a1e;
+  --color-ob-nail: #e8c9a0;
+  --color-ob-bomb: #2b2f36;
+  --color-ob-bomb-hot: #3a1412;
+  --color-ob-bomb-glow: #ff5a4e;
+  --color-ob-bomb-count-hot: #ff8a7f;
+  --color-ob-stem-dark: #1f7a43;
+  --color-ob-stem: #2e9e5b;
+  --color-ob-leaf: #5fd08b;
+  --color-ob-berry: #ff5a4e;
+  --color-ob-shine: #ffffff;
+  --color-ob-shadow: #1b1f24;
+  --color-ob-moss: #6f9a3a;
+  --color-ob-moss-light: #a6cc63;
+  --color-ob-ice-deep: #5fb2e8;
+  --color-ob-wood-light: #e3ad6c;
+  --color-ob-grain: #9c6633;
+  --color-ob-metal: #4f5864;
+  --color-ob-metal-light: #a7b0ba;
+  --color-ob-bomb-hi: #6b7482;
+  --color-ob-rope: #c69a62;
+  --color-ob-leaf-dark: #2c8f55;
+  --color-ob-berry-dark: #b3261e;
+  /* Campaign map: 8 world colours that repeat over the 40 worlds (night versions below) */
+  --color-world-1: #e8f0fe;
+  --color-world-2: #e4f5ea;
+  --color-world-3: #fff1dd;
+  --color-world-4: #f1ecfe;
+  --color-world-5: #ffece9;
+  --color-world-6: #fff6d6;
+  --color-world-7: #e1f3f3;
+  --color-world-8: #f0ece4;
+  --color-map-road: #f3e6c8;
+  --color-map-road-edge: #cfb88c;
+}
+/* Night world colours (kept apart from the night token block, which only swaps UI tokens) */
+html[data-ui="night"] {
+  --color-world-1: #16233a;
+  --color-world-2: #142a1e;
+  --color-world-3: #352411;
+  --color-world-4: #241c3a;
+  --color-world-5: #36191a;
+  --color-world-6: #2f2810;
+  --color-world-7: #12292b;
+  --color-world-8: #26231e;
+  --color-map-road: #3b3426;
+  --color-map-road-edge: #5a4a30;
+}
+
 /* ---------------------------------------------------------------------------------------
    Night UI (Settings > Appearance; src/ui/appearance.ts sets <html data-ui="night">).
    Same rule as the design repo's themes: swap tokens only, change no component.
@@ -331,9 +394,33 @@ a:focus-visible {
   border-width: 0;
 }
 
-html.large-text body {
-   font-size: 110%;
+/* Large text mode (Settings > Display and access). Most UI text uses fixed pixel sizes
+   (text-[13px] and friends), so scaling the root alone would miss it: grow every size the app
+   uses by about 15%, and the Tailwind text scale with it. Headings of 24px and up are already
+   large and stay put, so titles still fit a 360dp phone. Layout spacing stays the same. */
+html.large-text {
+  --text-xs: 0.875rem;
+  --text-sm: 1rem;
+  --text-base: 1.125rem;
+  --text-lg: 1.3125rem;
+  --text-xl: 1.4375rem;
+  --text-2xl: 1.75rem;
+  --text-3xl: 2.125rem;
 }
+html.large-text body { font-size: 18px; }
+html.large-text .nx-tab { font-size: 16px; }
+html.large-text .text-\[10px\] { font-size: 12px; }
+html.large-text .text-\[12px\] { font-size: 14px; }
+html.large-text .text-\[11px\] { font-size: 13px; }
+html.large-text .text-\[13px\] { font-size: 15px; }
+html.large-text .text-\[14px\] { font-size: 16px; }
+html.large-text .text-\[15px\] { font-size: 17px; }
+html.large-text .text-\[16px\] { font-size: 18px; }
+html.large-text .text-\[17px\] { font-size: 20px; }
+html.large-text .text-\[18px\] { font-size: 21px; }
+html.large-text .text-\[19px\] { font-size: 22px; }
+html.large-text .text-\[20px\] { font-size: 23px; }
+html.large-text .text-\[22px\] { font-size: 25px; }
 
 html.high-contrast {
    filter: contrast(1.4) saturate(1.2);
@@ -549,6 +636,241 @@ html.extra-large-btns button {
   box-shadow: inset 0 0 0 2px var(--color-ink);
 }
 
+/* Campaign obstacles (changed 10 Dec 2026, players found them flat: stone was a white square
+   that looked empty and ice a black one). They carry the block depth (.nx-tile bevel, gloss and
+   drop) so they stand up like blocks, but each has its own colour and surface so neither looks
+   like a piece: stone is a warm brown rock with a crack drawn on it, ice a pale blue crystal with
+   frost streaks and a snowflake; once broken it turns pale and cracked. All are mixed from palette
+   tokens and also carry .nx-light-scope, so they keep the same colours at night. */
+/* Stone (changed 11 Dec 2026): carved rock. A lighter chiselled face top left, grains of darker
+   rock, and the lower edge in shadow. */
+.nx-stone {
+  background-color: color-mix(in srgb, var(--color-tangerine-ink) 50%, var(--color-line-strong));
+  background-image:
+    radial-gradient(circle at 30% 62%, color-mix(in srgb, var(--color-ink) 30%, transparent) 0 5%, transparent 6%),
+    radial-gradient(circle at 70% 36%, color-mix(in srgb, var(--color-ink) 26%, transparent) 0 4%, transparent 5%),
+    radial-gradient(circle at 62% 74%, color-mix(in srgb, var(--color-surface) 22%, transparent) 0 4%, transparent 5%),
+    linear-gradient(135deg, color-mix(in srgb, var(--color-surface) 20%, transparent) 0 34%, transparent 34%),
+    linear-gradient(to bottom, transparent 55%, color-mix(in srgb, var(--color-ink) 34%, transparent) 100%);
+}
+
+
+/* An obstacle breaking: six chips of stone or shards of ice fly off the square and fade, over
+   --nx-reveal (550ms). Not drawn with Reduce motion, battery saver or the system setting. */
+@keyframes nx-shard {
+  0% { transform: translate(-50%, -50%) rotate(0deg) scale(1); opacity: 1; }
+  60% { opacity: 1; }
+  100% { transform: translate(calc(-50% + var(--dx)), calc(-50% + var(--dy))) rotate(var(--rot)) scale(0.55); opacity: 0; }
+}
+.nx-shard {
+  /* a gentler start than --ease-nx, so the pieces are seen leaving the square */
+  animation: nx-shard var(--nx-reveal) cubic-bezier(.25,.6,.4,1) forwards;
+}
+.nx-shard-stone {
+  box-shadow: inset 0 0 0 1.5px var(--color-ink);
+  clip-path: polygon(12% 18%, 68% 0, 100% 52%, 62% 100%, 0 78%);
+}
+.nx-shard-ice {
+  background-color: color-mix(in srgb, var(--color-sky) 55%, var(--color-sky-soft));
+  box-shadow: inset 0 0 0 1.5px var(--color-sky-ink);
+  clip-path: polygon(50% 0, 100% 62%, 42% 100%, 0 38%);
+}
+@media (prefers-reduced-motion: reduce) {
+  .nx-shard { display: none; }
+}
+
+/* Bigger breaks (changed 11 Dec 2026, players said a break still felt flat). Each broken square
+   now also flashes in its own colour, sends out a shockwave ring and throws small sparks; the
+   chips fly further and fall as they go (.nx-shard-fall). A bomb that bursts sends a ring as wide
+   as the 3x3 it turns to stone. None of it is drawn with Reduce motion, battery saver or the
+   system setting. */
+@keyframes nx-shard-fall {
+  0% { transform: translate(-50%, -50%) rotate(0deg) scale(1.1); opacity: 1; }
+  45% { transform: translate(calc(-50% + var(--dx) * 0.7), calc(-50% + var(--dy) * 0.7 - 60%)) rotate(calc(var(--rot) * 0.6)) scale(1); opacity: 1; }
+  100% { transform: translate(calc(-50% + var(--dx)), calc(-50% + var(--dy) + 140%)) rotate(var(--rot)) scale(0.5); opacity: 0; }
+}
+.nx-shard-fall {
+  animation: nx-shard-fall var(--nx-mask) cubic-bezier(.2,.65,.45,1) forwards;
+}
+@keyframes nx-burst-flash {
+  0% { transform: translate(-50%, -50%) scale(0.9); opacity: 0.95; }
+  100% { transform: translate(-50%, -50%) scale(1.7); opacity: 0; }
+}
+.nx-burst-flash {
+  border-radius: var(--radius-cell);
+  animation: nx-burst-flash var(--nx-reveal) var(--ease-nx) forwards;
+}
+@keyframes nx-burst-ring {
+  0% { transform: translate(-50%, -50%) scale(0.35); opacity: 1; border-width: 5px; }
+  100% { transform: translate(-50%, -50%) scale(2.8); opacity: 0; border-width: 1px; }
+}
+.nx-burst-ring {
+  border-radius: 50%;
+  border-style: solid;
+  animation: nx-burst-ring var(--nx-reveal) cubic-bezier(.15,.7,.3,1) forwards;
+}
+@keyframes nx-burst-spark {
+  0% { transform: translate(-50%, -50%) scale(1); opacity: 1; }
+  100% { transform: translate(calc(-50% + var(--dx)), calc(-50% + var(--dy))) scale(0.2); opacity: 0; }
+}
+.nx-burst-spark {
+  border-radius: 50%;
+  animation: nx-burst-spark var(--nx-reveal) cubic-bezier(.1,.8,.3,1) forwards;
+}
+.nx-burst-stone { background-color: color-mix(in srgb, var(--color-tangerine-soft) 70%, var(--color-surface)); border-color: color-mix(in srgb, var(--color-tangerine-ink) 70%, var(--color-ink)); }
+.nx-burst-ice { background-color: color-mix(in srgb, var(--color-sky-soft) 60%, var(--color-surface)); border-color: var(--color-sky-ink); }
+.nx-burst-crate { background-color: color-mix(in srgb, var(--color-tangerine) 50%, var(--color-surface)); border-color: var(--color-tangerine-ink); }
+.nx-burst-vine { background-color: color-mix(in srgb, var(--color-mint) 45%, var(--color-surface)); border-color: var(--color-mint-ink); }
+.nx-burst-bomb { background-color: color-mix(in srgb, var(--color-accent) 80%, var(--color-surface)); border-color: var(--color-accent); }
+.nx-burst-blast { background-color: color-mix(in srgb, var(--color-danger) 45%, transparent); border-color: var(--color-danger); }
+@media (prefers-reduced-motion: reduce) {
+  .nx-shard-fall, .nx-burst-flash, .nx-burst-ring, .nx-burst-spark { display: none; }
+}
+
+/* Obstacles that are alive (changed 11 Dec 2026): a bomb breathes, faster once it has 3 moves or
+   fewer, and a vine sways. Not with Reduce motion, battery saver or the system setting. */
+@keyframes nx-bomb-breathe {
+  0%, 100% { transform: scale(1); }
+  50% { transform: scale(1.09); }
+}
+.nx-bomb-live { animation: nx-bomb-breathe calc(var(--nx-mask) * 2) ease-in-out infinite; }
+.nx-bomb-live.nx-bomb-urgent { animation-duration: var(--nx-reveal); }
+@keyframes nx-vine-sway {
+  0%, 100% { transform: rotate(-5deg); }
+  50% { transform: rotate(5deg); }
+}
+.nx-vine-live { transform-origin: 20% 90%; animation: nx-vine-sway calc(var(--nx-mask) * 3) ease-in-out infinite; }
+@media (prefers-reduced-motion: reduce) {
+  .nx-bomb-live, .nx-vine-live { animation: none; }
+}
+
+/* Ice catches the light now and then: a small glint flashes on one square at a time (the delay
+   is set per square). Not with Reduce motion, battery saver or the system setting. */
+@keyframes nx-sparkle {
+  0%, 88% { opacity: 0; transform: scale(0.3) rotate(0deg); }
+  93% { opacity: 1; transform: scale(1) rotate(45deg); }
+  100% { opacity: 0; transform: scale(0.3) rotate(90deg); }
+}
+.nx-sparkle {
+  position: absolute;
+  top: 16%;
+  left: 18%;
+  width: 34%;
+  aspect-ratio: 1;
+  background-color: var(--color-surface);
+  clip-path: polygon(50% 0, 60% 40%, 100% 50%, 60% 60%, 50% 100%, 40% 60%, 0 50%, 40% 40%);
+  opacity: 0;
+  animation: nx-sparkle 6.3s linear infinite;
+  pointer-events: none;
+}
+html.reduce-motion .nx-sparkle,
+html.battery-saver .nx-sparkle { display: none; }
+@media (prefers-reduced-motion: reduce) {
+  .nx-sparkle { display: none; }
+}
+
+/* The obstacles themselves are drawn by ObstacleObject (src/game/ObstacleArt.tsx) since the
+   polish round; .nx-stone stays for the stone chips. A bomb's fuse spark flickers and a hot bomb's
+   glow pulses, both off with Reduce motion, Battery saver or the system setting. */
+.nx-fuse-spark { transform-box: fill-box; transform-origin: center; animation: nx-fuse-spark calc(var(--nx-mask) / 2) steps(2, jump-none) infinite alternate; }
+@keyframes nx-fuse-spark { from { transform: scale(0.8) rotate(0deg); } to { transform: scale(1.15) rotate(18deg); } }
+.nx-bomb-glow { transform-box: fill-box; transform-origin: center; animation: nx-bomb-glow var(--nx-reveal) ease-in-out infinite alternate; }
+@keyframes nx-bomb-glow { from { opacity: 0.18; } to { opacity: 0.42; } }
+html.reduce-motion :is(.nx-fuse-spark, .nx-bomb-glow),
+html.battery-saver :is(.nx-fuse-spark, .nx-bomb-glow) { animation: none; }
+@media (prefers-reduced-motion: reduce) {
+  :is(.nx-fuse-spark, .nx-bomb-glow) { animation: none; }
+}
+.nx-shard-crate {
+  background-color: color-mix(in srgb, var(--color-tangerine) 60%, var(--color-tangerine-soft));
+  box-shadow: inset 0 0 0 1.5px var(--color-tangerine-ink);
+  clip-path: polygon(0 30%, 100% 10%, 100% 55%, 0 75%);
+}
+.nx-shard-vine {
+  background-color: color-mix(in srgb, var(--color-mint) 60%, var(--color-mint-soft));
+  box-shadow: inset 0 0 0 1.5px var(--color-mint-ink);
+  clip-path: ellipse(50% 28% at 50% 50%);
+}
+.nx-shard-bomb {
+  background-color: color-mix(in srgb, var(--color-accent) 85%, var(--color-surface));
+  box-shadow: inset 0 0 0 1.5px var(--color-ink);
+  clip-path: polygon(50% 0, 62% 38%, 100% 50%, 62% 62%, 50% 100%, 38% 62%, 0 50%, 38% 38%);
+}
+
+/* Callouts and score pops are text with no box (changed 11 Dec 2026): an outline in the page
+   colour keeps them readable over blocks, light or dark, day or night. */
+.nx-callout {
+  text-shadow:
+    -2px -2px 0 var(--color-page), 2px -2px 0 var(--color-page),
+    -2px 2px 0 var(--color-page), 2px 2px 0 var(--color-page),
+    0 -2px 0 var(--color-page), 0 2px 0 var(--color-page),
+    -2px 0 0 var(--color-page), 2px 0 0 var(--color-page);
+}
+
+/* The hero popup (a board clear): yellow letters with a dark outline in day and night */
+.nx-callout-hero {
+  text-shadow:
+    -2px -2px 0 var(--color-accent-ink), 2px -2px 0 var(--color-accent-ink),
+    -2px 2px 0 var(--color-accent-ink), 2px 2px 0 var(--color-accent-ink),
+    0 -2px 0 var(--color-accent-ink), 0 2px 0 var(--color-accent-ink),
+    -2px 0 0 var(--color-accent-ink), 2px 0 0 var(--color-accent-ink),
+    0 4px 0 var(--color-accent-ink);
+}
+
+/* A Campaign stage's twist, over the board as the stage starts: in, held, out (about 2.6s,
+   the game removes it after). With Reduce motion it simply shows and goes. */
+@keyframes nx-stage-intro {
+  0% { opacity: 0; transform: translateY(8px) scale(0.92); }
+  12% { opacity: 1; transform: translateY(0) scale(1); }
+  85% { opacity: 1; }
+  100% { opacity: 0; }
+}
+.nx-stage-intro {
+  animation: nx-stage-intro calc(var(--nx-mask) * 3.25) var(--ease-nx) both;
+}
+@media (prefers-reduced-motion: reduce) {
+  .nx-stage-intro { animation: none; }
+}
+
+/* Zen: when the board renews it fades out, empties at the midpoint and fades back (900ms). With
+   Reduce motion it simply empties. */
+@keyframes nx-zen-wipe {
+  0% { opacity: 1; filter: blur(0); }
+  45%, 55% { opacity: 0; filter: blur(3px); }
+  100% { opacity: 1; filter: blur(0); }
+}
+.nx-zen-wipe { animation: nx-zen-wipe calc(var(--nx-mask) + 100ms) ease-in-out both; }
+@media (prefers-reduced-motion: reduce) {
+  .nx-zen-wipe { animation: none; }
+}
+
+/* "+120" rises from each obstacle square a line clear breaks. With Reduce motion it stays still
+   and the game removes it after a moment. */
+@keyframes nx-pop-rise {
+  0% { transform: translate(var(--pop-x, -50%), -50%) scale(0.6); opacity: 0; }
+  20% { transform: translate(var(--pop-x, -50%), -80%) scale(1.1); opacity: 1; }
+  75% { opacity: 1; }
+  100% { transform: translate(var(--pop-x, -50%), -190%) scale(1); opacity: 0; }
+}
+/* --pop-x keeps a pop from an edge column inside the board */
+.nx-pop {
+  transform: translate(var(--pop-x, -50%), -50%);
+  animation: nx-pop-rise var(--nx-mask) cubic-bezier(.2,.7,.3,1) forwards;
+}
+html.reduce-motion .nx-pop,
+html.battery-saver .nx-pop { animation: none; opacity: 1; }
+@media (prefers-reduced-motion: reduce) {
+  .nx-pop { animation: none; opacity: 1; }
+}
+
+/* A square that just turned to stone (a bomb burst) or that a vine just grew into. */
+@keyframes nx-fresh {
+  0% { transform: scale(0.4); }
+  70% { transform: scale(1.12); }
+  100% { transform: scale(1); }
+}
+.nx-fresh { animation: nx-fresh var(--nx-ui) cubic-bezier(.3,1.4,.5,1); }
+
 /* "Soft raised" theme: a lighter top edge and a soft shade at the bottom, still flat colour */
 .block-raised,
 .block-tactile.block-raised {
@@ -683,18 +1005,22 @@ html.battery-saver .hint-cell-glow {
 /* Highlighter behind one key phrase (the design repo's .mark). --mark is yellow on white;
    on the yellow stage use .nx-mark-on-stage, which sweeps white. Two or three per page at most. */
 @keyframes nx-mark {
-  from { background-size: 0% 42%; }
-  to { background-size: 100% 42%; }
+  from { background-size: 0% 100%; }
+  to { background-size: 100% 100%; }
 }
+/* A full highlighter stroke behind the words (not a low band), cloned onto each line when the
+   phrase wraps, so every line gets its own rounded pill. */
 .nx-mark {
   --mark: var(--color-accent);
   background-image: linear-gradient(var(--mark), var(--mark));
   background-repeat: no-repeat;
-  background-position: 0 88%;
-  background-size: 100% 42%;
+  background-position: 0 0;
+  background-size: 100% 100%;
   -webkit-box-decoration-break: clone;
   box-decoration-break: clone;
-  padding-inline: 2px;
+  border-radius: 6px;
+  padding: 0.04em 0.28em 0.1em;
+  margin-inline: -0.06em;
   animation: nx-mark var(--nx-mask) var(--ease-nx) both;
   animation-delay: var(--nx-ui);
 }
@@ -722,3 +1048,35 @@ html.reduce-motion .nx-mark, html.battery-saver .nx-mark { animation-delay: 0s !
 
 /* Theme list thumbnails: thin outlines so the small cells still show their colour */
 .nx-preview-small > div { border-width: 1px !important; }
+
+/* Block Forge logo (src/ui/BlockForgeLogo.tsx): the white block drops into its gap on the home
+   screen, then again every few seconds. Ink edge and offset shadow like the signboards. */
+.nx-logo { border-radius: 22%; box-shadow: 0 0 0 2px var(--color-ink), 3px 3px 0 2px var(--color-ink); overflow: hidden; }
+.nx-logo svg { display: block; }
+@keyframes nx-logo-drop {
+  0%, 72% { transform: translateY(0); }
+  80% { transform: translateY(-14%); }
+  90% { transform: translateY(1.5%); }
+  95%, 100% { transform: translateY(0); }
+}
+@keyframes nx-logo-enter {
+  from { transform: translateY(-40%); opacity: 0; }
+  60% { transform: translateY(3%); opacity: 1; }
+  to { transform: translateY(0); opacity: 1; }
+}
+.nx-logo-animate .nx-logo-drop {
+  animation: nx-logo-enter var(--nx-reveal) var(--ease-nx) both, nx-logo-drop 7s var(--ease-nx) 1.5s infinite;
+}
+html.reduce-motion .nx-logo-animate .nx-logo-drop,
+html.battery-saver .nx-logo-animate .nx-logo-drop { animation: none; }
+@media (prefers-reduced-motion: reduce) { .nx-logo-animate .nx-logo-drop { animation: none; } }
+
+/* Campaign map: the next stage to play breathes gently so it's easy to find */
+@keyframes nx-stage-next {
+  0%, 100% { box-shadow: 0 0 0 0 color-mix(in srgb, var(--color-accent) 0%, transparent); }
+  50% { box-shadow: 0 0 0 5px color-mix(in srgb, var(--color-accent) 70%, transparent); }
+}
+.nx-stage-next { animation: nx-stage-next 1.8s ease-in-out infinite; }
+@media (prefers-reduced-motion: reduce) { .nx-stage-next { animation: none; } }
+html.reduce-motion .nx-stage-next,
+html.battery-saver .nx-stage-next { animation: none; }

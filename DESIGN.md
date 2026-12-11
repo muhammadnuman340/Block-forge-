@@ -83,7 +83,7 @@ Night sets `<html data-ui="night">` and swaps tokens only, the same way the desi
 | `CountUp` | Scores and stats appearing: game over, Profile stats, the reward just claimed | Stats and rewards only, never prices or timers. Screen readers get the final number at once |
 | `TabIndicator` | First child of every `.nx-tabbar` | The yellow pill slides between tabs (`--nx-ui`); a test checks every tab bar has one |
 | `useFirstOpen` | Lists that stagger in (Game modes, Achievements) | First open per session only; `NX_DURATION.ui` + `nxStagger`, capped at 6 |
-| `.nx-mark` | One key phrase: the menu tagline (`.nx-mark-on-stage`, white on yellow), each How to play step | Two or three per screen at most |
+| `.nx-mark` | One key phrase, as a full-height rounded pill repeated on each wrapped line: the menu tagline (`.nx-mark-on-stage`, white on yellow), each How to play step | Two or three per screen at most |
 | Poster callout (`poster: true`) | A full board clear, a new rank badge | Centred, big first line capped at `min(--text-poster, 11vw)` so it fits a 360px phone; in fast, held, out in 1.3s |
 
 All of them respect Reduce motion, Battery saver and the system setting (`src/ui/motionPrefs.ts`).
@@ -136,8 +136,15 @@ Both are self-hosted in `public/fonts/` (SIL OFL) because the game runs offline.
 
 ## Game screen
 
-- Top bar: three columns (controls, score panel, mode chip). The score panel and the board are always
-  exactly centred; pause and mute stack under 420 px wide.
+- Top bar (changed 10 Dec 2026, 1.3.0): no boxes around text or numbers. One row of plain icons
+  (Pause and Mute on the left, Settings on the right, swapped for left-handed play; no frame, each
+  with a 44 px touch area), with Best, the score and the rank as text in the exact centre. Under it,
+  full width, the mode's details as text with thin bars that have no outline: the Campaign goal and
+  moves, then the stage and the Power meter on one line; the Puzzle lab puzzle, moves and lines;
+  the Blitz clock; Survival pressure; the Hardcore meter and drain level. The mode note (Zen, Daily,
+  Weekly, rival, ×2) and the save tick are text with an icon under Settings. On phones the Power
+  meter is part of the top bar; on desktop it stays in the left panel. Settings shows on every
+  phone. Fits 360 × 640 without wrapping.
 - Board: white with a 1px `line` border. Empty cells are `surface-soft` with a hairline.
 - Blocks (default "NumanX colour" theme): six colours, each with a 2px ink outline: yellow,
   coral, blue, green with a thin ink grid (`.nx-block-grid`), violet with light stripes
@@ -154,6 +161,53 @@ Both are self-hosted in `public/fonts/` (SIL OFL) because the game runs offline.
   UI switch the depth off (flat tiles with the old ink ring). Still no glow. "Night board" is the same
   blocks on a dark board.
   Dark-board themes set `cellWell` so empty squares are dark too.
+- Campaign obstacles (changed 10 Dec 2026, players found them flat): stone and ice carry the same
+  `.nx-tile` bevel, gloss and drop as blocks, so they stand up off the board, but have their own
+  colour and surface so neither looks like a piece. Stone (`.nx-stone`): a warm brown rock,
+  `tangerine-ink` mixed half and half with `line-strong`, ink outline, a crack drawn on it (mirrored
+  on every other square). Ice (`.nx-ice`): a pale blue crystal, `sky` 35% into `sky-soft`, `sky-ink`
+  outline, two white frost streaks and a `sky-ink` snowflake. Both carry `.nx-light-scope`, so they
+  look the same at night, and stay apart without colour (crack against snowflake). Ice that has been
+  cleared once is broken (it counts for the goal and scored then) and stays as cracked ice
+  (`.nx-ice-cracked`, value 96): paler, no frost, a `sky-ink` fracture instead of the snowflake; it
+  clears like a block (it used to turn into a yellow block). When an obstacle breaks, six chips of
+  stone or shards of ice fly off the square and fade (`.nx-shard`, 550 ms); not drawn with Reduce
+  motion, battery saver or the system setting. The Campaign map's stage picture uses the same classes.
+- Obstacles that feel good (changed 11 Dec 2026, 1.3.0). Stone now looks carved: a lighter
+  chiselled face top left, darker grains and a shadowed lower edge, all mixed from tokens. Ice
+  catches the light now and then (`.nx-sparkle`, one square at a time, off with Reduce motion,
+  Battery saver and the system setting). Each type has its own sound (`AudioEngine.playObstacleBreak`:
+  heavy crack for stone, glassy crack for ice, shatter for cracked ice going, splinters and coins for
+  a crate, a snap for a vine, a fizzle for a defused bomb) and one short vibration that follows the
+  Haptic intensity setting. "+120" (the points each obstacle scores, `OBSTACLE_POINTS`; 75 from a bomb
+  piece, none from power-ups) rises from each broken square as plain outlined text (`.nx-pop
+  .nx-callout`, 15px, kept inside the board; still with Reduce motion). Bigger breaks (changed 11
+  Dec 2026, players still found a break flat): each broken square flashes in its own colour
+  (`.nx-burst-flash`), sends out a shockwave ring (`.nx-burst-ring`), throws 10 chips that arc and
+  fall (`.nx-shard-fall`) and 8 sparks (`.nx-burst-spark`); every break shakes the board, harder
+  the more go at once, and 3 or more show "Smash ×N". A low hit plays under every break and two or
+  more vibrate heavily. A bomb that bursts sends a red ring as wide as the 3x3 it turns to stone
+  (`.nx-burst-blast`), a bigger shake and a double rumble. Bombs breathe (faster at 3 or fewer) and
+  vines sway (`.nx-bomb-live`, `.nx-vine-live`). None of the motion runs with Reduce motion,
+  Battery saver or the system setting. The goal line of a break-everything stage lists
+  what is left by type as a small swatch of each and its number, no names ("▣ 3 · ▣ 4"; screen
+  readers hear the names); with vines on the
+  board a line under the bar says "Vines grow in N moves".
+- New obstacles (11 Dec 2026), on the squares stone had, so boards keep their shape: crates from
+  world 3 (`.nx-crate`, value 95: wood in the tangerine coin family, planks and a brace; one clear
+  opens it and drops 10 coins), bombs from world 7 (`.nx-bomb`, values 101 to 109 = 100 + moves left:
+  a dark charge with its number in white, red `.nx-bomb-hot` at 3 or fewer; each placed piece takes a
+  move off, at 0 it bursts and the 8 squares around it turn to stone, never game over), vines from
+  world 11 (`.nx-vine`, value 94: leafy green with a curl; after 3 moves in a row without clearing a
+  vine one grows into an empty square next to it). A bomb or vine stage gets 2 or 3 more expected
+  moves per bomb or vine (on 8x8) in its move limit and star bar. Each new type gets a one-time card
+  the first time it is on the board (`ObstacleIntroModal`, "New: crates. Break them for coins. ...",
+  keys `nx_seen_obstacle_crate|bomb|vine`).
+- Dragging (changed 8 Dec 2026): the floating piece is drawn at the board's own square size and
+  floats `dragLift` px (48, moved by Drag sensitivity) above the finger; the landing square comes
+  from the same measured board, so the piece lands exactly under where it is drawn. The landing
+  preview is the piece's own colour at 60% opacity (red tint if it does not fit). State fills
+  (preview, no-fit, about-to-clear, hint) replace the white `.cell-well`, which would cover them.
 - No full-screen tints during normal play. Survival mode keeps its red pressure cue.
 - A row or column about to clear gets a 3px `accent` inset ring; hint cells pulse between
   ink and accent rings (static when motion is reduced).
@@ -165,9 +219,10 @@ Both are self-hosted in `public/fonts/` (SIL OFL) because the game runs offline.
 
 - Placing: 180ms "stamp" (`.nx-stamp`: scale 1.16 → 0.94 → 1) and a light haptic.
 - Clearing: yellow flash on the line, flat confetti (yellow squares with an ink outline and solid ink
-  squares), score and callout chips in Archivo 900 on yellow with a 2px ink outline.
+  squares), score and callout text in Archivo 900 with no box around it (changed 11 Dec 2026),
+  outlined in the page colour (`.nx-callout`) so it reads over any block; errors in red.
 - Size matches the event: screen shake only for 2+ lines at once, and never with reduced motion or
-  battery saver on. Errors use a white chip with a red outline.
+  battery saver on. Errors are red text.
 
 ## Menu
 
@@ -191,8 +246,105 @@ and a white floating card (`.nx-float`) with the board size and the single prima
   (`--color-grp-*`, lighter at night). A tile shows its group colour on the icon and as its offset
   shadow. The other seven modes stay in `ALL_MODES` (saves, leaderboard, Events) but are not listed.
   Tapping a tile starts the mode at once (board size: the last one picked on a detail screen, 8×8 at
-  first; Campaign and Puzzle lab at the stage they remember). The ⓘ button on a tile opens its detail
+  first; Campaign and Puzzle lab at the stage the game picks, see "Level picking"). The ⓘ button on a tile opens its detail
   screen, which has Play at the top. The daily, once played, opens its details instead.
+- Campaign: 400 stages in 40 named worlds of 10 (`CAMPAIGN_WORLDS`; 200 in 20 before 1.3.0).
+  Stage design 2 (changed 11 Dec 2026, players said each stage felt like a bigger copy of the last
+  and too easy to cross; `CAMPAIGN_DESIGN`): every stage has its own obstacle shape from
+  `CAMPAIGN_PATTERNS` (34 shapes such as hooks in the corners, an X, pillars, a pinwheel, a diamond,
+  a cup, chevrons; turned or mirrored), never twice in a world nor twice in a row, and its own
+  twist (`CAMPAIGN_TWISTS`): Cluttered (plain blocks on some squares at the start), Frozen (all
+  ice), Crate hoard (all crates), Stone fort (all stone), Bomb rush (several bombs 2 moves apart),
+  Overgrown (vines grow every 2 moves) or plain; at least two plain stages a world. World 1 teaches
+  the goals in a fixed order; later worlds shuffle them. Goals, obstacles and the tightness of move
+  limits rise over all 400 stages, and from world 2 every goal but lines in a row has a move limit.
+  The top bar and the Campaign card name the twist (a plain stage shows the world), and as a stage
+  with a twist starts its name and one sentence show over the board for about 2.6s
+  (`.nx-stage-intro`, `data-stage-intro`). A game saved mid-stage under the old design starts that
+  stage again; cleared stages and stars are kept. Stage 10 of each world is a
+  boss (more obstacles, a move limit, double coins). Each stage has one goal: a score, a number of
+  lines, lines in a row, or breaking every obstacle, and some have a move limit. Stars: 3 at or under
+  `starMoves[0]` moves, 2 at or under `starMoves[1]`, else 1; the best is kept. The map shows a world
+  at a time, each stage's goal tag or stars, and a small picture of the next stage's board; the
+  next stage breathes (`.nx-stage-next`, off with reduced motion and battery saver). It is a progress
+  view: the stage tiles cannot be tapped, the arrows only page through the worlds. The top bar shows
+  the goal's progress and the moves left (red at 3 or fewer). Numbers are tuned with the greedy bot in
+  `src/__tests__/campaignBot.ts`; `campaign.test.ts` checks every stage on all three board sizes.
+- Puzzle lab: 100 puzzles in five tiers (`PUZZLE_TIERS` in `GameEngine.ts`): Starter 1-10, Tricky
+  11-20 and Expert 21-30 are hand-made with names; Master 31-65 and Genius 66-100 come from
+  `scripts/puzzles/generate.ts` (`npm run puzzles`, writes `src/puzzleData.ts`). They have no made-up
+  names: the top bar says "Puzzle 41 of 100: Master". Their text says how many of the 6 orders of the
+  pieces can win on this board size (Master: at least one fails; Genius: at most two work), counted
+  by the solver. The detail screen is a progress view: the next puzzle, then each tier with its
+  range, solved count and a thin bar. Nothing to pick. Every puzzle gives exactly 3 pieces; tests
+  solve all 100 on all three board sizes and play every winning order through the real rules.
+  Undo (free, one move back) sits beside "Only these 3 pieces", and "Undo last move" is the first
+  button on the "Puzzle not solved" screen.
+- Mode extras (1.3.0): Classic shows a "Milestone" callout every 500 points (`CLASSIC_MILESTONE`).
+  Blitz adds 2 seconds for a 2-line clear and 3 for a cross (`BLITZ_DOUBLE_BONUS`,
+  `BLITZ_CROSS_BONUS`); the clock turns red and ticks from 0:10. Zen shows "Time played" in place of
+  the score, and a full board fades out and back (`.nx-zen-wipe`, off with Reduce motion). Daily:
+  the detail screen shows "Your last 7 days" (today outlined), and the top bar shows "To beat" with
+  yesterday's score, green once passed.
+- Points (1.3.0): a tenth of the old values (`POINT_SCALE` = 10). One line 10, a clear board 200,
+  badges from Silver 1,000 to Legend 50,000. Saved scores were divided by 10 once
+  (`migratePointScale`).
+- Popup colours (1.3.0): one colour per line, from the -ink tokens (`popupLineTone` in
+  `src/game/popupTone.ts`), no box, page-colour outline (`.nx-callout`). Yellow only for "Board
+  clear", with a dark outline (`.nx-callout-hero`). Obstacle points use the obstacle's colour
+  (`obstacleTone`). A popup is held for most of its second (`POPUP_SECONDS`).
+- Obstacles (1.3.0): natural objects on an empty square (`ObstacleObject`), so the shape alone
+  says "not a block": a mossy boulder, a clear block of ice with a top and side face, a wooden crate
+  with grain and iron corners, an iron bomb with a rope fuse and its count, a leafy vine with veins,
+  curls and berries. Lit from the top left (gradients), a soft shadow under each, outlined in a
+  darker shade of itself, not black. Fills from `--color-ob-*` (a plain `:root` block, as no class
+  uses them). The fuse spark flickers and a hot bomb's glow pulses, off with Reduce motion.
+- Game modes screen (1.3.0): full screen (`data-modes-screen`, z-40 under the bottom bar at z-50),
+  back arrow and an h1. Content scrolls inside and keeps room at the bottom for the bar.
+- Campaign map (1.3.0, `src/game/CampaignMap.tsx`): its own screen, opened from the Campaign tile.
+  Header: back arrow, "Campaign", star total, ‹ › world arrows (swipe works too), world N of 40 and
+  name, a progress bar, and the world's twists with their object pictures. Below, a winding road on
+  the world's band colour (`--color-world-1..8`, light in `:root`, night in `html[data-ui="night"]`
+  so the night token test still reads its own block). Nodes: cleared ink with stars, next yellow
+  (the one hero), locked surface with a lock; bosses 68 px with a crown. A fixed play bar above the
+  bottom bar says the next goal. Tapping a node opens its card; a cleared stage offers "Play again",
+  which sets `nx_campaign_replay` once and starts that stage with a "Replay: stage N" intro. The
+  world arrows hover in surface-soft, not yellow. The scroll area is focusable for keyboards.
+- In-game tools (1.3.0 clean-up, `src/game/ToolButton.tsx`): no boxes. Hold, power-ups, Hint or
+  Purge and the Puzzle lab Undo are an icon with its name under it (13px) and the count beside the
+  icon; 52px touch targets. Only the tool in use gets the yellow disc; a tool that can't be used is
+  greyed. Pieces carry no labels: no Rare / Epic tags, no "No fit" caption (the piece is dimmed and
+  its name says so to screen readers), and a bomb, gold or ×2 piece shows its mark inside the
+  square. The line above the tray no longer shows the piece count or "% full"; it only speaks
+  while dragging or when a hint is shown. The tray is a hairline above the pieces, not a box.
+  On wide screens the side panels follow: plain sections with a small heading and a hairline
+  between them (no cards), the same Hold and tool buttons, and no "Board space" box.
+- Score count-up (1.3.0, `AnimatedCounter`): the score counts up to its new value with ease-out
+  cubic, like the design system's `.count`, over 450 ms to 1.1 s (longer for a bigger gain), in
+  the colour of the gain (`gainTone`: under 10 sky, under 30 mint, under 80 violet, then coral),
+  then lands back in ink. A "+48" popup counts from 0 in the same colour. Once this game beats the
+  best, the Best line reads "New best" in tangerine and counts with the score. The score is no
+  longer remounted on each change, and the combo pill over it is gone (the popup says Combo ×N).
+- Map scenery (1.3.0, `src/game/MapScenery.tsx`): each world belongs to a land (grass, water,
+  rock, snow, sand, fire, sky) that picks its ground (`--color-world-N`) and what stands beside the
+  road: trees, bushes and flowers; reeds, waves and lilies; rocks, crystals and bare trees; snowy
+  pines and drifts; cactuses, dunes and palms; lava pools and sparks. Placed from a fixed seed per
+  world, away from the road. The road is a dirt track (`--color-map-road`, edges
+  `--color-map-road-edge`, night values in `html[data-ui="night"]`) with a dashed centre ahead and
+  a solid ink centre up to the next stop. Scenery is hidden from screen readers.
+- Announcer: 40 lines (`VOICE_LINES` in `src/voiceClips.ts`, list in `docs/VOICE-LINES.md`). A line
+  said right after another waits for it (`audio.announceNext`).
+- Level picking (Plan A, 10 Dec 2026, `src/levelPicker.ts`): the game picks the stage and the
+  puzzle; there is no picker. Next is the first stage or puzzle not cleared. 3 losses in a row on a
+  stage build its easier version (`EASIER_MOVE_FACTOR` 1.2× moves, `EASIER_OBSTACLE_FACTOR` 0.67×
+  obstacles, same star bar), shown as "Easier version" in the top bar, the map and the home card. 2
+  failed tries on a puzzle mark where the first piece of a real solution goes (yellow squares, the
+  piece ringed, "Hint: piece N goes on the marked squares") until it is placed. A loss counts when
+  the player leaves the end screen without winning; a Continue is not a loss; a clear resets it.
+  When every stage is cleared, the game picks the stages with the fewest stars, starting after the
+  last one played; Puzzle lab plays the puzzles again in order. A saved Campaign game stores its
+  stage and resumes it (older saves keep the stored stage). The end screen offers Next stage (or
+  Next puzzle) and Try again (outlined when Next is there), plus Share and Main menu.
 - Raised cards: `.nx-raise` gives home cards the NumanX ink offset shadow (3px down-right, pressed
   in on tap). At night the edge is `line-strong` and the shadow a warm grey side.
 - Flat UI otherwise (blocks are the exception, see Block depth above). Only floating things get

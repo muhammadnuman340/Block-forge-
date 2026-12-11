@@ -96,7 +96,7 @@ test('Seeded deals do not depend on the board or momentum', async () => {
   assert.deepEqual(seq(true), seq(false));
 });
 
-test('Scoring matches How to play: 100 / 250 / 400 per clear, 10 per square, +50 per combo step, +2,000 board clear', async () => {
+test('Scoring matches How to play: 10 / 25 / 40 per clear, 1 per square, +5 per combo step, +200 board clear', async () => {
   const E = await import('../GameEngine');
   const score = (lines: number, combo = 0, stray = true) => {
     const g = E.createEmptyGrid(8);
@@ -105,11 +105,11 @@ test('Scoring matches How to play: 100 / 250 / 400 per clear, 10 per square, +50
     const block = { id: 'b', grid: Array.from({ length: lines }, () => [1]), color: 1, rarity: 'common', type: 'standard' } as any;
     return E.evaluatePlacementMove({ grid: g, block, row: 0, col: 0, gridSize: 8, gameMode: 'classic', comboCount: combo, turnsPlayed: 0, momentum: 0, pressure: 0, sessionTime: 0, multiplier: { active: false, duration: 0 } }).pointsEarned;
   };
-  assert.equal(score(1), 100 + 10);
-  assert.equal(score(2), 250 + 20);
-  assert.equal(score(3), 400 + 30);
-  assert.equal(score(1, 1), 100 + 50 + 10);
-  assert.equal(score(1, 0, false), 100 + 10 + 2000);
+  assert.equal(score(1), 10 + 1);
+  assert.equal(score(2), 25 + 2);
+  assert.equal(score(3), 40 + 3);
+  assert.equal(score(1, 1), 10 + 5 + 1);
+  assert.equal(score(1, 0, false), 10 + 1 + 200);
 });
 
 test('Power-ups do what the Power-ups screen says', async () => {
@@ -129,7 +129,7 @@ test('Power-ups do what the Power-ups screen says', async () => {
   // Hammer: one block, +50
   const hm = run('hammer', { targetRow: 0, targetCol: 5 });
   assert.equal(hm.grid.flat().filter(Boolean).length, g.flat().filter(Boolean).length - 1);
-  assert.equal(hm.scoreDelta, 50);
+  assert.equal(hm.scoreDelta, 5);
   // Bomb: 3x3 around the square
   const bm = run('grid_bomb', { targetRow: 3, targetCol: 5 });
   for (let r = 2; r <= 4; r++) for (let c = 4; c <= 6; c++) assert.equal(bm.grid[r][c], 0);
@@ -146,7 +146,7 @@ test('Power-ups do what the Power-ups screen says', async () => {
   // Combo boost: x2 for 3 moves and combo +2
   const cb = run('combo_boost'); assert.deepEqual(cb.multiplier, { active: true, duration: 3 }); assert.equal(cb.comboCount, 2);
   // Board wipe: empty board, +300
-  const rr = run('reality_reset'); assert.ok(rr.grid.flat().every(v => v === 0)); assert.equal(rr.scoreDelta, 300);
+  const rr = run('reality_reset'); assert.ok(rr.grid.flat().every(v => v === 0)); assert.equal(rr.scoreDelta, 30);
   // Special tray: bomb, gold and x2
   assert.deepEqual(run('dna_surge').tray.map(b => b!.type), ['bomb', 'gold', 'multiplier']);
   // Gold rain: 120 coins

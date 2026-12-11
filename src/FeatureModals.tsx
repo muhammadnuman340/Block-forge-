@@ -182,6 +182,28 @@ export default function FeatureModal({ type, onClose, onPlayGame }: { type: stri
     };
   }, [onClose]);
 
+  // Game modes is a screen of its own (polish round), like Settings, with the menu's bottom bar
+  // still showing (it sits above this). Each view inside draws its own header with a back arrow:
+  // the list ("Game modes"), a mode's details, and the Campaign map.
+  if (type === 'modes') {
+    return (
+      <section
+        ref={dialogRef}
+        tabIndex={-1}
+        aria-label="Game modes"
+        data-modes-screen
+        className="absolute inset-0 z-40 bg-surface flex flex-col focus:outline-none"
+      >
+        {/* GameModesSystem scrolls inside and keeps room at the bottom for the menu's bottom bar */}
+        <div className="flex-1 min-h-0 overflow-hidden">
+          <div className="w-full max-w-lg mx-auto h-full">
+            <GameModesSystem onPlayGame={onPlayGame} onClose={onClose} />
+          </div>
+        </div>
+      </section>
+    );
+  }
+
   return (
     <div
       ref={dialogRef}
@@ -239,7 +261,6 @@ export default function FeatureModal({ type, onClose, onPlayGame }: { type: stri
              {type === 'ranks' && <LeaderboardSystem />}
              {type === 'profile' && <PlayerProfileSystem />}
              {type === 'inbox' && <InboxView />}
-             {type === 'modes' && <GameModesSystem onPlayGame={onPlayGame} />}
              {type === 'inventory' && <PowerUpsSystem />}
           </div>
        </motion.div>

@@ -66,10 +66,10 @@ test('Phase 12: every store item grants a power-up the game really has', async (
   }
 });
 
-test('Phase 12: free box and deal of the day work once per UTC day', withStorage(async () => {
+test('Phase 12: free box works once per UTC day; weekly bundles once per week', withStorage(async () => {
   const econ = await import('../EconomyManager');
-  const { claimFreeBox, buyDailyDeal, getDailyDeal } = await import('../storeCatalog');
-  const day1 = Date.UTC(2026, 10, 30, 12);
+  const { claimFreeBox, buyWeeklyBundle, getWeeklyShelf } = await import('../storeCatalog');
+  const day1 = Date.UTC(2026, 10, 30, 12); // a Monday
   const day2 = day1 + 86_400_000;
 
   econ.setCoins(0);
@@ -79,13 +79,12 @@ test('Phase 12: free box and deal of the day work once per UTC day', withStorage
   assert.equal(econ.getCoins(), 150);
   assert.equal(claimFreeBox(day2).ok, true, 'new box the next day');
 
-  const deal = getDailyDeal(day1);
-  assert.equal(deal.price, Math.floor(deal.normalPrice / 2), 'deal is exactly half the normal price');
-  assert.notEqual(getDailyDeal(day1).name, getDailyDeal(day2).name, 'deal rotates each day');
+  const item = getWeeklyShelf(day1)[0];
   econ.setCoins(10_000);
-  assert.equal(buyDailyDeal(day1).ok, true);
-  assert.equal(econ.getCoins(), 10_000 - deal.price);
-  assert.equal(buyDailyDeal(day1).ok, false, 'deal can be bought once a day');
+  assert.equal(buyWeeklyBundle(item.id, day1).ok, true);
+  assert.equal(econ.getCoins(), 10_000 - item.price);
+  assert.equal(buyWeeklyBundle(item.id, day2).ok, false, 'one of each bundle per week');
+  assert.equal(buyWeeklyBundle(item.id, day1 + 7 * 86_400_000).ok, false, 'next week it is off the shelf');
 }));
 
 test('Phase 12: store themes match the Themes screen names and prices', async () => {

@@ -1,7 +1,7 @@
 import { setUsePRNG, getDailySeed, getWeeklySeed } from './PRNG';
 import React, { useState, useEffect, useRef, useCallback } from 'react';
 import { motion, AnimatePresence } from 'motion/react';
-import { Check, Pause, Settings, Trophy, ShieldAlert, Shield, Crosshair, Zap, Flame, Crown, Cloud, Target, Sparkles, Timer, Ghost, Skull, Dna, Lock, Volume2, VolumeX, Lightbulb, Keyboard, Magnet } from 'lucide-react';
+import { Check, Coins, Pause, Settings, Trophy, ShieldAlert, Crosshair, Zap, Flame, Crown, Cloud, Target, Sparkles, Timer, Ghost, Skull, Dna, Lock, Volume2, VolumeX, Lightbulb, Keyboard, Magnet, Undo2, Plus, Bomb } from 'lucide-react';
 import { clsx, type ClassValue } from 'clsx';
 import { twMerge } from './ui/cn';
 import { 
@@ -10,9 +10,11 @@ import {
   evaluatePlacementMove, loadIsolatedSession, saveIsolatedSession, clearIsolatedSession,
   createUndoSnapshot, UndoSnapshot,
   isCountdownMode, getInitialSessionTime, canShowGhostPreview, arePowerUpsAllowedInMode,
-  doesModeDrainMomentumFatal, createCampaignStageConfig, createPuzzleDefinition, PUZZLE_COUNT,
+  doesModeDrainMomentumFatal, createCampaignStageConfig, isCampaignGoalMet, campaignStars, describeCampaignGoal, campaignGoalProgress, type CampaignProgress, createPuzzleDefinition, PUZZLE_COUNT,
   evaluatePuzzleOutcome, computeSimulatedGhostScore, generateNeonTargetZones,
-  executePowerUpAction, STONE_CELL_VALUE, ICE_CELL_VALUE,
+  executePowerUpAction, STONE_CELL_VALUE, ICE_CELL_VALUE, CRACKED_ICE_CELL_VALUE, findBrokenObstacles,
+  CRATE_CELL_VALUE, VINE_CELL_VALUE, CRATE_COINS, OBSTACLE_POINTS, BOMB_PIECE_OBSTACLE_POINTS, POINT_SCALE, OBSTACLE_ORDER, CAMPAIGN_DESIGN, CAMPAIGN_TWISTS, BLITZ_DOUBLE_BONUS, BLITZ_CROSS_BONUS, CLASSIC_MILESTONE,
+  isBombCell, bombTimer, obstacleKind, countObstaclesByKind, countObstacles, advanceCampaignObstacles, type BrokenKind,
   getBoardTelemetry, findBestTacticalMove, type TacticalMoveHint,
   findMagneticSnapCell, canUseHoldSlotInMode, executeHoldPieceSwap,
   isOverdriveScoreBoostAllowed, advanceOverdriveState, type OverdriveState,
@@ -26,8 +28,8 @@ import {
   getModeBestScore, updateModeBestScore, getCoins, setCoins, addCoins, addXp,
   getPowerUpCount, consumePowerUp, spendTickets,
   getEquippedLoadout, getSelectedDnaMutation, DNA_MUTATIONS,
-  getCampaignStage, setCampaignStage, completeCampaignStage,
-  getPuzzleStage, setPuzzleStage, completePuzzleStage, markDailyTryStarted,
+  getCampaignStage, setCampaignStage, completeCampaignStage, recordCampaignStars, getCampaignStars, CAMPAIGN_LAST_STAGE,
+  getPuzzleStage, setPuzzleStage, completePuzzleStage, markDailyTryStarted, getDailyPlayStreak, recordCampaignLoss, recordPuzzleFail,
   getEventTokens, setEventTokens, addEventTokens, MAX_EVENT_TOKENS_PER_MATCH, subscribeToEconomyUpdates
 } from './EconomyManager';
 import { POWER_UPS } from './PowerUpsSystem';
@@ -41,6 +43,8 @@ import {
   type FloatingCallout,
 } from './game/GameTypes';
 import { HowToPlayModal, hasSeenHowToPlay, markHowToPlaySeen } from './game/HowToPlay';
+import { ObstacleObject, obstacleLookOf, isObstacleSquare, nextObstacleIntro, markObstacleSeen } from './game/ObstacleArt';
+import { ObstacleIntroModal } from './game/ObstacleIntro';
 import { recordFinishedGame, addRecentGame, getLifetimeStats } from './lifetimeStats';
 import { recordDailyProgress } from './dailyMissions';
 import {
@@ -48,13 +52,15 @@ import {
   LineClearParticles,
   ClearShine,
   FloatingCalloutsLayer,
-  OverdriveMeterBar,
-  HoldSlotWidget,
+  POPUP_SECONDS,
 } from './game/GameVfx';
+import { ToolButton, HoldTool } from './game/ToolButton';
 import { GameOverModal, PauseOverlayModal } from './game/GameOverlays';
 import { LeftStatusPanel, RightToolsPanel } from './game/GameSidePanels';
 import { TopHud } from './game/TopHud';
+import { pickNextCampaignStage, pickNextPuzzle, campaignConfigToPlay, nextCampaignStageToPlay, shouldShowPuzzleHint, puzzleFirstMove, takeCampaignReplay } from './levelPicker';
 import { NX_EASE } from './designTokens';
+import { obstacleTone } from './game/popupTone';
 
 function cn(...inputs: ClassValue[]) {
   return twMerge(clsx(inputs));
@@ -67,6 +73,56 @@ const trayCellSize = (grid: number[][]) => {
     return `min(${base}px, calc((clamp(84px, 13dvh, 128px) - 14px) / ${n}))`;
 };
 
+/** How far above the finger the dragged piece floats, in px. Drag sensitivity (0-100) moves it. */
+export function dragLift(dragSens: number) {
+    return 48 + (dragSens - 50);
+}
+
+/**
+ * Where the board's squares are on screen: the top-left of square (0,0), the distance from one
+ * square to the next (pitch) and the gap between squares. Uses square centres, which a scale
+ * animation on a square does not move.
+ */
+export function measureBoardGeom(board: HTMLElement | null, gridSize: number) {
+    if (!board) return null;
+    const first = board.querySelector<HTMLElement>('[data-cell="0-0"]');
+    const last = board.querySelector<HTMLElement>(`[data-cell="${gridSize - 1}-${gridSize - 1}"]`);
+    if (!first || !last || gridSize < 2) {
+        const r = board.getBoundingClientRect();
+        if (r.width <= 0) return null;
+        return { left: r.left, top: r.top, pitch: r.width / gridSize, gap: 3 };
+    }
+    const a = first.getBoundingClientRect();
+    const b = last.getBoundingClientRect();
+    const ax = a.left + a.width / 2, ay = a.top + a.height / 2;
+    const pitch = ((b.left + b.width / 2 - ax) + (b.top + b.height / 2 - ay)) / 2 / (gridSize - 1);
+    // offsetWidth is the layout size, untouched by transforms; the board itself may be scaled
+    const scale = first.offsetWidth > 0 ? board.getBoundingClientRect().width / board.offsetWidth : 1;
+    const gap = Math.max(1, pitch - first.offsetWidth * (Number.isFinite(scale) && scale > 0 ? scale : 1));
+    return { left: ax - pitch / 2, top: ay - pitch / 2, pitch, gap };
+}
+
+/** Where the ten pieces of a breaking obstacle fly, in multiples of their own size (index.css
+ *  .nx-shard-fall: they arc up and fall). */
+const OBSTACLE_SHARDS: { dx: string; dy: string; rot: string }[] = [
+    { dx: '-260%', dy: '-230%', rot: '-160deg' },
+    { dx: '0%', dy: '-320%', rot: '120deg' },
+    { dx: '270%', dy: '-210%', rot: '200deg' },
+    { dx: '-340%', dy: '-40%', rot: '-120deg' },
+    { dx: '350%', dy: '-60%', rot: '150deg' },
+    { dx: '-280%', dy: '160%', rot: '-220deg' },
+    { dx: '-60%', dy: '260%', rot: '170deg' },
+    { dx: '120%', dy: '240%', rot: '-140deg' },
+    { dx: '300%', dy: '150%', rot: '240deg' },
+    { dx: '-150%', dy: '-280%', rot: '90deg' },
+];
+/** Where the sparks of a break shoot, in multiples of their own (small) size: about 1.5 squares. */
+const BURST_SPARKS: { dx: string; dy: string }[] = Array.from({ length: 8 }, (_, i) => {
+    const a = (i / 8) * Math.PI * 2 + 0.3;
+    const d = i % 2 ? 850 : 1100;
+    return { dx: `${Math.round(Math.cos(a) * d)}%`, dy: `${Math.round(Math.sin(a) * d)}%` };
+});
+
 export default function GameBoard({ onGoBack, onOpenSettings, gridSize = 8, gameMode = 'endless' }: { onGoBack: () => void, onOpenSettings?: () => void, gridSize?: number, gameMode?: 'endless' | 'classic' | 'zen' | 'survival' | 'daily' | 'weekly' | string }) {
     const [grid, setGrid] = useState(createEmptyGrid(gridSize));
     const [score, setScore] = useState(0);
@@ -78,6 +134,9 @@ export default function GameBoard({ onGoBack, onOpenSettings, gridSize = 8, game
     const dragPosRef = useRef({ x: 0, y: 0 });
     const dragCloneRef = useRef<HTMLDivElement | null>(null);
     const cachedGridRectRef = useRef<DOMRect | null>(null);
+    // Where the board's squares really are on screen (measured when a drag starts). The floating
+    // piece and the landing square both come from this, so the piece lands where it is drawn.
+    const boardGeomRef = useRef<{ left: number; top: number; pitch: number; gap: number } | null>(null);
     const [hoverCell, setHoverCell] = useState<{ row: number, col: number } | null>(null);
     const [potentialClears, setPotentialClears] = useState<{ rows: number[], cols: number[] }>({ rows: [], cols: [] });
     
@@ -89,6 +148,8 @@ export default function GameBoard({ onGoBack, onOpenSettings, gridSize = 8, game
     const [lastActionTime, setLastActionTime] = useState<number>(Date.now());
     const [turnsPlayed, setTurnsPlayed] = useState<number>(0);
     const [floatingTexts, setFloatingTexts] = useState<FloatingCallout[]>([]);
+    const MILESTONE_AFTER_POSTER_MS = 1400; // a poster stays about 1.35 s
+    const MILESTONE_AFTER_POPUP_MS = 800;
     const [boardScale, setBoardScale] = useState(1);
     const [history, setHistory] = useState<UndoSnapshot<ReplayAction> | null>(null);
     const [lastPlaced, setLastPlaced] = useState<{r: number, c: number}[]>([]);
@@ -100,8 +161,13 @@ export default function GameBoard({ onGoBack, onOpenSettings, gridSize = 8, game
     const [freezeTimeRemaining, setFreezeTimeRemaining] = useState<number>(0);
 
     // Phase 2 Mode States
-    const [campaignConfig, setCampaignConfig] = useState(() => createCampaignStageConfig(getCampaignStage(), gridSize));
+    const [campaignConfig, setCampaignConfig] = useState(() => {
+        const next = nextCampaignStageToPlay(gridSize);
+        return createCampaignStageConfig(next.stage, gridSize, { easier: next.easier });
+    });
     const [campaignWon, setCampaignWon] = useState(false);
+    /** Stars earned on a campaign win (0 while playing), and whether the stage ran out of moves. */
+    const [campaignResult, setCampaignResult] = useState<{ stars: number; outOfMoves: boolean }>({ stars: 0, outOfMoves: false });
     const [puzzleDef, setPuzzleDef] = useState(() => createPuzzleDefinition(getPuzzleStage(), gridSize));
     const [puzzleMovesLeft, setPuzzleMovesLeft] = useState<number>(3);
     const [puzzleStatus, setPuzzleStatus] = useState<'in_progress' | 'solved' | 'failed'>('in_progress');
@@ -141,6 +207,24 @@ export default function GameBoard({ onGoBack, onOpenSettings, gridSize = 8, game
         () => getBoardTelemetry(grid, blocksInTray),
         [grid, blocksInTray]
     );
+
+    // Puzzle lab: after 2 failed tries, show where the first piece of a real solution goes,
+    // until that first piece is placed
+    const puzzleHint = React.useMemo<TacticalMoveHint | null>(() => {
+        if (gameMode !== 'puzzle' || puzzleStatus !== 'in_progress' || turnsPlayed > 0) return null;
+        if (!shouldShowPuzzleHint(puzzleDef.stage)) return null;
+        const move = puzzleFirstMove(puzzleDef.stage, gridSize);
+        const piece = move ? puzzleDef.tray[move.piece] : null;
+        if (!move || !piece) return null;
+        const cells: { r: number; c: number }[] = [];
+        piece.grid.forEach((row, dr) => row.forEach((v, dc) => { if (v) cells.push({ r: move.row + dr, c: move.col + dc }); }));
+        return { trayIndex: move.piece, row: move.row, col: move.col, linesCleared: 0, cells, scoreWeight: 0 };
+    }, [gameMode, puzzleStatus, turnsPlayed, puzzleDef, gridSize]);
+    const shownHint = tacticalHint ?? puzzleHint;
+    useEffect(() => {
+        if (puzzleHint) setSrAnnouncement(`Hint: piece ${puzzleHint.trayIndex + 1} goes on the marked squares, starting at row ${puzzleHint.row + 1}, column ${puzzleHint.col + 1}.`);
+        // eslint-disable-next-line react-hooks/exhaustive-deps
+    }, [puzzleHint]);
 
     const clearTacticalHint = () => {
         if (tacticalHintTimeoutRef.current !== null) {
@@ -236,6 +320,128 @@ export default function GameBoard({ onGoBack, onOpenSettings, gridSize = 8, game
     
     // Loaded Settings (modularized via ./game/GameTypes)
     const [settings, setSettings] = useState<GameSettings>(() => loadGameSettings());
+    // Campaign obstacles that broke this move: chips of stone, shards of ice, splinters of crate,
+    // leaves of vine or sparks of a defused bomb fly off them, and "+12" rises from each square
+    const [obstacleBursts, setObstacleBursts] = useState<{ batch: number; r: number; c: number; kind: BrokenKind }[]>([]);
+    const [obstaclePops, setObstaclePops] = useState<{ batch: number; r: number; c: number; points: number; coins: number; kind: BrokenKind }[]>([]);
+    // Campaign: obstacle voice lines already said this stage ("Ice cracked!" and the like come once)
+    const obstacleSaidRef = useRef(new Set<string>());
+    useEffect(() => { obstacleSaidRef.current = new Set(); }, [campaignConfig]);
+    // Zen: the board fades out and back when it renews
+    const [zenWipe, setZenWipe] = useState(false);
+    // Bombs that just burst: a wide ring over the 3x3 they turn to stone
+    const [blasts, setBlasts] = useState<{ batch: number; r: number; c: number }[]>([]);
+    // What makes a Campaign stage different, shown over the board for a moment as it starts
+    const [stageIntro, setStageIntro] = useState<{ title: string; text: string } | null>(null);
+    // Squares that just turned to stone (a bomb burst) or that a vine just grew into
+    const [freshCells, setFreshCells] = useState<{ batch: number; r: number; c: number }[]>([]);
+    // Campaign: moves since a vine was last cleared or grew (one grows at VINE_GROW_EVERY)
+    const [vineMoves, setVineMoves] = useState(0);
+    const isCampaignGame = gameMode === 'level' || gameMode === 'campaign';
+    /**
+     * Everything that happens when obstacles break (a drop, a bomb piece or a power-up): their own
+     * sounds and a vibration, coins from crates, "+N" from each scored square, a small shake for 3 or
+     * more (not with Reduce motion or Battery saver) and the flying pieces. `pointsEach` is what the
+     * move scored per obstacle (0 for power-ups, which add no obstacle points).
+     */
+    const burstObstacles = useCallback((before: number[][], after: number[][], pointsEach = 0) => {
+        if (gameMode !== 'level' && gameMode !== 'campaign') return [];
+        const broken = findBrokenObstacles(before, after);
+        if (broken.length === 0) return broken;
+        const scored = broken.filter(b => b.kind !== 'cracked-ice');
+        const crates = broken.filter(b => b.kind === 'crate').length;
+        audio.playObstacleBreak(broken.map(b => b.kind));
+        if (crates > 0) addCoins(crates * CRATE_COINS);
+        const batch = Date.now() + Math.random();
+        if (pointsEach > 0 || crates > 0) {
+            setObstaclePops(prev => [...prev, ...scored
+                .filter(b => pointsEach > 0 || b.kind === 'crate')
+                .slice(0, 12)
+                .map(b => ({ batch, r: b.r, c: b.c, points: pointsEach, coins: b.kind === 'crate' ? CRATE_COINS : 0, kind: b.kind }))]);
+            window.setTimeout(() => setObstaclePops(prev => prev.filter(p => p.batch !== batch)), 900);
+        }
+        // One obstacle voice line per move, after the clear's own line; "first" lines once a stage
+        const said = obstacleSaidRef.current;
+        const lastGone = countObstacles(before) > 0 && countObstacles(after) === 0;
+        const voice = lastGone ? 'All obstacles broken!'
+            : scored.length >= 3 ? 'Stone smashed!'
+            : crates > 0 && !said.has('crate') ? 'Crate opened!'
+            : broken.some(b => b.kind === 'ice') && !said.has('ice') ? 'Ice cracked!'
+            : null;
+        if (crates > 0) said.add('crate');
+        if (broken.some(b => b.kind === 'ice')) said.add('ice');
+        if (voice) audio.announceNext(voice);
+        const motionOff = settings.reduceMotion || settings.batterySaver;
+        // Every break shakes the board, harder the more go at once
+        if (scored.length > 0 && !motionOff) {
+            setShakeIntensity(scored.length >= 6 ? 2.2 : scored.length >= 3 ? 1.6 : scored.length === 2 ? 1.1 : 0.8);
+            window.setTimeout(() => setShakeIntensity(0), scored.length >= 3 ? 340 : 240);
+        }
+        if (scored.length >= 3) {
+            setFloatingTexts(prev => [...prev, { id: Date.now() + 41, text: `Smash ×${scored.length}`, x: window.innerWidth / 2, y: window.innerHeight / 2 - 120, color: 'text-ink' }]);
+        }
+        const parts: string[] = [];
+        if (scored.length > 0) parts.push(`${scored.length} obstacle${scored.length > 1 ? 's' : ''} broken`);
+        if (crates > 0) parts.push(`${crates > 1 ? `${crates} crates` : 'Crate'} opened, +${crates * CRATE_COINS} coins`);
+        if (parts.length) setSrAnnouncement(parts.join('. ') + '.');
+        if (motionOff) return broken;
+        setObstacleBursts(prev => [...prev, ...broken.map(b => ({ ...b, batch }))]);
+        window.setTimeout(() => setObstacleBursts(prev => prev.filter(b => b.batch !== batch)), 900);
+        return broken;
+    }, [gameMode, settings.reduceMotion, settings.batterySaver]);
+
+    // One-time card the first time a crate, a bomb or a vine is on the board
+    const [obstacleIntro, setObstacleIntro] = useState<'crate' | 'bomb' | 'vine' | null>(null);
+    useEffect(() => {
+        if (!isCampaignGame || obstacleIntro) return;
+        const next = nextObstacleIntro(grid, obstacleKind);
+        if (next) setObstacleIntro(next);
+    }, [grid, isCampaignGame, obstacleIntro]);
+    const closeObstacleIntro = useCallback(() => {
+        setObstacleIntro(current => {
+            if (current) markObstacleSeen(current);
+            return null;
+        });
+    }, []);
+
+    /** After each placed piece in Campaign: bombs lose a move (and burst at 0), vines may grow. */
+    const tickObstacles = (before: number[][], cleared: number[][], movesUsed: number) => {
+        const tick = advanceCampaignObstacles(before, cleared, vineMoves, campaignConfig.stage * 977 + movesUsed, campaignConfig.vineEvery);
+        setVineMoves(tick.vineMoves);
+        const batch = Date.now() + Math.random();
+        const fresh = [...tick.petrified, ...(tick.grown ? [tick.grown] : [])];
+        if (fresh.length > 0) {
+            setFreshCells(prev => [...prev, ...fresh.map(f => ({ ...f, batch }))]);
+            window.setTimeout(() => setFreshCells(prev => prev.filter(f => f.batch !== batch)), 600);
+        }
+        if (tick.burst.length > 0) {
+            window.setTimeout(() => audio.playBombBurst(), 240);
+            if (!settings.reduceMotion && !settings.batterySaver) {
+                window.setTimeout(() => { setShakeIntensity(2.6); window.setTimeout(() => setShakeIntensity(0), 420); }, 240);
+                window.setTimeout(() => {
+                    setBlasts(prev => [...prev, ...tick.burst.map(b => ({ ...b, batch }))]);
+                    window.setTimeout(() => setBlasts(prev => prev.filter(b => b.batch !== batch)), 900);
+                }, 200);
+            }
+            setFloatingTexts(prev => [...prev, {
+                id: Date.now() + 21,
+                text: tick.burst.length > 1 ? `${tick.burst.length} bombs burst` : 'Bomb burst',
+                x: window.innerWidth / 2,
+                y: window.innerHeight / 2 - 60,
+                color: 'text-danger font-black text-sm',
+            }]);
+            setSrAnnouncement('A bomb burst. The squares around it turned to stone.');
+        } else if (tick.grown) {
+            window.setTimeout(() => audio.playVineGrow(), 240);
+            if (!obstacleSaidRef.current.has('vine')) { obstacleSaidRef.current.add('vine'); audio.announceNext('The vines are growing.'); }
+            setSrAnnouncement('A vine grew into the square next to it.');
+        } else if (tick.bombWarning) {
+            window.setTimeout(() => audio.playBombWarning(), 240);
+            audio.announceNext('Watch the bomb!');
+            setSrAnnouncement('A bomb has 3 moves left.');
+        }
+        return tick.grid;
+    };
     // Power-ups used this game, for the daily "Use 2 power-ups" mission
     const powerUpsUsedRef = useRef(0);
     const consumePowerUpCounted = (id: string, amount: number) => {
@@ -271,6 +477,93 @@ export default function GameBoard({ onGoBack, onOpenSettings, gridSize = 8, game
         gameplayTimeoutsRef.current.add(id);
         return id;
     };
+
+    /**
+     * Counts a lost stage or a failed puzzle once, when the player leaves the end screen without
+     * winning (a Continue is not a loss). 3 losses in a row make the easier version; 2 failed
+     * puzzle tries show the hint. Clearing the stage or solving the puzzle resets the count.
+     */
+    const attemptSettledRef = useRef(false);
+    const settleLevelAttempt = () => {
+        if (!isGameOver || attemptSettledRef.current) return;
+        attemptSettledRef.current = true;
+        if ((gameMode === 'level' || gameMode === 'campaign') && !campaignWon) recordCampaignLoss(campaignConfig.stage);
+        if (gameMode === 'puzzle' && puzzleStatus !== 'solved') recordPuzzleFail(puzzleDef.stage);
+    };
+    useEffect(() => {
+        if (!isGameOver) attemptSettledRef.current = false;
+    }, [isGameOver]);
+
+    /**
+     * Campaign check after any move. `movesUsed` counts placed pieces, this one included
+     * (power-ups pass the current count and don't use a move). Wins, or ends the stage when
+     * the last allowed move is spent without meeting the goal.
+     */
+    const checkCampaignAfterMove = (
+        progress: CampaignProgress,
+        movesUsed: number
+    ) => {
+        if (gameMode !== 'level' && gameMode !== 'campaign') return;
+        if (campaignWon) return;
+        if (isCampaignGoalMet(campaignConfig, progress)) {
+            const stars = campaignStars(campaignConfig, movesUsed);
+            setCampaignWon(true);
+            setCampaignResult({ stars, outOfMoves: false });
+            const completion = completeCampaignStage(campaignConfig.stage, campaignConfig.rewardCoins);
+            recordCampaignStars(campaignConfig.stage, stars);
+            addXp(campaignConfig.isBoss ? 400 : 250);
+            audio.playReward();
+            audio.announceNext('Stage clear!');
+            if (stars === 3) audio.announceNext('Three stars!');
+            setFloatingTexts(prev => [...prev, {
+                id: Date.now() + 12,
+                text: `${'★'.repeat(stars)}${'☆'.repeat(3 - stars)}\n` + (campaignConfig.isBoss ? `${campaignConfig.worldName} complete\n` : '') + (completion.firstClear
+                    ? `Stage ${campaignConfig.stage} cleared +${completion.coinsAwarded} coins`
+                    : `Stage ${campaignConfig.stage} cleared`),
+                x: window.innerWidth / 2,
+                y: window.innerHeight / 2 - 40,
+                color: 'text-ink font-black text-2xl',
+            }]);
+            scheduleGameplayTimeout(() => {
+                audio.stopMusic();
+                setIsGameOver(true);
+            }, 650);
+            return;
+        }
+        if (campaignConfig.moveLimit > 0 && movesUsed >= campaignConfig.moveLimit) {
+            setCampaignResult({ stars: 0, outOfMoves: true });
+            setFloatingTexts(prev => [...prev, {
+                id: Date.now() + 13,
+                text: 'Out of moves',
+                x: window.innerWidth / 2,
+                y: window.innerHeight / 2 - 40,
+                color: 'text-ink font-black text-2xl',
+            }]);
+            scheduleGameplayTimeout(() => {
+                audio.stopMusic();
+                audio.playGameOver('Out of moves.');
+                setIsGameOver(true);
+            }, 650);
+        }
+    };
+
+    const campaignHudStatus = React.useMemo(() => {
+        if (gameMode !== 'level' && gameMode !== 'campaign') return undefined;
+        const p = campaignGoalProgress(campaignConfig, {
+            score,
+            lines: stats.linesCleared,
+            bestCombo: Math.max(stats.maxCombo, comboCount),
+            grid,
+        });
+        const g = campaignConfig.goal;
+        const label = g.kind === 'score' ? 'Score' : g.kind === 'lines' ? 'Lines' : g.kind === 'combo' ? 'Lines in a row' : 'Obstacles broken';
+        const movesLeft = campaignConfig.moveLimit > 0 ? Math.max(0, campaignConfig.moveLimit - stats.blocksPlaced) : null;
+        const counts = countObstaclesByKind(grid);
+        // Obstacle goals list what is left by type (swatch and number); bursts and vines can add more
+        const left = g.kind === 'obstacles' ? OBSTACLE_ORDER.filter(k => counts[k] > 0).map(k => ({ kind: k, count: counts[k] })) : undefined;
+        const vineGrowIn = counts.vine > 0 ? campaignConfig.vineEvery - vineMoves : null;
+        return { current: p.current, target: p.target, movesLeft, label, left, vineGrowIn };
+    }, [gameMode, campaignConfig, score, stats.linesCleared, stats.maxCombo, stats.blocksPlaced, comboCount, grid, vineMoves]);
 
     const clearGameplayTimeouts = () => {
         for (const id of gameplayTimeoutsRef.current) {
@@ -310,7 +603,7 @@ export default function GameBoard({ onGoBack, onOpenSettings, gridSize = 8, game
             audio.playReward(); // Huge audio and haptic fanfare
         }
 
-        const milestones = [10000, 25000, 50000, 100000, 200000, 500000];
+        const milestones = [1000, 2500, 5000, 10000, 20000, 50000];
         for (let m of milestones) {
             if (score >= m && lastMilestone.current < m) {
                 lastMilestone.current = m;
@@ -496,7 +789,7 @@ export default function GameBoard({ onGoBack, onOpenSettings, gridSize = 8, game
         if (isPaused || isGameOver || score === 0 || freezeTimeRemaining > 0) return;
         const interval = setInterval(() => {
             if (doesModeDrainMomentumFatal(gameMode)) {
-                const level = Math.floor(score / 2000) + 1;
+                const level = Math.floor(score / 200) + 1;
                 const drainAmount = 1.5 + (level * 0.45);
                 setMomentum(prev => {
                     const next = Math.max(0, prev - drainAmount);
@@ -523,6 +816,9 @@ export default function GameBoard({ onGoBack, onOpenSettings, gridSize = 8, game
     useEffect(() => {
         clearGameplayTimeouts();
         audio.playMusic(gameMode === 'zen' ? 'zen' : 'game');
+        // Zen: softer clear sounds and a calm welcome
+        audio.setCalm(gameMode === 'zen');
+        if (gameMode === 'zen') audio.announceNext('Take your time.');
         setHistory(null);
         setActiveTargetPowerUp(null);
         setDraggingBlock(null);
@@ -537,6 +833,7 @@ export default function GameBoard({ onGoBack, onOpenSettings, gridSize = 8, game
         setHoldUsedThisTurn(false);
         setOverdrive({ charge: 0, activeMovesLeft: 0, activations: 0 });
         setCampaignWon(false);
+        setCampaignResult({ stars: 0, outOfMoves: false });
         setPuzzleStatus('in_progress');
         setIsGameOver(false);
         setIsPaused(false);
@@ -553,6 +850,13 @@ export default function GameBoard({ onGoBack, onOpenSettings, gridSize = 8, game
         if (gameMode === 'daily') {
              setUsePRNG(true, getDailySeed());
              clearIsolatedSession(localStorage, gameMode, gridSize);
+             // Played yesterday too: a daily streak (today makes it one day longer)
+             const dailyStreak = getDailyPlayStreak();
+             if (dailyStreak >= 1) {
+                 audio.announceNext('Daily streak!');
+                 setFloatingTexts(prev => [...prev, { id: Date.now() + 61, text: `Daily streak\n${dailyStreak + 1} days`, x: window.innerWidth / 2, y: window.innerHeight / 2 - 60, color: 'text-ink', poster: true }]);
+                 setSrAnnouncement(`Daily streak: ${dailyStreak + 1} days in a row.`);
+             }
              const freshGrid = createEmptyGrid(gridSize);
              setGrid(freshGrid);
              setScore(0);
@@ -580,7 +884,8 @@ export default function GameBoard({ onGoBack, onOpenSettings, gridSize = 8, game
         } else if (gameMode === 'puzzle') {
              setUsePRNG(false);
              clearIsolatedSession(localStorage, gameMode, gridSize);
-             const pDef = createPuzzleDefinition(getPuzzleStage(), gridSize);
+             // The game picks the puzzle (no picker): the first unsolved one
+             const pDef = createPuzzleDefinition(setPuzzleStage(pickNextPuzzle()), gridSize);
              setPuzzleDef(pDef);
              setGrid(pDef.initialGrid.map(r => [...r]));
              setBlocksInTray(pDef.tray.map(b => ({ ...b, grid: b.grid.map(r => [...r]) })));
@@ -595,10 +900,14 @@ export default function GameBoard({ onGoBack, onOpenSettings, gridSize = 8, game
              setSessionTime(0);
         } else {
              setUsePRNG(false);
-             const restored = loadIsolatedSession(localStorage, gameMode, gridSize);
+             // A replay asked for on the Campaign map starts that stage fresh (a saved stage ends)
+             const replayStage = gameMode === 'level' || gameMode === 'campaign' ? takeCampaignReplay() : null;
+             if (replayStage) clearIsolatedSession(localStorage, gameMode, gridSize);
+             const restored = replayStage ? null : loadIsolatedSession(localStorage, gameMode, gridSize);
              if (restored) {
                  setGrid(restored.grid);
                  setScore(restored.score);
+                 milestoneRef.current = Math.floor(restored.score / CLASSIC_MILESTONE); // no Milestone for points from before the save
                  setBlocksInTray(restored.blocksInTray);
                  setComboCount(restored.comboCount);
                  setTurnsPlayed(restored.turnsPlayed);
@@ -608,7 +917,10 @@ export default function GameBoard({ onGoBack, onOpenSettings, gridSize = 8, game
                  setStats(restored.stats);
                  setSessionTime(restored.sessionTime);
                  if (gameMode === 'level' || gameMode === 'campaign') {
-                     setCampaignConfig(createCampaignStageConfig(getCampaignStage(), gridSize));
+                     // A saved game resumes the stage it belongs to (older saves carry none)
+                     const stage = setCampaignStage(restored.campaignStage ?? getCampaignStage());
+                     setCampaignConfig(createCampaignStageConfig(stage, gridSize, { easier: restored.campaignEasier === true }));
+                     setVineMoves(restored.vineMoves ?? 0);
                  }
                  if (gameMode === 'event') {
                      const step = typeof restored.neonStep === 'number' ? restored.neonStep : 0;
@@ -618,8 +930,29 @@ export default function GameBoard({ onGoBack, onOpenSettings, gridSize = 8, game
              } else {
                  let freshGrid = createEmptyGrid(gridSize);
                  if (gameMode === 'level' || gameMode === 'campaign') {
-                     const cfg = createCampaignStageConfig(getCampaignStage(), gridSize);
+                     // The game picks the stage (no picker): the first one not cleared yet
+                     const cfg = campaignConfigToPlay(setCampaignStage(replayStage ?? pickNextCampaignStage()), gridSize);
                      setCampaignConfig(cfg);
+                     // Say what makes this stage different, as it starts: its twist, or a new world
+                     if (replayStage) {
+                         // A cleared stage picked on the map: no "new world", just say it is a replay
+                         setStageIntro({ title: `Replay: stage ${cfg.stage}`, text: `${describeCampaignGoal(cfg)}.${getCampaignStars(cfg.stage) < 3 ? ' Try for more stars.' : ''}` });
+                         window.setTimeout(() => setStageIntro(null), 2600);
+                         setSrAnnouncement(`Replay, stage ${cfg.stage}. ${describeCampaignGoal(cfg)}.`);
+                     } else if (cfg.isBoss) audio.announceNext('Boss stage. Good luck.');
+                     else if (cfg.worldStage === 1 && cfg.world > 1) {
+                         audio.announceNext('New world!');
+                         setStageIntro({ title: `New world: ${cfg.worldName}`, text: `Stage ${cfg.stage}. ${describeCampaignGoal(cfg)}.` });
+                         window.setTimeout(() => setStageIntro(null), 2600);
+                         setSrAnnouncement(`New world, ${cfg.worldName}. Stage ${cfg.stage}.`);
+                     }
+                     if (cfg.twist !== 'plain' && !replayStage) {
+                         const tw = CAMPAIGN_TWISTS[cfg.twist];
+                         setStageIntro({ title: `Stage ${cfg.stage} · ${tw.label}`, text: tw.text });
+                         window.setTimeout(() => setStageIntro(null), 2600);
+                         setSrAnnouncement(`Stage ${cfg.stage}, ${tw.label}. ${tw.text}`);
+                     }
+                     setVineMoves(0);
                      freshGrid = cfg.initialGrid.map(r => [...r]);
                  }
                  if (gameMode === 'event') {
@@ -645,21 +978,51 @@ export default function GameBoard({ onGoBack, onOpenSettings, gridSize = 8, game
             clearGameplayTimeouts();
             audio.clearPendingSfx();
             audio.stopMusic();
+            audio.setCalm(false);
         };
     }, [gridSize, gameMode]);
+
+    // Classic: a Milestone moment every 500 points. It waits for the move's own popups (a board
+    // clear poster would sit under it), and a resumed game does not repeat milestones already passed.
+    const milestoneRef = useRef(0);
+    const prevScoreRef = useRef(0);
+    const textsRef = useRef(floatingTexts);
+    textsRef.current = floatingTexts;
+    useEffect(() => {
+        if (gameMode !== 'classic') return;
+        const reached = Math.floor(score / CLASSIC_MILESTONE);
+        const prev = prevScoreRef.current;
+        prevScoreRef.current = score;
+        if (score === 0) { milestoneRef.current = 0; return; }
+        if (prev === 0) { milestoneRef.current = reached; return; } // a saved game just loaded
+        if (reached > milestoneRef.current) {
+            milestoneRef.current = reached;
+            const showing = textsRef.current;
+            const wait = showing.some(t => t.poster) ? MILESTONE_AFTER_POSTER_MS : showing.length > 0 ? MILESTONE_AFTER_POPUP_MS : 0;
+            const points = (reached * CLASSIC_MILESTONE).toLocaleString();
+            scheduleGameplayTimeout(() => {
+                audio.playReward();
+                audio.announceNext('Milestone!');
+                setSrAnnouncement(`Milestone: ${points} points`);
+                setFloatingTexts(list => [...list, { id: Date.now() + 51, text: `Milestone\n${points}`, x: window.innerWidth / 2, y: window.innerHeight / 2 - 60, color: 'text-ink', poster: true }]);
+            }, wait);
+        }
+    }, [score, gameMode]);
 
     // Sync Best Score using EconomyManager (F-09) with accurate once-per-run celebration
     useEffect(() => {
         if (score > bestScore && score > 0) {
-            if (startingBestRef.current > 0 && !celebratedNewBestRef.current) {
+            // The moment the best is passed (not in Zen, which keeps the score out of sight)
+            if (startingBestRef.current > 0 && !celebratedNewBestRef.current && gameMode !== 'zen') {
                 celebratedNewBestRef.current = true;
                 audio.playReward();
+                audio.announceNext('New best score!');
                 setSrAnnouncement(`New personal best score: ${score.toLocaleString()}`);
                 setFloatingTexts(prev => [
                     ...prev,
                     {
                         id: Date.now() + 1,
-                        text: "New best",
+                        text: "New best score",
                         x: window.innerWidth / 2,
                         y: 110,
                         color: "text-ink font-black text-xl"
@@ -690,14 +1053,14 @@ export default function GameBoard({ onGoBack, onOpenSettings, gridSize = 8, game
             }
 
             // Calculate hover grid cell using cached rect to avoid forced synchronous layout on every pixel
-            const rect = cachedGridRectRef.current || gridRef.current?.getBoundingClientRect() || null;
-            if (rect && rect.width > 0) {
-                const cellSize = rect.width / gridSize;
-                
-                // Adjust for finger offset so piece stays clearly visible above the thumb/finger
-                const sensOffset = (settings.dragSens - 50); // -50 to +50
-                const offsetX = e.clientX - rect.left - (cellSize * draggingBlock.block.grid[0].length) / 2;
-                const offsetY = e.clientY - rect.top - (cellSize * draggingBlock.block.grid.length) - 40 - sensOffset; 
+            const geom = boardGeomRef.current || (boardGeomRef.current = measureBoardGeom(gridRef.current, gridSize));
+            if (geom && geom.pitch > 0) {
+                const cellSize = geom.pitch;
+
+                // The piece floats above the finger (dragLift); the same numbers place the floating
+                // piece on screen, so its squares sit exactly over the squares it will fill.
+                const offsetX = e.clientX - geom.left - (cellSize * draggingBlock.block.grid[0].length) / 2;
+                const offsetY = e.clientY - geom.top - (cellSize * draggingBlock.block.grid.length) - dragLift(settings.dragSens);
 
                 const exactColFloat = offsetX / cellSize;
                 const exactRowFloat = offsetY / cellSize;
@@ -789,6 +1152,7 @@ export default function GameBoard({ onGoBack, onOpenSettings, gridSize = 8, game
                             eventTokensBalance: getEventTokens(),
                             neonStep,
                             neonZones,
+                            vineMoves,
                         })
                     );
 
@@ -816,7 +1180,7 @@ export default function GameBoard({ onGoBack, onOpenSettings, gridSize = 8, game
 
                     const {
                         placedGrid: newGrid,
-                        finalGrid,
+                        finalGrid: clearedGrid,
                         clearedRows,
                         clearedCols,
                         linesCleared,
@@ -825,7 +1189,6 @@ export default function GameBoard({ onGoBack, onOpenSettings, gridSize = 8, game
                         isPerfect,
                         isRisk,
                         virusesCleared,
-                        obstaclesCleared,
                         clearedNeonZoneCells,
                         eventTokensEarned,
                         pressureReduction,
@@ -838,6 +1201,10 @@ export default function GameBoard({ onGoBack, onOpenSettings, gridSize = 8, game
                         awardedCoins,
                         precisionBonus,
                     } = evalResult;
+                    // Campaign: bombs lose a move (and burst at 0) and vines may grow once the lines clear
+                    const finalGrid = gameMode === 'level' || gameMode === 'campaign'
+                        ? tickObstacles(grid, clearedGrid, stats.blocksPlaced + 1)
+                        : clearedGrid;
 
                     // Record for daily mode
                     if (gameMode === 'daily') {
@@ -983,6 +1350,7 @@ export default function GameBoard({ onGoBack, onOpenSettings, gridSize = 8, game
                                 if (newCombo > 3) voiceMsg = "Unbelievable combo!";
                                 else voiceMsg = "Nice combo!";
                             }
+                            msg += `\n+${pointsEarned}`;
                             if (multiplier.active) msg += "\nScore ×2";
                             if (isPerfect) {
                                 msg = "Board clear\n" + msg;
@@ -1003,6 +1371,13 @@ export default function GameBoard({ onGoBack, onOpenSettings, gridSize = 8, game
                             }
                             if (awardedCoins > 0) {
                                 msg += `\n+${awardedCoins} coins`;
+                            }
+                            // Blitz time bonus: +2 seconds for 2 lines or more, +3 for a cross
+                            const timeBonus = gameMode === 'time_attack' ? (isCross ? BLITZ_CROSS_BONUS : linesCleared >= 2 ? BLITZ_DOUBLE_BONUS : 0) : 0;
+                            if (timeBonus > 0) {
+                                setSessionTime(t => t + timeBonus);
+                                msg += `\n+${timeBonus} seconds`;
+                                voiceMsg += ' Time bonus!';
                             }
 
                             if (voiceMsg) {
@@ -1059,6 +1434,7 @@ export default function GameBoard({ onGoBack, onOpenSettings, gridSize = 8, game
 
                     if (odResult.justActivated) {
                         audio.playReward();
+                        if (gameMode !== 'zen') audio.announceNext('Power meter full!');
                         setSrAnnouncement(
                             overdriveBoostAllowed
                                 ? 'Power meter full. Score ×1.5 for the next 3 moves.'
@@ -1102,34 +1478,14 @@ export default function GameBoard({ onGoBack, onOpenSettings, gridSize = 8, game
 
                     // Campaign obstacle clear callout & stage win check
                     if (gameMode === 'level' || gameMode === 'campaign') {
-                        if (obstaclesCleared > 0) {
-                            setFloatingTexts(prev => [...prev, {
-                                id: Date.now() + 11,
-                                text: `${obstaclesCleared} obstacle${obstaclesCleared > 1 ? 's' : ''} cleared`,
-                                x: window.innerWidth / 2,
-                                y: window.innerHeight / 2 - 70,
-                                color: "text-ink font-black text-sm"
-                            }]);
-                        }
-                        if (updatedTotalScore >= campaignConfig.targetScore && !campaignWon) {
-                            setCampaignWon(true);
-                            const completion = completeCampaignStage(campaignConfig.stage, campaignConfig.rewardCoins);
-                            addXp(250);
-                            audio.playReward();
-                            setFloatingTexts(prev => [...prev, {
-                                id: Date.now() + 12,
-                                text: completion.firstClear
-                                    ? `Stage ${campaignConfig.stage} cleared +${completion.coinsAwarded} coins`
-                                    : `Stage ${campaignConfig.stage} cleared`,
-                                x: window.innerWidth / 2,
-                                y: window.innerHeight / 2 - 40,
-                                color: "text-ink font-black text-2xl"
-                            }]);
-                            scheduleGameplayTimeout(() => {
-                                audio.stopMusic();
-                                setIsGameOver(true);
-                            }, 550);
-                        }
+                        // Breaks compare the board before the bombs tick ("+12" a square; a bomb piece scores 8)
+                        burstObstacles(grid, clearedGrid, draggingBlock.block.type === 'bomb' ? BOMB_PIECE_OBSTACLE_POINTS : OBSTACLE_POINTS);
+                        checkCampaignAfterMove({
+                            score: updatedTotalScore,
+                            lines: stats.linesCleared + linesCleared,
+                            bestCombo: Math.max(stats.maxCombo, newCombo),
+                            grid: finalGrid,
+                        }, stats.blocksPlaced + 1);
                     }
 
                     // Add floating text
@@ -1141,7 +1497,7 @@ export default function GameBoard({ onGoBack, onOpenSettings, gridSize = 8, game
                         setFloatingTexts(prev => [...prev, poster
                             ? { id, text: popText, x: window.innerWidth / 2, y: window.innerHeight / 2, color: popColor, poster }
                             : { id, text: popText, x: dropX, y: dropY, color: popColor }]);
-                        setTimeout(() => setFloatingTexts(prev => prev.filter(t => t.id !== id)), poster ? 1350 : 750);
+                        setTimeout(() => setFloatingTexts(prev => prev.filter(t => t.id !== id)), poster ? 1350 : POPUP_SECONDS * 1000 + 50);
                     }
 
                     // Remove from tray
@@ -1166,6 +1522,7 @@ export default function GameBoard({ onGoBack, onOpenSettings, gridSize = 8, game
                             const res = completePuzzleStage(puzzleDef.stage, 120);
                             if (res.firstSolve) addXp(180);
                             audio.playReward();
+                            audio.announceNext('Puzzle solved!');
                             setFloatingTexts(prev => [...prev, {
                                 id: Date.now() + 15,
                                 text: res.firstSolve ? `Puzzle solved +${res.coinsAwarded} coins` : `Puzzle solved`,
@@ -1180,7 +1537,7 @@ export default function GameBoard({ onGoBack, onOpenSettings, gridSize = 8, game
                         } else if (outcome === 'failed') {
                             scheduleGameplayTimeout(() => {
                                 audio.stopMusic();
-                                audio.playGameOver();
+                                audio.playGameOver('Try again.');
                                 setIsGameOver(true);
                             }, 350);
                         }
@@ -1284,12 +1641,17 @@ export default function GameBoard({ onGoBack, onOpenSettings, gridSize = 8, game
 
         if (!canMove && !isGameOver) {
             if (gameMode === 'zen') {
-                // Zen Renewal (Endless reincarnation)
-                audio.playReward();
-                setGrid(createEmptyGrid(gridSize));
-                setBlocksInTray(getRandomBlocks(3, createEmptyGrid(gridSize), true, 0));
-                setFloatingTexts(prev => [...prev, { id: Date.now(), text: "Zen renewal", x: window.innerWidth / 2, y: window.innerHeight / 2, color: "text-ink font-bold text-3xl" }]);
-                setAlmostFullLines({ rows: [], cols: [] });
+                // Zen: a calm wipe (the board fades out and back) instead of a sudden reset
+                if (zenWipe) return;
+                audio.playClear(1);
+                setZenWipe(true);
+                scheduleGameplayTimeout(() => {
+                    setGrid(createEmptyGrid(gridSize));
+                    setBlocksInTray(getRandomBlocks(3, createEmptyGrid(gridSize), true, 0));
+                    setAlmostFullLines({ rows: [], cols: [] });
+                    setSrAnnouncement('A fresh board.');
+                }, 420);
+                scheduleGameplayTimeout(() => setZenWipe(false), 900);
                 audio.setIntensity(0);
                 return;
             }
@@ -1332,6 +1694,7 @@ export default function GameBoard({ onGoBack, onOpenSettings, gridSize = 8, game
                             eventTokensBalance: getEventTokens(),
                             neonStep,
                             neonZones,
+                            vineMoves,
                         })
                     );
                     if (gameMode === 'daily') {
@@ -1417,8 +1780,8 @@ export default function GameBoard({ onGoBack, onOpenSettings, gridSize = 8, game
             // Economy rewards via EconomyManager (Wealth Charm 'pass_coins' adds +5% coin bonus, idempotent per match)
             if (score > 0 && !matchRewardsGrantedRef.current) {
                 matchRewardsGrantedRef.current = true;
-                addXp(score);
-                const baseCoins = Math.floor(score / 100) + 10;
+                addXp(score * POINT_SCALE);
+                const baseCoins = Math.floor(score / 10) + 10;
                 const earnedCoins =
                     (powerUpCounts['pass_coins'] ?? 0) > 0 || getPowerUpCount('pass_coins') > 0
                         ? Math.ceil(baseCoins * 1.05)
@@ -1478,7 +1841,7 @@ export default function GameBoard({ onGoBack, onOpenSettings, gridSize = 8, game
     // Keyboard navigation for board, tray slots (1-3), targeted power-ups, and pause (Escape)
     useEffect(() => {
         const handleKeyDown = (e: KeyboardEvent) => {
-            if (showHowTo) return;
+            if (showHowTo || obstacleIntro) return;
             const target = e.target as HTMLElement | null;
             if (target && (target.tagName === 'INPUT' || target.tagName === 'TEXTAREA' || target.tagName === 'SELECT')) {
                 return;
@@ -1599,21 +1962,28 @@ export default function GameBoard({ onGoBack, onOpenSettings, gridSize = 8, game
 
         window.addEventListener('keydown', handleKeyDown);
         return () => window.removeEventListener('keydown', handleKeyDown);
-    }, [showHowTo, activeTargetPowerUp, draggingBlock, isGameOver, isPaused, showRestartConfirm, blocksInTray, kbCursor, hoverCell, gridSize, gameMode, grid, heldBlock, holdUsedThisTurn, momentum]);
+    }, [showHowTo, obstacleIntro, activeTargetPowerUp, draggingBlock, isGameOver, isPaused, showRestartConfirm, blocksInTray, kbCursor, hoverCell, gridSize, gameMode, grid, heldBlock, holdUsedThisTurn, momentum]);
     
+    // Blitz: the last 10 seconds tick (the clock is red), with "Ten seconds left!" at 0:10
+    useEffect(() => {
+        if (gameMode !== 'time_attack' || isGameOver || isPaused) return;
+        if (sessionTime > 0 && sessionTime <= 10) audio.playClockTick(sessionTime <= 3);
+        if (sessionTime === 10) audio.announce('Ten seconds left!');
+    }, [sessionTime, gameMode, isGameOver, isPaused]);
+
     // Blitz 3:00 ('time_attack') and Weekly Tournament ('weekly') Countdown Expiry
     useEffect(() => {
         if (isCountdownMode(gameMode) && sessionTime === 0 && !isGameOver) {
             setIsGameOver(true);
             audio.stopMusic();
-            audio.playGameOver();
+            audio.playGameOver(gameMode === 'time_attack' ? "Time's up!" : 'Game over.');
             if (gameMode === 'weekly') {
                 localStorage.setItem('nx_weekly_played', score.toString());
             }
             if (score > 0 && !matchRewardsGrantedRef.current) {
                 matchRewardsGrantedRef.current = true;
-                addXp(score);
-                const baseCoins = Math.floor(score / 100) + 15;
+                addXp(score * POINT_SCALE);
+                const baseCoins = Math.floor(score / 10) + 15;
                 const earnedCoins =
                     (powerUpCounts['pass_coins'] ?? 0) > 0 || getPowerUpCount('pass_coins') > 0
                         ? Math.ceil(baseCoins * 1.05)
@@ -1640,7 +2010,7 @@ export default function GameBoard({ onGoBack, onOpenSettings, gridSize = 8, game
                     // Zen Mode rewards: Every 60 seconds of zen playback gives 50 coins passively
                     if (gameMode === 'zen' && newTime > 0 && newTime % 60 === 0) {
                         addCoins(50);
-                        setScore(s => s + 50);
+                        setScore(s => s + 5);
                         setFloatingTexts(ft => [...ft, { id: Date.now(), text: "+50 coins for a minute of Zen", x: window.innerWidth / 2, y: window.innerHeight / 2 - 50, color: "text-ink font-bold opacity-80" }]);
                     }
                     return newTime;
@@ -1669,6 +2039,7 @@ export default function GameBoard({ onGoBack, onOpenSettings, gridSize = 8, game
                 stats,
                 sessionTime,
                 neonStep: gameMode === 'event' ? neonStep : undefined,
+                ...(gameMode === 'level' || gameMode === 'campaign' ? { campaignStage: campaignConfig.stage, campaignEasier: campaignConfig.easier === true, vineMoves, campaignDesign: CAMPAIGN_DESIGN } : {}),
             });
             
             setShowSaveIndicator(true);
@@ -1677,7 +2048,7 @@ export default function GameBoard({ onGoBack, onOpenSettings, gridSize = 8, game
         } else if (isGameOver) {
             clearIsolatedSession(localStorage, gameMode, gridSize);
         }
-    }, [grid, score, blocksInTray, comboCount, turnsPlayed, momentum, pressure, multiplier, stats, sessionTime, isGameOver, gridSize, gameMode, clearingLines, neonStep]);
+    }, [grid, score, blocksInTray, comboCount, turnsPlayed, momentum, pressure, multiplier, stats, sessionTime, isGameOver, gridSize, gameMode, clearingLines, neonStep, campaignConfig, vineMoves]);
 
     // Handle Restart Intent
     const handleRestartIntent = () => {
@@ -1706,6 +2077,7 @@ export default function GameBoard({ onGoBack, onOpenSettings, gridSize = 8, game
                 stats,
                 sessionTime,
                 neonStep: gameMode === 'event' ? neonStep : undefined,
+                ...(gameMode === 'level' || gameMode === 'campaign' ? { campaignStage: campaignConfig.stage, campaignEasier: campaignConfig.easier === true, vineMoves, campaignDesign: CAMPAIGN_DESIGN } : {}),
             });
         }
         onGoBack();
@@ -1771,7 +2143,8 @@ export default function GameBoard({ onGoBack, onOpenSettings, gridSize = 8, game
                 if (!isGameOver && !isPaused) {
                     setIsPaused(true);
                 }
-                audio.stopMusic();
+                // The music is silenced by App (audio.suspendForBackground) and starts again when
+                // the app comes back; calling stopMusic() here would make it stay silent.
             }
         };
 
@@ -1820,6 +2193,7 @@ export default function GameBoard({ onGoBack, onOpenSettings, gridSize = 8, game
         setOverdrive({ charge: 0, activeMovesLeft: 0, activations: 0 });
         setHoverPreviewPoints(null);
         setCampaignWon(false);
+        setCampaignResult({ stars: 0, outOfMoves: false });
         setPuzzleStatus('in_progress');
         
         if (gameMode === 'daily') {
@@ -1841,8 +2215,10 @@ export default function GameBoard({ onGoBack, onOpenSettings, gridSize = 8, game
             setBlocksInTray(pDef.tray.map(b => ({ ...b, grid: b.grid.map(r => [...r]) })));
             setPuzzleMovesLeft(pDef.moveLimit);
         } else if (gameMode === 'level' || gameMode === 'campaign') {
-            const cfg = createCampaignStageConfig(getCampaignStage(), gridSize);
+            // Try again keeps the stage; Next stage set the game's pick before this runs
+            const cfg = campaignConfigToPlay(getCampaignStage(), gridSize);
             setCampaignConfig(cfg);
+            setVineMoves(0);
             const initGrid = cfg.initialGrid.map(r => [...r]);
             setGrid(initGrid);
             setBlocksInTray(getRandomBlocks(3, initGrid, false, 0));
@@ -1982,6 +2358,74 @@ export default function GameBoard({ onGoBack, onOpenSettings, gridSize = 8, game
     };
 
     // Shared Power-Up Slot Activation Handler (used by mobile bar & desktop Pro panel)
+    // Puts the board back to the snapshot taken before the last move (Undo power-up, and Puzzle lab's free undo)
+    const applyUndoSnapshot = (history: UndoSnapshot<ReplayAction>) => {
+        clearGameplayTimeouts();
+        setClearingLines({ rows: [], cols: [] });
+        setGrid(history.grid.map(row => [...row]));
+        setBlocksInTray(history.tray.map(b => b ? { ...b, grid: b.grid.map(r => [...r]) } : null));
+        setScore(history.score);
+        setComboCount(history.comboCount);
+        setTurnsPlayed(history.turnsPlayed);
+        setMomentum(history.momentum);
+        setPressure(history.pressure);
+        setMultiplier({ ...history.multiplier });
+        setDailyReplay(history.dailyReplay.map(a => ({ ...a })));
+        setStats({ ...history.stats });
+        if (typeof history.freezeTimeRemaining === 'number') {
+            setFreezeTimeRemaining(history.freezeTimeRemaining);
+        }
+        if (typeof history.puzzleMovesLeft === 'number') {
+            setPuzzleMovesLeft(history.puzzleMovesLeft);
+        }
+        if (typeof history.eventTokensThisMatch === 'number') {
+            setMatchEventTokens(history.eventTokensThisMatch);
+        }
+        if (typeof history.coinsBalance === 'number') {
+            setCoins(history.coinsBalance);
+        }
+        if (typeof history.eventTokensBalance === 'number') {
+            setEventTokens(history.eventTokensBalance);
+        }
+        if (typeof history.neonStep === 'number') {
+            setNeonStep(history.neonStep);
+        }
+        if (Array.isArray(history.neonZones)) {
+            setNeonZones(history.neonZones.map(z => ({ ...z })));
+        }
+        if (typeof history.vineMoves === 'number') {
+            setVineMoves(history.vineMoves);
+        }
+        setHistory(null);
+        setActiveTargetPowerUp(null);
+        audio.playPlace();
+        setFloatingTexts(prev => [...prev, {
+            id: Date.now(),
+            text: "Move undone",
+            x: window.innerWidth / 2,
+            y: window.innerHeight / 2,
+            color: "text-ink font-bold text-sm"
+        }]);
+    };
+
+    // Puzzle lab: undo the last move, free and as often as there is a move to undo (one step back).
+    // It also works from the "Try again" screen when the last move used up the pieces.
+    const puzzleUndoAllowed = gameMode === 'puzzle' && !!history && puzzleStatus !== 'solved' && !isPaused;
+    const handlePuzzleUndo = () => {
+        if (!puzzleUndoAllowed || !history) {
+            audio.playInvalid();
+            return;
+        }
+        if (clearingLines.rows.length > 0 || clearingLines.cols.length > 0) return;
+        if (puzzleStatus === 'failed') setPuzzleStatus('in_progress');
+        if (isGameOver) {
+            setIsGameOver(false);
+            audio.playMusic('game');
+        }
+        applyUndoSnapshot(history);
+        setSrAnnouncement('Move undone.');
+    };
+
     const handleActivatePowerUpSlot = (slotId: string) => {
         if (isPaused || isGameOver) return;
         if (clearingLines.rows.length > 0 || clearingLines.cols.length > 0) return;
@@ -2010,49 +2454,7 @@ export default function GameBoard({ onGoBack, onOpenSettings, gridSize = 8, game
                 audio.playInvalid();
                 return;
             }
-            clearGameplayTimeouts();
-            setClearingLines({ rows: [], cols: [] });
-            setGrid(history.grid.map(row => [...row]));
-            setBlocksInTray(history.tray.map(b => b ? { ...b, grid: b.grid.map(r => [...r]) } : null));
-            setScore(history.score);
-            setComboCount(history.comboCount);
-            setTurnsPlayed(history.turnsPlayed);
-            setMomentum(history.momentum);
-            setPressure(history.pressure);
-            setMultiplier({ ...history.multiplier });
-            setDailyReplay(history.dailyReplay.map(a => ({ ...a })));
-            setStats({ ...history.stats });
-            if (typeof history.freezeTimeRemaining === 'number') {
-                setFreezeTimeRemaining(history.freezeTimeRemaining);
-            }
-            if (typeof history.puzzleMovesLeft === 'number') {
-                setPuzzleMovesLeft(history.puzzleMovesLeft);
-            }
-            if (typeof history.eventTokensThisMatch === 'number') {
-                setMatchEventTokens(history.eventTokensThisMatch);
-            }
-            if (typeof history.coinsBalance === 'number') {
-                setCoins(history.coinsBalance);
-            }
-            if (typeof history.eventTokensBalance === 'number') {
-                setEventTokens(history.eventTokensBalance);
-            }
-            if (typeof history.neonStep === 'number') {
-                setNeonStep(history.neonStep);
-            }
-            if (Array.isArray(history.neonZones)) {
-                setNeonZones(history.neonZones.map(z => ({ ...z })));
-            }
-            setHistory(null);
-            setActiveTargetPowerUp(null);
-            audio.playPlace();
-            setFloatingTexts(prev => [...prev, {
-                id: Date.now(),
-                text: "Move undone",
-                x: window.innerWidth / 2,
-                y: window.innerHeight / 2,
-                color: "text-ink font-bold text-sm"
-            }]);
+            applyUndoSnapshot(history);
             return;
         }
 
@@ -2107,6 +2509,7 @@ export default function GameBoard({ onGoBack, onOpenSettings, gridSize = 8, game
                 eventTokensBalance: getEventTokens(),
                 neonStep,
                 neonZones,
+                vineMoves,
             })
         );
         const updatedScore = score + res.scoreDelta;
@@ -2133,35 +2536,13 @@ export default function GameBoard({ onGoBack, onOpenSettings, gridSize = 8, game
                 },
             ]);
         }
-        if (
-            (gameMode === 'level' || gameMode === 'campaign') &&
-            updatedScore >= campaignConfig.targetScore &&
-            !campaignWon
-        ) {
-            setCampaignWon(true);
-            const completion = completeCampaignStage(
-                campaignConfig.stage,
-                campaignConfig.rewardCoins
-            );
-            addXp(250);
-            audio.playReward();
-            setFloatingTexts(prev => [
-                ...prev,
-                {
-                    id: Date.now() + 12,
-                    text: completion.firstClear
-                        ? `Stage ${campaignConfig.stage} cleared +${completion.coinsAwarded} coins`
-                        : `Stage ${campaignConfig.stage} cleared`,
-                    x: window.innerWidth / 2,
-                    y: window.innerHeight / 2 - 40,
-                    color: 'text-ink font-black text-2xl',
-                },
-            ]);
-            scheduleGameplayTimeout(() => {
-                audio.stopMusic();
-                setIsGameOver(true);
-            }, 550);
-        }
+        if (burstObstacles(grid, res.grid).some(b => b.kind === 'vine')) setVineMoves(0);
+        checkCampaignAfterMove({
+            score: updatedScore,
+            lines: stats.linesCleared,
+            bestCombo: stats.maxCombo,
+            grid: res.grid,
+        }, stats.blocksPlaced);
         if (gameMode === 'puzzle') {
             const outcome = evaluatePuzzleOutcome(
                 res.grid,
@@ -2175,6 +2556,7 @@ export default function GameBoard({ onGoBack, onOpenSettings, gridSize = 8, game
                 const pRes = completePuzzleStage(puzzleDef.stage, 120);
                 if (pRes.firstSolve) addXp(180);
                 audio.playReward();
+                audio.announceNext('Puzzle solved!');
                 setFloatingTexts(prev => [
                     ...prev,
                     {
@@ -2209,7 +2591,7 @@ export default function GameBoard({ onGoBack, onOpenSettings, gridSize = 8, game
     const handleTacticalHintOrPurge = () => {
         if (isGameOver || isPaused) return;
         if (gameMode === 'survival') {
-            if (score >= 1000) {
+            if (score >= 100) {
                 setHistory(
                     createUndoSnapshot({
                         grid,
@@ -2229,15 +2611,16 @@ export default function GameBoard({ onGoBack, onOpenSettings, gridSize = 8, game
                         eventTokensBalance: getEventTokens(),
                         neonStep,
                         neonZones,
+                        vineMoves,
                     })
                 );
-                setScore(s => s - 1000);
+                setScore(s => s - 100);
                 setPressure(p => Math.max(0, p - 50));
                 audio.playReward();
-                setFloatingTexts(prev => [...prev, { id: Date.now(), text: "Pressure cleared (−1,000 points)", x: window.innerWidth / 2, y: window.innerHeight / 2, color: "text-ink font-bold" }]);
+                setFloatingTexts(prev => [...prev, { id: Date.now(), text: "Pressure cleared (−100 points)", x: window.innerWidth / 2, y: window.innerHeight / 2, color: "text-ink font-bold" }]);
             } else {
                 audio.playTap();
-                setFloatingTexts(prev => [...prev, { id: Date.now(), text: "Needs 1,000 points", x: window.innerWidth / 2, y: window.innerHeight / 2, color: "text-danger font-bold text-[13px]" }]);
+                setFloatingTexts(prev => [...prev, { id: Date.now(), text: "Needs 100 points", x: window.innerWidth / 2, y: window.innerHeight / 2, color: "text-danger font-bold text-[13px]" }]);
             }
             return;
         }
@@ -2283,6 +2666,9 @@ export default function GameBoard({ onGoBack, onOpenSettings, gridSize = 8, game
         // eslint-disable-next-line react-hooks/exhaustive-deps
     }, [settings.idleHint, isPaused, isGameOver, draggingBlock, gameMode, grid, blocksInTray]);
 
+    // Floating piece geometry: measured at drag start (keyboard play has no floating piece)
+    const cloneGeom = draggingBlock ? boardGeomRef.current : null;
+
     // Render cells
     const renderCell = (r: number, c: number) => {
         const value = grid[r][c];
@@ -2317,15 +2703,20 @@ export default function GameBoard({ onGoBack, onOpenSettings, gridSize = 8, game
             }
         }
 
+        // Where the dragged piece will land: drawn in the piece's own colour, see-through, so it
+        // stands out on any board (the old near-white fill was invisible on the white theme).
+        const isGhost = isHoverFill && !isInvalidHover && value === 0 &&
+            !['bomb', 'multiplier', 'gold'].includes(draggingBlock?.block.type ?? '');
+
         const isTargetableCell =
             activeTargetPowerUp === 'hammer' ? value !== 0 :
             activeTargetPowerUp === 'line_blaster' ? true :
             activeTargetPowerUp === 'grid_bomb' ? true : false;
         const isKbCursorCell = kbCursor?.row === r && kbCursor?.col === c && (Boolean(draggingBlock) || Boolean(activeTargetPowerUp));
         const isHintCell = Boolean(
-            allowGhostPreview &&
             !draggingBlock &&
-            tacticalHint?.cells.some(hc => hc.r === r && hc.c === c)
+            ((allowGhostPreview && tacticalHint?.cells.some(hc => hc.r === r && hc.c === c)) ||
+             puzzleHint?.cells.some(hc => hc.r === r && hc.c === c))
         );
 
         const cellTypeLabel =
@@ -2335,6 +2726,14 @@ export default function GameBoard({ onGoBack, onOpenSettings, gridSize = 8, game
                     ? ', stone obstacle'
                     : value === ICE_CELL_VALUE
                         ? ', ice obstacle (needs 2 clears)'
+                        : value === CRACKED_ICE_CELL_VALUE
+                            ? ', cracked ice (broken, clears like a block)'
+                        : value === CRATE_CELL_VALUE
+                            ? `, crate (one clear opens it for ${CRATE_COINS} coins)`
+                        : value === VINE_CELL_VALUE
+                            ? ', vine (grows if no vine is cleared)'
+                        : isBombCell(value)
+                            ? `, bomb, ${bombTimer(value)} ${bombTimer(value) === 1 ? 'move' : 'moves'} left`
                         : value === 99
                             ? ', virus hazard'
                             : value === 7
@@ -2353,9 +2752,9 @@ export default function GameBoard({ onGoBack, onOpenSettings, gridSize = 8, game
                 aria-label={`Row ${r + 1}, Column ${c + 1}${cellTypeLabel}`}
                 initial={false}
                 animate={{
-                    scale: isClearing ? 0 : isPotentialClear ? 1.05 : isHoverFill && !isInvalidHover ? 1.12 : isRecent ? [1.26, 1] : 1,
+                    scale: isClearing ? 0 : isGhost ? 1 : isPotentialClear ? 1.05 : isHoverFill && !isInvalidHover ? 1.12 : isRecent ? [1.26, 1] : 1,
                     rotate: isClearing ? 15 : isRecent ? [8, 0] : 0,
-                    opacity: isClearing ? 0 : 1,
+                    opacity: isClearing ? 0 : isGhost ? 0.6 : 1,
                 }}
                 style={{
                     zIndex: (isHoverFill || isRecent || isPotentialClear || isHintCell) ? 40 : 1,
@@ -2369,27 +2768,29 @@ export default function GameBoard({ onGoBack, onOpenSettings, gridSize = 8, game
                 className={cn(
                     `relative w-full h-full rounded-cell sm:rounded-nx-sm border ${activeTheme.gridLine} block-pop`,
                     value === 0 
-                      ? (isNeonTarget
+                      // A state fill (landing preview, red no-fit, line about to clear, hint) replaces the
+                      // white well: .cell-well is unlayered CSS and would paint over the fill otherwise
+                      ? ((isGhost || (isInvalidHover && isHoverFill) || isPotentialClear || isHintCell) ? "" : isNeonTarget
                           ? "bg-surface-soft border-ink"
                           : isAlmostFull 
                               ? "bg-surface-soft border-line-strong" 
                               : (activeTheme.cellWell ?? "cell-well border-line")) 
                       : value === 99 
                           ? "bg-danger border-danger" 
-                          : value === STONE_CELL_VALUE
-                              ? "bg-surface border-line-strong"
-                              : value === ICE_CELL_VALUE
-                                  ? "bg-ink border-ink"
+                          // Obstacles are objects on an empty square (ObstacleObject below), never a block tile
+                          : isObstacleSquare(value)
+                              ? cn(activeTheme.cellWell ?? "cell-well border-line", "nx-obj-cell")
                                   : cn(!activeTheme.blockTextureUrl && getBlockColor(value), "block-tactile nx-tile bg-cover bg-center"),
                     isNeonTarget && value !== 0 && "ring-2 ring-ink",
                     // Custom hover states
-                    isHoverFill && !isInvalidHover && value === 0 && "bg-surface-soft border-line-strong z-10",
-                    isComboHover && isHoverFill && !isInvalidHover && value === 0 && "bg-surface-soft border-ink z-10",
+                    isGhost && draggingBlock && cn(activeTheme.blockTextureUrl ? "bg-accent border-2 border-ink" : getBlockColor(draggingBlock.block.color), "z-10"),
+                    isGhost && isComboHover && "ring-2 ring-ink",
                     isInvalidHover && isHoverFill && "bg-danger/10 border-danger z-10",
-                    isPotentialClear && "bg-accent-soft border-ink line-clear-lock z-10",
+                    isPotentialClear && !isGhost && "bg-accent-soft border-ink line-clear-lock z-10",
                     isHintCell && value === 0 && "bg-surface-soft border-ink ring-1 ring-ink hint-cell-glow z-20",
                     isClearing && "scale-0 opacity-0 bg-surface", 
                     isRecent && "z-10",
+                    freshCells.some(f => f.r === r && f.c === c) && "nx-fresh",
                     
                     // Spell modifiers
                     draggingBlock?.block.type === 'bomb' && isHoverFill && "bg-danger border-danger transform scale-110 z-20",
@@ -2451,6 +2852,7 @@ export default function GameBoard({ onGoBack, onOpenSettings, gridSize = 8, game
                             eventTokensBalance: getEventTokens(),
                             neonStep,
                             neonZones,
+                            vineMoves,
                         })
                     );
                     const updatedScore = score + res.scoreDelta;
@@ -2474,35 +2876,13 @@ export default function GameBoard({ onGoBack, onOpenSettings, gridSize = 8, game
                             },
                         ]);
                     }
-                    if (
-                        (gameMode === 'level' || gameMode === 'campaign') &&
-                        updatedScore >= campaignConfig.targetScore &&
-                        !campaignWon
-                    ) {
-                        setCampaignWon(true);
-                        const completion = completeCampaignStage(
-                            campaignConfig.stage,
-                            campaignConfig.rewardCoins
-                        );
-                        addXp(250);
-                        audio.playReward();
-                        setFloatingTexts(prev => [
-                            ...prev,
-                            {
-                                id: Date.now() + 12,
-                                text: completion.firstClear
-                                    ? `Stage ${campaignConfig.stage} cleared +${completion.coinsAwarded} coins`
-                                    : `Stage ${campaignConfig.stage} cleared`,
-                                x: window.innerWidth / 2,
-                                y: window.innerHeight / 2 - 40,
-                                color: 'text-ink font-black text-2xl',
-                            },
-                        ]);
-                        scheduleGameplayTimeout(() => {
-                            audio.stopMusic();
-                            setIsGameOver(true);
-                        }, 550);
-                    }
+                    if (burstObstacles(grid, res.grid).some(b => b.kind === 'vine')) setVineMoves(0);
+                    checkCampaignAfterMove({
+                        score: updatedScore,
+                        lines: stats.linesCleared,
+                        bestCombo: stats.maxCombo,
+                        grid: res.grid,
+                    }, stats.blocksPlaced);
                     if (gameMode === 'puzzle') {
                         const outcome = evaluatePuzzleOutcome(
                             res.grid,
@@ -2573,14 +2953,20 @@ export default function GameBoard({ onGoBack, onOpenSettings, gridSize = 8, game
                          <ShieldAlert className="w-3/5 h-3/5 text-danger" />
                     </div>
                 )}
-                {value === STONE_CELL_VALUE && (
-                    <div className="absolute inset-0 flex items-center justify-center opacity-95 pointer-events-none z-10">
-                        <Shield className="w-3/5 h-3/5 text-ink" />
-                    </div>
-                )}
-                {value === ICE_CELL_VALUE && (
-                    <div className="absolute inset-0 flex items-center justify-center opacity-95 pointer-events-none z-10">
-                        <Sparkles className="w-3/5 h-3/5 text-ink" />
+                {isObstacleSquare(value) && (
+                    // The obstacle as a thing: boulder, ice cube, crate, bomb or vine (mirrored on every other square)
+                    <div
+                        className={cn(
+                            "absolute inset-0 pointer-events-none z-10",
+                            isBombCell(value) && !settings.reduceMotion && !settings.batterySaver && "nx-bomb-live",
+                            isBombCell(value) && bombTimer(value) <= 3 && "nx-bomb-urgent",
+                            value === VINE_CELL_VALUE && !settings.reduceMotion && !settings.batterySaver && "nx-vine-live"
+                        )}
+                        data-obstacle={obstacleLookOf(value)}
+                        style={value === VINE_CELL_VALUE ? { animationDelay: `${((r * 5 + c * 3) % 7) * -0.35}s` } : undefined}
+                    >
+                        <ObstacleObject kind={obstacleLookOf(value)!} timer={isBombCell(value) ? bombTimer(value) : 0} mirror={(r + c) % 2 === 1} />
+                        {value === ICE_CELL_VALUE && <span className="nx-sparkle" style={{ animationDelay: `${((r * 7 + c * 3) % 9) * 0.7}s` }} aria-hidden="true" />}
                     </div>
                 )}
                 {isNeonTarget && value === 0 && (
@@ -2707,6 +3093,7 @@ export default function GameBoard({ onGoBack, onOpenSettings, gridSize = 8, game
                 setActiveTargetPowerUp={setActiveTargetPowerUp}
                 bestScore={bestScore}
                 campaignConfig={campaignConfig}
+                campaignStatus={campaignHudStatus}
                 comboCount={comboCount}
                 dnaMutation={dnaMutation}
                 draggingBlock={draggingBlock}
@@ -2731,6 +3118,9 @@ export default function GameBoard({ onGoBack, onOpenSettings, gridSize = 8, game
                 showSaveIndicator={showSaveIndicator}
                 stats={stats}
                 turnsPlayed={turnsPlayed}
+                overdrive={overdrive}
+                overdriveBoostAllowed={overdriveBoostAllowed}
+                powerDimmed={isPaused || isGameOver}
             />
 
             {/* COMBO CINEMATIC TEXT OVERLAYS REMOVED FOR CLEANER UX */}
@@ -2751,12 +3141,7 @@ export default function GameBoard({ onGoBack, onOpenSettings, gridSize = 8, game
                 {/* CENTER ARENA: Board + Mobile Overdrive/Loadout + Tray */}
                 <div className="flex-1 min-h-0 flex flex-col items-center w-full lg:self-stretch">
 
-                    {/* Mobile-only Compact Power meter Gauge (only where a full meter does something) */}
-                    {gameMode !== 'zen' && overdriveBoostAllowed && (
-                        <div className={cn("w-full max-w-[420px] mb-1.5 lg:hidden transition-opacity duration-(--nx-ui) shrink-0", (isPaused || isGameOver) && "opacity-20 pointer-events-none")}>
-                            <OverdriveMeterBar overdrive={overdrive} boostAllowed={overdriveBoostAllowed} compact />
-                        </div>
-                    )}
+                    {/* The phone Power meter lives in the top bar (TopHud), as text with a thin bar */}
 
                     {/* GAME BOARD */}
                     <div className={cn("flex-1 min-h-0 [container-type:size] flex flex-col items-center w-full relative z-10 transition-all duration-(--nx-reveal)", (settings.oneHandMode ? "justify-end pb-6" : "justify-center"), isPaused && "opacity-40 pointer-events-none blur-sm")}>
@@ -2825,7 +3210,7 @@ export default function GameBoard({ onGoBack, onOpenSettings, gridSize = 8, game
                             <div 
                                 role="grid"
                                 aria-label={`${gridSize} by ${gridSize} Block Forge Board`}
-                                className="w-full h-full grid gap-[3px] sm:gap-[4px]"
+                                className={cn("w-full h-full grid gap-[3px] sm:gap-[4px]", zenWipe && "nx-zen-wipe")}
                                 style={{
                                     gridTemplateColumns: `repeat(${gridSize}, minmax(0, 1fr))`,
                                     gridTemplateRows: `repeat(${gridSize}, minmax(0, 1fr))`
@@ -2838,32 +3223,102 @@ export default function GameBoard({ onGoBack, onOpenSettings, gridSize = 8, game
                                     </div>
                                 ))}
                             </div>
+                            {(obstacleBursts.length > 0 || blasts.length > 0) && (
+                                <div className="absolute inset-1.5 sm:inset-3 pointer-events-none z-30 nx-light-scope" aria-hidden="true" data-obstacle-bursts>
+                                    {obstacleBursts.map(b => {
+                                        const at = { left: `${((b.c + 0.5) / gridSize) * 100}%`, top: `${((b.r + 0.5) / gridSize) * 100}%` };
+                                        const tone = b.kind === 'cracked-ice' ? 'ice' : b.kind;
+                                        // with many breaks at once each square throws fewer pieces
+                                        const shards = obstacleBursts.length > 8 ? OBSTACLE_SHARDS.slice(0, 5) : OBSTACLE_SHARDS;
+                                        return (
+                                            <React.Fragment key={`${b.batch}-${b.r}-${b.c}`}>
+                                                <span className={cn("nx-burst-flash absolute aspect-square", `nx-burst-${tone}`)} style={{ ...at, width: `${100 / gridSize}%` }} />
+                                                <span className={cn("nx-burst-ring absolute aspect-square", `nx-burst-${tone}`)} style={{ ...at, width: `${100 / gridSize}%`, backgroundColor: 'transparent' }} />
+                                                {shards.map((d, i) => (
+                                                    <span
+                                                        key={i}
+                                                        className={cn("nx-shard-fall absolute aspect-square",
+                                                            b.kind === 'stone' ? "nx-stone nx-shard-stone"
+                                                            : b.kind === 'crate' ? "nx-shard-crate"
+                                                            : b.kind === 'vine' ? "nx-shard-vine"
+                                                            : b.kind === 'bomb' ? "nx-shard-bomb"
+                                                            : "nx-shard-ice")}
+                                                        style={{ ...at, width: `${(i % 3 === 0 ? 58 : i % 3 === 1 ? 44 : 34) / gridSize}%`, ['--dx' as string]: d.dx, ['--dy' as string]: d.dy, ['--rot' as string]: d.rot }}
+                                                    />
+                                                ))}
+                                                {BURST_SPARKS.map((d, i) => (
+                                                    <span key={`s${i}`} className={cn("nx-burst-spark absolute aspect-square", `nx-burst-${tone}`)} style={{ ...at, width: `${14 / gridSize}%`, ['--dx' as string]: d.dx, ['--dy' as string]: d.dy }} />
+                                                ))}
+                                            </React.Fragment>
+                                        );
+                                    })}
+                                    {blasts.map(b => {
+                                        const at = { left: `${((b.c + 0.5) / gridSize) * 100}%`, top: `${((b.r + 0.5) / gridSize) * 100}%` };
+                                        return (
+                                            <React.Fragment key={`blast-${b.batch}-${b.r}-${b.c}`}>
+                                                <span className="nx-burst-flash nx-burst-blast absolute aspect-square" style={{ ...at, width: `${300 / gridSize}%` }} />
+                                                <span className="nx-burst-ring nx-burst-blast absolute aspect-square" style={{ ...at, width: `${300 / gridSize}%`, backgroundColor: 'transparent' }} />
+                                                {BURST_SPARKS.map((d, i) => (
+                                                    <span key={i} className="nx-burst-spark nx-burst-bomb absolute aspect-square" style={{ ...at, width: `${22 / gridSize}%`, ['--dx' as string]: d.dx, ['--dy' as string]: d.dy }} />
+                                                ))}
+                                            </React.Fragment>
+                                        );
+                                    })}
+                                </div>
+                            )}
+                            {stageIntro && (
+                                <div className="absolute inset-x-2 top-[30%] pointer-events-none z-40 text-center nx-stage-intro" data-stage-intro role="status">
+                                    <p className="font-display font-black text-[26px] leading-tight text-ink nx-callout">{stageIntro.title}</p>
+                                    <p className="font-semibold text-[15px] leading-snug text-ink mt-1 nx-callout">{stageIntro.text}</p>
+                                </div>
+                            )}
+                            {obstaclePops.length > 0 && (
+                                // "+12" from each broken square in the obstacle's colour (and "+10 coins" from a crate); the score already counts them
+                                <div className="absolute inset-1.5 sm:inset-3 pointer-events-none z-40" aria-hidden="true" data-obstacle-pops>
+                                    {obstaclePops.map(p => (
+                                        <span
+                                            key={`${p.batch}-${p.r}-${p.c}`}
+                                            className={cn("nx-pop nx-callout absolute flex flex-col items-center font-display font-black text-[15px] leading-none whitespace-nowrap", obstacleTone(p.kind))}
+                                            style={{
+                                                // kept inside the board; every other column sits a little higher so neighbours don't cover each other
+                                                left: `${((p.c === 0 ? 0.05 : p.c === gridSize - 1 ? gridSize - 0.05 : p.c + 0.5) / gridSize) * 100}%`,
+                                                top: `${((p.r + (p.c % 2 ? -0.45 : 0.5)) / gridSize) * 100}%`,
+                                                ['--pop-x' as string]: p.c === 0 ? '0%' : p.c === gridSize - 1 ? '-100%' : '-50%',
+                                            }}
+                                        >
+                                            {p.points > 0 && <span>+{p.points}</span>}
+                                            {p.coins > 0 && <span className="flex items-center gap-0.5 text-tangerine-ink"><Coins className="w-3 h-3" aria-hidden="true" />+{p.coins}</span>}
+                                        </span>
+                                    ))}
+                                </div>
+                            )}
                         </motion.div>
                     </div>
 
                     {/* MOBILE IN-MATCH LOADOUT + HOLD POCKET BAR (Desktop renders this in Right Panel) */}
                     {arePowerUpsAllowedInMode(gameMode) ? (
                     <div className={cn("lg:hidden w-full max-w-[420px] mx-auto flex items-center justify-between px-1 mt-1.5 mb-0.5 pointer-events-auto z-10 transition-all duration-(--nx-reveal) shrink-0", settings.leftHanded && "flex-row-reverse", (isPaused || isGameOver) && "opacity-20 pointer-events-none blur-sm")}>
-                         <div className={cn("flex items-center gap-2.5 sm:gap-3", gameMode === 'zen' && "w-full justify-center")}>
-                             <HoldSlotWidget
+                         <div className={cn("flex items-center gap-1 sm:gap-2", gameMode === 'zen' && "w-full justify-center")}>
+                             <HoldTool
                                  heldBlock={heldBlock}
                                  allowed={holdAllowed}
                                  usedThisTurn={holdUsedThisTurn}
                                  canSwapNow={canSwapHoldNow}
                                  getBlockColor={getBlockColor}
                                  onSwapClick={handleHoldSwap}
-                                 compact
                              />
                              {equippedLoadout.map((slotId, slotIdx) => {
                                  if (!slotId) {
                                      return (
-                                         <div
+                                         <ToolButton
                                              key={`empty-slot-${slotIdx}`}
-                                             className="w-12 h-12 rounded-card border border-dashed border-line bg-surface-soft flex items-center justify-center text-[13px] font-bold text-ink-muted"
+                                             tool="empty"
+                                             label="Empty"
+                                             icon={<Plus className="w-5 h-5" aria-hidden="true" />}
+                                             disabled
+                                             ariaLabel={`Empty slot ${slotIdx + 1}. Choose power-ups in the Power-ups screen.`}
                                              title="Empty slot. Choose power-ups in the Power-ups screen."
-                                         >
-                                             S{slotIdx + 1}
-                                         </div>
+                                         />
                                      );
                                  }
                                  const pMeta = POWER_UPS.find(p => p.id === slotId);
@@ -2874,62 +3329,53 @@ export default function GameBoard({ onGoBack, onOpenSettings, gridSize = 8, game
                                  const isAvailable = (gameMode === 'zen' || count > 0) && !isUndoDisabled;
 
                                  return (
-                                     <button
+                                     <ToolButton
                                          key={`slot-${slotIdx}-${slotId}`}
+                                         tool={slotId}
+                                         label={pMeta?.title.split(' ')[0] || slotId}
+                                         icon={<IconComp className="w-5 h-5" aria-hidden="true" />}
+                                         count={gameMode === 'zen' ? '∞' : count}
+                                         active={isTargeting}
+                                         disabled={!isAvailable && !isTargeting}
                                          onClick={() => handleActivatePowerUpSlot(slotId)}
-                                         aria-label={`${pMeta?.title || slotId} power-up (${gameMode === 'zen' ? 'unlimited' : `${count} remaining`})`}
-                                         aria-pressed={isTargeting}
-                                         className={cn(
-                                             "relative w-12 h-12 rounded-card transition-all flex items-center justify-center group active:scale-95",
-                                             isTargeting
-                                                 ? "bg-accent border-2 border-ink text-ink"
-                                                 : isAvailable
-                                                     ? "bg-accent-soft border-[1.5px] border-ink hover:bg-accent text-ink"
-                                                     : "bg-surface-soft border border-line text-ink-muted opacity-50 cursor-not-allowed grayscale"
-                                         )}
+                                         ariaLabel={`${pMeta?.title || slotId} power-up (${gameMode === 'zen' ? 'unlimited' : `${count} remaining`})`}
                                          title={`${pMeta?.title || slotId}: ${pMeta?.description || ''}`}
-                                     >
-                                         <div className="absolute -top-1.5 -right-1.5 text-on-ink text-[13px] font-black px-1.5 h-4 flex items-center justify-center rounded-full z-10 shadow bg-ink">
-                                             {gameMode === 'zen' ? '∞' : count}
-                                         </div>
-                                         <IconComp className="w-5 h-5 group-hover:scale-110 transition-transform" />
-                                     </button>
+                                     />
                                  );
                              })}
                          </div>
                          {gameMode !== 'zen' && (
-                         <button 
-                             type="button"
-                             aria-label={gameMode === 'survival' ? 'Purge: pressure −50% for 1,000 points' : 'Hint: show a good move'}
-                             title={gameMode === 'survival' ? 'Purge: pressure −50% for 1,000 points' : 'Hint: show a good move'}
-                             onClick={handleTacticalHintOrPurge}
-                             className={cn(
-                                 "w-12 h-12 rounded-card flex items-center justify-center transition-all active:scale-95 group relative border",
-                                 tacticalHint && gameMode !== 'survival'
-                                     ? "bg-accent border-2 border-ink text-ink"
-                                     : "bg-accent-soft border-[1.5px] border-ink hover:bg-accent text-ink"
-                             )}
-                         >
-                             {gameMode === 'survival' ? (
-                                 <Zap className="w-5 h-5 text-danger opacity-90 group-hover:opacity-100 group-hover:scale-110 transition-all" />
-                             ) : (
-                                 <Lightbulb className="w-5 h-5 text-ink opacity-90 group-hover:opacity-100 group-hover:scale-110 transition-all" />
-                             )}
-                             {gameMode === 'survival' ? (
-                                 <div className="absolute -top-1.5 -right-1.5 text-on-ink text-[13px] font-black px-1.5 h-4 flex items-center justify-center rounded-nx-sm z-10 leading-none pt-0.5 bg-danger">-1k</div>
-                             ) : (
-                                 <div className="absolute -top-1.5 -right-1.5 bg-surface border border-ink text-ink text-[13px] font-black px-1 h-4 flex items-center justify-center rounded-nx-sm z-10 tracking-tighter">Hint</div>
-                             )}
-                             <div className="absolute inset-0 rounded-card pointer-events-none" />
-                         </button>
+                             <ToolButton
+                                 tool={gameMode === 'survival' ? 'purge' : 'hint'}
+                                 label={gameMode === 'survival' ? 'Purge' : 'Hint'}
+                                 icon={gameMode === 'survival'
+                                     ? <Zap className="w-5 h-5 text-danger" aria-hidden="true" />
+                                     : <Lightbulb className="w-5 h-5" aria-hidden="true" />}
+                                 active={!!tacticalHint && gameMode !== 'survival'}
+                                 onClick={handleTacticalHintOrPurge}
+                                 ariaLabel={gameMode === 'survival' ? 'Purge: pressure −50% for 100 points' : 'Hint: show a good move'}
+                                 title={gameMode === 'survival' ? 'Purge: pressure −50% for 100 points' : 'Hint: show a good move'}
+                             />
                          )}
                     </div>
                     ) : (
-                    <div className="lg:hidden w-full max-w-[360px] sm:max-w-[420px] mx-auto flex items-center justify-center px-4 mt-2 mb-1">
-                        <div className="px-3 py-1 rounded-full bg-surface-soft border border-line text-[13px] font-black text-ink-muted flex items-center gap-1.5">
+                    <div className={cn("w-full max-w-[360px] sm:max-w-[420px] mx-auto flex items-center justify-center gap-3 px-4 mt-2 mb-1", gameMode !== 'puzzle' && "lg:hidden")}>
+                        <div className="lg:hidden text-[13px] font-bold text-ink-muted flex items-center gap-1.5">
                             <Lock className="w-3 h-3 text-danger" />
-                            {gameMode === 'hardcore' ? 'Hardcore: no power-ups or preview' : gameMode === 'puzzle' ? 'Puzzle lab: only the 3 pieces' : 'No power-ups in the daily challenge'}
+                            {gameMode === 'hardcore' ? 'Hardcore: no power-ups or preview' : gameMode === 'puzzle' ? 'Only these 3 pieces' : 'No power-ups in the daily challenge'}
                         </div>
+                        {gameMode === 'puzzle' && (
+                            <span data-puzzle-undo className="contents">
+                                <ToolButton
+                                    tool="undo"
+                                    label="Undo"
+                                    icon={<Undo2 className="w-5 h-5" aria-hidden="true" />}
+                                    disabled={!puzzleUndoAllowed || isGameOver}
+                                    onClick={handlePuzzleUndo}
+                                    ariaLabel="Undo the last move"
+                                />
+                            </span>
+                        )}
                     </div>
                     )}
 
@@ -2952,7 +3398,7 @@ export default function GameBoard({ onGoBack, onOpenSettings, gridSize = 8, game
                                                       : 'Line ready to clear'}
                                           </span>
                                           {hoverPreviewPoints !== null && (
-                                              <span className="ml-1 px-1.5 py-0.5 rounded-nx-sm bg-accent-soft border border-ink text-ink tabular-nums text-[13px] tabular-nums">
+                                              <span className="ml-1 text-mint-ink tabular-nums text-[13px]">
                                                   +{hoverPreviewPoints}
                                               </span>
                                           )}
@@ -2967,76 +3413,36 @@ export default function GameBoard({ onGoBack, onOpenSettings, gridSize = 8, game
                                       </div>
                                   );
                               }
-                              if (tacticalHint) {
+                              if (shownHint) {
                                   return (
-                                      <div className="flex items-center gap-1.5 text-ink tabular-nums font-bold text-[13px]">
+                                      <div className="flex items-center gap-1.5 text-ink tabular-nums font-bold text-[13px]" data-hint-line>
                                           <Lightbulb className="w-3.5 h-3.5 text-ink" />
                                           <span>
-                                              Hint: piece {tacticalHint.trayIndex + 1}
-                                              {tacticalHint.linesCleared > 0 ? ` (clears ${tacticalHint.linesCleared} ${tacticalHint.linesCleared > 1 ? 'lines' : 'line'})` : ''}
+                                              {shownHint === puzzleHint
+                                                  ? `Hint: piece ${shownHint.trayIndex + 1} goes on the marked squares`
+                                                  : <>Hint: piece {shownHint.trayIndex + 1}{shownHint.linesCleared > 0 ? ` (clears ${shownHint.linesCleared} ${shownHint.linesCleared > 1 ? 'lines' : 'line'})` : ''}</>}
                                           </span>
                                       </div>
                                   );
                               }
-                              return (
-                                  <div className="flex items-center gap-1.5">
-                                      <Sparkles className="w-3 h-3 text-ink" />
-                                      <span className="text-[13px] text-ink-muted font-bold">
-                                          {boardTelemetry.playableCount > 0
-                                              ? `${boardTelemetry.playableCount} playable piece${boardTelemetry.playableCount === 1 ? '' : 's'}`
-                                              : 'No fit'}
-                                      </span>
-                                  </div>
-                              );
+                              // Nothing to say: the line stays empty (no piece count or board fill, 1.3.0)
+                              return null;
                           })()}
-                          <div className={cn(
-                              "flex items-center gap-1.5 px-2 py-0.5 rounded-nx-sm border text-[13px] tabular-nums font-bold tabular-nums",
-                              boardTelemetry.occupancyPct >= 85
-                                  ? "bg-danger/10 border-line text-danger"
-                                  : boardTelemetry.occupancyPct >= 68
-                                      ? "bg-accent-soft border-line text-ink"
-                                      : "bg-surface-soft border-line text-ink"
-                          )}>
-                              <span>{boardTelemetry.occupancyPct}% full,</span>
-                              <span>{boardTelemetry.emptyCells} open</span>
-                          </div>
                        </div>
                
-               <div className="h-[clamp(84px,13dvh,128px)] flex items-center justify-center gap-4 sm:gap-8 bg-surface rounded-card border border-line-strong p-2 ring-1 ring-line">
+               <div data-tray className="h-[clamp(84px,13dvh,128px)] flex items-center justify-center gap-4 sm:gap-8 p-2 border-t border-line">
                 {blocksInTray.map((block, idx) => {
                     if (!block) return <div key={idx} className="w-20 h-20 sm:w-24 sm:h-24" />;
 
                     const isPlayable = boardTelemetry.playableTrayIndices[idx] !== false;
-                    const isHintedPiece = tacticalHint?.trayIndex === idx;
+                    const isHintedPiece = shownHint?.trayIndex === idx;
 
                     return (
                         <div key={idx} className={cn(
                             "w-20 h-20 sm:w-24 sm:h-24 flex flex-col items-center justify-center relative touch-none group rounded-btn transition-all",
-                            isHintedPiece && "ring-2 ring-ink bg-surface-soft",
-                            !isPlayable && "opacity-45 grayscale-[35%]",
-                            // Rarity backdrop glow
-                            block.rarity === 'rare' && "after:absolute after:inset-0 after:bg-surface-soft after:blur-xl after:-z-10",
-                            block.rarity === 'epic' && "after:absolute after:inset-0 after:bg-surface-soft after:blur-2xl after:-z-10",
-                            block.rarity === 'legendary' && "after:absolute after:inset-0 after:bg-accent-soft after:blur-3xl after:-z-10"
+                            isHintedPiece && "ring-2 ring-ink bg-surface-soft"
                         )}>
-                            {/* Unplaceable indicator */}
-                            {!isPlayable && (
-                                <span className="absolute -top-2.5 right-0 z-20 px-1.5 leading-[18px] rounded-nx-sm bg-surface border border-danger text-danger text-[13px] font-bold">
-                                    No fit
-                                </span>
-                            )}
-                            {/* Rarity label (a special piece shows its BOMB / GOLD / 2× badge instead, so they never overlap) */}
-                            {block.rarity !== 'common' && (!block.type || block.type === 'standard') && (
-                                <span className={cn(
-                                    "absolute -top-2.5 left-0 z-20 text-[13px] font-bold px-1.5 leading-[18px] rounded-nx-sm border pointer-events-none",
-                                    block.rarity === 'rare' && "text-ink bg-surface border-line-strong",
-                                    block.rarity === 'epic' && "text-ink bg-accent-soft border-ink",
-                                    block.rarity === 'legendary' && "text-ink bg-accent border-ink"
-                                )}>
-                                    {block.rarity === 'rare' ? 'Rare' : block.rarity === 'epic' ? 'Epic' : 'Legendary'}
-                                </span>
-                            )}
-
+                            {/* No labels on pieces (1.3.0): a piece that can't fit is dimmed, and its name says so to screen readers */}
                             {(draggingBlock?.originalIndex !== idx) && (
                                 <motion.div 
                                     initial={{ scale: 0.75, opacity: 0, y: 18 }}
@@ -3060,7 +3466,7 @@ export default function GameBoard({ onGoBack, onOpenSettings, gridSize = 8, game
                                     className="relative cursor-pointer touch-none rounded-nx-sm"
                                     role="button"
                                     tabIndex={0}
-                                    aria-label={`Tray piece ${idx + 1} (${block.rarity} ${block.type}${!isPlayable ? ', currently blocked' : ''}). Press ${idx + 1} or Enter to select for keyboard placement.`}
+                                    aria-label={`Tray piece ${idx + 1}${block.type !== 'standard' ? ` (${block.type === 'multiplier' ? 'score ×2' : block.type})` : ''}${!isPlayable ? ', no room for it now' : ''}. Press ${idx + 1} or Enter to select for keyboard placement.`}
                                     onKeyDown={(e) => {
                                         if (e.key === 'Enter' || e.key === ' ') {
                                             e.preventDefault();
@@ -3073,6 +3479,7 @@ export default function GameBoard({ onGoBack, onOpenSettings, gridSize = 8, game
                                         clearTacticalHint();
                                         audio.playPickup();
                                         cachedGridRectRef.current = gridRef.current?.getBoundingClientRect() || null;
+                                        boardGeomRef.current = measureBoardGeom(gridRef.current, gridSize);
                                         dragPosRef.current = { x: e.clientX, y: e.clientY };
                                         setDragPos({ x: e.clientX, y: e.clientY });
                                         setKbCursor(null); // touch/mouse drag: show the floating piece, not the keyboard preview
@@ -3080,20 +3487,18 @@ export default function GameBoard({ onGoBack, onOpenSettings, gridSize = 8, game
                                     }}
                                 >
                                     {block.type !== 'standard' && (
-                                        <span className={cn(
-                                            "absolute -top-3 left-1/2 -translate-x-1/2 z-20 px-1.5 py-0.5 rounded-nx-sm text-[13px] font-black border shadow",
-                                            block.type === 'bomb' ? "bg-danger text-on-ink border-danger" :
-                                            block.type === 'gold' ? "bg-accent text-ink border-line-strong" :
-                                            "bg-ink text-on-ink border-ink"
-                                        )}>
-                                            {block.type === 'bomb' ? 'BOMB' : block.type === 'gold' ? 'GOLD' : '2×'}
+                                        <span data-special-mark={block.type} className="absolute inset-0 z-20 flex items-center justify-center pointer-events-none" aria-hidden="true">
+                                            {block.type === 'bomb' ? <Bomb className="w-5 h-5 text-on-ink" strokeWidth={2.5} />
+                                                : block.type === 'gold' ? <Coins className="w-5 h-5 text-ink" strokeWidth={2.5} />
+                                                : <span className="font-display font-black text-[15px] leading-none text-on-ink">×2</span>}
                                         </span>
                                     )}
-                                    <div 
+                                    <div
                                        className={cn(
-                                           "grid gap-[2px]",
-                                           block.type !== 'standard' && ""
-                                       )} 
+                                           "grid gap-[2px] transition-[opacity,filter]",
+                                           // Dim only the piece (a piece that cannot fit)
+                                           !isPlayable && "opacity-45 grayscale-[35%]"
+                                       )}
                                        style={{ 
                                            gridTemplateColumns: `repeat(${block.grid[0].length}, 1fr)`
                                        }}
@@ -3130,7 +3535,7 @@ export default function GameBoard({ onGoBack, onOpenSettings, gridSize = 8, game
                     </div>
                 </div>
 
-                {/* DESKTOP RIGHT PANEL: Hold, power-ups, hint, board space */}
+                {/* DESKTOP RIGHT PANEL: Hold, power-ups, hint (no boxes) */}
                 <RightToolsPanel
                     dimmed={isPaused || isGameOver}
                     gameMode={gameMode}
@@ -3147,7 +3552,6 @@ export default function GameBoard({ onGoBack, onOpenSettings, gridSize = 8, game
                     handleActivatePowerUpSlot={handleActivatePowerUpSlot}
                     handleTacticalHintOrPurge={handleTacticalHintOrPurge}
                     tacticalHint={tacticalHint}
-                    boardTelemetry={boardTelemetry}
                 />
 
             </div>
@@ -3156,11 +3560,11 @@ export default function GameBoard({ onGoBack, onOpenSettings, gridSize = 8, game
             {/* DRAGGING CLONE (Direct-DOM 120Hz position tracking for zero lag) */}
             <AnimatePresence>
                 {/* Hidden for keyboard play: the on-board preview already shows where the piece goes */}
-                {draggingBlock && !isGameOver && !kbCursor && (
+                {draggingBlock && !isGameOver && !kbCursor && cloneGeom && (
                     <motion.div 
                         ref={dragCloneRef}
                         initial={{ scale: 0.75, opacity: 0 }}
-                        animate={{ scale: 1.28, opacity: 1 }}
+                        animate={{ scale: 1, opacity: 1 }}
                         exit={{ scale: 0.75, opacity: 0 }}
                         transition={
                              settings.inputResponsive === 'Smooth'
@@ -3173,8 +3577,10 @@ export default function GameBoard({ onGoBack, onOpenSettings, gridSize = 8, game
                         style={{ 
                             left: dragPosRef.current.x || dragPos.x, 
                             top: dragPosRef.current.y || dragPos.y,
-                            x: "-50%",
-                            y: `calc(-180% - ${settings.dragSens - 50}px)` // Extra offset above finger for clear visibility + Setting
+                            // Same geometry as the landing maths in handlePointerMove (see boardGeomRef)
+                            x: -(cloneGeom.pitch * draggingBlock.block.grid[0].length) / 2 + cloneGeom.gap / 2,
+                            y: -(cloneGeom.pitch * draggingBlock.block.grid.length) - dragLift(settings.dragSens) + cloneGeom.gap / 2,
+                            transformOrigin: '50% 100%',
                         }}
                     >
                         {/* Finger Trail Sparkles / Glow */}
@@ -3182,20 +3588,15 @@ export default function GameBoard({ onGoBack, onOpenSettings, gridSize = 8, game
                         </div>
                         
                         {(() => {
-                           const getPreviewCellSize = () => {
-                               if (gridSize <= 6) return 46;
-                               if (gridSize <= 8) return 36;
-                               if (gridSize <= 10) return 31;
-                               if (gridSize <= 12) return 26;
-                               return 22; 
-                           };
-                           const pSize = getPreviewCellSize();
+                           // Board-sized squares, so the floating piece matches the board exactly
+                           const pSize = Math.max(8, cloneGeom.pitch - cloneGeom.gap);
                            
                            return (
                                <div 
-                                  className="grid gap-[3px] filter" 
+                                  className="grid filter" 
                                   style={{ 
-                                      gridTemplateColumns: `repeat(${draggingBlock.block.grid[0].length}, 1fr)`
+                                      gap: cloneGeom.gap,
+                                      gridTemplateColumns: `repeat(${draggingBlock.block.grid[0].length}, ${pSize}px)`
                                   }}
                                >
                                    {draggingBlock.block.grid.map((row, r) => 
@@ -3205,7 +3606,7 @@ export default function GameBoard({ onGoBack, onOpenSettings, gridSize = 8, game
                                            <div 
                                                key={`${r}-${c}`} 
                                                className={cn(
-                                                   "rounded-cell border nx-tile",
+                                                   "rounded-cell border nx-tile block-tactile",
                                                    getBlockColor(draggingBlock.block.color),
                                                    draggingBlock.block.type !== 'standard' && ""
                                                )}
@@ -3243,7 +3644,9 @@ export default function GameBoard({ onGoBack, onOpenSettings, gridSize = 8, game
                 gridSize={gridSize}
                 overdriveActivations={overdrive.activations}
                 campaignStage={campaignConfig.stage}
-                campaignTargetScore={campaignConfig.targetScore}
+                campaignGoalText={describeCampaignGoal(campaignConfig)}
+                campaignStars={campaignResult.stars}
+                campaignOutOfMoves={campaignResult.outOfMoves}
                 campaignWon={campaignWon}
                 puzzleStage={puzzleDef.stage}
                 puzzleStatus={puzzleStatus}
@@ -3252,23 +3655,30 @@ export default function GameBoard({ onGoBack, onOpenSettings, gridSize = 8, game
                 eventTokens={matchEventTokens}
                 onRevive={handleRevive}
                 onNextCampaignStage={() => {
-                    setCampaignStage(Math.min(50, campaignConfig.stage + 1));
+                    // The game picks: the next stage not cleared, or the one with the fewest stars
+                    setCampaignStage(pickNextCampaignStage());
                     handleRetry();
                 }}
                 onNextPuzzleStage={() => {
-                    setPuzzleStage(Math.min(PUZZLE_COUNT, puzzleDef.stage + 1));
+                    setPuzzleStage(pickNextPuzzle());
                     handleRetry();
                 }}
+                onUndoLastMove={gameMode === 'puzzle' && puzzleUndoAllowed ? handlePuzzleUndo : undefined}
                 onRetry={() => {
-                    // "Play again" replays the same stage or puzzle, even after it was cleared
+                    // "Try again" replays the same stage or puzzle, even after it was cleared
+                    settleLevelAttempt();
                     if (gameMode === 'level' || gameMode === 'campaign') setCampaignStage(campaignConfig.stage);
                     if (gameMode === 'puzzle') setPuzzleStage(puzzleDef.stage);
                     handleRetry();
                 }}
-                onGoBack={onGoBack}
+                onGoBack={() => {
+                    settleLevelAttempt();
+                    onGoBack();
+                }}
             />
 
             <HowToPlayModal isOpen={showHowTo} onClose={closeHowTo} />
+            <ObstacleIntroModal kind={showHowTo || isGameOver ? null : obstacleIntro} onClose={closeObstacleIntro} />
 
 
             {/* MODULAR PAUSE MENU & RESTART CONFIRM */}

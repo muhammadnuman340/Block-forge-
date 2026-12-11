@@ -7,9 +7,10 @@ import {
   Play, Settings, Bell, Ticket, Flame, Crown, Trophy, Target, 
   Gift, ShoppingCart, Zap, Gem, LayoutDashboard,
   Home as HomeIcon, Calendar, UserCircle, CalendarRange,
-  ChevronRight, Sparkles, Hexagon, Shield, Dna, Palette
+  ChevronRight, Sparkles, Hexagon, Shield, Dna, Palette, Star
 } from 'lucide-react';
 import { audio } from './AudioEngine';
+import { nextCampaignStageToPlay, isCampaignAllCleared } from './levelPicker';
 import { getPlayerName } from './playerName';
 const FeatureModal = React.lazy(() => import('./FeatureModals'));
 import {
@@ -23,12 +24,17 @@ import {
   migrateEconomyStorage,
   subscribeToEconomyUpdates,
   getDailyStreakState,
+  getCampaignStarTotal,
+  isCampaignStageCompleted,
 } from './EconomyManager';
 import { ALL_THEMES } from './ThemesSystem';
-import { peekIsolatedSession } from './GameEngine';
+import { isWeeklyStockNew } from './storeCatalog';
+import { peekIsolatedSession, createCampaignStageConfig, describeCampaignGoal } from './GameEngine';
 
 import { clsx, type ClassValue } from 'clsx';
 import { twMerge } from './ui/cn';
+import { useBoardSize } from './ui/boardSize';
+import { BlockForgeLogo } from './ui/BlockForgeLogo';
 import { NX_DURATION, NX_EASE, nxStagger } from './designTokens';
 
 function cn(...inputs: ClassValue[]) {
@@ -44,7 +50,7 @@ interface MainMenuProps {
 const CAROUSEL_CARDS = [
   { title: "Weekly tournament", badge: "New pieces every Monday", bg: "", target: "tournaments", icon: Trophy },
   { title: "Token hunt", badge: "Event, always on", bg: "", target: "events", icon: Sparkles },
-  { title: "Campaign", badge: "50 stages", bg: "", target: "modes", icon: LayoutDashboard },
+  { title: "Campaign", badge: "400 stages", bg: "", target: "modes", icon: LayoutDashboard },
   { title: "Daily missions", badge: "3 new each day", bg: "", target: "missions", icon: Target },
   { title: "Block themes", badge: "Change the look", bg: "", target: "theme", icon: Palette },
   { title: "Daily reward", badge: "Free once a day", bg: "", target: "dailyrewards", icon: Gift },
@@ -89,7 +95,8 @@ export default function MainMenuUltra({ onOpenSettings, onPlayGame }: MainMenuPr
   const [activeTab, setActiveTab] = useState<'home' | 'modes' | 'events' | 'shop' | 'profile'>('home');
   const [carouselIndex, setCarouselIndex] = useState(0);
   const [voiceCues, setVoiceCues] = useState(false);
-  const [selectedGridSize, setSelectedGridSize] = useState<number>(8);
+  // Shared with the modes screen (src/ui/boardSize.ts): one board size everywhere, remembered
+  const [selectedGridSize, setSelectedGridSize] = useBoardSize();
   const [coins, setCoins] = useState('0');
   const [gems, setGems] = useState('0');
   const [xp, setXp] = useState('0');
@@ -99,6 +106,8 @@ export default function MainMenuUltra({ onOpenSettings, onPlayGame }: MainMenuPr
   const [username, setUsername] = useState('Player');
   const [bestScoreVal, setBestScoreVal] = useState<number>(0);
   const [activeThemeName, setActiveThemeName] = useState<string>('Neon');
+  // Re-read each render (the clock re-renders every second), so the mark clears once the shelf is seen
+  const weeklyNew = isWeeklyStockNew();
   const [dailyStreak, setDailyStreak] = useState(() => getDailyStreakState());
   const dailyClaimedToday = dailyStreak.claimedToday;
   const [savedSessionScore, setSavedSessionScore] = useState<number | null>(null);
@@ -160,9 +169,15 @@ export default function MainMenuUltra({ onOpenSettings, onPlayGame }: MainMenuPr
       window.removeEventListener('touchstart', playMenuMusic);
     };
     
-    // Defer playing the sound to the first interaction to prevent autoplay block
-    window.addEventListener('click', playMenuMusic);
-    window.addEventListener('touchstart', playMenuMusic);
+    if (audio.isUnlocked()) {
+      // Coming back to Home (after a game, from Settings): sound is already allowed, so the
+      // menu music starts at once instead of waiting for a tap.
+      audio.playMusic('menu');
+    } else {
+      // First visit: browsers only allow sound after the first tap
+      window.addEventListener('click', playMenuMusic);
+      window.addEventListener('touchstart', playMenuMusic);
+    }
     
     const int = setInterval(() => {
       setCarouselIndex(prev => (prev + 1) % CAROUSEL_CARDS.length);
@@ -382,11 +397,14 @@ export default function MainMenuUltra({ onOpenSettings, onPlayGame }: MainMenuPr
                      </button>
                   </div>
 
-                  <h1 className="font-display text-[40px] sm:text-5xl font-black text-ink leading-[1.05]">
-                     Block Forge
-                  </h1>
-                  <p className="mt-2 text-[15px] text-ink max-w-[34ch]">
-                     Place pieces on the board. <mark className="nx-mark nx-mark-on-stage bg-transparent text-ink">Fill a row or column</mark> to clear it.
+                  <div className="flex items-center gap-3">
+                     <BlockForgeLogo size={48} animate className="sm:w-14! sm:h-14!" />
+                     <h1 className="font-display text-[34px] min-[400px]:text-[40px] sm:text-5xl font-black text-ink leading-[1.05]">
+                        Block Forge
+                     </h1>
+                  </div>
+                  <p className="mt-2 text-[15px] leading-[1.6] text-ink max-w-[34ch]">
+                     Place pieces on the board. <mark className="nx-mark nx-mark-on-stage bg-transparent text-ink font-semibold">Fill a row or column</mark> to clear it.
                   </p>
                   <span className="mt-3 inline-flex items-center bg-surface text-ink text-[13px] font-medium px-3 min-h-[28px] rounded-full">
                      {rankProgress.tier}, {rankProgress.nextLabel}
@@ -437,6 +455,46 @@ export default function MainMenuUltra({ onOpenSettings, onPlayGame }: MainMenuPr
                   </div>
                </div>
 
+               {/* Continue the campaign: the next stage, its goal, and how far the world is */}
+               {(() => {
+                  // The game picks the stage (src/levelPicker.ts); a saved game resumes its own stage
+                  const next = nextCampaignStageToPlay(selectedGridSize);
+                  const stage = next.stage;
+                  const cfg = createCampaignStageConfig(stage, selectedGridSize, { easier: next.easier });
+                  const allDone = isCampaignAllCleared();
+                  const worldDone = Array.from({ length: 10 }, (_, i) => (cfg.world - 1) * 10 + i + 1).filter(s => isCampaignStageCompleted(s)).length;
+                  return (
+                     <button
+                        type="button"
+                        data-home-campaign
+                        onClick={() => { audio.playTap(); onPlayGame(selectedGridSize, 'level'); }}
+                        aria-label={`${next.resumed ? 'Resume' : 'Play'} campaign: stage ${stage}, ${describeCampaignGoal(cfg)}${next.easier ? ', easier version' : ''}`}
+                        className="nx-raise mt-3 w-full bg-surface rounded-card p-3.5 flex items-center gap-3 cursor-pointer text-left"
+                     >
+                        <div className="w-11 h-11 rounded-btn bg-ink text-on-ink flex flex-col items-center justify-center shrink-0 font-display font-extrabold leading-none">
+                           <span className="text-[10px] font-sans font-semibold opacity-80">Stage</span>
+                           <span className="text-[17px] tabular-nums">{stage}</span>
+                        </div>
+                        <div className="min-w-0 flex-1">
+                           <p className="text-[13px] text-ink-muted leading-tight flex items-center gap-1.5">
+                              <span className="truncate">Campaign · {cfg.worldName}{cfg.isBoss ? ' boss' : ''}{next.easier ? ' · easier version' : ''}</span>
+                              <span className="inline-flex items-center gap-0.5 text-ink font-semibold tabular-nums shrink-0"><Star className="w-3 h-3 fill-accent" aria-hidden="true" />{getCampaignStarTotal()}</span>
+                           </p>
+                           <p className="font-display text-[16px] font-bold text-ink leading-snug">{allDone && !next.resumed ? `Every stage cleared. Go for 3 stars: ${describeCampaignGoal(cfg).toLowerCase()}` : describeCampaignGoal(cfg)}</p>
+                           <div className="mt-1.5 flex gap-[3px]" aria-hidden="true">
+                              {Array.from({ length: 10 }, (_, i) => (
+                                 <span key={i} className={cn('h-1.5 flex-1 rounded-full', i < worldDone ? 'bg-ink' : i === cfg.worldStage - 1 ? 'bg-accent' : 'bg-line')} />
+                              ))}
+                           </div>
+                        </div>
+                        <span className="flex items-center gap-1 text-[14px] font-semibold text-ink shrink-0">
+                           Play
+                           <ChevronRight className="w-4 h-4" aria-hidden="true" />
+                        </span>
+                     </button>
+                  );
+               })()}
+
                {/* All game modes */}
                <button
                   type="button"
@@ -461,7 +519,8 @@ export default function MainMenuUltra({ onOpenSettings, onPlayGame }: MainMenuPr
 
             {/* RIGHT COLUMN (Desktop 5 cols): QUICK ACTIONS + PASS/DAILY + LIVE SPOTLIGHTS */}
             <div className="w-full lg:col-span-5 flex flex-col gap-3.5">
-               {/* QUICK ACTIONS BENTO ROW (4-Column Responsive Grid - Live Data) */}
+               {/* QUICK ACTIONS BENTO ROW (3 tiles, live data). The Store is not here: it has its own
+                   tab in the bottom bar, which carries the weekly "New stock" dot. */}
                <motion.section 
                   initial={{ y: 12, opacity: 0 }}
                   animate={{ y: 0, opacity: 1 }}
@@ -481,15 +540,14 @@ export default function MainMenuUltra({ onOpenSettings, onPlayGame }: MainMenuPr
                      </button>
                   </div>
 
-                  <div className="grid grid-cols-4 gap-2 sm:gap-2.5">
+                  <div className="grid grid-cols-3 gap-2 sm:gap-2.5" data-quick-actions>
                      {[
                         { id: 'theme', icon: Palette, label: 'Themes', sub: activeThemeName, tile: 'bg-violet-soft text-violet-ink' },
-                        { id: 'shop', icon: ShoppingCart, label: 'Store', sub: 'Ad-free', tile: 'bg-tangerine-soft text-tangerine-ink' },
                         { id: 'ranks', icon: Trophy, label: 'Ranks', sub: rankProgress.tier, tile: 'bg-sky-soft text-sky-ink' },
                         { id: 'missions', icon: Target, label: 'Missions', sub: 'Daily', tile: 'bg-mint-soft text-mint-ink' },
                      ].map((action) => (
-                        <motion.button 
-                           key={action.id} 
+                        <motion.button
+                           key={action.id}
                            whileHover={{ y: -2, scale: 1.02 }}
                            whileTap={{ scale: 0.96 }}
                            onClick={() => openModal(action.id)}
@@ -661,9 +719,12 @@ export default function MainMenuUltra({ onOpenSettings, onPlayGame }: MainMenuPr
                { id: 'profile', icon: UserCircle, label: 'Profile' },
             ].map(tab => {
                const isActive = activeTab === tab.id;
+               // Weekly restock: a dot on the Store tab until the "This week" shelf has been opened
+               const showNewStock = tab.id === 'shop' && weeklyNew;
                return (
-                  <button 
+                  <button
                      key={tab.id}
+                     aria-label={showNewStock ? `${tab.label}, new stock this week` : undefined}
                      onClick={() => {
                         audio.playMenuHover();
                         if (voiceCues) audio.announce(tab.label);
@@ -680,7 +741,12 @@ export default function MainMenuUltra({ onOpenSettings, onPlayGame }: MainMenuPr
                            <div className="absolute top-0 left-1/2 -translate-x-1/2 w-5 h-0.5 bg-ink rounded-full" />
                         </motion.div>
                      )}
-                     <tab.icon className={`w-4 h-4 transition-transform relative z-10 ${isActive ? 'text-ink scale-105' : ''}`} />
+                     <span className="relative z-10 inline-flex">
+                        <tab.icon className={`w-4 h-4 transition-transform ${isActive ? 'text-ink scale-105' : ''}`} />
+                        {showNewStock && (
+                           <span className="absolute -top-1 -right-1.5 w-2.5 h-2.5 rounded-full bg-coral ring-2 ring-surface" data-store-new aria-hidden="true" />
+                        )}
+                     </span>
                      <span className={`font-display text-[13px] font-bold tracking-wide relative z-10 ${isActive ? 'text-ink' : 'text-ink-muted'}`}>
                         {tab.label}
                      </span>

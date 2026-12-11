@@ -186,7 +186,6 @@ export default function PlayerProfileSystem() {
                     key={tab.id}
                     type="button"
                     aria-pressed={activeTab === tab.id}
-                    ref={activeTab === tab.id ? (el) => el?.scrollIntoView({ block: 'nearest', inline: 'nearest' }) : undefined}
                     onClick={() => { audio.playMenuHover(); setActiveTab(tab.id as any); }}
                     className="nx-tab"
                  >

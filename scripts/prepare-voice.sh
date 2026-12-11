@@ -14,7 +14,10 @@ mkdir -p "$out_dir"
 
 ids="good-move great excellent brilliant awesome-cross nice-combo unbelievable-combo perfect
 nice-comeback legendary-clear combo-rising unstoppable legendary game-over victory
-achievement-unlocked daily-mission-complete voice-active"
+achievement-unlocked daily-mission-complete voice-active
+stage-clear three-stars new-world boss-stage out-of-moves puzzle-solved try-again times-up
+ten-seconds time-bonus new-best power-full ice-cracked stone-smashed all-obstacles crate-opened
+bomb-warning vines-growing daily-streak welcome-back take-your-time milestone"
 
 trim='silenceremove=start_periods=1:start_threshold=-45dB:start_silence=0.03'
 filter="highpass=f=80,${trim},areverse,${trim},areverse,loudnorm=I=-16:TP=-1.5:LRA=7,afade=t=in:d=0.005"

@@ -1,13 +1,9 @@
 import { getDailySeed } from './PRNG';
 import { CampaignMap } from './game/CampaignMap';
+import { nextCampaignStageToPlay, pickNextPuzzle, PUZZLE_HINT_AFTER_FAILS } from './levelPicker';
 import React, { useState } from 'react';
 import { motion, AnimatePresence } from 'motion/react';
-import { 
-  Play, Trophy, Timer, Infinity as InfinityIcon, Zap, 
-  Brain, Users, Sparkles, Heart, Shield, Skull, Ghost, Calendar, Flame,
-  ArrowRight, LayoutGrid, Clock, Star, Medal, Cpu, Atom, ChevronLeft,
-  Settings, CheckCircle2, AlertTriangle, Lock, TrendingUp, BarChart2, Coins, Ticket, Crosshair, ArrowDownCircle, ArrowUpCircle, Info
-} from 'lucide-react';
+import { Play, Trophy, Timer, Infinity as InfinityIcon, Zap, Brain, Users, Sparkles, Heart, Shield, Skull, Ghost, Calendar, Flame, ArrowRight, ArrowLeft, LayoutGrid, Clock, Star, Medal, Cpu, Atom, ChevronLeft, Settings, CheckCircle2, AlertTriangle, TrendingUp, BarChart2, Coins, Ticket, Crosshair, ArrowDownCircle, ArrowUpCircle, Info } from 'lucide-react';
 import { audio } from './AudioEngine';
 import { formatTimeLeft, msUntilNextUtcDay, msUntilNextUtcMonday } from './EventsSystem';
 import {
@@ -15,22 +11,21 @@ import {
   DnaMutationId,
   getSelectedDnaMutation,
   setSelectedDnaMutation,
-  getCampaignStage,
-  setCampaignStage,
-  getPuzzleStage,
-  setPuzzleStage,
   getEventTokens,
   spendTickets,
   getModeBestScore,
   hasUsedDailyTry,
   isPuzzleStageCompleted,
+  getRecentDailyScores,
 } from './EconomyManager';
-import { createPuzzleDefinition, PUZZLE_COUNT } from './GameEngine';
+import { createPuzzleDefinition, PUZZLE_COUNT, PUZZLE_TIERS, getPuzzleTier } from './GameEngine';
 import { getRecentGames } from './lifetimeStats';
 import { clsx, type ClassValue } from 'clsx';
 import { twMerge } from './ui/cn';
 import { NX_DURATION, NX_EASE, nxStagger } from './designTokens';
 import { useFirstOpen } from './ui/Reveal';
+import { useBoardSize } from './ui/boardSize';
+import { BoardSizeSwitch } from './ui/BoardSizeSwitch';
 
 function cn(...inputs: ClassValue[]) {
   return twMerge(clsx(inputs));
@@ -109,7 +104,7 @@ export const MENU_MODE_GROUPS: readonly MenuModeGroup[] = [
         subtitle: 'Something new to solve',
         modes: [
             { id: 'daily', tagline: 'Same pieces for everyone today.' },
-            { id: 'puzzle', tagline: '10 hand-made puzzles.' },
+            { id: 'puzzle', tagline: `${PUZZLE_COUNT} puzzles in ${PUZZLE_TIERS.length} tiers.` },
         ],
     },
 ] as const;
@@ -133,7 +128,7 @@ export const MODE_CATEGORY_SECTIONS: readonly ModeCategorySection[] = [
     {
         id: 'challenge',
         title: 'Challenge',
-        subtitle: 'A clock, rising pressure, or 50 stages with targets.',
+        subtitle: 'A clock, rising pressure, or 200 campaign stages.',
         badge: '3 modes',
         isFeaturedSection: true,
         accentColor: 'text-ink',
@@ -153,7 +148,7 @@ export const MODE_CATEGORY_SECTIONS: readonly ModeCategorySection[] = [
     {
         id: 'other',
         title: 'Other modes',
-        subtitle: 'A daily run, 10 puzzles, rule changes and Hardcore.',
+        subtitle: `A daily run, ${PUZZLE_COUNT} puzzles, rule changes and Hardcore.`,
         badge: '4 modes',
         isFeaturedSection: false,
         accentColor: 'text-ink',
@@ -204,7 +199,7 @@ export const ALL_MODES: ModeProps[] = [
         featured: true,
         rules: ["Fill a row or column to clear it", "The game ends when no piece fits", "Clear lines on back-to-back moves for a combo"],
         systems: ["Power meter: fill it by clearing, then score ×1.5 for 3 moves", "Quick moves build momentum; at full momentum points count ×1.5", "Hold one piece, a free hint, and your power-ups"],
-        progression: ["Best score for each board size", "Coins at the end: 1 per 100 points, plus 10", "XP equal to your score, and daily missions"],
+        progression: ["Best score for each board size", "Coins at the end: 1 per 10 points, plus 10", "XP: 10 for each point, and daily missions"],
         entryCost: { type: 'free', amount: 0 },
     },
     {
@@ -221,7 +216,7 @@ export const ALL_MODES: ModeProps[] = [
         featured: true,
         rules: ["Standard pieces only", "The game ends when no piece fits", "Your game is saved if you leave"],
         systems: ["Combos", "Hold one piece, a free hint, and your power-ups"],
-        progression: ["Best score for each board size", "Coins at the end: 1 per 100 points, plus 10", "XP equal to your score"],
+        progression: ["Best score for each board size", "Coins at the end: 1 per 10 points, plus 10", "XP: 10 for each point"],
         entryCost: { type: 'free', amount: 0 }
     },
     {
@@ -257,7 +252,7 @@ export const ALL_MODES: ModeProps[] = [
         featured: true,
         rules: ["3-minute clock", "The game ends at 0:00 or when no piece fits", "Combos score more"],
         systems: ["Power-ups allowed; Freeze stops the clock", "Hold one piece for later"],
-        progression: ["Best score for each board size", "Coins at the end: 1 per 100 points, plus 15", "XP equal to your score"],
+        progression: ["Best score for each board size", "Coins at the end: 1 per 10 points, plus 15", "XP: 10 for each point"],
         entryCost: { type: 'free', amount: 0 },
     },
     {
@@ -273,25 +268,25 @@ export const ALL_MODES: ModeProps[] = [
         tags: ["Pressure", "Virus blocks"],
         featured: true,
         rules: ["Pressure rises 2% every 1.5 seconds; the game ends at 100%", "Clearing lines lowers it; clearing a virus block scores 500", "Above 40% pressure, virus blocks appear and spread; your pieces may swap or turn"],
-        systems: ["Purge button: pressure −50% for 1,000 points", "Above 80% pressure, points count ×1.5"],
-        progression: ["Best score for each board size", "Coins at the end: 1 per 100 points, plus 10", "XP equal to your score"],
+        systems: ["Purge button: pressure −50% for 100 points", "Above 80% pressure, points count ×1.5"],
+        progression: ["Best score for each board size", "Coins at the end: 1 per 10 points, plus 10", "XP: 10 for each point"],
         entryCost: { type: 'free', amount: 0 }
     },
     {
         id: 'level',
         title: 'Campaign',
         description: 'Stages with targets and obstacles. Clear one to unlock the next.',
-        fullDescription: "50 stages, each with a target score. Reach it to clear the stage and unlock the next.",
+        fullDescription: "400 stages in 40 worlds. Each stage has its own goal: a score, a number of lines, lines in a row, or breaking every obstacle. Some give you a set number of moves. Clear it in fewer moves for up to 3 stars.",
         icon: Star,
         color: 'text-ink',
         bgGradient: 'border-ink',
         category: 'challenge',
         difficulty: 4,
-        tags: ["50 stages"],
+        tags: ["400 stages", "Stars"],
         featured: true,
-        rules: ["Reach the target score", "Every stage starts with ice and stone blocks: stone goes with one clear, ice needs two; each scores 120", "Clear a stage to unlock the next"],
-        systems: ["Stage map with your progress", "Target: 800 points, plus 450 for each stage"],
-        progression: ["Coins the first time you clear a stage: 145 at stage 1, 25 more each stage", "250 XP each time you clear a stage"],
+        rules: ["Meet the stage goal shown on the map and at the top of the board", "Stages with a move limit end when the moves run out", "Stone breaks with one clear. Ice cracks on the first clear (that counts as broken) and goes on the second. Each scores 120 when it breaks", "From world 3, crates: one clear opens a crate for 10 coins. From world 7, bombs: clear one before its number reaches 0, or the 8 squares around it turn to stone. From world 11, vines: one grows after 3 moves without clearing a vine", "Clear a stage to unlock the next"],
+        systems: ["40 worlds of 10 stages; stage 10 of each world is a boss", "Every stage has its own obstacle shape and twist; goals grow over all 400", "Up to 3 stars per stage, for clearing it in few moves"],
+        progression: ["Coins the first time you clear a stage: 135 at stage 1, 15 more each stage, double on bosses", "250 XP each time you clear a stage, 400 on bosses"],
         entryCost: { type: 'free', amount: 0 }
     },
 
@@ -310,7 +305,7 @@ export const ALL_MODES: ModeProps[] = [
         featured: true,
         rules: ["Beat the rival’s score", "The top bar shows if you are ahead or behind", "The game ends when no piece fits"],
         systems: ["The rival gains points for every second and every move: it is a formula, not a person"],
-        progression: ["Best score for each board size", "Coins at the end: 1 per 100 points, plus 10", "XP equal to your score"],
+        progression: ["Best score for each board size", "Coins at the end: 1 per 10 points, plus 10", "XP: 10 for each point"],
         entryCost: { type: 'free', amount: 0 }
     },
     {
@@ -327,7 +322,7 @@ export const ALL_MODES: ModeProps[] = [
         featured: true,
         rules: ["Marked squares move after you clear them", "5 tokens for each marked square you clear", "Up to 50 tokens a game"],
         systems: ["Spend tokens in the Store, under Token shop"],
-        progression: ["Event tokens", "Coins at the end: 1 per 100 points, plus 10", "XP equal to your score"],
+        progression: ["Event tokens", "Coins at the end: 1 per 10 points, plus 10", "XP: 10 for each point"],
         entryCost: { type: 'free', amount: 0 },
     },
     {
@@ -345,7 +340,7 @@ export const ALL_MODES: ModeProps[] = [
         featured: true,
         rules: ["Costs 1 ticket", "3-minute clock", "Same piece order all week, new on Monday 00:00 UTC"],
         systems: ["Power-ups allowed, no Hold. A shuffle draws the next pieces early", "Your best is saved on this device; there is no online bracket"],
-        progression: ["Best score for each board size", "Coins at the end: 1 per 100 points, plus 15", "XP equal to your score"],
+        progression: ["Best score for each board size", "Coins at the end: 1 per 10 points, plus 15", "XP: 10 for each point"],
     },
 
     // Category 4 — Other Modes (4 Modes: Daily Seed, Puzzle Lab, DNA Lab, Hardcore)
@@ -363,23 +358,23 @@ export const ALL_MODES: ModeProps[] = [
         featured: false,
         rules: ["Same pieces, in the same order, for everyone today", "One try per day: leaving the game uses it", "No power-ups, hold or hints"],
         systems: ["The game ends when no piece fits"],
-        progression: ["Best score for each board size", "Coins at the end: 1 per 100 points, plus 10", "XP equal to your score"],
+        progression: ["Best score for each board size", "Coins at the end: 1 per 10 points, plus 10", "XP: 10 for each point"],
         entryCost: { type: 'free', amount: 0 },
     },
     {
         id: 'puzzle',
         title: 'Puzzle lab',
-        description: '10 hand-made puzzles. Clear the target lines with 3 pieces.',
-        fullDescription: "10 puzzles, each with a set board and 3 pieces. Clear the target lines to solve it. Solve one to open the next.",
+        description: `${PUZZLE_COUNT} puzzles. Clear the target lines with 3 pieces.`,
+        fullDescription: `${PUZZLE_COUNT} puzzles in ${PUZZLE_TIERS.length} tiers, each with a set board and 3 pieces. Clear the target lines to solve it. Solve one to open the next.`,
         icon: Brain,
         color: 'text-ink',
         bgGradient: 'border-ink',
         category: 'other',
         difficulty: 4,
-        tags: ["10 puzzles", "3 moves"],
+        tags: [`${PUZZLE_COUNT} puzzles`, "3 moves"],
         featured: false,
-        rules: ["Use only the 3 pieces you are given", "Clear the target lines to solve it", "Order matters in some puzzles"],
-        systems: ["Reset a puzzle at any time", "After puzzle 10 you can replay any you have solved"],
+        rules: ["Use only the 3 pieces you are given", "Clear the target lines to solve it", "The order of the pieces matters in many puzzles, and in every one from Master on"],
+        systems: ["Reset a puzzle at any time", `Tiers: ${PUZZLE_TIERS.map(t => t.name).join(', ')}`, "Replay any puzzle you have solved"],
         progression: ["120 coins and 180 XP the first time you solve each puzzle"],
         entryCost: { type: 'free', amount: 0 }
     },
@@ -397,7 +392,7 @@ export const ALL_MODES: ModeProps[] = [
         featured: false,
         rules: ["Choose a rule change below", "The game ends when no piece fits"],
         systems: ["Each rule changes how clears score and what they do to the board"],
-        progression: ["One best score for each board size, whichever rule you pick", "Coins at the end: 1 per 100 points, plus 10", "XP equal to your score"],
+        progression: ["One best score for each board size, whichever rule you pick", "Coins at the end: 1 per 10 points, plus 10", "XP: 10 for each point"],
         entryCost: { type: 'free', amount: 0 }
     },
     {
@@ -413,8 +408,8 @@ export const ALL_MODES: ModeProps[] = [
         tags: ["Double score", "No help"],
         featured: false,
         rules: ["No undo, hold, hints or power-ups", "No placement preview", "Double points"],
-        systems: ["The meter drains once you score, faster every 2,000 points; every move refills it a little, clears refill more", "The game ends when no piece fits or the meter is empty", "A heartbeat warns below 30%"],
-        progression: ["Best score for each board size", "Coins at the end: 1 per 100 points, plus 10", "XP equal to your score"],
+        systems: ["The meter drains once you score, faster every 200 points; every move refills it a little, clears refill more", "The game ends when no piece fits or the meter is empty", "A heartbeat warns below 30%"],
+        progression: ["Best score for each board size", "Coins at the end: 1 per 10 points, plus 10", "XP: 10 for each point"],
         entryCost: { type: 'free', amount: 0 }
     }
 ];
@@ -439,22 +434,17 @@ export function getCategoryTitle(category: ModeCategory): string {
     return MODE_CATEGORY_SECTIONS.find(s => s.id === category)?.title || category;
 }
 
-const GRID_SIZE_KEY = 'nx_modes_grid_size';
-
-export default function GameModesSystem({ onPlayGame }: { onPlayGame?: (size: number, mode?: string) => void }) {
-    // Board size for a tile tap: the last size picked on a mode's detail screen, 8×8 to start with
-    const [selectedGridSize, setSelectedGridSizeState] = useState<number>(() => {
-        const v = typeof localStorage !== 'undefined' ? Number(localStorage.getItem(GRID_SIZE_KEY)) : NaN;
-        return v === 6 || v === 8 || v === 10 ? v : 8;
-    });
-    const setSelectedGridSize = (size: number) => {
-        setSelectedGridSizeState(size);
-        try { localStorage.setItem(GRID_SIZE_KEY, String(size)); } catch { /* private mode */ }
-    };
+export default function GameModesSystem({ onPlayGame, onClose }: { onPlayGame?: (size: number, mode?: string) => void; onClose?: () => void }) {
+    // Board size for a tile tap: shared with the home screen (src/ui/boardSize.ts) and picked with
+    // the switch at the top of this screen, so it is never more than a glance away
+    const [selectedGridSize] = useBoardSize();
     const [detailMode, setDetailMode] = useState<ModeProps | null>(null);
     const [selectedDna, setSelectedDna] = useState<DnaMutationId>(() => getSelectedDnaMutation());
-    const [campaignStage, setCampaignStageState] = useState<number>(() => getCampaignStage());
-    const [puzzleStage, setPuzzleStageState] = useState<number>(() => getPuzzleStage());
+    // The game picks the stage and the puzzle (no picker). Re-read when progress changes.
+    const [, setProgressTick] = useState(0);
+    const nextCampaign = nextCampaignStageToPlay(selectedGridSize);
+    const campaignStage = nextCampaign.stage;
+    const puzzleStage = pickNextPuzzle();
     const [eventTokens, setEventTokensState] = useState<number>(() => getEventTokens());
     // Cards stagger in the first time the screen opens this session, then appear at once
     const firstOpen = useFirstOpen('game-modes');
@@ -470,8 +460,7 @@ export default function GameModesSystem({ onPlayGame }: { onPlayGame?: (size: nu
     React.useEffect(() => {
         const sync = () => {
             setSelectedDna(getSelectedDnaMutation());
-            setCampaignStageState(getCampaignStage());
-            setPuzzleStageState(getPuzzleStage());
+            setProgressTick(t => t + 1);
             setEventTokensState(getEventTokens());
             if (typeof localStorage !== 'undefined') {
                 setReduceMotion(
@@ -488,12 +477,6 @@ export default function GameModesSystem({ onPlayGame }: { onPlayGame?: (size: nu
             window.removeEventListener('nx_settings_updated', sync);
         };
     }, []);
-
-    const GRID_OPTIONS = [
-        { size: 6, label: "6×6", desc: "Fast" },
-        { size: 8, label: "8×8", desc: "Classic" },
-        { size: 10, label: "10×10", desc: "Strategic" },
-    ];
 
     const [ticketError, setTicketError] = useState<string | null>(null);
 
@@ -519,15 +502,30 @@ export default function GameModesSystem({ onPlayGame }: { onPlayGame?: (size: nu
         if (onPlayGame) onPlayGame(selectedGridSize, mode.id);
     };
 
-    /** A tile tap plays; the daily that is already played opens its details instead. */
+    /** A tile tap plays; Campaign opens its map, and a daily already played opens its details. */
     const handleModeClick = (mode: ModeProps) => {
-        if (mode.id === 'daily' && dailyDone()) openDetails(mode);
+        if (mode.id === 'level') openDetails(mode); // the Campaign tile opens the map (the home card plays)
+        else if (mode.id === 'daily' && dailyDone()) openDetails(mode);
         else startMode(mode);
     };
 
+    // Campaign opens its map, a screen of its own (back returns to the modes)
+    if (detailMode?.id === 'level') {
+        const level = detailMode;
+        return (
+            <CampaignMap
+                next={campaignStage}
+                easier={nextCampaign.easier}
+                gridSize={selectedGridSize}
+                onBack={() => { audio.playTap(); setDetailMode(null); }}
+                onPlay={() => startMode(level)}
+            />
+        );
+    }
+
     if (detailMode) {
         return (
-            <div className="flex flex-col h-full w-full bg-surface text-ink overflow-y-auto">
+            <div className="flex flex-col h-full w-full bg-surface text-ink overflow-y-auto pb-[calc(6rem+env(safe-area-inset-bottom))]">
                 {/* Detail Header */}
                 <div className={cn("px-4 sm:px-8 pt-4 pb-6 sm:py-10 border-b border-line shrink-0 flex flex-col relative overflow-hidden", detailMode.bgGradient)}>
                     <div className="absolute inset-0 bg-surface-soft" />
@@ -584,6 +582,27 @@ export default function GameModesSystem({ onPlayGame }: { onPlayGame?: (size: nu
                             {detailMode.fullDescription}
                         </p>
 
+                        {/* Daily: your scores for the last 7 days, today last */}
+                        {detailMode.id === 'daily' && (
+                            <div className="mt-4" data-daily-week>
+                                <p className="text-[13px] font-bold text-ink-muted mb-1.5">Your last 7 days</p>
+                                <ol className="grid grid-cols-7 gap-1">
+                                    {getRecentDailyScores().map(d => (
+                                        <li
+                                            key={d.seed}
+                                            aria-label={`${d.day}: ${d.score === null ? 'not played' : `${d.score.toLocaleString()} points`}`}
+                                            className={cn("rounded-nx-sm border py-1.5 text-center min-w-0", d.day === 'Today' ? "border-ink" : "border-line", d.score === null ? "bg-surface-soft" : "bg-surface")}
+                                        >
+                                            <span className="block text-[13px] leading-tight text-ink-muted" aria-hidden="true">{d.day === 'Today' ? 'Today' : d.day.slice(0, 2)}</span>
+                                            <span className="block text-[13px] leading-tight font-bold text-ink tabular-nums" aria-hidden="true">
+                                                {d.score === null ? '–' : d.score >= 1000 ? `${(d.score / 1000).toFixed(d.score >= 10000 ? 0 : 1)}k` : d.score}
+                                            </span>
+                                        </li>
+                                    ))}
+                                </ol>
+                            </div>
+                        )}
+
                         {/* Play right away: no scrolling to find the button */}
                         <button
                             type="button"
@@ -598,11 +617,13 @@ export default function GameModesSystem({ onPlayGame }: { onPlayGame?: (size: nu
                                 : detailMode.id === 'weekly'
                                     ? 'Enter (1 ticket)'
                                     : detailMode.id === 'level'
-                                        ? `Play stage ${campaignStage}`
+                                        ? `${nextCampaign.resumed ? 'Resume' : 'Play'} stage ${campaignStage}`
                                         : detailMode.id === 'puzzle'
                                             ? `Play puzzle ${puzzleStage}`
                                             : `Play ${selectedGridSize}×${selectedGridSize}`}
                         </button>
+                        {/* Board size right under Play, not at the bottom of the page */}
+                        <BoardSizeSwitch className="mt-2.5" />
                     </div>
                 </div>
 
@@ -684,32 +705,6 @@ export default function GameModesSystem({ onPlayGame }: { onPlayGame?: (size: nu
                         
                         <div className="bg-surface border border-line rounded-card p-6 flex flex-col gap-6 sticky top-8">
                             
-                            <div className="space-y-3">
-                                <div className="flex items-center justify-between">
-                                    <h3 className="text-[13px] font-semibold text-ink-muted">Board size</h3>
-                                    <span className="text-[13px] font-bold text-ink">{selectedGridSize}×{selectedGridSize}</span>
-                                </div>
-                                <div className="grid grid-cols-3 gap-2">
-                                    {GRID_OPTIONS.map((opt) => (
-                                        <button 
-                                            key={opt.size}
-                                            type="button"
-                                            aria-pressed={selectedGridSize === opt.size}
-                                            onClick={() => { audio.playTap(); setSelectedGridSize(opt.size); }}
-                                            className={cn(
-                                                "flex flex-col items-center justify-center min-h-[56px] px-2 rounded-btn border-[1.5px] transition-colors",
-                                                selectedGridSize === opt.size 
-                                                    ? "bg-accent border-ink text-ink" 
-                                                    : "bg-surface border-line text-ink-muted hover:bg-accent-soft hover:text-ink"
-                                            )}
-                                        >
-                                            <span className="text-[15px] font-black">{opt.label}</span>
-                                            <span className="text-[13px] mt-0.5">{opt.desc}</span>
-                                        </button>
-                                    ))}
-                                </div>
-                            </div>
-
                             {/* Mode-Specific Pre-Match Setup (Phase 2) */}
                             {detailMode.id === 'dna' && (
                                 <div className="space-y-2.5 bg-surface-soft p-3.5 rounded-btn border border-line">
@@ -749,63 +744,42 @@ export default function GameModesSystem({ onPlayGame }: { onPlayGame?: (size: nu
                                 </div>
                             )}
 
-                            {detailMode.id === 'level' && (
-                                <CampaignMap
-                                    selected={campaignStage}
-                                    onSelect={(st) => {
-                                        audio.playTap();
-                                        setCampaignStage(st);
-                                        setCampaignStageState(st);
-                                    }}
-                                />
-                            )}
-
                             {detailMode.id === 'puzzle' && (() => {
+                                // Progress view only: the game picks the puzzle (the first unsolved one)
                                 const solved = Array.from({ length: PUZZLE_COUNT }, (_, i) => isPuzzleStageCompleted(i + 1));
-                                const firstOpen = (solved.findIndex(x => !x) + 1) || PUZZLE_COUNT;
+                                const solvedCount = solved.filter(Boolean).length;
                                 const def = createPuzzleDefinition(puzzleStage, selectedGridSize);
                                 return (
-                                <div className="space-y-2 bg-surface-soft p-3.5 rounded-btn border border-line">
+                                <div className="space-y-2 bg-surface-soft p-3.5 rounded-btn border border-line" data-puzzle-progress>
                                     <div className="flex items-baseline justify-between gap-2">
-                                        <span className="text-[14px] font-bold text-ink">Puzzle {puzzleStage}: {def.name}</span>
-                                        <span className="text-[13px] text-ink-muted tabular-nums whitespace-nowrap">{solved.filter(Boolean).length} of {PUZZLE_COUNT} solved</span>
+                                        <span className="text-[14px] font-bold text-ink">Next: puzzle {puzzleStage}, {def.name}</span>
+                                        <span className="text-[13px] text-ink-muted tabular-nums whitespace-nowrap">{solvedCount} of {PUZZLE_COUNT} solved</span>
                                     </div>
                                     <p className="text-[13px] text-ink">
-                                        {def.description} Clear {def.targetLines} lines with 3 pieces.
+                                        {def.name !== getPuzzleTier(puzzleStage).name && <><span className="font-bold">{getPuzzleTier(puzzleStage).name}.</span>{' '}</>}{def.description} Clear {def.targetLines} lines with 3 pieces.
                                     </p>
-                                    <ol className="grid grid-cols-5 gap-1.5 pt-1" aria-label="Puzzles">
-                                        {solved.map((done, i) => {
-                                            const st = i + 1;
-                                            const open = done || st === firstOpen;
+                                    <p className="text-[13px] text-ink-muted leading-snug">
+                                        {solvedCount === PUZZLE_COUNT
+                                            ? 'All solved. The game plays them again in order.'
+                                            : `The game picks the next puzzle. After ${PUZZLE_HINT_AFTER_FAILS} failed tries it shows where the first piece goes.`}
+                                    </p>
+                                    <ul className="space-y-2 pt-1">
+                                        {PUZZLE_TIERS.map(tier => {
+                                            const size = tier.last - tier.first + 1;
+                                            const tierSolved = solved.slice(tier.first - 1, tier.last).filter(Boolean).length;
                                             return (
-                                            <li key={st}>
-                                            <button
-                                                type="button"
-                                                disabled={!open}
-                                                aria-pressed={puzzleStage === st}
-                                                aria-label={`Puzzle ${st}${done ? ', solved' : open ? ', next' : ', locked'}`}
-                                                onClick={() => {
-                                                    audio.playTap();
-                                                    setPuzzleStage(st);
-                                                    setPuzzleStageState(st);
-                                                }}
-                                                className={cn(
-                                                    "w-full min-h-[44px] rounded-nx-sm text-[14px] font-black border-[1.5px] transition-colors flex items-center justify-center",
-                                                    puzzleStage === st
-                                                        ? "bg-accent border-ink text-ink"
-                                                        : done
-                                                            ? "bg-ink border-ink text-on-ink"
-                                                            : open
-                                                                ? "bg-surface border-ink text-ink hover:bg-accent-soft"
-                                                                : "bg-surface-soft border-line text-ink-muted cursor-not-allowed"
-                                                )}
-                                            >
-                                                {open ? st : <Lock className="w-4 h-4" aria-hidden="true" />}
-                                            </button>
-                                            </li>
+                                                <li key={tier.name} data-puzzle-tier={tier.name}>
+                                                    <div className="flex items-baseline justify-between gap-2 text-[13px]">
+                                                        <span className="font-black text-ink">{tier.name}</span>
+                                                        <span className="text-ink-muted tabular-nums">{tier.first}–{tier.last} · {tierSolved} of {size} solved</span>
+                                                    </div>
+                                                    <div className="mt-1 h-1.5 bg-line rounded-full overflow-hidden" aria-hidden="true">
+                                                        <div className="h-full bg-ink rounded-full" style={{ width: `${(tierSolved / size) * 100}%` }} />
+                                                    </div>
+                                                </li>
                                             );
                                         })}
-                                    </ol>
+                                    </ul>
                                 </div>
                                 );
                             })()}
@@ -860,7 +834,7 @@ export default function GameModesSystem({ onPlayGame }: { onPlayGame?: (size: nu
                                 <h4 className="text-[13px] font-bold text-ink mb-1">Tip</h4>
                                 <p className="text-[14px] text-ink leading-snug">
                                     {detailMode.category === 'casual' ? 'Take your time. Focus on building dense clusters before clearing.' : 
-                                     detailMode.id === 'level' ? 'Clear the ice and stone early: each one is worth 120 points.' : detailMode.id === 'survival' ? 'Clear lines often. Save Purge for when pressure is above 80%.' : detailMode.category === 'challenge' ? 'Keep the center open so big pieces still fit when the clock is low.' :
+                                     detailMode.id === 'level' ? 'Clear the ice and stone early: each one is worth 12 points.' : detailMode.id === 'survival' ? 'Clear lines often. Save Purge for when pressure is above 80%.' : detailMode.category === 'challenge' ? 'Keep the center open so big pieces still fit when the clock is low.' :
                                      detailMode.id === 'weekly' ? 'You have 3 minutes. Quick, simple placements beat waiting for the perfect piece.' : detailMode.id === 'event' ? 'Aim your lines through the marked squares: each one pays 5 tokens.' : detailMode.id === 'ghost' ? 'Watch the top bar: it shows whether you are ahead of the rival.' : 
                                      detailMode.id === 'hardcore' ? 'Keep moving: every move refills the meter a little, and clears refill it more.' : 'Plan each placement carefully.'}
                                 </p>
@@ -936,12 +910,29 @@ export default function GameModesSystem({ onPlayGame }: { onPlayGame?: (size: nu
     };
 
     return (
-        <div className="flex flex-col h-full w-full bg-surface text-ink overflow-hidden pb-12 sm:pb-0">
-            <div className="px-4 py-3 border-b border-line shrink-0 bg-surface">
-                <p className="text-[15px] text-ink-muted">Tap a mode to play. ⓘ shows the rules and options.</p>
+        <div className="flex flex-col h-full w-full bg-surface text-ink overflow-hidden">
+            {onClose && (
+                <header className="shrink-0 flex items-center gap-1 px-2 sm:px-4 pt-[max(0.5rem,env(safe-area-inset-top))] pb-1 bg-surface">
+                    <button
+                        type="button"
+                        onClick={onClose}
+                        aria-label="Back"
+                        data-modes-back
+                        className="min-w-[44px] min-h-[44px] flex items-center justify-center rounded-btn hover:bg-surface-soft text-ink transition-colors"
+                    >
+                        <ArrowLeft className="w-5 h-5" aria-hidden="true" />
+                    </button>
+                    <h1 className="font-display font-black text-[22px] text-ink tracking-tight">Game modes</h1>
+                </header>
+            )}
+            <div className="px-4 pt-3 pb-3 border-b border-line shrink-0 bg-surface flex flex-col gap-2.5">
+                {/* Board size sits above the modes and never scrolls away */}
+                <BoardSizeSwitch />
+                <p className="text-[14px] text-ink-muted">Tap a mode to play {selectedGridSize}×{selectedGridSize}. ⓘ for rules.</p>
             </div>
 
-            <div className="flex-1 overflow-y-auto px-4 pt-4 pb-8 flex flex-col gap-5">
+            {/* Bottom room for the menu's bottom bar, which stays over this screen */}
+            <div className="flex-1 overflow-y-auto px-4 pt-4 pb-[calc(6rem+env(safe-area-inset-bottom))] flex flex-col gap-5">
                 {MENU_MODE_GROUPS.map((group, g) => (
                     <section key={group.id} data-mode-group-section={group.id} aria-labelledby={`mode-group-${group.id}`} className="flex flex-col gap-2.5">
                         <div className={cn('flex items-baseline gap-2 px-0.5', `nx-grp-${group.id}`)}>

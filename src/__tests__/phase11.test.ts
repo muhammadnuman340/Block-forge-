@@ -5,7 +5,6 @@ import { createCampaignStageConfig, getRandomBlocks, createEmptyGrid, canPlaceBl
 import { setUsePRNG } from '../PRNG';
 import { getLifetimeStats, recordFinishedGame, formatPlayTime, getRecentGames, addRecentGame, HISTORY_MAX } from '../lifetimeStats';
 import { getPlayerName, setPlayerName, playerInitials, DEFAULT_PLAYER_NAME, PLAYER_NAME_MAX } from '../playerName';
-import { campaignTargetScore } from '../game/CampaignMap';
 import { REAL_MONEY_STORE_ENABLED } from '../PremiumShop';
 
 class MemoryStorage implements Storage {
@@ -60,9 +59,10 @@ test('Phase 11: player name defaults to Player, trims, caps length and makes ini
   assert.equal(playerInitials('Player'), 'PL');
 });
 
-test('Phase 11: campaign map shows the same target score the engine plays', () => {
-  for (let stage = 1; stage <= 50; stage++) {
-    assert.equal(campaignTargetScore(stage), createCampaignStageConfig(stage).targetScore, `stage ${stage}`);
+test('Phase 11: campaign score stages keep targetScore in step with their goal', () => {
+  for (let stage = 1; stage <= 200; stage++) {
+    const cfg = createCampaignStageConfig(stage);
+    assert.equal(cfg.targetScore, cfg.goal.kind === 'score' ? cfg.goal.target : 0, `stage ${stage}`);
   }
 });
 
@@ -201,12 +201,12 @@ test('Phase 12: achievements show real progress from play, not preset values', a
   assert.equal(fresh.filter(a => a.progress > 0 && a.id !== 'pr2' && a.id !== 'cl1').length, 0);
 
   recordFinishedGame({ linesCleared: 55, maxCombo: 6, seconds: 620 }, store);
-  store.setItem('nx_best_score', '1200');
+  store.setItem('nx_best_score', '120');
   const after = Object.fromEntries(rehydrateAchievements(null, store).map(a => [a.id, a]));
   assert.equal(after.sk2.state, 'unlocked', '50 lines cleared');
   assert.equal(after.cb1.state, 'unlocked', '×5 combo');
   assert.equal(after.sk3.state, 'unlocked', '10-minute game');
-  assert.equal(after.sc1.state, 'unlocked', '1,000 points');
+  assert.equal(after.sc1.state, 'unlocked', '100 points');
   assert.equal(after.sc2.state, 'locked');
-  assert.equal(after.sc2.progress, 1200);
+  assert.equal(after.sc2.progress, 120);
 });

@@ -49,7 +49,7 @@ const pu = (id: string, title: string, description: string, category: PowerUpCat
 
 /** Every description is checked against executePowerUpAction in GameEngine.ts. */
 export const POWER_UPS: PowerUp[] = [
-    pu('hammer', 'Hammer', 'Removes the one block you tap. +50 points.', 'core', Hammer, 'Tap, then tap a square'),
+    pu('hammer', 'Hammer', 'Removes the one block you tap. +5 points.', 'core', Hammer, 'Tap, then tap a square'),
     pu('undo', 'Undo', 'Takes back your last move or power-up.', 'core', Undo2, 'Tap to use'),
     pu('line_blaster', 'Line blaster', 'Clears the row and the column through the square you tap.', 'core', Maximize, 'Tap, then tap a square'),
     pu('shuffle', 'Shuffle', 'Swaps your pieces for 3 new ones.', 'core', Shuffle, 'Tap to use'),
@@ -57,12 +57,12 @@ export const POWER_UPS: PowerUp[] = [
     pu('freeze', 'Freeze', 'Stops the clock and Survival pressure for 15 seconds, and lowers pressure by 20%.', 'core', Timer, 'Tap to use'),
     pu('wild', 'Single block', 'Swaps your biggest piece for a single block, or puts one in an empty slot.', 'core', Sparkles, 'Tap to use'),
     pu('magnet', 'Magnet', 'Every block falls to the bottom of the board. Any full lines then clear.', 'core', Magnet, 'Tap to use'),
-    pu('dna_surge', 'Special tray', 'Replaces your pieces with a bomb, a gold and a ×2 block. +150 points and 25 coins.', 'advanced', Dna, 'Tap to use'),
+    pu('dna_surge', 'Special tray', 'Replaces your pieces with a bomb, a gold and a ×2 block. +15 points and 25 coins.', 'advanced', Dna, 'Tap to use'),
     pu('combo_boost', 'Combo boost', 'Score ×2 for the next 3 moves, and your combo goes up by 2.', 'advanced', Zap, 'Tap to use'),
-    pu('golden_rain', 'Gold rain', 'Removes up to 4 blocks from the top of the board, gives 120 coins and 400+ points, and adds a gold block if a slot is empty.', 'advanced', CloudRain, 'Tap to use'),
+    pu('golden_rain', 'Gold rain', 'Removes up to 4 blocks from the top of the board, gives 120 coins and 40+ points, and adds a gold block if a slot is empty.', 'advanced', CloudRain, 'Tap to use'),
     pu('phoenix', 'Phoenix', 'When no piece fits, it clears the middle of the board for you. Used up when it saves you.', 'advanced', Flame, 'Automatic'),
     pu('clone', 'Clone', 'Copies your smallest piece over your biggest one, or into an empty slot.', 'advanced', Copy, 'Tap to use'),
-    pu('reality_reset', 'Board wipe', 'Empties the whole board. +300 points.', 'advanced', Skull, 'Tap to use'),
+    pu('reality_reset', 'Board wipe', 'Empties the whole board. +30 points.', 'advanced', Skull, 'Tap to use'),
     pu('pass_coins', 'Coin charm', 'While you own it, every game pays 5% more coins. Never used up.', 'passive', Gem, 'Always on'),
     pu('pass_revive', 'Second continue', 'Lets you continue a second time in one game. Used up when you take that second continue.', 'passive', Shield, 'Always on'),
     pu('pass_combo', 'Steady pace', 'While you own it, momentum waits 5 seconds without a move before it fades, instead of 3. Never used up.', 'passive', ArrowUpCircle, 'Always on'),

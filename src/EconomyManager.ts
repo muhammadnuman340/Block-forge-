@@ -2,6 +2,8 @@
 // Normalizes localStorage keys, performs non-destructive migration,
 // prevents negative balances, and dispatches live update events.
 
+import { PUZZLE_COUNT, CAMPAIGN_STAGE_COUNT } from './GameEngine';
+
 export const FORGE_PASS_CONFIG = {
   costCoins: 5000,
   costGems: 100,
@@ -124,10 +126,37 @@ export function resetEconomyMigrationForTests(): void {
 /**
  * Non-destructively migrates legacy localStorage keys into canonical keys.
  */
+/** 1.3.0 shows points 10× smaller. Saved scores are divided by 10 once, so badges, bests and
+ *  the daily history keep their place. Coins and XP are not scores and stay as they are. */
+export const POINT_SCALE_KEY = 'nx_point_scale';
+export function migratePointScale(storage: Storage | null = getDefaultStorage()): boolean {
+  if (!storage) return false;
+  if (safeGetItem(storage, POINT_SCALE_KEY) === '10') return false;
+  const keys: string[] = [];
+  try { for (let i = 0; i < storage.length; i++) { const k = storage.key(i); if (k) keys.push(k); } } catch { /* storage blocked */ }
+  const down = (n: unknown) => (typeof n === 'number' && Number.isFinite(n) && n > 0 ? Math.round(n / 10) : n);
+  for (const k of keys) {
+    const raw = safeGetItem(storage, k);
+    if (raw === null) continue;
+    if (/^bestScore_\d+$/.test(k) || k === 'nx_best_score' || /^nx_best_[a-z_]+_\d+$/.test(k) || /^nx_daily_played_\d+$/.test(k)) {
+      const n = Number(raw);
+      if (Number.isFinite(n) && n > 0) safeSetItem(storage, k, String(Math.round(n / 10)));
+    } else if (k === 'nx_recent_games' || k.startsWith('savedSession_')) {
+      try {
+        const v = JSON.parse(raw);
+        if (Array.isArray(v)) safeSetItem(storage, k, JSON.stringify(v.map((g) => (g && typeof g === 'object' ? { ...g, score: down(g.score) } : g))));
+        else if (v && typeof v === 'object' && 'score' in v) safeSetItem(storage, k, JSON.stringify({ ...v, score: down(v.score) }));
+      } catch { /* not JSON: leave it */ }
+    }
+  }
+  return safeSetItem(storage, POINT_SCALE_KEY, '10');
+}
+
 export function migrateEconomyStorage(): void {
   const storage = getDefaultStorage();
   if (!storage || migrationCompleted) return;
   migrationCompleted = true;
+  migratePointScale(storage);
 
   try {
     // 1. Migrate legacy power-up aliases (e.g. nx_powerup_reroll -> nx_powerup_shuffle, nx_powerup_comboBooster -> nx_powerup_combo_boost)
@@ -446,8 +475,9 @@ export function getModeBestScore(
   const key = modeBestKey(mode, gridSize);
   const saved = safeGetItem(storage, key);
   if (saved !== null) return parseNonNegativeInt(saved, 0);
-  if (canonicalMode(mode) === 'endless') {
-    // One-time migration: the old shared record most likely came from the default mode
+  const m = canonicalMode(mode);
+  if (m === 'endless' || m === 'classic') {
+    // One-time migration: the old shared record most likely came from the default mode (Classic)
     const legacy = parseNonNegativeInt(safeGetItem(storage, `bestScore_${Math.floor(gridSize)}`), 0);
     safeSetItem(storage, key, String(legacy));
     return legacy;
@@ -463,7 +493,8 @@ export function updateModeBestScore(
   storage: Storage | null = getDefaultStorage()
 ): boolean {
   if (!storage || !Number.isFinite(score) || score <= 0) return false;
-  getModeBestScore('endless', gridSize, storage); // migrate before the shared record changes
+  getModeBestScore('classic', gridSize, storage); // migrate before the shared record changes
+  getModeBestScore('endless', gridSize, storage);
   const clean = Math.floor(score);
   const current = getModeBestScore(mode, gridSize, storage);
   let isNewBest = false;
@@ -718,8 +749,8 @@ export const DNA_MUTATIONS: Record<DnaMutationId, DnaMutationMeta> = {
   double_gold: {
     id: 'double_gold',
     name: 'Double gold',
-    tagline: 'Every clear pays coins (at least 10). +250 points for 2 or more lines at once, +15% points on clears.',
-    description: 'Every clear pays at least 10 coins, double the usual bonus plus 5 per line. Clearing 2 or more lines at once adds 250 points. Clears score 15% more.',
+    tagline: 'Every clear pays coins (at least 10). +25 points for 2 or more lines at once, +15% points on clears.',
+    description: 'Every clear pays at least 10 coins, double the usual bonus plus 5 per line. Clearing 2 or more lines at once adds 25 points. Clears score 15% more.',
     scoreMultiplier: 1.15,
     coinMultiplier: 2.0,
   },
@@ -756,12 +787,15 @@ export function setSelectedDnaMutation(
   return valid;
 }
 
+/** Last campaign stage (400 from 1.3.0). Progress saved with 200 stages carries on as it was. */
+export const CAMPAIGN_LAST_STAGE = CAMPAIGN_STAGE_COUNT;
+
 export function getCampaignStage(
   storage: Storage | null = hasLocalStorage() ? localStorage : null
 ): number {
   if (!storage) return 1;
-  const stage = parseNonNegativeInt(safeGetItem(storage, 'nx_campaign_stage'), 1, 50);
-  return Math.max(1, Math.min(50, stage));
+  const stage = parseNonNegativeInt(safeGetItem(storage, 'nx_campaign_stage'), 1, CAMPAIGN_LAST_STAGE);
+  return Math.max(1, Math.min(CAMPAIGN_LAST_STAGE, stage));
 }
 
 export function setCampaignStage(
@@ -769,7 +803,7 @@ export function setCampaignStage(
   storage: Storage | null = hasLocalStorage() ? localStorage : null
 ): number {
   const safeStage = Number.isFinite(stage) ? Math.floor(stage) : 1;
-  const clamped = Math.max(1, Math.min(50, safeStage));
+  const clamped = Math.max(1, Math.min(CAMPAIGN_LAST_STAGE, safeStage));
   if (storage && safeSetItem(storage, 'nx_campaign_stage', clamped.toString())) {
     emitEconomyUpdate();
   }
@@ -790,10 +824,10 @@ export function completeCampaignStage(
   storage: Storage | null = hasLocalStorage() ? localStorage : null
 ): { firstClear: boolean; nextStage: number; coinsAwarded: number } {
   const safeStageNum = Number.isFinite(stage) ? Math.floor(stage) : 1;
-  const cleanStage = Math.max(1, Math.min(50, safeStageNum));
+  const cleanStage = Math.max(1, Math.min(CAMPAIGN_LAST_STAGE, safeStageNum));
   const alreadyCompleted = isCampaignStageCompleted(cleanStage, storage);
   const currentMax = getCampaignStage(storage);
-  const nextStage = Math.min(50, Math.max(currentMax, cleanStage + 1));
+  const nextStage = Math.min(CAMPAIGN_LAST_STAGE, Math.max(currentMax, cleanStage + 1));
 
   let coinsAwarded = 0;
   const safeReward = Number.isFinite(rewardCoins) && rewardCoins > 0 ? Math.floor(rewardCoins) : 0;
@@ -809,18 +843,107 @@ export function completeCampaignStage(
         safeRemoveItem(storage, `nx_campaign_completed_${cleanStage}`);
       }
     }
+    // Cleared: the losses in a row start again from 0 (no easier version next time).
+    // Removed after the coin write so a failed write rolls back in the same order as before.
+    safeRemoveItem(storage, `nx_campaign_losses_${cleanStage}`);
     emitEconomyUpdate();
   }
 
   return { firstClear: !alreadyCompleted && coinsAwarded > 0 ? true : !alreadyCompleted, nextStage, coinsAwarded };
 }
 
+/** Best stars (0 to 3) earned on a campaign stage. */
+export function getCampaignStars(
+  stage: number,
+  storage: Storage | null = hasLocalStorage() ? localStorage : null
+): number {
+  if (!storage || !Number.isFinite(stage)) return 0;
+  return parseNonNegativeInt(safeGetItem(storage, `nx_campaign_stars_${Math.floor(stage)}`), 0, 3);
+}
+
+/** Keep the best stars for a stage. Returns the stars now saved. */
+export function recordCampaignStars(
+  stage: number,
+  stars: number,
+  storage: Storage | null = hasLocalStorage() ? localStorage : null
+): number {
+  const prev = getCampaignStars(stage, storage);
+  const clean = Math.max(0, Math.min(3, Math.floor(Number.isFinite(stars) ? stars : 0)));
+  const next = Math.max(prev, clean);
+  if (storage && next > prev && safeSetItem(storage, `nx_campaign_stars_${Math.floor(stage)}`, String(next))) {
+    emitEconomyUpdate();
+  }
+  return next;
+}
+
+/** Stars across all stages, or across one world's 10 stages when `world` is given. */
+export function getCampaignStarTotal(
+  world?: number,
+  storage: Storage | null = hasLocalStorage() ? localStorage : null
+): number {
+  const from = world ? (world - 1) * 10 + 1 : 1;
+  const to = world ? from + 9 : CAMPAIGN_LAST_STAGE;
+  let sum = 0;
+  for (let s = from; s <= to; s++) sum += getCampaignStars(s, storage);
+  return sum;
+}
+
+/** Losses in a row on a stage (reset when it is cleared). After 3 the game builds an easier version. */
+export function getCampaignLosses(
+  stage: number,
+  storage: Storage | null = hasLocalStorage() ? localStorage : null
+): number {
+  if (!storage || !Number.isFinite(stage)) return 0;
+  return parseNonNegativeInt(safeGetItem(storage, `nx_campaign_losses_${Math.floor(stage)}`), 0, 999);
+}
+
+export function recordCampaignLoss(
+  stage: number,
+  storage: Storage | null = hasLocalStorage() ? localStorage : null
+): number {
+  const next = Math.min(999, getCampaignLosses(stage, storage) + 1);
+  if (storage && Number.isFinite(stage)) safeSetItem(storage, `nx_campaign_losses_${Math.floor(stage)}`, String(next));
+  return next;
+}
+
+export function clearCampaignLosses(
+  stage: number,
+  storage: Storage | null = hasLocalStorage() ? localStorage : null
+): void {
+  if (storage && Number.isFinite(stage)) safeRemoveItem(storage, `nx_campaign_losses_${Math.floor(stage)}`);
+}
+
+/** Failed tries on a puzzle (reset when it is solved). After 2 the game shows where the first piece goes. */
+export function getPuzzleFails(
+  stage: number,
+  storage: Storage | null = hasLocalStorage() ? localStorage : null
+): number {
+  if (!storage || !Number.isFinite(stage)) return 0;
+  return parseNonNegativeInt(safeGetItem(storage, `nx_puzzle_fails_${Math.floor(stage)}`), 0, 999);
+}
+
+export function recordPuzzleFail(
+  stage: number,
+  storage: Storage | null = hasLocalStorage() ? localStorage : null
+): number {
+  const next = Math.min(999, getPuzzleFails(stage, storage) + 1);
+  if (storage && Number.isFinite(stage)) safeSetItem(storage, `nx_puzzle_fails_${Math.floor(stage)}`, String(next));
+  return next;
+}
+
+export function clearPuzzleFails(
+  stage: number,
+  storage: Storage | null = hasLocalStorage() ? localStorage : null
+): void {
+  if (storage && Number.isFinite(stage)) safeRemoveItem(storage, `nx_puzzle_fails_${Math.floor(stage)}`);
+}
+
 export function getPuzzleStage(
   storage: Storage | null = hasLocalStorage() ? localStorage : null
 ): number {
   if (!storage) return 1;
-  const stage = parseNonNegativeInt(safeGetItem(storage, 'nx_puzzle_stage'), 1, 10);
-  return Math.max(1, Math.min(10, stage));
+  const stage = parseNonNegativeInt(safeGetItem(storage, 'nx_puzzle_stage'), 1, PUZZLE_COUNT);
+  return Math.max(1, Math.min(PUZZLE_COUNT, stage));
 }
 
 export function setPuzzleStage(
@@ -828,7 +951,7 @@ export function setPuzzleStage(
   storage: Storage | null = hasLocalStorage() ? localStorage : null
 ): number {
   const safeStage = Number.isFinite(stage) ? Math.floor(stage) : 1;
-  const clamped = Math.max(1, Math.min(10, safeStage));
+  const clamped = Math.max(1, Math.min(PUZZLE_COUNT, safeStage));
   if (storage && safeSetItem(storage, 'nx_puzzle_stage', clamped.toString())) {
     emitEconomyUpdate();
   }
@@ -849,10 +972,10 @@ export function completePuzzleStage(
   storage: Storage | null = hasLocalStorage() ? localStorage : null
 ): { firstSolve: boolean; nextStage: number; coinsAwarded: number } {
   const safeStageNum = Number.isFinite(stage) ? Math.floor(stage) : 1;
-  const cleanStage = Math.max(1, Math.min(10, safeStageNum));
+  const cleanStage = Math.max(1, Math.min(PUZZLE_COUNT, safeStageNum));
   const alreadySolved = isPuzzleStageCompleted(cleanStage, storage);
   const currentMax = getPuzzleStage(storage);
-  const nextStage = cleanStage < 10 ? Math.max(currentMax, cleanStage + 1) : currentMax;
+  const nextStage = cleanStage < PUZZLE_COUNT ? Math.max(currentMax, cleanStage + 1) : currentMax;
 
   let coinsAwarded = 0;
   const safeReward = Number.isFinite(rewardCoins) && rewardCoins > 0 ? Math.floor(rewardCoins) : 0;
@@ -868,6 +991,8 @@ export function completePuzzleStage(
         safeRemoveItem(storage, `nx_puzzle_solved_${cleanStage}`);
       }
     }
+    // Solved: failed tries start again from 0 (no hint next time)
+    safeRemoveItem(storage, `nx_puzzle_fails_${cleanStage}`);
     emitEconomyUpdate();
   }
 
@@ -1114,4 +1239,44 @@ export function hasUsedDailyTry(seed: number, storage: Storage | null = hasLocal
 }
 export function markDailyTryStarted(seed: number, storage: Storage | null = hasLocalStorage() ? localStorage : null): void {
   if (storage) safeSetItem(storage, `nx_daily_started_${seed}`, '1');
+}
+
+/** The daily seed (YYYYMMDD, UTC) of the day `back` days before `now`. */
+export function dailySeedDaysAgo(back: number, now: number = Date.now()): number {
+  const d = new Date(now - back * 86_400_000);
+  return d.getUTCFullYear() * 10000 + (d.getUTCMonth() + 1) * 100 + d.getUTCDate();
+}
+
+/** The score of a finished daily challenge, or null if that day was not played to the end. */
+export function getDailyScore(seed: number, storage: Storage | null = hasLocalStorage() ? localStorage : null): number | null {
+  const raw = safeGetItem(storage, `nx_daily_played_${seed}`);
+  if (raw === null) return null;
+  const n = Number(raw);
+  return Number.isFinite(n) && n >= 0 ? Math.floor(n) : null;
+}
+
+/** The last 7 days of daily scores, oldest first, today last (null = not played). */
+export function getRecentDailyScores(now: number = Date.now(), storage: Storage | null = hasLocalStorage() ? localStorage : null): { seed: number; day: string; score: number | null }[] {
+  const days = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
+  return Array.from({ length: 7 }, (_, i) => {
+    const back = 6 - i;
+    const seed = dailySeedDaysAgo(back, now);
+    return { seed, day: back === 0 ? 'Today' : days[new Date(now - back * 86_400_000).getUTCDay()], score: getDailyScore(seed, storage) };
+  });
+}
+
+/** Days in a row the daily challenge was played to the end, counting back from yesterday. */
+export function getDailyPlayStreak(now: number = Date.now(), storage: Storage | null = hasLocalStorage() ? localStorage : null): number {
+  let n = 0;
+  while (n < 366 && getDailyScore(dailySeedDaysAgo(n + 1, now), storage) !== null) n++;
+  return n;
+}
+
+/** True once when the game opens a day or more after it was last opened (never on the first
+ *  open); remembers this open. */
+export function shouldWelcomeBack(now: number = Date.now(), storage: Storage | null = hasLocalStorage() ? localStorage : null): boolean {
+  if (!storage) return false;
+  const last = Number(safeGetItem(storage, 'nx_last_open'));
+  safeSetItem(storage, 'nx_last_open', String(now));
+  return Number.isFinite(last) && last > 0 && now - last >= 86_400_000;
 }

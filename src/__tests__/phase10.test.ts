@@ -211,7 +211,7 @@ test('Phase 10.2: All 17 power-ups & passives (8 Core, 6 Advanced, 3 Passive; 14
   });
   assert.equal(hammerIce.valid, true);
   assert.equal(hammerIce.grid[4][3], 0, 'Hammer smashes target cell directly to 0');
-  assert.equal(hammerIce.scoreDelta, 50);
+  assert.equal(hammerIce.scoreDelta, 5);
 
   const phoenixRes = executePowerUpAction({
     powerUpId: 'phoenix',
@@ -227,7 +227,7 @@ test('Phase 10.2: All 17 power-ups & passives (8 Core, 6 Advanced, 3 Passive; 14
   });
   assert.equal(phoenixRes.valid, true);
   assert.equal(phoenixRes.grid[4][3], 0, 'Phoenix clears center 5x5 rescue area');
-  assert.equal(phoenixRes.scoreDelta, 200);
+  assert.equal(phoenixRes.scoreDelta, 20);
   assert.equal(phoenixRes.pressure, 10);
   assert.equal(phoenixRes.momentum, 70);
   assert.ok(phoenixRes.tray[0] !== null, 'Phoenix spawns a 1x1 rescue block into an empty tray slot');
@@ -245,7 +245,7 @@ test('Phase 10.2: All 17 power-ups & passives (8 Core, 6 Advanced, 3 Passive; 14
     gameMode: 'survival',
   });
   assert.equal(resetRes.valid, true);
-  assert.equal(resetRes.scoreDelta, 300);
+  assert.equal(resetRes.scoreDelta, 30);
   assert.equal(resetRes.pressure, 0);
   assert.equal(resetRes.momentum, 100);
   assert.equal(resetRes.grid.flat().every(cell => cell === 0), true, 'Reality Reset wipes entire board to 0');
@@ -451,7 +451,7 @@ test('Phase 10.5: Phoenix Save edge-case integrity (empty center, occupied cente
     gameMode: 'survival',
   });
   assert.equal(fullTrayRescue.valid, true, 'Phoenix rescue on full board with 3 full tray slots must succeed');
-  assert.equal(fullTrayRescue.scoreDelta, 200);
+  assert.equal(fullTrayRescue.scoreDelta, 20);
   assert.equal(fullTrayRescue.momentum, 80);
   assert.equal(fullTrayRescue.pressure, 20);
   assert.equal(
@@ -1108,7 +1108,7 @@ test('Phase 10.6 Polish: Live board telemetry, tactical hint engine, 1-tap mute 
   assert.equal(boardSource.includes('findBestTacticalMove'), true, 'GameBoard must wire findBestTacticalMove for Tactical Hint');
   assert.equal(boardSource.includes('getBoardTelemetry'), true, 'GameBoard must compute real board occupancy and playability');
   assert.equal(boardSource.includes('15% Drop Rate'), false, 'GameBoard must not show hardcoded 15% Drop Rate placeholder');
-  assert.equal(boardSource.includes('No fit'), true, 'GameBoard must clearly badge unplaceable tray pieces');
+  assert.equal(boardSource.includes('no room for it now'), true, 'GameBoard must say when a tray piece cannot fit (dimmed, named for screen readers)');
 
   assert.equal(menuSource.includes('04:12:44'), false, 'MainMenuUltra must not show hardcoded static countdown');
   assert.equal(menuSource.includes('1 Win to Gold Rank'), false, 'MainMenuUltra must compute rank progression dynamically');
@@ -1253,8 +1253,11 @@ test('Phase 10.7 Ultra Pro Max: Magnetic Snap, Tactical Hold/Swap, Forge Overdri
   assert.equal(boardSource.includes('advanceOverdriveState'), true, 'GameBoard must wire Forge Overdrive');
   assert.equal(boardSource.includes('GameOverModal'), true, 'GameBoard must use modular GameOverModal');
   assert.equal(boardSource.includes('PauseOverlayModal'), true, 'GameBoard must use modular PauseOverlayModal');
-  assert.equal(boardSource.includes('OverdriveMeterBar'), true, 'GameBoard must render OverdriveMeterBar');
-  assert.equal(boardSource.includes('HoldSlotWidget'), true, 'GameBoard must render HoldSlotWidget');
+  // The phone Power meter sits in the top bar; GameBoard hands it the meter state
+  const hudSource = fs.readFileSync(path.join(ROOT_DIR, 'src', 'game', 'TopHud.tsx'), 'utf8');
+  assert.equal(hudSource.includes('<OverdriveMeterBar'), true, 'the top bar must render OverdriveMeterBar');
+  assert.equal(boardSource.includes('overdrive={overdrive}'), true, 'GameBoard must pass the Power meter state to the top bar');
+  assert.equal(boardSource.includes('HoldTool'), true, 'GameBoard must render the Hold tool');
 });
 
 

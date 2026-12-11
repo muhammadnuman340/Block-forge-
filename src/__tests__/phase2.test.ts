@@ -16,6 +16,7 @@ import {
   generateNeonTargetZones,
   executePowerUpAction,
   STONE_CELL_VALUE,
+  CRACKED_ICE_CELL_VALUE,
   ICE_CELL_VALUE,
   VIRUS_CELL_VALUE,
   BlockShape,
@@ -144,7 +145,7 @@ test('Phase 2.3 - Campaign stage generation, Ice/Stone obstacle behavior, and no
   // Stage 3 config has both Stone (97) and Ice (98) obstacles and plenty of free space
   const cfg = createCampaignStageConfig(3, 8);
   assert.equal(cfg.stage, 3);
-  assert.ok(cfg.targetScore > 800);
+  assert.ok(cfg.goal.target > 0);
 
   let stoneCount = 0;
   let iceCount = 0;
@@ -160,7 +161,7 @@ test('Phase 2.3 - Campaign stage generation, Ice/Stone obstacle behavior, and no
   assert.ok(iceCount > 0, 'Stage 3 should include Ice obstacles');
   assert.ok(emptyCount >= 40, 'Campaign board must remain playable and winnable');
 
-  // Verify Ice (98) cracks into standard block (1) on first line clear, while Stone (97) clears to 0
+  // Verify Ice (98) cracks into cracked ice (96) on first line clear, while Stone (97) clears to 0
   const testGrid = createEmptyGrid(6);
   for (let c = 0; c < 6; c++) testGrid[0][c] = 1;
   testGrid[0][2] = STONE_CELL_VALUE;
@@ -169,7 +170,7 @@ test('Phase 2.3 - Campaign stage generation, Ice/Stone obstacle behavior, and no
   const lineRes1 = checkLines(testGrid);
   assert.deepEqual(lineRes1.clearedRows, [0]);
   assert.equal(lineRes1.grid[0][2], 0, 'Stone clears to 0 on line completion');
-  assert.equal(lineRes1.grid[0][4], 1, 'Ice cracks to standard block 1 on first line clear');
+  assert.equal(lineRes1.grid[0][4], CRACKED_ICE_CELL_VALUE, 'Ice cracks to cracked ice (96) on first line clear');
 
   // Second clear on row 0 clears the cracked ice block completely
   for (let c = 0; c < 6; c++) lineRes1.grid[0][c] = 1;
@@ -763,7 +764,7 @@ test('Phase 2.9 - Power-Up edge cases across 6x6, 8x8, and 10x10 grids & invento
     assert.equal(magClear.valid, true);
     assert.equal(magClear.grid[gridSize - 1].every(v => v === 0), true, `Compacted bottom row on ${gridSize}x${gridSize} should auto-clear`);
     assert.equal(magClear.comboCount, 3, 'Magnet line clear should increment combo');
-    assert.equal(magClear.scoreDelta, 300);
+    assert.equal(magClear.scoreDelta, 30);
     assert.equal(magClear.coinsDelta, 5);
   }
 });
@@ -930,11 +931,11 @@ test('Phase 2.12 - ReplayValidator deterministic power-up + placement parity and
   const wildAndPlaceReplay: ReplayAction[] = [
     { type: 'wild', r: 0, c: 0, blockId: 'wild', timestamp: 100 },
     { type: 'place', r: 3, c: 3, blockId: 'wild-slot-0-0', slotIndex: 0, timestamp: 200 },
-    { type: 'hammer', r: 3, c: 3, blockId: 'hammer', timestamp: 300, scoreDelta: 50 },
+    { type: 'hammer', r: 3, c: 3, blockId: 'hammer', timestamp: 300, scoreDelta: 5 },
   ];
-  // Placing a 1x1 block in classic mode (momentum 100 -> +10 base + 20 momentum = 30 pts) + hammer (+50 pts) = 80
-  const wildReplayResult = validateDailyReplayDetailed(seed, wildAndPlaceReplay, 80, 8, 'classic');
+  // Placing a 1x1 block in classic mode (momentum 100 -> 3 points shown) + hammer (+5) = 8
+  const wildReplayResult = validateDailyReplayDetailed(seed, wildAndPlaceReplay, 8, 8, 'classic');
   assert.equal(wildReplayResult.valid, true, `Replay should succeed, got reason: ${wildReplayResult.reason}`);
-  assert.equal(wildReplayResult.computedScore, 80);
+  assert.equal(wildReplayResult.computedScore, 8);
 });
 

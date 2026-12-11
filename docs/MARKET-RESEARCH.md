@@ -40,7 +40,7 @@ What they praise: stress relief and **playing offline**. [JustUseApp], [Complain
 | Topic | The genre | Block Forge today |
 | --- | --- | --- |
 | Endless board | Yes | Classic, Endless, Zen and more |
-| Adventure / levels | Adventure mode with obstacles | Campaign (50 stages with ice and stone) and Puzzle lab (10 puzzles) |
+| Adventure / levels | Adventure mode with obstacles | Campaign (200 stages in 20 worlds, with ice and stone) and Puzzle lab (30 puzzles in 3 tiers) |
 | Timed mode | Short timed mode | Blitz (3 minutes) |
 | Seasonal events | Collect picture pieces through stages | Not yet: Daily, Weekly and Token hunt only |
 | Fair pieces | Common complaint | Every random tray has a piece that fits while the board has room (tested) |
@@ -84,6 +84,7 @@ What they praise: stress relief and **playing offline**. [JustUseApp], [Complain
 10. **Seasonal event built from real stages**, for example a winter set of campaign-style stages
     where each cleared stage reveals part of a picture. Only if the stages are real and tested.
 11. **More Puzzle lab puzzles**: each new one is cheap to make and the solver test proves it.
+    Done 10 Dec 2026: 10 → 30 puzzles in three tiers.
 12. **Optional rotate power-up**: players ask for rotation; as a power-up it does not change the
     base game.
 
