@@ -73,3 +73,21 @@ test('the map shows the chest at the end of the road, with its 3D pictures', () 
   assert.match(css, /prefers-reduced-motion: reduce\) \{ \.nx-chest-ready, \.nx-chest-glow, \.nx-chest-pop \{ animation: none; \}/);
   assert.match(css, /html\.battery-saver \.nx-chest-ready/);
 });
+
+test('a boss win says which world is cleared and shows the next land', async () => {
+  const { bossWorldOf, NEW_IN_WORLD, worldClearedPictures } = await import('../game/WorldCleared');
+  assert.equal(bossWorldOf(60), 6);
+  assert.equal(bossWorldOf(400), 40);
+  assert.equal(bossWorldOf(59), null);
+  assert.equal(bossWorldOf(0), null);
+  assert.equal(NEW_IN_WORLD[7], 'bomb');
+  assert.equal(NEW_IN_WORLD[19], 'steel');
+  assert.deepEqual(worldClearedPictures(60), ['3d/landmark-sand.webp', '3d/prop-chest.webp']);
+  assert.deepEqual(worldClearedPictures(400), ['3d/prop-chest.webp'], 'no world after the last');
+  assert.deepEqual(worldClearedPictures(61), []);
+  for (const f of worldClearedPictures(60)) assert.ok(existsSync(join(process.cwd(), 'public', f)), f);
+  const overlays = read('game/GameOverlays.tsx');
+  assert.match(overlays, /`World \$\{bossWorldOf\(campaignStage\)\} cleared`/);
+  assert.match(overlays, /<WorldCleared stage=\{campaignStage\} \/>/);
+  assert.match(read('GameBoard.tsx'), /worldClearedPictures\(campaignConfig\.stage\)/);
+});

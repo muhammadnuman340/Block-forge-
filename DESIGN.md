@@ -383,6 +383,11 @@ and a white floating card (`.nx-float`) with the board size and the single prima
   a yellow burst (`.nx-chest-pop`, `.nx-chest-burst`). All of it is still with reduced motion or
   battery saver. Its card is a bottom sheet like the stage card: a 112px chest, "Inside: 320 coins
   and 1 Line blaster.", a star bar, and a yellow **Open chest** button with an ink border.
+- World cleared (1.5.0, `src/game/WorldCleared.tsx`): after a boss win, a band between hairlines
+  under the stars, no box: the next land's 64px landmark (48px on short screens) rises in once
+  (`.nx-world-next`, 0.5 s after 0.35 s, still with reduced motion), "Now open, world 7" in muted
+  13px, the world name in 18px display, and "New there: bombs" with the obstacle. A second row with
+  the chest picture says how the world's star chest stands; it hides on screens under 700px tall.
 - Score count-up (1.3.0, `AnimatedCounter`): the score counts up to its new value with ease-out
   cubic, like the design system's `.count`, over 450 ms to 1.1 s (longer for a bigger gain), in
   the colour of the gain (`gainTone`: under 10 sky, under 30 mint, under 80 violet, then coral),

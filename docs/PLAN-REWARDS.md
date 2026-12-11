@@ -16,7 +16,13 @@ more to feel when you get there. Three steps, each checked and pushed on its own
 
 ## 2. A "world cleared" moment after each boss
 
-(next step)
+- Winning a boss stage (10, 20, ... 400) titles the win screen **World N cleared** ("Boss beaten.
+  Goal done: ...").
+- Under the stars: the next world's 3D landmark rises in, with "Now open, world 7", its name, and
+  what is new there the first time (crates in world 3, bombs 7, vines 11, balloons 15, steel 19).
+- Then the world's star chest: "ready, open it on the map", or "Star chest: 18/20 ★, replay stages
+  for more stars". Not shown once the chest is open, nor on short screens (the map shows it).
+- These pictures load with the boss stage, so they are there when the win screen opens.
 
 ## 3. Small touches
 

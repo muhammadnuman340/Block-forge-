@@ -1137,6 +1137,12 @@ html.battery-saver .nx-map-pin { animation: none; }
 html.reduce-motion .nx-stage-next,
 html.battery-saver .nx-stage-next { animation: none; }
 
+/* World cleared: the next land's landmark rises in once */
+@keyframes nx-world-next { 0% { transform: translateY(10px) scale(0.85); opacity: 0; } 100% { transform: none; opacity: 1; } }
+.nx-world-next { animation: nx-world-next 0.5s 0.35s ease-out both; }
+@media (prefers-reduced-motion: reduce) { .nx-world-next { animation: none; } }
+html.reduce-motion .nx-world-next, html.battery-saver .nx-world-next { animation: none; }
+
 /* Campaign map: a star chest that can be opened rocks and glows; opening it pops with a burst */
 @keyframes nx-chest-ready {
   0%, 80%, 100% { transform: rotate(0deg) translateY(0); }

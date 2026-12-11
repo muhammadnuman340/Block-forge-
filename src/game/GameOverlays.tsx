@@ -26,6 +26,7 @@ import { PosterScore } from '../ui/PosterScore';
 import { getRankTier, getTacticalCoachFeedback, type MatchStats } from './GameTypes';
 import { BLITZ_DURATION_SECONDS, isCountdownMode, PUZZLE_COUNT, CAMPAIGN_STAGE_COUNT } from '../GameEngine';
 import { AdSlot } from './AdSlot';
+import { WorldCleared, bossWorldOf } from './WorldCleared';
 import { formatTimeLeft, msUntilNextUtcDay } from '../EventsSystem';
 import { NX_DURATION, NX_EASE } from '../designTokens';
 
@@ -218,7 +219,7 @@ export const GameOverModal = React.memo((props: GameOverModalProps) => {
                     ? "Time's up"
                     : gameMode === 'level' || gameMode === 'campaign'
                       ? campaignWon
-                        ? `Stage ${campaignStage} cleared`
+                        ? bossWorldOf(campaignStage) ? `World ${bossWorldOf(campaignStage)} cleared` : `Stage ${campaignStage} cleared`
                         : `Stage ${campaignStage} not cleared`
                       : gameMode === 'puzzle'
                         ? puzzleStatus === 'solved'
@@ -235,7 +236,7 @@ export const GameOverModal = React.memo((props: GameOverModalProps) => {
                     : 'The target lines were not all cleared. Where you put each piece, and in what order, matters. After 2 tries the game shows where the first piece goes.'
                   : gameMode === 'level' || gameMode === 'campaign'
                     ? campaignWon
-                      ? campaignStage < CAMPAIGN_STAGE_COUNT ? `Goal done: ${campaignGoalText}.` : 'That was the last stage. Next, the game picks the stages where you have the fewest stars.'
+                      ? campaignStage < CAMPAIGN_STAGE_COUNT ? `${bossWorldOf(campaignStage) ? 'Boss beaten. ' : ''}Goal done: ${campaignGoalText}.` : 'That was the last stage. Next, the game picks the stages where you have the fewest stars.'
                       : campaignOutOfMoves
                         ? `Out of moves. The goal was: ${campaignGoalText}.`
                         : `The goal was: ${campaignGoalText}.`
@@ -249,6 +250,7 @@ export const GameOverModal = React.memo((props: GameOverModalProps) => {
                   {[1, 2, 3].map(i => <WinStar key={i} index={i} filled={i <= campaignStars} />)}
                 </div>
               )}
+              {(gameMode === 'level' || gameMode === 'campaign') && campaignWon && <WorldCleared stage={campaignStage} />}
 
               {/* Score */}
               <div className="w-full flex flex-col items-center mb-4">

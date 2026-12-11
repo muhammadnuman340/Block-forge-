@@ -58,6 +58,7 @@ import {
 import { ToolButton, HoldTool } from './game/ToolButton';
 import { TOOL_TONE } from './game/toolTone';
 import { GameOverModal, PauseOverlayModal, WIN_PICTURES } from './game/GameOverlays';
+import { worldClearedPictures } from './game/WorldCleared';
 import { LeftStatusPanel, RightToolsPanel } from './game/GameSidePanels';
 import { TopHud } from './game/TopHud';
 import { pickNextCampaignStage, pickNextPuzzle, campaignConfigToPlay, nextCampaignStageToPlay, shouldShowPuzzleHint, puzzleFirstMove, takeCampaignReplay } from './levelPicker';
@@ -397,10 +398,10 @@ export default function GameBoard({ onGoBack, onOpenSettings, gridSize = 8, game
     }, [gameMode, settings.reduceMotion, settings.batterySaver]);
 
     // Campaign: the 3D pictures this stage can need (its obstacles and what they turn into, and
-    // the win screen's trophy and stars) start loading as the stage opens, so none pops in late
+    // the win screen's trophy and stars, and after a boss the next land and the chest) start loading as the stage opens, so none pops in late
     useEffect(() => {
         if (!isCampaignGame) return;
-        preloadImages([...obstaclePicturesFor(campaignConfig.initialGrid), ...WIN_PICTURES]);
+        preloadImages([...obstaclePicturesFor(campaignConfig.initialGrid), ...WIN_PICTURES, ...worldClearedPictures(campaignConfig.stage)]);
     }, [campaignConfig, isCampaignGame]);
 
     // One-time card the first time a crate, a bomb or a vine is on the board

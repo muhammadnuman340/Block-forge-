@@ -174,7 +174,7 @@ test('Small touches: pictures load ahead, the goal text wraps, a balloon about t
   const world = landPictures(17);
   assert.ok(world.length >= 4 && world.every(p => existsSync(join(process.cwd(), 'public', p))), 'every world picture exists');
   const board = read('GameBoard.tsx');
-  assert.match(board, /preloadImages\(\[\.\.\.obstaclePicturesFor\(campaignConfig\.initialGrid\), \.\.\.WIN_PICTURES\]\)/);
+  assert.match(board, /preloadImages\(\[\.\.\.obstaclePicturesFor\(campaignConfig\.initialGrid\), \.\.\.WIN_PICTURES[,\]]/);
   assert.match(board, /balloonWouldPop && "nx-balloon-soon"/);
   assert.match(read('game/CampaignMap.tsx'), /line-clamp-2" data-campaign-goal/, 'the next goal wraps instead of being cut short');
   assert.match(read('game/CampaignMap.tsx'), /flatMap\(landPictures\)/, 'the worlds either side load ahead');
