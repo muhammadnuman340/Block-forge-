@@ -22,14 +22,8 @@ async function shot(html, w, h, out, transparent = false) {
 }
 const img = (s, w, extra = '') => `<img src="${b64(s)}" width="${w}" height="${w}" style="display:block;${extra}">`;
 
-// Android launcher icons
-const dens = { mdpi: 1, hdpi: 1.5, xhdpi: 2, xxhdpi: 3, xxxhdpi: 4 };
-for (const [d, k] of Object.entries(dens)) {
-  const n = Math.round(48 * k), f = Math.round(108 * k);
-  await shot(img(svg('logo.svg'), n), n, n, `${RES}mipmap-${d}/ic_launcher.png`, true);
-  await shot(`<div style="width:${n}px;height:${n}px;border-radius:50%;overflow:hidden">${img(svg('logo-square.svg'), n)}</div>`, n, n, `${RES}mipmap-${d}/ic_launcher_round.png`, true);
-  await shot(img(svg('fg.svg'), f), f, f, `${RES}mipmap-${d}/ic_launcher_foreground.png`, true);
-}
+// Launcher, PWA and Apple icons come from the 3D logo: scripts/blender/logo_icons.py
+const tile = 'data:image/png;base64,' + fs.readFileSync(L + '3d/tile.png').toString('base64');
 
 // Splash screens: same sizes as before. Yellow stage, logo tile, wordmark.
 const splashes = [];
@@ -42,15 +36,9 @@ for (const dir of splashes) {
   const logo = Math.round(m * 0.42);
   const fs_ = Math.round(m * 0.1);
   await shot(`<div style="width:${w}px;height:${h}px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:${Math.round(m*0.05)}px;background:linear-gradient(180deg,#ffd447,#ffbf00)">
-    <div style="filter:drop-shadow(${Math.round(m*0.012)}px ${Math.round(m*0.012)}px 0 #111)">${img(svg('logo.svg'), logo, 'border-radius:22%;outline:' + Math.max(2, Math.round(m*0.006)) + 'px solid #111;outline-offset:-1px')}</div>
+    <div style="filter:drop-shadow(${Math.round(m*0.012)}px ${Math.round(m*0.012)}px 0 #111)"><img src="${tile}" width="${logo}" height="${logo}" style="display:block;border-radius:22%;outline:${Math.max(2, Math.round(m*0.006))}px solid #111;outline-offset:-1px"></div>
     <div style="font-family:A;font-weight:900;font-size:${fs_}px;letter-spacing:-0.03em;color:#111">Block Forge</div></div>`, w, h, out);
 }
 
-// Web / PWA icons
-const P = R + 'public/';
-await shot(img(svg('logo-square.svg'), 192), 192, 192, P + 'pwa-192x192.png');
-await shot(img(svg('logo-square.svg'), 512), 512, 512, P + 'pwa-512x512.png');
-await shot(img(svg('maskable.svg'), 512), 512, 512, P + 'pwa-maskable-512x512.png');
-await shot(img(svg('logo-square.svg'), 180), 180, 180, P + 'apple-touch-icon.png');
 await b.close();
 console.log('splashes', splashes.length);

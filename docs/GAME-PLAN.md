@@ -652,6 +652,8 @@ from the map, Game modes as its own full screen. Logo settled later.
   locks. Each has a 3D picture, a first-time card, a guide row and its own sound. The bot measured
   the 3-star bars of stages 221 to 400 again with the new obstacles; no stage needs extra moves. Worlds 1 to 22
   are exactly as before, so games saved mid-stage there still load. Version 1.6.0 (versionCode 8).
+- **3D app icon.** The launcher icon, the splash screens and the web app icons show the Block Forge
+  logo in 3D (logo A), made in Blender. Version 1.6.0.
 - Daily streak and calendar polish, adventure map, share-your-score card (1200×630, NumanX style).
 
 ## Sources
