@@ -15,6 +15,10 @@ export const OBSTACLE_NAMES: Record<ObstacleKind, string> = {
   vine: 'Vine',
   balloon: 'Balloon',
   steel: 'Steel',
+  hourglass: 'Hourglass',
+  dynamite: 'Dynamite',
+  lock: 'Lock',
+  key: 'Key',
 };
 
 /** What a square holds: the seven obstacles, plus ice once it has cracked and steel once it has

@@ -140,7 +140,7 @@ test('Campaign: boards are fair, deterministic and fit every size', () => {
       assert.equal(byKind.crate, c.crateCount); assert.equal(byKind.bomb, c.bombCount); assert.equal(byKind.vine, c.vineCount);
       assert.equal(byKind.balloon, c.balloonCount); assert.equal(byKind.steel, c.steelCount);
       const all = countObstacles(c.initialGrid);
-      assert.equal(all, ice + stone + c.crateCount + c.bombCount + c.vineCount + c.balloonCount + c.steelCount);
+      assert.equal(all, ice + stone + c.crateCount + c.bombCount + c.vineCount + c.balloonCount + c.steelCount + byKind.hourglass + byKind.dynamite + byKind.lock + byKind.key);
       assert.ok(all <= Math.floor(size * size * 0.25), `stage ${s} (${size}x${size}) keeps obstacles under 25%`);
       for (let i = 0; i < size; i++) assert.ok(c.initialGrid[i].some(v => v === 0) && c.initialGrid.some(row => row[i] === 0), `stage ${s}: no full line at the start`);
       if (c.goal.kind === 'obstacles') assert.equal(c.goal.target, all, 'obstacle goal = break them all');

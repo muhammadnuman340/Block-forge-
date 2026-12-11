@@ -378,11 +378,51 @@ export function checkLines(grid: number[][]): { grid: number[][], clearedRows: n
     }
   }
 
-  return { grid: newGrid, clearedRows, clearedCols };
+  return { grid: settleBlasts(grid, newGrid), clearedRows, clearedCols };
+}
+
+/**
+ * What follows a board change in Campaign (a line clear, the bomb piece or a power-up): dynamite
+ * that broke between `before` and `after` blasts the 8 squares around it (blocks go, obstacles take
+ * one hit, other dynamite goes off in turn), then, if the board had keys and none is left, every
+ * lock opens. Returns `after` itself when nothing happens.
+ */
+export function settleBlasts(before: number[][], after: number[][]): number[][] {
+  const size = after.length;
+  let grid = after;
+  const blown = new Set<number>();
+  const queue: [number, number][] = [];
+  let keysBefore = 0;
+  for (let r = 0; r < size; r++) for (let c = 0; c < size; c++) {
+    if (before[r]?.[c] === KEY_CELL_VALUE) keysBefore++;
+    if (before[r]?.[c] === DYNAMITE_CELL_VALUE && after[r][c] !== DYNAMITE_CELL_VALUE) queue.push([r, c]);
+  }
+  while (queue.length) {
+    const [r, c] = queue.shift()!;
+    if (blown.has(r * size + c)) continue;
+    blown.add(r * size + c);
+    if (grid === after) grid = after.map(row => row.slice());
+    for (let dr = -1; dr <= 1; dr++) for (let dc = -1; dc <= 1; dc++) {
+      const rr = r + dr, cc = c + dc;
+      if ((dr === 0 && dc === 0) || rr < 0 || cc < 0 || rr >= size || cc >= size || grid[rr][cc] === 0) continue;
+      if (grid[rr][cc] === DYNAMITE_CELL_VALUE) queue.push([rr, cc]);
+      grid[rr][cc] = afterHits(grid[rr][cc], 1);
+    }
+  }
+  if (keysBefore > 0 && !grid.some(row => row.includes(KEY_CELL_VALUE)) && grid.some(row => row.includes(LOCK_CELL_VALUE))) {
+    grid = grid.map(row => row.map(v => (v === LOCK_CELL_VALUE ? 0 : v)));
+  }
+  return grid;
+}
+
+/** Moves a set of broken obstacles gives back (each hourglass, HOURGLASS_MOVES). */
+export function movesBackFor(broken: { kind: string }[]): number {
+  return broken.filter(b => b.kind === 'hourglass').length * HOURGLASS_MOVES;
 }
 
 /** What a square becomes after `hits` clears go through it at once. */
 function afterHits(v: number, hits: number): number {
+  if (v === LOCK_CELL_VALUE) return v; // only the key opens it
   if (v === ICE_CELL_VALUE) return hits >= 2 ? 0 : CRACKED_ICE_CELL_VALUE;
   const steel = steelHitsLeft(v);
   if (steel > hits) return steelCell(steel - hits);
@@ -441,6 +481,17 @@ export const BALLOON_CELL_VALUE = 90;
  *  the whole state, like bombs. Campaign only, from world 19. */
 export const STEEL_HITS = 3;
 const STEEL_CELL_BASE = 90;
+/** An hourglass: clear it and you get HOURGLASS_MOVES moves back (fewer moves used, for the limit
+ *  and the stars). Campaign only, from world 23. */
+export const HOURGLASS_CELL_VALUE = 89;
+export const HOURGLASS_MOVES = 3;
+/** Dynamite: when it breaks it blasts the 8 squares around it. Blocks there go, obstacles take a
+ *  hit like a clear, and more dynamite goes off in turn. Campaign only, from world 27. */
+export const DYNAMITE_CELL_VALUE = 88;
+/** A lock: line clears go through it without breaking it (its line still clears around it). When
+ *  no key is left on the board, every lock opens. A key breaks like stone. From world 31. */
+export const LOCK_CELL_VALUE = 87;
+export const KEY_CELL_VALUE = 86;
 export const BOMB_MAX_TIMER = 9;
 export const CRATE_COINS = 10;
 export const VINE_GROW_EVERY = 3;
@@ -460,7 +511,7 @@ export const BLITZ_CROSS_BONUS = 3;
 /** Classic: a Milestone moment every this many points. */
 export const CLASSIC_MILESTONE = 500;
 
-export type ObstacleKind = 'stone' | 'ice' | 'crate' | 'bomb' | 'vine' | 'balloon' | 'steel';
+export type ObstacleKind = 'stone' | 'ice' | 'crate' | 'bomb' | 'vine' | 'balloon' | 'steel' | 'hourglass' | 'dynamite' | 'lock' | 'key';
 
 /** Clears a steel square still takes (0 if the square is not steel). */
 export function steelHitsLeft(v: number): number {
@@ -493,11 +544,15 @@ export function obstacleKind(v: number): ObstacleKind | null {
   if (v === BALLOON_CELL_VALUE) return 'balloon';
   if (steelHitsLeft(v) > 0) return 'steel';
   if (isBombCell(v)) return 'bomb';
+  if (v === HOURGLASS_CELL_VALUE) return 'hourglass';
+  if (v === DYNAMITE_CELL_VALUE) return 'dynamite';
+  if (v === LOCK_CELL_VALUE) return 'lock';
+  if (v === KEY_CELL_VALUE) return 'key';
   return null;
 }
 
-/** Still an obstacle to break: stone, whole ice, steel, a crate, a balloon, a vine or a bomb.
- *  Cracked ice is broken. */
+/** Still an obstacle to break: stone, whole ice, steel, a crate, a balloon, a vine, a bomb, an
+ *  hourglass, dynamite, a lock or a key. Cracked ice is broken. */
 export function isObstacleCell(v: number): boolean {
   return obstacleKind(v) !== null;
 }
@@ -691,7 +746,8 @@ export function evaluatePlacementMove(input: MoveEvaluationInput): MoveEvaluatio
         }
       }
     }
-    finalGrid = placedGrid;
+    finalGrid = settleBlasts(grid, placedGrid);
+    obstaclesCleared += findBrokenObstacles(placedGrid, finalGrid).filter(b => b.kind !== 'cracked-ice').length;
     pointsEarned = 100 + obstaclesCleared * BOMB_PIECE_OBSTACLE_POINTS * POINT_SCALE;
     if (gameMode === 'hardcore') pointsEarned *= 2;
   } else if (block.type === 'gold') {
@@ -713,6 +769,8 @@ export function evaluatePlacementMove(input: MoveEvaluationInput): MoveEvaluatio
     clearedRows = lineCheck.clearedRows;
     clearedCols = lineCheck.clearedCols;
     linesCleared = clearedRows.length + clearedCols.length;
+    // Every obstacle that broke: in the lines, in dynamite blasts and locks a key opened
+    obstaclesCleared += findBrokenObstacles(placedGrid, finalGrid).filter(b => b.kind !== 'cracked-ice').length;
     // Campaign: balloons next to the piece pop (after the lines, so a balloon still fills its line)
     obstaclesCleared += popBalloonsNextTo(finalGrid, block, row, col);
 
@@ -720,18 +778,12 @@ export function evaluatePlacementMove(input: MoveEvaluationInput): MoveEvaluatio
       for (const r of clearedRows) {
         for (let c = 0; c < gridSize; c++) {
           if (gameMode === 'survival' && placedGrid[r][c] === VIRUS_CELL_VALUE) virusesCleared++;
-          if (isObstacleCell(placedGrid[r][c])) {
-            obstaclesCleared++;
-          }
         }
       }
       for (const c of clearedCols) {
         for (let r = 0; r < gridSize; r++) {
           if (!clearedRows.includes(r)) {
             if (gameMode === 'survival' && placedGrid[r][c] === VIRUS_CELL_VALUE) virusesCleared++;
-            if (isObstacleCell(placedGrid[r][c])) {
-              obstaclesCleared++;
-            }
           }
         }
       }
@@ -985,7 +1037,7 @@ export const CAMPAIGN_STAGE_COUNT = 400;
 export const CAMPAIGN_FIRST_ROUND = 200;
 /** Version of the stage design. A game saved in the middle of a stage with another design starts
  *  that stage again (its board would not match the new goal). */
-export const CAMPAIGN_DESIGN = 3;
+export const CAMPAIGN_DESIGN = 4;
 export const CAMPAIGN_WORLD_SIZE = 10;
 export const CAMPAIGN_WORLDS = [
   'Meadow', 'Harbour', 'Quarry', 'Orchard', 'Canyon', 'Glacier', 'Bazaar', 'Lagoon', 'Foundry', 'Summit',
@@ -1004,7 +1056,7 @@ export interface CampaignGoal {
 /** The shape the obstacles start in (see CAMPAIGN_PATTERNS). */
 export type CampaignLayout = string;
 /** What makes a stage different besides its shape and goal. */
-export type CampaignTwist = 'plain' | 'clutter' | 'frozen' | 'crates' | 'fortress' | 'bombs' | 'overgrown' | 'balloons' | 'steel' | 'boss';
+export type CampaignTwist = 'plain' | 'clutter' | 'frozen' | 'crates' | 'fortress' | 'bombs' | 'overgrown' | 'balloons' | 'steel' | 'dynamite' | 'locked' | 'boss';
 
 /** Short name and one sentence for each twist (top bar, Campaign card). Plain stages show the world. */
 export const CAMPAIGN_TWISTS: Record<Exclude<CampaignTwist, 'plain'>, { label: string; text: string }> = {
@@ -1016,6 +1068,8 @@ export const CAMPAIGN_TWISTS: Record<Exclude<CampaignTwist, 'plain'>, { label: s
   overgrown: { label: 'Overgrown', text: 'Vines grow every 2 moves.' },
   balloons: { label: 'Balloon party', text: 'Lots of balloons. Place a piece next to one to pop it.' },
   steel: { label: 'Steel yard', text: 'Lots of steel. Each plate takes three clears.' },
+  dynamite: { label: 'Blast zone', text: 'Lots of dynamite. Clear one and it blasts the squares around it.' },
+  locked: { label: 'Locked', text: 'Line clears can\u2019t break the locks. Clear the key to open them all.' },
   boss: { label: 'Boss', text: 'Every obstacle you have met so far, and a move limit.' },
 };
 
@@ -1075,9 +1129,15 @@ export const BOMB_FIRST_WORLD = 7;
 export const VINE_FIRST_WORLD = 11;
 export const BALLOON_FIRST_WORLD = 15;
 export const STEEL_FIRST_WORLD = 19;
+export const HOURGLASS_FIRST_WORLD = 23;
+export const DYNAMITE_FIRST_WORLD = 27;
+export const LOCK_FIRST_WORLD = 31;
 /** Stages before balloons and steel came (1.4.0) did not change, so a game saved mid-stage on one
  *  of them with the 1.3.0 stage design still loads. */
 export const CAMPAIGN_UNCHANGED_BEFORE = (BALLOON_FIRST_WORLD - 1) * CAMPAIGN_WORLD_SIZE + 1;
+/** 1.6.0 (design 4) changed only the stages from world 23 on (hourglasses, dynamite, locks), so a
+ *  game saved with design 3 still loads before them. */
+export const CAMPAIGN_DESIGN3_UNCHANGED_BEFORE = (HOURGLASS_FIRST_WORLD - 1) * CAMPAIGN_WORLD_SIZE + 1;
 const BOMB_WORLD_STAGES = new Set([3, 4, 8]);
 const VINE_WORLD_STAGES = new Set([2, 6, 7]);
 
@@ -1195,6 +1255,8 @@ function campaignWorldPlan(world: number): StagePlan[] {
     if (world >= VINE_FIRST_WORLD) twists.push('overgrown');
     if (world >= BALLOON_FIRST_WORLD) twists.push('balloons');
     if (world >= STEEL_FIRST_WORLD) twists.push('steel');
+    if (world >= DYNAMITE_FIRST_WORLD) twists.push('dynamite');
+    if (world >= LOCK_FIRST_WORLD) twists.push('locked');
     // stages 2-9: six twists (with more than six, a different six each world), at least two plain
     // stages, never one twice in a row
     const pool: CampaignTwist[] = [];
@@ -1288,9 +1350,11 @@ export function createCampaignStageConfig(stage: number, gridSize: number = 8, o
   // What goes on the squares
   const unlockedBombs = world >= BOMB_FIRST_WORLD, unlockedVines = world >= VINE_FIRST_WORLD, unlockedCrates = world >= CRATE_FIRST_WORLD;
   const unlockedBalloons = world >= BALLOON_FIRST_WORLD, unlockedSteel = world >= STEEL_FIRST_WORLD;
+  const unlockedHourglass = world >= HOURGLASS_FIRST_WORLD, unlockedDynamite = world >= DYNAMITE_FIRST_WORLD, unlockedLocks = world >= LOCK_FIRST_WORLD;
   const iceShare = 0.3 + d * 0.2;
   const mix = (count: number) => {
     let bombs = 0, vines = 0, ice = 0, crates = 0, balloons = 0, steel = 0;
+    let hourglass = 0, dynamite = 0, locks = 0, keys = 0;
     switch (twist) {
       case 'frozen': ice = count; break;
       case 'crates': crates = count; break;
@@ -1299,23 +1363,30 @@ export function createCampaignStageConfig(stage: number, gridSize: number = 8, o
       case 'overgrown': vines = Math.min(count, size === 6 ? 2 : 3); break;
       case 'balloons': balloons = Math.min(count, Math.max(size === 6 ? 2 : 3, Math.round(count * 0.5))); break;
       case 'steel': steel = Math.max(1, Math.round(count * 0.4)); break;
+      case 'dynamite': dynamite = Math.min(count, Math.max(2, Math.round(count * 0.3))); break;
+      case 'locked': keys = 1; locks = Math.min(count - 1, Math.max(2, Math.round(count * 0.35))); break;
       case 'boss':
         bombs = unlockedBombs ? Math.min(count, world >= 13 ? 2 : 1) : 0;
         vines = unlockedVines ? Math.min(count - bombs, world >= 15 ? 2 : 1) : 0;
+        if (unlockedLocks && count - bombs - vines >= 6) { keys = 1; locks = 2; }
         break;
       default:
         bombs = unlockedBombs && BOMB_WORLD_STAGES.has(worldStage) ? 1 : 0;
         vines = unlockedVines && VINE_WORLD_STAGES.has(worldStage) ? Math.min(1, count - bombs) : 0;
     }
     if (twist !== 'frozen' && twist !== 'crates' && twist !== 'fortress') {
-      let left = count - bombs - vines - balloons - steel;
+      let left = count - bombs - vines - balloons - steel - dynamite - locks - keys;
+      // from their worlds on: an hourglass and a stick of dynamite on most mixed stages
+      if (unlockedHourglass && left >= 4) { hourglass = 1; left--; }
+      if (unlockedDynamite && twist !== 'dynamite' && left >= 6) { dynamite = size === 10 && left >= 10 ? 2 : 1; left -= dynamite; }
       // from their worlds on, some balloons and a little steel on every mixed stage
       if (unlockedBalloons && twist !== 'balloons') { balloons = Math.round(left * 0.2); left -= balloons; }
       if (unlockedSteel && twist !== 'steel') { steel = Math.min(Math.round(left * 0.12), size === 6 ? 1 : 2); left -= steel; }
       ice = Math.min(left, Math.round(left * iceShare));
       crates = unlockedCrates ? Math.round((left - ice) * (twist === 'boss' ? 0.3 : 0.4)) : 0;
     }
-    return { bombs, vines, ice, crates, balloons, steel, stone: count - bombs - vines - ice - crates - balloons - steel };
+    return { bombs, vines, ice, crates, balloons, steel, hourglass, dynamite, locks, keys,
+      stone: count - bombs - vines - ice - crates - balloons - steel - hourglass - dynamite - locks - keys };
   };
   const mixed = mix(placed);
   const normalMix = mix(normalCount);
@@ -1344,8 +1415,16 @@ export function createCampaignStageConfig(stage: number, gridSize: number = 8, o
   // Steel next nearest the middle (three lines through it are easier there), vines at the far ends
   // of the shape, ice on every other square, balloons and crates spread through the rest
   take(() => true, mixed.steel, () => steelCell(STEEL_HITS));
+  // The key near the middle, where it is easy to reach; dynamite spread among the rest of the shape
+  take(() => true, mixed.keys, () => KEY_CELL_VALUE);
+  const dynamiteGot = take((_, i) => i % 3 === 1, mixed.dynamite, () => DYNAMITE_CELL_VALUE);
+  take(() => true, mixed.dynamite - dynamiteGot, () => DYNAMITE_CELL_VALUE);
   free.reverse();
+  // the far ends: vines, the locks (out of the way until the key opens them) and the hourglass
   take(() => true, mixed.vines, () => VINE_CELL_VALUE);
+  take(() => true, mixed.locks, () => LOCK_CELL_VALUE);
+  const hourglassGot = take((_, i) => i % 2 === 1, mixed.hourglass, () => HOURGLASS_CELL_VALUE);
+  take(() => true, mixed.hourglass - hourglassGot, () => HOURGLASS_CELL_VALUE);
   free.reverse();
   const iceGot = take(([r, c]) => (r + c) % 2 === 0, mixed.ice, () => ICE_CELL_VALUE);
   take(() => true, mixed.ice - iceGot, () => ICE_CELL_VALUE);
@@ -1494,7 +1573,7 @@ export function countObstacles(grid: number[][]): number {
 
 /** Obstacles still to break, by type, for the goal line (a swatch and a number each). */
 export function countObstaclesByKind(grid: number[][]): Record<ObstacleKind, number> {
-  const out: Record<ObstacleKind, number> = { stone: 0, ice: 0, crate: 0, bomb: 0, vine: 0, balloon: 0, steel: 0 };
+  const out: Record<ObstacleKind, number> = { stone: 0, ice: 0, crate: 0, bomb: 0, vine: 0, balloon: 0, steel: 0, hourglass: 0, dynamite: 0, lock: 0, key: 0 };
   for (const row of grid) for (const v of row) {
     const k = obstacleKind(v);
     if (k) out[k]++;
@@ -1503,7 +1582,7 @@ export function countObstaclesByKind(grid: number[][]): Record<ObstacleKind, num
 }
 
 /** The obstacle types a board holds, in the order the goal line lists them. */
-export const OBSTACLE_ORDER: ObstacleKind[] = ['stone', 'ice', 'steel', 'crate', 'balloon', 'bomb', 'vine'];
+export const OBSTACLE_ORDER: ObstacleKind[] = ['stone', 'ice', 'steel', 'crate', 'balloon', 'bomb', 'vine', 'dynamite', 'hourglass', 'key', 'lock'];
 
 export interface ObstacleTick {
   grid: number[][];
@@ -2224,7 +2303,8 @@ export interface PowerUpExecutionResult {
 }
 
 export function executePowerUpAction(input: PowerUpExecutionInput): PowerUpExecutionResult {
-  const res = executePowerUpActionRaw(input);
+  const raw = executePowerUpActionRaw(input);
+  const res = raw.valid && raw.grid !== input.grid && isValidSquareGrid(input.grid) ? { ...raw, grid: settleBlasts(input.grid, raw.grid) } : raw;
   return res.scoreDelta ? { ...res, scoreDelta: scalePoints(res.scoreDelta) } : res;
 }
 
@@ -2857,6 +2937,8 @@ export interface SavedGameSession {
   campaignEasier?: boolean;
   /** Campaign: moves since a vine was last cleared or grew. */
   vineMoves?: number;
+  /** Campaign: moves won back from hourglasses this stage. */
+  movesBack?: number;
   /** Campaign: the stage design the board was made with (CAMPAIGN_DESIGN; none before 1.3.0). */
   campaignDesign?: number;
 }
@@ -3051,8 +3133,10 @@ export function loadIsolatedSession(
 
     // A Campaign game saved mid-stage before the stages were redesigned (1.3.0): its board belongs
     // to the old stage, so that stage starts again. Cleared stages and stars are kept elsewhere.
-    // 1.4.0 (design 3) changed only the stages from world 15 on, so design 2 still loads before them.
+    // 1.4.0 (design 3) changed only the stages from world 15 on, so design 2 still loads before them;
+    // 1.6.0 (design 4) only those from world 23 on, so design 3 still loads before them.
     const sameStage = parsed.campaignDesign === CAMPAIGN_DESIGN
+      || (parsed.campaignDesign === 3 && Number(parsed.campaignStage) < CAMPAIGN_DESIGN3_UNCHANGED_BEFORE)
       || (parsed.campaignDesign === 2 && Number(parsed.campaignStage) < CAMPAIGN_UNCHANGED_BEFORE);
     if (isCampaignMode(gameMode) && !sameStage) {
       safeRemove(key);
@@ -3138,6 +3222,7 @@ export function loadIsolatedSession(
             campaignStage: parsed.campaignStage,
             campaignEasier: parsed.campaignEasier === true,
             vineMoves: Number.isInteger(parsed.vineMoves) && parsed.vineMoves >= 0 && parsed.vineMoves < VINE_GROW_EVERY ? parsed.vineMoves : 0,
+            movesBack: Number.isInteger(parsed.movesBack) && parsed.movesBack >= 0 && parsed.movesBack <= 300 ? parsed.movesBack : 0,
             campaignDesign: CAMPAIGN_DESIGN,
           }
         : {}),
@@ -3176,6 +3261,8 @@ export interface UndoSnapshot<TReplay = any> {
   neonZones?: NeonZoneCell[];
   /** Campaign: moves since a vine was last cleared or grew. */
   vineMoves?: number;
+  /** Campaign: moves won back from hourglasses this stage. */
+  movesBack?: number;
 }
 
 export function createUndoSnapshot<TReplay = any>(
@@ -3202,6 +3289,7 @@ export function createUndoSnapshot<TReplay = any>(
     neonStep: state.neonStep,
     neonZones: state.neonZones ? state.neonZones.map(z => ({ ...z })) : undefined,
     vineMoves: state.vineMoves,
+    movesBack: state.movesBack,
   };
 }
 

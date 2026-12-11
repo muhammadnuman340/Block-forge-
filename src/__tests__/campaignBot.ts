@@ -3,7 +3,8 @@
 // compact, and aims at obstacles on obstacle stages. A real player does better.
 import {
   advanceCampaignObstacles, bombTimer, canPlaceBlock, checkLines, evaluatePlacementMove, getRandomBlocks,
-  isCampaignGoalMet, isObstacleCell, VINE_CELL_VALUE, type BlockShape, type CampaignStageConfig,
+  isCampaignGoalMet, isObstacleCell, VINE_CELL_VALUE, KEY_CELL_VALUE, HOURGLASS_CELL_VALUE,
+  findBrokenObstacles, movesBackFor, type BlockShape, type CampaignStageConfig,
 } from '../GameEngine';
 import { setUsePRNG } from '../PRNG';
 
@@ -36,9 +37,16 @@ function rate(grid: number[][], b: BlockShape, r0: number, c0: number, aimObstac
     const t = bombTimer(v0);
     if (t > 0) score += 90 + (10 - t) * 25;
     else if (v0 === VINE_CELL_VALUE) score += 45;
+    else if (v0 === KEY_CELL_VALUE) score += 120; // opens every lock
+    else if (v0 === HOURGLASS_CELL_VALUE) score += 40; // moves back
   }
   for (let r = 0; r < size; r++) {
     for (let c = 0; c < size; c++) {
+      if (grid[r][c] === KEY_CELL_VALUE) {
+        // work towards the key's row or column
+        const rowFill = placed[r].filter(Boolean).length, colFill = placed.reduce((n, row) => n + (row[c] ? 1 : 0), 0);
+        score += Math.max(rowFill, colFill) * 4;
+      }
       const t = bombTimer(grid[r][c]);
       if (t > 0) {
         // fill the bomb's row or column, the fuller one first
@@ -120,11 +128,11 @@ export function playStage(cfg: CampaignStageConfig, seed: number, cap = 600): { 
   setUsePRNG(false);
   return withSeededRandom(seed, () => {
     let grid = cfg.initialGrid.map(r => r.slice());
-    let score = 0, lines = 0, combo = 0, bestCombo = 0, turns = 0, moves = 0;
+    let score = 0, lines = 0, combo = 0, bestCombo = 0, turns = 0, moves = 0, placedCount = 0;
     let tray: BlockShape[] = [];
     let vineMoves = 0;
     const aim = cfg.goal.kind === 'obstacles';
-    while (moves < cap) {
+    while (placedCount < cap) {
       if (tray.length === 0) tray = getRandomBlocks(3, grid, false);
       const best = chooseMove(grid, tray, aim);
       if (!best) return { won: false, moves };
@@ -133,11 +141,13 @@ export function playStage(cfg: CampaignStageConfig, seed: number, cap = 600): { 
         comboCount: combo, turnsPlayed: turns, momentum: 0, pressure: 0, sessionTime: 0,
         multiplier: { active: false, duration: 0 },
       });
-      const tick = advanceCampaignObstacles(grid, res.finalGrid, vineMoves, cfg.stage * 977 + moves + 1, cfg.vineEvery);
+      const back = movesBackFor(findBrokenObstacles(grid, res.finalGrid)); // hourglasses
+      const tick = advanceCampaignObstacles(grid, res.finalGrid, vineMoves, cfg.stage * 977 + placedCount + 1, cfg.vineEvery);
       grid = tick.grid; vineMoves = tick.vineMoves; score += res.pointsEarned; lines += res.linesCleared;
       combo = res.newCombo; bestCombo = Math.max(bestCombo, combo); turns = res.newTurnsPlayed;
       tray.splice(best.i, 1);
-      moves++;
+      moves += 1 - back;
+      placedCount++;
       if (isCampaignGoalMet(cfg, { score, lines, bestCombo, grid })) return { won: true, moves };
     }
     return { won: false, moves };

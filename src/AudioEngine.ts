@@ -1323,6 +1323,29 @@ export class AudioEngine {
         this.playTone(1240, 'sine', 0.35, 0.16 * soft, 1180);
         this.playTone(1873, 'sine', 0.25, 0.08 * soft, 1800);
       }
+      if (has('hourglass')) {
+        // time back: a soft run up three bell notes
+        [0, 70, 140].forEach((d, i) => this.scheduleSfx(() => this.playTone([988, 1319, 1760][i], 'sine', 0.22, 0.14 * soft), d));
+        this.playNoise(0.2, 0.12 * soft, 'highpass', 5000, 0.5);
+      }
+      if (has('dynamite')) {
+        // a blast: a low boom, then crackle
+        this.playNoise(0.45, 0.6 * soft, 'lowpass', 1300, 0.8, 110);
+        this.playTone(120, 'sine', 0.4, 0.5 * soft, 40);
+        [60, 110, 170].forEach(d => this.scheduleSfx(() => this.playNoise(0.05, 0.25 * soft, 'bandpass', 2600, 1.5), d));
+      }
+      if (has('key')) {
+        // a key turning: two short clicks
+        this.playTone(1500, 'square', 0.03, 0.08 * soft);
+        this.scheduleSfx(() => this.playTone(1900, 'square', 0.03, 0.08 * soft), 70);
+      }
+      if (has('lock')) {
+        // locks springing open: a metal clunk and a bright ring
+        this.scheduleSfx(() => {
+          this.playTone(330, 'triangle', 0.14, 0.3 * soft, 220);
+          this.playTone(1568, 'sine', 0.3, 0.12 * soft);
+        }, 120);
+      }
       if (has('bomb')) {
         this.playNoise(0.3, 0.25 * soft, 'lowpass', 3000, 0.7, 400);
         this.scheduleSfx(() => this.playTone(880, 'sine', 0.18, 0.16 * soft, 1100), 120);
