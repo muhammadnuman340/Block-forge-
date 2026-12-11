@@ -80,3 +80,46 @@ on, frame times from `requestAnimationFrame`. Most of the cost is the browser dr
 Fixes: the next stage's yellow pulse is a ring that changes only opacity and scale (it animated
 `box-shadow`, which repaints every frame); map landmarks and chests decode their pictures off the
 main thread (`decoding="async"`). The drag already re-renders only when the hovered square changes.
+
+### 8. Balance: the bot plays every stage
+
+A simple greedy bot (`src/__tests__/campaignBot.ts`: no hold, hints or power-ups) played all 400
+stages 16 times on each board size, 19,200 games (`scripts/balance/measure.ts`). It plays on past the
+move limit, so one run shows both how often a stage is won inside its limit and how many moves a
+win takes. `scripts/balance/write-table.mjs` turns the runs into `src/campaignStarTable.ts`.
+
+- **Three stars from real games.** The 3-star bar was a formula, and from world 6 on the bot beat
+  it in 85 to 96% of its wins (157 stages gave 3 stars to every win). Now each stage's bar is the
+  median moves of the bot's wins on that board size, kept between 55% and 125% of the old estimate
+  and under the 2-star bar. Two stars and move limits did not change. Stars already earned stay.
+- **Result (8x8, 8 new games per stage, `scripts/balance/report.ts`):** 3 stars go to 37 to 75% of
+  wins in every world (they were about 50% early and 85 to 96% late), and stages where every win is
+  3 stars dropped from 157 to 27. Win rates did not change: 94% in world 1 down to 40 to 48% in the
+  last worlds.
+- **Hard stages.** Where the bot won less than 1 game in 4 inside the limit, the table adds moves
+  only if they turn losses into wins (2 stages: 6x6 stage 335 +8, 8x8 stage 365 +2). In the rest
+  the board fills up first, so more moves would not help. Most of those win 30 to 45% over more
+  games; six are hard every time: stage 384 on 6x6 (4%) and 8x8 (8%), 382 on 8x8 (17%), and 260,
+  320 and 396 on 10x10 (17 to 29%). Their easier version (offered after 3 losses, a third fewer
+  obstacles) wins 45 to 70%, so they stay as they are and saved games are not touched.
+
+### 9. Obstacle guide
+
+All seven Campaign obstacles in one place, with their 3D pictures, how each breaks and the world it
+first comes in (`src/game/ObstacleGuide.tsx`):
+
+| Obstacle | From world | How it breaks |
+|---|---|---|
+| Stone | 1 | One line clear through it |
+| Ice | 1 | 2 clears; the first cracks it |
+| Crate | 3 | One clear opens it and drops 10 coins |
+| Bomb | 7 | Clear it before its number reaches 0, or the 8 squares around it turn to stone |
+| Vine | 11 | One clear removes it; after 3 moves without clearing a vine, one grows |
+| Balloon | 15 | Place a piece next to it, or clear its line |
+| Steel | 19 | 3 clears; each one dents it more |
+
+- **Campaign map:** an "Obstacles" button (book icon) next to the title opens the guide as a bottom
+  sheet. Obstacles in worlds the player hasn't reached say "Opens in world N".
+- **How to play:** in a Campaign game it has a fifth step, "Obstacles in Campaign", with all seven
+  pictures and their worlds, which points to the button on the map.
+- Rows show what a square turns into: ice to cracked ice, a bomb to stone, steel to dented to cracked.

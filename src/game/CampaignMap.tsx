@@ -1,5 +1,5 @@
 import React from 'react';
-import { ArrowLeft, ChevronLeft, ChevronRight, Lock, Crown, Star, Play, X } from 'lucide-react';
+import { ArrowLeft, ChevronLeft, ChevronRight, Lock, Crown, Star, Play, X, BookOpen } from 'lucide-react';
 import { isCampaignStageCompleted, getCampaignStars } from '../EconomyManager';
 import {
   createCampaignStageConfig,
@@ -18,6 +18,7 @@ import { preloadImages } from '../ui/preload';
 import { prefersLessMotion } from '../ui/motionPrefs';
 import { ObstacleObject, obstacleLookOf, type ObstacleLook } from './ObstacleArt';
 import { WorldChestStop, ChestCard, CHEST_PICTURES, GOLD_CHEST_PICTURES } from './WorldChest';
+import { ObstacleGuideSheet } from './ObstacleGuide';
 
 export const WORLD_COUNT = CAMPAIGN_STAGE_COUNT / CAMPAIGN_WORLD_SIZE;
 /** 8 world colours (--color-world-1..8, with night versions) that repeat over the 40 worlds. */
@@ -219,6 +220,7 @@ export const CampaignMap = ({
   }, [next]);
   const [cardStage, setCardStage] = React.useState<number | null>(null);
   const [chestOpen, setChestOpen] = React.useState(false);
+  const [guideOpen, setGuideOpen] = React.useState(false);
   // Opened from Home's chest hint: show the end of the road, where the chest stands
   const scrollRef = React.useRef<HTMLDivElement>(null);
   // After a boss, the first visit to the map shows the way on: the road of the cleared world draws
@@ -305,9 +307,12 @@ export const CampaignMap = ({
             <ArrowLeft className="w-5 h-5" aria-hidden="true" />
           </button>
           <h2 className="font-display font-black text-[22px] text-ink tracking-tight flex-1">Campaign</h2>
-          <span className="text-[15px] font-bold tabular-nums inline-flex items-center gap-1 pr-2" data-campaign-stars>
+          <button type="button" onClick={() => setGuideOpen(true)} className="min-h-[44px] px-2 inline-flex items-center gap-1.5 rounded-btn hover:bg-surface-soft text-ink text-[14px] font-semibold" data-open-guide>
+            <BookOpen className="w-4 h-4" aria-hidden="true" /> Obstacles
+          </button>
+          <span className="text-[15px] font-bold tabular-nums inline-flex items-center gap-1 pr-2 whitespace-nowrap" data-campaign-stars>
             <Star className="w-4 h-4 fill-accent text-ink" aria-hidden="true" /> {starTotal}
-            <span className="text-ink-muted font-semibold">/ {CAMPAIGN_STAGE_COUNT * 3}</span>
+            <span className="text-ink-muted font-semibold max-[419px]:hidden">/ {CAMPAIGN_STAGE_COUNT * 3}</span>
             <span className="sr-only">stars</span>
           </span>
         </div>
@@ -463,6 +468,7 @@ export const CampaignMap = ({
         </div>
       </div>
 
+      {guideOpen && <ObstacleGuideSheet reached={Math.ceil(firstOpen / CAMPAIGN_WORLD_SIZE)} onClose={() => setGuideOpen(false)} />}
       {chestOpen && <ChestCard world={world} worldStars={worldStars} onClose={() => setChestOpen(false)} />}
       {cardStage !== null && (
         <StageCard

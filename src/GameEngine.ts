@@ -110,6 +110,7 @@ export const SPECIAL_BLOCKS: Omit<BlockShape, 'id'>[] = [
 
 import { gameRandom, getPRNGState } from './PRNG';
 import { GENERATED_PUZZLES, type GeneratedPuzzle } from './puzzleData';
+import { CAMPAIGN_STAR_BARS, CAMPAIGN_EXTRA_MOVES } from './campaignStarTable';
 
 // --- Gentle start for new players ---
 // The first few trays of a new player's first games use simpler pieces (up to 4 blocks, nothing
@@ -1250,7 +1251,7 @@ function campaignWorldShapes(world: number, size: number): string[] {
   return out;
 }
 
-export function createCampaignStageConfig(stage: number, gridSize: number = 8, opts: { easier?: boolean } = {}): CampaignStageConfig {
+export function createCampaignStageConfig(stage: number, gridSize: number = 8, opts: { easier?: boolean; raw?: boolean } = {}): CampaignStageConfig {
   const n = Number.isFinite(stage) ? Math.max(1, Math.min(CAMPAIGN_STAGE_COUNT, Math.floor(stage))) : 1;
   const size = gridSize === 6 || gridSize === 8 || gridSize === 10 ? gridSize : 8;
   const world = Math.ceil(n / CAMPAIGN_WORLD_SIZE);
@@ -1389,9 +1390,16 @@ export function createCampaignStageConfig(stage: number, gridSize: number = 8, o
   // The limit tightens over the 400 stages (less on 10x10) and always stays above the two-star bar.
   const limited = isBoss || (world === 1 ? plannedLimit : kind !== 'combo' || d > 0.5);
   const factor = 1.75 - d * (size === 10 ? 0.15 : 0.3) + (kind === 'combo' ? 0.3 : 0);
-  const normalLimit = limited ? Math.ceil(expected * factor) : 0;
+  // A few stages the bot found far harder than the rest get some extra moves (measured, see below).
+  const extraMoves = opts.raw ? 0 : CAMPAIGN_EXTRA_MOVES[size as 6 | 8 | 10]?.[n] ?? 0;
+  const normalLimit = limited ? Math.ceil(expected * factor) + extraMoves : 0;
   const moveLimit = easier && normalLimit > 0 ? Math.ceil(normalLimit * EASIER_MOVE_FACTOR) : normalLimit;
-  const starMoves: [number, number] = [Math.ceil(expected), Math.ceil(expected * 1.3)];
+  // Three stars: the moves a simple bot needed on this very stage (its median win), so roughly half
+  // of good games earn three stars in every world. Kept near the estimate and always under two stars.
+  const twoStar = Math.ceil(expected * 1.3);
+  const measured = (opts.raw ? 0 : CAMPAIGN_STAR_BARS[size as 6 | 8 | 10]?.[n - 1]) || Math.ceil(expected);
+  const threeStar = Math.min(twoStar - 1, Math.ceil(expected * 1.25), Math.max(Math.ceil(expected * 0.55), measured));
+  const starMoves: [number, number] = [threeStar, twoStar];
 
   return {
     stage: n,

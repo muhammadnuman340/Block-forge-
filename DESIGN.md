@@ -264,7 +264,8 @@ and a white floating card (`.nx-float`) with the board size and the single prima
   stage again; cleared stages and stars are kept. Stage 10 of each world is a
   boss (more obstacles, a move limit, double coins). Each stage has one goal: a score, a number of
   lines, lines in a row, or breaking every obstacle, and some have a move limit. Stars: 3 at or under
-  `starMoves[0]` moves, 2 at or under `starMoves[1]`, else 1; the best is kept. The map shows a world
+  `starMoves[0]` moves (measured per stage and board size by the test bot, `src/campaignStarTable.ts`),
+  2 at or under `starMoves[1]`, else 1; the best is kept. The map shows a world
   at a time, each stage's goal tag or stars, and a small picture of the next stage's board; the
   next stage breathes (`.nx-stage-next`, off with reduced motion and battery saver). It is a progress
   view: the stage tiles cannot be tapped, the arrows only page through the worlds. The top bar shows
@@ -408,6 +409,13 @@ and a white floating card (`.nx-float`) with the board size and the single prima
 - Home chest hint (1.5.0): under the Campaign card, a 48px-tall row on `bg-accent-soft` with an ink
   border (a ready reward is a hero moment): a 40px rocking chest, "Star chest ready in world 1" in
   semibold with "and 5 more" muted, and "Open ›" at the end. Only there while a chest is ready.
+- Obstacle guide (`src/game/ObstacleGuide.tsx`): a bottom sheet from the map's "Obstacles" button
+  (book icon, 14px semibold, 44px tall, next to the title; below 420px wide the star total drops
+  its "/ 1200" so the header stays on one line). Seven rows split by `line` dividers: a 96px picture
+  column (the 48px 3D object, then a small arrow and what it turns into), the name in 16px display
+  extrabold, "World N" or "Opens in world N" in 13px muted, and how it breaks in 14px ink. The list
+  scrolls inside the sheet and can take keyboard focus. How to play's Campaign step shows the seven
+  pictures in a 4 by 2 grid with "World N" under each.
 - Score count-up (1.3.0, `AnimatedCounter`): the score counts up to its new value with ease-out
   cubic, like the design system's `.count`, over 450 ms to 1.1 s (longer for a bigger gain), in
   the colour of the gain (`gainTone`: under 10 sky, under 30 mint, under 80 violet, then coral),

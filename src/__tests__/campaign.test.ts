@@ -112,7 +112,7 @@ test('Campaign: goals and obstacles rise and moves get tighter over the 400 stag
       score: mean(cs.filter(c => c.goal.kind === 'score').map(c => c.goal.target)),
       lines: mean(cs.filter(c => c.goal.kind === 'lines').map(c => c.goal.target)),
       obstacles: mean(cs.map(c => countObstacles(c.initialGrid))),
-      spare: mean(cs.filter(c => c.moveLimit > 0).map(c => c.moveLimit / c.starMoves[0])),
+      spare: mean(cs.filter(c => c.moveLimit > 0).map(c => c.moveLimit / c.starMoves[1])),
       limited: cs.filter(c => c.moveLimit > 0).length,
     }));
     for (let b = 1; b < 8; b++) {

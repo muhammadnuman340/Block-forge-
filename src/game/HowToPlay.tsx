@@ -2,6 +2,8 @@ import React from 'react';
 import { motion, AnimatePresence } from 'motion/react';
 import { X } from 'lucide-react';
 import { NX_DURATION, NX_EASE } from '../designTokens';
+import { ObstacleObject } from './ObstacleArt';
+import { OBSTACLE_GUIDE } from './ObstacleGuide';
 
 const SEEN_KEY = 'nx_seen_how_to_play';
 
@@ -97,6 +99,26 @@ const BadgeArt = () => (
   </svg>
 );
 
+/** The seven Campaign obstacles, in the order they come, each with the world it starts in. */
+const ObstaclesArt = () => (
+  <div className="w-full h-full grid grid-cols-4 grid-rows-2 place-items-center" aria-hidden="true" data-howto-obstacles>
+    {OBSTACLE_GUIDE.map(o => (
+      <span key={o.kind} className="flex flex-col items-center">
+        <ObstacleObject kind={o.kind} timer={o.timer ?? 0} className="w-11 h-11 sm:w-12 sm:h-12" />
+        <span className="text-[13px] font-semibold text-ink-muted tabular-nums leading-none">World {o.world}</span>
+      </span>
+    ))}
+  </div>
+);
+
+/** Shown after the four basics in a Campaign game. */
+const CAMPAIGN_STEP = {
+  title: 'Obstacles in Campaign',
+  body: 'Line clears break them: stone in 1 clear, ice in 2, steel in 3. A new kind comes every few worlds. Tap Obstacles on the Campaign map to see how each one breaks.',
+  mark: 'Line clears break them',
+  Art: ObstaclesArt,
+};
+
 /** Body text with its one key phrase on the NumanX highlighter (`.nx-mark`). */
 function MarkedBody({ body, mark }: { body: string; mark?: string }) {
   const at = mark ? body.indexOf(mark) : -1;
@@ -136,7 +158,8 @@ const STEPS: { title: string; body: string; mark?: string; Art: React.ComponentT
   },
 ];
 
-export const HowToPlayModal = React.memo(({ isOpen, onClose }: { isOpen: boolean; onClose: () => void }) => {
+export const HowToPlayModal = React.memo(({ isOpen, onClose, campaign = false }: { isOpen: boolean; onClose: () => void; campaign?: boolean }) => {
+  const steps = React.useMemo(() => (campaign ? [...STEPS, CAMPAIGN_STEP] : STEPS), [campaign]);
   const [step, setStep] = React.useState(0);
   const primaryRef = React.useRef<HTMLButtonElement>(null);
   const titleId = React.useId();
@@ -160,8 +183,8 @@ export const HowToPlayModal = React.memo(({ isOpen, onClose }: { isOpen: boolean
     return () => window.removeEventListener('keydown', onKey, true);
   }, [isOpen, onClose]);
 
-  const last = step === STEPS.length - 1;
-  const { title, body, mark, Art } = STEPS[step];
+  const last = step === steps.length - 1;
+  const { title, body, mark, Art } = steps[step];
 
   return (
     <AnimatePresence>
@@ -186,7 +209,7 @@ export const HowToPlayModal = React.memo(({ isOpen, onClose }: { isOpen: boolean
           >
             <div className="flex items-center justify-between mb-2">
               <p className="text-[13px] font-semibold text-ink-muted">
-                How to play, {step + 1} of {STEPS.length}
+                How to play, {step + 1} of {steps.length}
               </p>
               <button
                 type="button"
@@ -208,7 +231,7 @@ export const HowToPlayModal = React.memo(({ isOpen, onClose }: { isOpen: boolean
             <p key={step} className="mt-2 text-[15px] leading-relaxed text-ink"><MarkedBody body={body} mark={mark} /></p>
 
             <div className="mt-5 flex items-center gap-2" aria-hidden="true">
-              {STEPS.map((_, i) => (
+              {steps.map((_, i) => (
                 <span key={i} className={`h-1 rounded-cell transition-all ${i === step ? 'w-6 bg-ink' : 'w-3.5 bg-line-strong'}`} />
               ))}
             </div>

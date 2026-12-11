@@ -640,6 +640,11 @@ from the map, Game modes as its own full screen. Logo settled later.
   world, and 5 gems.
 - **The map moves on.** After a boss, the map's next visit draws the road on to the chests, slides to
   the new world and drops the pin onto the next stage (once per world, not with reduced motion).
+- **Fair stars.** The 3-star bar of every stage on every board size comes from a bot playing it 16
+  times (its median winning moves), so about half of good wins earn 3 stars in every world, not
+  almost all of them in later worlds. Two stars and move limits are as before.
+- **Obstacle guide.** "Obstacles" on the Campaign map lists all seven obstacles with their 3D
+  pictures, how each breaks and the world it starts in; How to play shows them in a Campaign game.
 - Daily streak and calendar polish, adventure map, share-your-score card (1200×630, NumanX style).
 
 ## Sources

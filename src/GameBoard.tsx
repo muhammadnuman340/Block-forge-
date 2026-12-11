@@ -3709,7 +3709,7 @@ export default function GameBoard({ onGoBack, onOpenSettings, gridSize = 8, game
                 }}
             />
 
-            <HowToPlayModal isOpen={showHowTo} onClose={closeHowTo} />
+            <HowToPlayModal isOpen={showHowTo} onClose={closeHowTo} campaign={isCampaignGame} />
             <ObstacleIntroModal kind={showHowTo || isGameOver ? null : obstacleIntro} onClose={closeObstacleIntro} />
 
 
