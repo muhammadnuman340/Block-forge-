@@ -388,6 +388,9 @@ and a white floating card (`.nx-float`) with the board size and the single prima
   (`.nx-world-next`, 0.5 s after 0.35 s, still with reduced motion), "Now open, world 7" in muted
   13px, the world name in 18px display, and "New there: bombs" with the obstacle. A second row with
   the chest picture says how the world's star chest stands; it hides on screens under 700px tall.
+- Home chest hint (1.5.0): under the Campaign card, a 48px-tall row on `bg-accent-soft` with an ink
+  border (a ready reward is a hero moment): a 40px rocking chest, "Star chest ready in world 1" in
+  semibold with "and 5 more" muted, and "Open ›" at the end. Only there while a chest is ready.
 - Score count-up (1.3.0, `AnimatedCounter`): the score counts up to its new value with ease-out
   cubic, like the design system's `.count`, over 450 ms to 1.1 s (longer for a bigger gain), in
   the colour of the gain (`gainTone`: under 10 sky, under 30 mint, under 80 violet, then coral),

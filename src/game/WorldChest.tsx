@@ -1,11 +1,12 @@
 import React from 'react';
 import { Star, X } from 'lucide-react';
-import { CHEST_STARS, worldChestReward, isWorldChestOpened, openWorldChest } from '../EconomyManager';
+import { CHEST_STARS, worldChestReward, openWorldChest } from '../EconomyManager';
+import { CHEST_PICTURES, chestStateOf, type ChestState } from './chestState';
+
 import { POWER_UPS } from '../PowerUpsSystem';
 import { audio } from '../AudioEngine';
 
-/** The 3D chest pictures (Blender, scripts/blender/props.py). */
-export const CHEST_PICTURES = ['3d/prop-chest.webp', '3d/prop-chest-open.webp'] as const;
+export { CHEST_PICTURES, readyChestWorlds, chestStateOf, type ChestState } from './chestState';
 
 const toolName = (id: string) => POWER_UPS.find(p => p.id === id)?.title ?? id;
 
@@ -13,13 +14,6 @@ const toolName = (id: string) => POWER_UPS.find(p => p.id === id)?.title ?? id;
 export function chestRewardText(world: number): string {
   const r = worldChestReward(world);
   return `${r.coins} coins and 1 ${toolName(r.tool)}`;
-}
-
-export type ChestState = 'opened' | 'ready' | 'closed';
-
-export function chestStateOf(world: number, worldStars: number): ChestState {
-  if (isWorldChestOpened(world)) return 'opened';
-  return worldStars >= CHEST_STARS ? 'ready' : 'closed';
 }
 
 /** The chest at the end of a world's road: open once the world has CHEST_STARS stars. */

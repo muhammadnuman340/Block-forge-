@@ -632,6 +632,8 @@ from the map, Game modes as its own full screen. Logo settled later.
   Shuffle or Undo in turn). It rocks and glows when it can be opened; each opens once.
 - **World cleared (1.5.0).** A boss win reads "World N cleared" and shows the next world's 3D landmark,
   its name, what is new there, and how the world's star chest stands.
+- **Chest hint on Home (1.5.0).** When a world's chest has its stars, Home says so under the Campaign
+  card; a tap opens the map at that world, at the chest. Version 1.5.0 (versionCode 7).
 - Daily streak and calendar polish, adventure map, share-your-score card (1200×630, NumanX style).
 
 ## Sources

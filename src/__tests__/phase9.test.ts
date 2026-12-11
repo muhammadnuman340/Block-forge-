@@ -42,7 +42,7 @@ test('Phase 9.1: Native Capacitor Android project exists and is synchronized wit
   assert.ok(assetFiles.some((f) => f.endsWith('.css')), 'Synced assets/ must include compiled CSS bundle');
 });
 
-test('Phase 9.2: Gradle configuration aligns with com.numanx.blockforge v1.4.0 (versionCode 6, minSdk 24, targetSdk 36) and externalizes signing', () => {
+test('Phase 9.2: Gradle configuration aligns with com.numanx.blockforge v1.5.0 (versionCode 7, minSdk 24, targetSdk 36) and externalizes signing', () => {
   const variablesGradle = fs.readFileSync(path.join(ROOT_DIR, 'android', 'variables.gradle'), 'utf8');
   assert.ok(variablesGradle.includes('minSdkVersion = 24'), 'minSdkVersion must be 24');
   assert.ok(variablesGradle.includes('compileSdkVersion = 36'), 'compileSdkVersion must be 36');
@@ -51,13 +51,13 @@ test('Phase 9.2: Gradle configuration aligns with com.numanx.blockforge v1.4.0 (
   const appBuildGradle = fs.readFileSync(path.join(ROOT_DIR, 'android', 'app', 'build.gradle'), 'utf8');
   assert.ok(appBuildGradle.includes('namespace = "com.numanx.blockforge"'), 'namespace must be com.numanx.blockforge');
   assert.ok(appBuildGradle.includes('applicationId "com.numanx.blockforge"'), 'applicationId must be com.numanx.blockforge');
-  assert.ok(appBuildGradle.includes('versionCode 6'), 'versionCode must be 6');
-  assert.ok(appBuildGradle.includes('versionName "1.4.0"'), 'versionName must be "1.4.0"');
+  assert.ok(appBuildGradle.includes('versionCode 7'), 'versionCode must be 7');
+  assert.ok(appBuildGradle.includes('versionName "1.5.0"'), 'versionName must be "1.5.0"');
 
   // Verify alignment with ANDROID_APP_CONFIG
   assert.equal(ANDROID_APP_CONFIG.appId, 'com.numanx.blockforge');
-  assert.equal(ANDROID_APP_CONFIG.versionName, '1.4.0');
-  assert.equal(ANDROID_APP_CONFIG.versionCode, 6);
+  assert.equal(ANDROID_APP_CONFIG.versionName, '1.5.0');
+  assert.equal(ANDROID_APP_CONFIG.versionCode, 7);
   const pkg = JSON.parse(fs.readFileSync(path.join(ROOT_DIR, 'package.json'), 'utf8'));
   assert.equal(pkg.version, ANDROID_APP_CONFIG.versionName, 'package.json version must match the Android versionName');
   assert.equal(ANDROID_APP_CONFIG.minSdkVersion, 24);

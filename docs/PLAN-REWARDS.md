@@ -26,4 +26,9 @@ more to feel when you get there. Three steps, each checked and pushed on its own
 
 ## 3. Small touches
 
-(next step)
+- **Home points to a ready chest.** Under the Campaign card, "Star chest ready in world 1 and 5
+  more" with a rocking chest. One tap opens the Campaign map at that world, scrolled down to the
+  chest. Back goes to Game modes, as from any map.
+- The chest helpers live in a small module (`src/game/chestState.ts`), so Home does not load the
+  chest card or the power-up list.
+- Version 1.5.0 (versionCode 7), with Play release notes in docs/RELEASE.md.

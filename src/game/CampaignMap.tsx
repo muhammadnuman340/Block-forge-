@@ -159,6 +159,7 @@ export const CampaignMap = ({
   next,
   easier = false,
   gridSize = 8,
+  startWorld,
   onBack,
   onPlay,
 }: {
@@ -167,6 +168,8 @@ export const CampaignMap = ({
   /** The next stage will be its easier version (after 3 losses in a row). */
   easier?: boolean;
   gridSize?: number;
+  /** The world to show first (else the next stage's world). */
+  startWorld?: number;
   onBack: () => void;
   /** Starts Campaign: the game's pick, or the replay asked for just before. */
   onPlay: () => void;
@@ -189,14 +192,25 @@ export const CampaignMap = ({
   );
   const firstOpen = Math.min(CAMPAIGN_STAGE_COUNT, (completed.findIndex(c => !c) + 1) || CAMPAIGN_STAGE_COUNT);
   const starTotal = stars.reduce((a, b) => a + b, 0);
-  const [world, setWorld] = React.useState(() => Math.ceil(next / CAMPAIGN_WORLD_SIZE));
+  const [world, setWorld] = React.useState(() => startWorld ?? Math.ceil(next / CAMPAIGN_WORLD_SIZE));
   // The worlds either side are one swipe away: have their pictures ready
   React.useEffect(() => {
     preloadImages([...CHEST_PICTURES, ...[world - 1, world + 1].filter(w => w >= 1 && w <= CAMPAIGN_WORLDS.length).flatMap(landPictures)]);
   }, [world]);
-  React.useEffect(() => setWorld(Math.ceil(next / CAMPAIGN_WORLD_SIZE)), [next]);
+  const firstNext = React.useRef(next);
+  React.useEffect(() => {
+    if (next === firstNext.current) return; // keep the world it opened on until the next stage changes
+    firstNext.current = next;
+    setWorld(Math.ceil(next / CAMPAIGN_WORLD_SIZE));
+  }, [next]);
   const [cardStage, setCardStage] = React.useState<number | null>(null);
   const [chestOpen, setChestOpen] = React.useState(false);
+  // Opened from Home's chest hint: show the end of the road, where the chest stands
+  const scrollRef = React.useRef<HTMLDivElement>(null);
+  React.useEffect(() => {
+    if (startWorld && scrollRef.current) scrollRef.current.scrollTop = scrollRef.current.scrollHeight;
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
   React.useEffect(() => setChestOpen(false), [world]);
   const start = (world - 1) * CAMPAIGN_WORLD_SIZE + 1;
   const stages = Array.from({ length: CAMPAIGN_WORLD_SIZE }, (_, i) => start + i);
@@ -280,7 +294,7 @@ export const CampaignMap = ({
       </header>
 
       {/* The path through the world, on the world's colour with hills; swipe to change world */}
-      <div className="flex-1 min-h-0 overflow-y-auto focus:outline-none focus-visible:ring-2 focus-visible:ring-ink" tabIndex={0} role="region" aria-label={`Stages of world ${world}`} data-map-scroll onPointerDown={onPointerDown} onPointerUp={onPointerUp} style={{ touchAction: 'pan-y' }}>
+      <div ref={scrollRef} className="flex-1 min-h-0 overflow-y-auto focus:outline-none focus-visible:ring-2 focus-visible:ring-ink" tabIndex={0} role="region" aria-label={`Stages of world ${world}`} data-map-scroll onPointerDown={onPointerDown} onPointerUp={onPointerUp} style={{ touchAction: 'pan-y' }}>
         <div className="mx-auto w-full max-w-md pb-[calc(10rem+env(safe-area-inset-bottom))]" style={{
           backgroundColor: worldTint(world),
           // a faint speckle, like grass, sand or snow up close

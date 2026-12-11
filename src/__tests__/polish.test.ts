@@ -137,9 +137,9 @@ test('Obstacles are real objects drawn from tokens, the same on the board, goal 
 
 test('Game modes is a screen of its own, with a back arrow, and the bottom bar stays', () => {
   const fm = read('FeatureModals.tsx');
-  assert.match(fm, /if \(type === 'modes'\) \{/);
+  assert.match(fm, /if \(type === 'modes' \|\| mapWorld\) \{/);
   assert.match(fm, /data-modes-screen[\s\S]{0,120}className="absolute inset-0 z-40/, 'below the menu bottom bar (z-50)');
-  assert.match(fm, /<GameModesSystem onPlayGame=\{onPlayGame\} onClose=\{onClose\} \/>/);
+  assert.match(fm, /<GameModesSystem onPlayGame=\{onPlayGame\} onClose=\{onClose\} mapWorld=\{mapWorld\} \/>/);
   const gm = read('GameModesSystem.tsx');
   assert.match(gm, /aria-label="Back"/);
   assert.match(gm, /<h1 className="[^"]*">Game modes<\/h1>/);

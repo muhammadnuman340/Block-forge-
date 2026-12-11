@@ -71,6 +71,17 @@ Project facts Play will ask about: package `com.numanx.blockforge`, min SDK 24, 
 SDK 36, permissions: INTERNET only (the Capacitor framework adds it; the game sends nothing).
 Play Console answers for Data safety are in `store-assets/data-safety.md`.
 
+## What's new in 1.5.0 (versionCode 7)
+
+Text for Play Console, "Release notes" (under 500 characters):
+
+```
+A star chest at the end of every Campaign world: get 20 stars in the world to open it for coins and a tool.
+Beat a boss and see the world you just opened, with what is new there.
+Home tells you when a chest is ready, and one tap takes you to it.
+Your saved games and best scores carry over.
+```
+
 ## What's new in 1.4.0 (versionCode 6)
 
 Text for Play Console, "Release notes" (under 500 characters):

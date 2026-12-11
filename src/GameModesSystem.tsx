@@ -434,11 +434,16 @@ export function getCategoryTitle(category: ModeCategory): string {
     return MODE_CATEGORY_SECTIONS.find(s => s.id === category)?.title || category;
 }
 
-export default function GameModesSystem({ onPlayGame, onClose }: { onPlayGame?: (size: number, mode?: string) => void; onClose?: () => void }) {
+export default function GameModesSystem({ onPlayGame, onClose, mapWorld }: {
+    onPlayGame?: (size: number, mode?: string) => void;
+    onClose?: () => void;
+    /** Open straight on the Campaign map at this world (Home's star chest hint). */
+    mapWorld?: number;
+}) {
     // Board size for a tile tap: shared with the home screen (src/ui/boardSize.ts) and picked with
     // the switch at the top of this screen, so it is never more than a glance away
     const [selectedGridSize] = useBoardSize();
-    const [detailMode, setDetailMode] = useState<ModeProps | null>(null);
+    const [detailMode, setDetailMode] = useState<ModeProps | null>(() => (mapWorld ? ALL_MODES.find(m => m.id === 'level') ?? null : null));
     const [selectedDna, setSelectedDna] = useState<DnaMutationId>(() => getSelectedDnaMutation());
     // The game picks the stage and the puzzle (no picker). Re-read when progress changes.
     const [, setProgressTick] = useState(0);
@@ -517,6 +522,7 @@ export default function GameModesSystem({ onPlayGame, onClose }: { onPlayGame?: 
                 next={campaignStage}
                 easier={nextCampaign.easier}
                 gridSize={selectedGridSize}
+                startWorld={mapWorld}
                 onBack={() => { audio.playTap(); setDetailMode(null); }}
                 onPlay={() => startMode(level)}
             />

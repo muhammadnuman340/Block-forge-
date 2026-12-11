@@ -36,6 +36,7 @@ import { twMerge } from './ui/cn';
 import { useBoardSize } from './ui/boardSize';
 import { BlockForgeLogo } from './ui/BlockForgeLogo';
 import { NX_DURATION, NX_EASE, nxStagger } from './designTokens';
+import { readyChestWorlds, CHEST_PICTURES } from './game/chestState';
 
 function cn(...inputs: ClassValue[]) {
   return twMerge(clsx(inputs));
@@ -463,7 +464,9 @@ export default function MainMenuUltra({ onOpenSettings, onPlayGame }: MainMenuPr
                   const cfg = createCampaignStageConfig(stage, selectedGridSize, { easier: next.easier });
                   const allDone = isCampaignAllCleared();
                   const worldDone = Array.from({ length: 10 }, (_, i) => (cfg.world - 1) * 10 + i + 1).filter(s => isCampaignStageCompleted(s)).length;
+                  const chests = readyChestWorlds();
                   return (
+                     <>
                      <button
                         type="button"
                         data-home-campaign
@@ -492,6 +495,26 @@ export default function MainMenuUltra({ onOpenSettings, onPlayGame }: MainMenuPr
                            <ChevronRight className="w-4 h-4" aria-hidden="true" />
                         </span>
                      </button>
+                     {chests.length > 0 && (
+                        // A star chest has its stars: one tap opens the map at that world
+                        <button
+                           type="button"
+                           data-home-chest={chests[0]}
+                           onClick={() => openModal(`campaign-map-${chests[0]}`)}
+                           className="mt-2 w-full min-h-[48px] rounded-card border border-ink bg-accent-soft px-3 py-1.5 flex items-center gap-3 text-left"
+                        >
+                           <img src={CHEST_PICTURES[0]} alt="" width={40} height={40} className="w-10 h-10 object-contain shrink-0 nx-chest-ready" draggable={false} />
+                           <span className="flex-1 min-w-0 text-[14px] text-ink leading-snug">
+                              <span className="font-semibold">Star chest ready in world {chests[0]}</span>
+                              {chests.length > 1 && <span className="text-ink-muted">{` and ${chests.length - 1} more`}</span>}
+                           </span>
+                           <span className="flex items-center gap-1 text-[14px] font-semibold text-ink shrink-0">
+                              Open
+                              <ChevronRight className="w-4 h-4" aria-hidden="true" />
+                           </span>
+                        </button>
+                     )}
+                     </>
                   );
                })()}
 

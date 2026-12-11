@@ -91,3 +91,24 @@ test('a boss win says which world is cleared and shows the next land', async () 
   assert.match(overlays, /<WorldCleared stage=\{campaignStage\} \/>/);
   assert.match(read('GameBoard.tsx'), /worldClearedPictures\(campaignConfig\.stage\)/);
 });
+
+test('Home points to a ready chest and opens the map at its world', () => {
+  const home = read('MainMenuUltra.tsx');
+  assert.match(home, /readyChestWorlds\(\)/);
+  assert.match(home, /openModal\(`campaign-map-\$\{chests\[0\]\}`\)/);
+  assert.match(home, /Star chest ready in world \{chests\[0\]\}/);
+  // Home loads the small chest module, not the chest card (which pulls in the power-up list)
+  assert.match(home, /from '\.\/game\/chestState'/);
+  assert.doesNotMatch(home, /from '\.\/game\/WorldChest'/);
+  assert.match(read('FeatureModals.tsx'), /type\.startsWith\('campaign-map-'\)/);
+  assert.match(read('GameModesSystem.tsx'), /startWorld=\{mapWorld\}/);
+  assert.match(read('game/CampaignMap.tsx'), /startWorld \?\? Math\.ceil\(next \/ CAMPAIGN_WORLD_SIZE\)/);
+});
+
+test('1.5.0 release notes fit Play Console', () => {
+  const notes = readFileSync(join(process.cwd(), 'docs', 'RELEASE.md'), 'utf8');
+  const m = notes.match(/What's new in 1\.5\.0 \(versionCode 7\)[\s\S]*?```\n([\s\S]*?)```/);
+  assert.ok(m);
+  assert.ok(m![1].length < 500);
+  assert.doesNotMatch(m![1], /!/);
+});

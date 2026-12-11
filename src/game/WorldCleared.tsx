@@ -13,7 +13,7 @@ import {
 import { CHEST_STARS, getCampaignStarTotal, isWorldChestOpened } from '../EconomyManager';
 import { landOfWorld, landmarkImage } from './MapScenery';
 import { ObstacleObject, type NewObstacle } from './ObstacleArt';
-import { CHEST_PICTURES } from './WorldChest';
+import { CHEST_PICTURES } from './chestState';
 
 /** The world whose boss a stage is, or null when the stage is not a boss (stage 10, 20, ...). */
 export function bossWorldOf(stage: number): number | null {

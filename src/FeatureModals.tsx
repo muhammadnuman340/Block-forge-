@@ -185,7 +185,9 @@ export default function FeatureModal({ type, onClose, onPlayGame }: { type: stri
   // Game modes is a screen of its own (polish round), like Settings, with the menu's bottom bar
   // still showing (it sits above this). Each view inside draws its own header with a back arrow:
   // the list ("Game modes"), a mode's details, and the Campaign map.
-  if (type === 'modes') {
+  // "campaign-map-6": the same screen, opened straight on the Campaign map at world 6 (Home's chest hint)
+  const mapWorld = type.startsWith('campaign-map-') ? Number(type.slice('campaign-map-'.length)) || undefined : undefined;
+  if (type === 'modes' || mapWorld) {
     return (
       <section
         ref={dialogRef}
@@ -197,7 +199,7 @@ export default function FeatureModal({ type, onClose, onPlayGame }: { type: stri
         {/* GameModesSystem scrolls inside and keeps room at the bottom for the menu's bottom bar */}
         <div className="flex-1 min-h-0 overflow-hidden">
           <div className="w-full max-w-lg mx-auto h-full">
-            <GameModesSystem onPlayGame={onPlayGame} onClose={onClose} />
+            <GameModesSystem onPlayGame={onPlayGame} onClose={onClose} mapWorld={mapWorld} />
           </div>
         </div>
       </section>
