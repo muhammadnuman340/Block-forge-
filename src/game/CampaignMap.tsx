@@ -13,7 +13,7 @@ import {
   type CampaignTwist,
 } from '../GameEngine';
 import { requestCampaignReplay } from '../levelPicker';
-import { MapScenery, MapLandmark, MapGroundPatches, landTintIndex } from './MapScenery';
+import { MapScenery, MapLandmark, MapGroundPatches, MapClouds, landTintIndex } from './MapScenery';
 import { ObstacleObject, obstacleLookOf, type ObstacleLook } from './ObstacleArt';
 
 export const WORLD_COUNT = CAMPAIGN_STAGE_COUNT / CAMPAIGN_WORLD_SIZE;
@@ -290,6 +290,7 @@ export const CampaignMap = ({
             </svg>
             <MapScenery world={world} pts={pts} />
             <MapLandmark world={world} pts={pts} />
+            <div className="absolute inset-0 pointer-events-none overflow-hidden" aria-hidden="true"><MapClouds world={world} height={height} /></div>
             <ol aria-label={`World ${world}, stages ${start} to ${start + CAMPAIGN_WORLD_SIZE - 1}`}>
               {stages.map((stage, i) => {
                 const cfg = configs[i];

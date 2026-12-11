@@ -223,6 +223,50 @@ const seeded = (world: number, i: number) => {
   return x - Math.floor(x);
 };
 
+/** Things that have a 3D picture (scripts/blender/props.py); ground marks (waves, tufts, dunes,
+ *  lava pools, drifts, lilies, sparks) stay flat drawings, as they lie on the ground. */
+const PROP_3D = new Set<Sprite>(['tree', 'bush', 'pine', 'palm', 'cactus', 'rock', 'rocks', 'crystal', 'reeds', 'flowers', 'deadtree']);
+export const propImage = (name: string) => `3d/prop-${name}.webp`;
+/** The 3D pictures leave room round the object for its shadow, so they show a little bigger. */
+const PROP_SCALE = 1.4;
+
+const SceneryItem = ({ kind, x, y, size, width }: { kind: Sprite; x: number; y: number; size: number; width: number }) => {
+  const [failed, setFailed] = React.useState(false);
+  const at = { left: `${x * width}%`, top: y };
+  if (PROP_3D.has(kind) && !failed) {
+    const s = Math.round(size * PROP_SCALE);
+    return <img src={propImage(kind)} alt="" draggable={false} decoding="async" data-map-prop={kind}
+      className="absolute -translate-x-1/2 -translate-y-1/2 select-none" style={{ ...at, width: s, height: s }} onError={() => setFailed(true)} />;
+  }
+  return (
+    <svg viewBox="0 0 40 40" className="absolute -translate-x-1/2 -translate-y-1/2" style={{ ...at, width: size, height: size }}>
+      <SpriteArt kind={kind} />
+    </svg>
+  );
+};
+
+/** Where the castle tower stands: beside the world's boss stage (the last stop), across from the road. */
+export const castleSpot = (pts: { x: number; y: number }[]) => {
+  const p = pts[pts.length - 1] ?? { x: 0.5, y: 0 };
+  return { x: p.x > 0.5 ? p.x - 0.32 : p.x + 0.32, y: p.y - 18 };
+};
+
+/** Clouds that drift across the map, slow and each at its own pace (still with reduced motion
+ *  or battery saver: .nx-cloud). Three per world, at heights from the world's seed. */
+export const MapClouds = ({ world, height }: { world: number; height: number }) => (
+  <>
+    {[0, 1, 2].map(i => {
+      const w = 96 + Math.round(seeded(world, i + 1200) * 56);
+      return (
+        <div key={i} className="absolute inset-x-0 nx-cloud" data-map-cloud
+          style={{ top: (i + 0.3 + seeded(world, i + 1210) * 0.5) * (height / 3), animationDuration: `${70 + Math.round(seeded(world, i + 1220) * 50)}s`, animationDelay: `${-Math.round(seeded(world, i + 1230) * 90)}s` }}>
+          <img src={propImage('cloud')} alt="" draggable={false} decoding="async" className="select-none opacity-90" style={{ width: w, height: w / 2, objectFit: 'cover' }} onError={e => { e.currentTarget.style.display = 'none'; }} />
+        </div>
+      );
+    })}
+  </>
+);
+
 /** Scenery beside the road: two to four things between each pair of stops, away from the road. */
 export const MapScenery = ({ world, pts, width = 100 }: { world: number; pts: { x: number; y: number }[]; width?: number }) => {
   const sprites = LAND_SPRITES[landOfWorld(world)];
@@ -255,14 +299,17 @@ export const MapScenery = ({ world, pts, width = 100 }: { world: number; pts: { 
     }
   }
   const spot = landmarkSpot(pts);
-  const shown = items.filter(it => !(Math.abs(it.x - spot.x) < 0.2 && Math.abs(it.y - spot.y) < 70));
+  const castle = castleSpot(pts);
+  const shown = items.filter(it => !(Math.abs(it.x - spot.x) < 0.2 && Math.abs(it.y - spot.y) < 70)
+    && !(Math.abs(it.x - castle.x) < 0.16 && Math.abs(it.y - castle.y) < 64));
+  // farther up the map first, so nearer things overlap them
+  shown.sort((a, b) => a.y - b.y);
   return (
     <div className="absolute inset-0 pointer-events-none overflow-hidden" aria-hidden="true" data-map-scenery={landOfWorld(world)}>
-      {shown.map((it, k) => (
-        <svg key={k} viewBox="0 0 40 40" className="absolute -translate-x-1/2 -translate-y-1/2" style={{ left: `${it.x * width}%`, top: it.y, width: it.size, height: it.size }}>
-          <SpriteArt kind={it.kind} />
-        </svg>
-      ))}
+      {shown.map((it, k) => <SceneryItem key={k} {...it} width={width} />)}
+      <img src={propImage('castle')} alt="" draggable={false} decoding="async" data-map-castle
+        className="absolute -translate-x-1/2 -translate-y-1/2 select-none" style={{ left: `${castle.x * width}%`, top: castle.y, width: 104, height: 104 }}
+        onError={e => { e.currentTarget.style.display = 'none'; }} />
     </div>
   );
 };

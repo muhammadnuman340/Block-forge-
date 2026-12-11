@@ -139,3 +139,24 @@ test('Balloon and steel: 3D pictures, names, one-time cards, sounds, effects and
   assert.match(modes, /From world 15, balloons/); assert.match(modes, /From world 19, steel/);
   assert.equal(E.OBSTACLE_POINTS, 12);
 });
+
+test('Map: 3D scenery, a castle by every boss stage and drifting clouds that respect reduced motion', async () => {
+  const { propImage, castleSpot } = await import('../game/MapScenery');
+  for (const p of ['tree', 'bush', 'pine', 'palm', 'cactus', 'rock', 'rocks', 'crystal', 'reeds', 'flowers', 'deadtree', 'castle', 'cloud']) {
+    const file = join(process.cwd(), 'public', propImage(p));
+    assert.ok(existsSync(file), `${p} has a 3D picture`);
+    assert.ok(statSync(file).size < 16 * 1024, `${p} stays small`);
+  }
+  const pts = [{ x: 0.5, y: 92 }, { x: 0.7, y: 184 }, { x: 0.3, y: 276 }];
+  assert.deepEqual(castleSpot(pts), { x: 0.62, y: 258 }, 'beside the last stop, across from the road');
+  const sc = read('game/MapScenery.tsx');
+  assert.match(sc, /onError=\{\(\) => setFailed\(true\)\}/, 'a prop falls back to its flat drawing');
+  assert.match(sc, /data-map-castle/);
+  assert.match(sc, /alt="" draggable=\{false\}/, 'scenery is decoration');
+  const map = read('game/CampaignMap.tsx');
+  assert.match(map, /<MapClouds world=\{world\} height=\{height\} \/>/);
+  const css = read('index.css');
+  assert.match(css, /\.nx-cloud \{ animation: nx-cloud-drift 90s linear infinite; \}/);
+  assert.match(css, /html\.reduce-motion \.nx-cloud,\nhtml\.battery-saver \.nx-cloud \{ animation: none;/);
+  assert.match(css, /@keyframes nx-cloud-drift \{\n  from \{ transform: translateX\(-30%\); \}/, 'clouds move with transform only');
+});

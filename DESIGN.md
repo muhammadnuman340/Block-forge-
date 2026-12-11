@@ -356,6 +356,14 @@ and a white floating card (`.nx-float`) with the board size and the single prima
   springs in above the title. Campaign stars are 3D: gold when earned, stone grey when not, the
   middle one larger. No ground shadow on the trophy, so it sits cleanly on day and night cards.
   The stars keep their "N of 3 stars" label; a picture that can't load falls back (no trophy, flat stars).
+- Map scenery in 3D (1.4.0, `scripts/blender/props.py`): trees, bushes, snowy pines, palms,
+  cactuses, rocks, crystals, reeds, flowers and dead trees beside the road are small Blender
+  renders (128px, shown 1.4 times the old drawing's size, the far ones drawn first). Ground marks
+  (waves, tufts, dunes, lava pools, drifts, lilies, sparks) stay flat. A stone castle tower with a
+  red roof and a yellow flag stands beside every world's boss stage, across from the road. Three
+  clouds per world drift across the map with `transform` only (70 to 120 s each) and stand still
+  with reduced motion or battery saver. Picture edges fade to clear (`to-webp.py`), so no shadow
+  ends in a hard line. Each prop falls back to its flat drawing if its picture can't load.
 - Balloon and steel (1.4.0, `scripts/blender/obstacles.py`): a glossy pink balloon on a string,
   tied to a small weight, floats gently on its square (`.nx-balloon-live`, off with reduced motion
   and battery saver). Steel is a bolted metal block with three green lamps on its front: one lamp

@@ -745,6 +745,19 @@ html.extra-large-btns button {
   50% { transform: rotate(5deg); }
 }
 .nx-vine-live { transform-origin: 20% 90%; animation: nx-vine-sway calc(var(--nx-mask) * 3) ease-in-out infinite; }
+/* Clouds drift across the Campaign map (1.4.0): the full-width row moves from just off the left
+   edge to just off the right, slowly, each cloud at its own pace. They stand still with reduced
+   motion, battery saver or the system setting. */
+@keyframes nx-cloud-drift {
+  from { transform: translateX(-30%); }
+  to { transform: translateX(105%); }
+}
+.nx-cloud { animation: nx-cloud-drift 90s linear infinite; }
+html.reduce-motion .nx-cloud,
+html.battery-saver .nx-cloud { animation: none; transform: translateX(20%); }
+@media (prefers-reduced-motion: reduce) {
+  .nx-cloud { animation: none; transform: translateX(20%); }
+}
 /* A balloon floats up and down a little (1.4.0) */
 @keyframes nx-balloon-bob {
   0%, 100% { transform: translateY(0) rotate(-2deg); }

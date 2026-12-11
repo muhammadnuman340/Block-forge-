@@ -619,6 +619,9 @@ from the map, Game modes as its own full screen. Logo settled later.
   it takes 3 clears, and its lamps show how many are left (a row and a column through it at once
   count as two). New twists: Balloon party and Steel yard. Stages 1 to 140 are exactly as before,
   so games saved mid-stage there still load.
+- **A richer map (1.4.0).** The scenery beside the road is 3D now (trees, pines, palms, cactuses,
+  rocks, crystals, reeds, flowers), a castle with a flag stands by every boss stage, and clouds
+  drift slowly across the map.
 
 ### Later
 
