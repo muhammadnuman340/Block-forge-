@@ -13,7 +13,8 @@ import {
   type CampaignTwist,
 } from '../GameEngine';
 import { requestCampaignReplay } from '../levelPicker';
-import { MapScenery, MapLandmark, MapGroundPatches, MapClouds, landTintIndex } from './MapScenery';
+import { MapScenery, MapLandmark, MapGroundPatches, MapClouds, landTintIndex, landPictures } from './MapScenery';
+import { preloadImages } from '../ui/preload';
 import { ObstacleObject, obstacleLookOf, type ObstacleLook } from './ObstacleArt';
 
 export const WORLD_COUNT = CAMPAIGN_STAGE_COUNT / CAMPAIGN_WORLD_SIZE;
@@ -188,6 +189,10 @@ export const CampaignMap = ({
   const firstOpen = Math.min(CAMPAIGN_STAGE_COUNT, (completed.findIndex(c => !c) + 1) || CAMPAIGN_STAGE_COUNT);
   const starTotal = stars.reduce((a, b) => a + b, 0);
   const [world, setWorld] = React.useState(() => Math.ceil(next / CAMPAIGN_WORLD_SIZE));
+  // The worlds either side are one swipe away: have their pictures ready
+  React.useEffect(() => {
+    preloadImages([world - 1, world + 1].filter(w => w >= 1 && w <= CAMPAIGN_WORLDS.length).flatMap(landPictures));
+  }, [world]);
   React.useEffect(() => setWorld(Math.ceil(next / CAMPAIGN_WORLD_SIZE)), [next]);
   const [cardStage, setCardStage] = React.useState<number | null>(null);
   const start = (world - 1) * CAMPAIGN_WORLD_SIZE + 1;
@@ -364,7 +369,7 @@ export const CampaignMap = ({
         <div className="mx-auto max-w-md bg-surface border border-ink rounded-card p-2 pl-3 flex items-center gap-3 pointer-events-auto">
           <div className="min-w-0 flex-1">
             <p className="text-[13px] text-ink-muted leading-tight">Next{easier ? ', easier version' : ''}</p>
-            <p className="text-[14px] font-semibold text-ink leading-snug truncate" data-campaign-goal>{describeCampaignGoal(nextCfg)}</p>
+            <p className="text-[14px] font-semibold text-ink leading-snug line-clamp-2" data-campaign-goal>{describeCampaignGoal(nextCfg)}</p>
           </div>
           <button type="button" onClick={onPlay} data-campaign-play className="shrink-0 min-h-[48px] px-4 rounded-btn bg-ink text-on-ink font-display font-bold text-[16px] inline-flex items-center gap-2">
             <Play className="w-4 h-4 fill-current" aria-hidden="true" /> Play stage {next}

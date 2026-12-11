@@ -29,13 +29,16 @@ import { AdSlot } from './AdSlot';
 import { formatTimeLeft, msUntilNextUtcDay } from '../EventsSystem';
 import { NX_DURATION, NX_EASE } from '../designTokens';
 
+/** The win screen's 3D pictures (scripts/blender/trophy.py): the trophy, a star earned, a star still to earn. */
+export const WIN_PICTURES = ['3d/trophy.webp', '3d/star.webp', '3d/star-empty.webp'] as const;
+
 /** The 3D trophy (rendered in Blender, scripts/blender/trophy.py) that pops up on a win; hidden if it can't load. */
 const WinTrophy = () => {
   const [failed, setFailed] = React.useState(false);
   if (failed) return null;
   return (
     <motion.img
-      src="3d/trophy.webp"
+      src={WIN_PICTURES[0]}
       alt=""
       aria-hidden="true"
       draggable={false}
@@ -59,7 +62,7 @@ const WinStar = ({ index, filled }: { index: number; filled: boolean }) => {
   };
   if (!failed) {
     return (
-      <motion.img {...pop} src={filled ? '3d/star.webp' : '3d/star-empty.webp'} alt="" aria-hidden="true" draggable={false}
+      <motion.img {...pop} src={filled ? WIN_PICTURES[1] : WIN_PICTURES[2]} alt="" aria-hidden="true" draggable={false}
         data-win-star={filled ? 'filled' : 'empty'} onError={() => setFailed(true)}
         className={cn('select-none pointer-events-none', index === 2 ? 'w-14 h-14 -mt-2' : 'w-11 h-11')} />
     );

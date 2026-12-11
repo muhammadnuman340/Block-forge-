@@ -245,6 +245,13 @@ const SceneryItem = ({ kind, x, y, size, width }: { kind: Sprite; x: number; y: 
   );
 };
 
+/** The pictures a world's map shows: its landmark, its land's 3D props, the castle and the cloud. */
+export function landPictures(world: number): string[] {
+  const land = landOfWorld(world);
+  const props = [...new Set(LAND_SPRITES[land].filter(k => PROP_3D.has(k)))];
+  return [landmarkImage(land), ...props.map(propImage), propImage('castle'), propImage('cloud')];
+}
+
 /** Where the castle tower stands: beside the world's boss stage (the last stop), across from the road. */
 export const castleSpot = (pts: { x: number; y: number }[]) => {
   const p = pts[pts.length - 1] ?? { x: 0.5, y: 0 };

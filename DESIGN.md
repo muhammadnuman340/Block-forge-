@@ -364,6 +364,11 @@ and a white floating card (`.nx-float`) with the board size and the single prima
   clouds per world drift across the map with `transform` only (70 to 120 s each) and stand still
   with reduced motion or battery saver. Picture edges fade to clear (`to-webp.py`), so no shadow
   ends in a hard line. Each prop falls back to its flat drawing if its picture can't load.
+- A balloon the dragged piece would pop (a piece square right beside it) swells and wobbles with
+  a violet inset ring (`.nx-balloon-soon`); with reduced motion only the ring shows.
+- Pictures load ahead (`src/ui/preload.ts`): a Campaign stage starts loading its obstacles' 3D
+  pictures, what they can turn into, and the win screen's trophy and stars; the map loads the
+  worlds on either side. The map's "Next" goal wraps to two lines instead of being cut short.
 - Balloon and steel (1.4.0, `scripts/blender/obstacles.py`): a glossy pink balloon on a string,
   tied to a small weight, floats gently on its square (`.nx-balloon-live`, off with reduced motion
   and battery saver). Steel is a bolted metal block with three green lamps on its front: one lamp

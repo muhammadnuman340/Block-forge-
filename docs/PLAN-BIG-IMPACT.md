@@ -28,5 +28,8 @@ pushed on its own.
 
 ## 3. Small touches and speed
 
-- Preload the 3D pictures a screen will need, so nothing pops in late.
-- Small polish found in screenshots.
+- Preload the 3D pictures a screen will need, so nothing pops in late: a stage's obstacles and what
+  they turn into, the win screen's trophy and stars, and the worlds either side on the map.
+- While a piece is dragged, a balloon it would pop wobbles with a violet ring.
+- The map's "Next" goal wraps to two lines on small phones instead of being cut short.
+- Version 1.4.0 (versionCode 6), with Play release notes in docs/RELEASE.md.

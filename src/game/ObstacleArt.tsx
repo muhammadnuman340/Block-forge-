@@ -43,6 +43,23 @@ const LEAVES: Array<[number, number, number, number]> = [
 
 /** The 3D obstacle pictures, rendered in Blender by scripts/blender/obstacles.py (public/3d). */
 export const obstacleImage = (kind: ObstacleLook, hot = false) => `3d/obstacle-${kind === 'bomb' && hot ? 'bomb-hot' : kind}.webp`;
+/** Every picture a board can need as it plays: what is on it now and what those obstacles can
+ *  turn into (ice cracks, steel dents, a bomb glows red and its burst leaves stone). */
+export function obstaclePicturesFor(grid: number[][]): string[] {
+  const looks = new Set<ObstacleLook>();
+  for (const row of grid) for (const v of row) {
+    const look = obstacleLookOf(v);
+    if (!look) continue;
+    looks.add(look);
+    if (look === 'ice') looks.add('cracked-ice');
+    if (look === 'steel' || look === 'steel-dented') { looks.add('steel-dented'); looks.add('steel-cracked'); }
+    if (look === 'bomb') looks.add('stone');
+  }
+  const out = [...looks].map(l => obstacleImage(l));
+  if (looks.has('bomb')) out.push(obstacleImage('bomb', true));
+  return out;
+}
+
 /** Where the fuse ends and the body's middle are on the 3D bomb picture (0-100), as obstacles.py prints them. */
 const BOMB_FUSE_TIP = [70.1, 10.9] as const;
 const BOMB_BODY_CENTRE = [50, 62.5] as const;

@@ -133,7 +133,7 @@ test('Balloon and steel: 3D pictures, names, one-time cards, sounds, effects and
   assert.match(audio, /has\('balloon'\)/); assert.match(audio, /has\('steel'\)/);
   const css = read('index.css');
   for (const c of ['nx-shard-balloon', 'nx-shard-steel', 'nx-burst-balloon', 'nx-burst-steel', 'nx-balloon-live']) assert.ok(css.includes(`.${c}`), c);
-  assert.match(css, /\.nx-bomb-live, \.nx-vine-live, \.nx-balloon-live \{ animation: none; \}/, 'the float stops with reduced motion');
+  assert.match(css, /\.nx-bomb-live, \.nx-vine-live, \.nx-balloon-live, \.nx-balloon-soon \{ animation: none; \}/, 'the float stops with reduced motion');
   const modes = read('GameModesSystem.tsx');
   assert.match(modes, /Each scores 12 when it breaks/, 'the rules say the points the game gives');
   assert.match(modes, /From world 15, balloons/); assert.match(modes, /From world 19, steel/);
@@ -159,4 +159,26 @@ test('Map: 3D scenery, a castle by every boss stage and drifting clouds that res
   assert.match(css, /\.nx-cloud \{ animation: nx-cloud-drift 90s linear infinite; \}/);
   assert.match(css, /html\.reduce-motion \.nx-cloud,\nhtml\.battery-saver \.nx-cloud \{ animation: none;/);
   assert.match(css, /@keyframes nx-cloud-drift \{\n  from \{ transform: translateX\(-30%\); \}/, 'clouds move with transform only');
+});
+
+test('Small touches: pictures load ahead, the goal text wraps, a balloon about to pop wobbles', async () => {
+  const { obstaclePicturesFor } = await import('../game/ObstacleArt');
+  const { landPictures } = await import('../game/MapScenery');
+  const g = E.createEmptyGrid(3);
+  g[0][0] = E.ICE_CELL_VALUE; g[0][1] = E.steelCell(3); g[1][1] = E.bombCell(5); g[2][2] = E.BALLOON_CELL_VALUE;
+  const pics = obstaclePicturesFor(g);
+  for (const look of ['ice', 'cracked-ice', 'steel', 'steel-dented', 'steel-cracked', 'bomb', 'bomb-hot', 'stone', 'balloon']) {
+    assert.ok(pics.some(p => p.endsWith(`obstacle-${look}.webp`)), `${look} is loaded ahead`);
+  }
+  for (const p of pics) assert.ok(existsSync(join(process.cwd(), 'public', p)), `${p} exists`);
+  const world = landPictures(17);
+  assert.ok(world.length >= 4 && world.every(p => existsSync(join(process.cwd(), 'public', p))), 'every world picture exists');
+  const board = read('GameBoard.tsx');
+  assert.match(board, /preloadImages\(\[\.\.\.obstaclePicturesFor\(campaignConfig\.initialGrid\), \.\.\.WIN_PICTURES\]\)/);
+  assert.match(board, /balloonWouldPop && "nx-balloon-soon"/);
+  assert.match(read('game/CampaignMap.tsx'), /line-clamp-2" data-campaign-goal/, 'the next goal wraps instead of being cut short');
+  assert.match(read('game/CampaignMap.tsx'), /flatMap\(landPictures\)/, 'the worlds either side load ahead');
+  const css = read('index.css');
+  assert.match(css, /\.nx-balloon-soon \{\n  border-radius: var\(--radius-cell\);\n  box-shadow: inset 0 0 0 2\.5px var\(--color-violet\);/, 'the ring stays as the sign without motion');
+  assert.match(css, /html\.reduce-motion \.nx-balloon-soon,\nhtml\.battery-saver \.nx-balloon-soon \{ animation: none; \}/);
 });

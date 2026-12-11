@@ -622,6 +622,8 @@ from the map, Game modes as its own full screen. Logo settled later.
 - **A richer map (1.4.0).** The scenery beside the road is 3D now (trees, pines, palms, cactuses,
   rocks, crystals, reeds, flowers), a castle with a flag stands by every boss stage, and clouds
   drift slowly across the map.
+- **Small touches (1.4.0).** While you drag a piece, a balloon it would pop wobbles. The 3D
+  pictures a stage or the next world needs load ahead, and the map's next goal is never cut short.
 
 ### Later
 

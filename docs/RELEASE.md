@@ -71,6 +71,18 @@ Project facts Play will ask about: package `com.numanx.blockforge`, min SDK 24, 
 SDK 36, permissions: INTERNET only (the Capacitor framework adds it; the game sends nothing).
 Play Console answers for Data safety are in `store-assets/data-safety.md`.
 
+## What's new in 1.4.0 (versionCode 6)
+
+Text for Play Console, "Release notes" (under 500 characters):
+
+```
+Two new obstacles: balloons that pop when you place a piece next to them, and steel that takes three clears.
+New stage twists: Balloon party and Steel yard.
+A richer Campaign map: 3D trees, rocks and crystals along the road, a castle at every boss stage and drifting clouds.
+Pictures load ahead, so nothing pops in late.
+Your saved games and best scores carry over.
+```
+
 ## What's new in 1.3.0 (versionCode 5)
 
 Text for Play Console, "Release notes" (under 500 characters):

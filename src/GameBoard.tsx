@@ -43,7 +43,8 @@ import {
   type FloatingCallout,
 } from './game/GameTypes';
 import { HowToPlayModal, hasSeenHowToPlay, markHowToPlaySeen } from './game/HowToPlay';
-import { ObstacleObject, obstacleLookOf, isObstacleSquare, nextObstacleIntro, markObstacleSeen, type NewObstacle } from './game/ObstacleArt';
+import { ObstacleObject, obstacleLookOf, isObstacleSquare, nextObstacleIntro, markObstacleSeen, obstaclePicturesFor, type NewObstacle } from './game/ObstacleArt';
+import { preloadImages } from './ui/preload';
 import { ObstacleIntroModal } from './game/ObstacleIntro';
 import { recordFinishedGame, addRecentGame, getLifetimeStats } from './lifetimeStats';
 import { recordDailyProgress } from './dailyMissions';
@@ -56,7 +57,7 @@ import {
 } from './game/GameVfx';
 import { ToolButton, HoldTool } from './game/ToolButton';
 import { TOOL_TONE } from './game/toolTone';
-import { GameOverModal, PauseOverlayModal } from './game/GameOverlays';
+import { GameOverModal, PauseOverlayModal, WIN_PICTURES } from './game/GameOverlays';
 import { LeftStatusPanel, RightToolsPanel } from './game/GameSidePanels';
 import { TopHud } from './game/TopHud';
 import { pickNextCampaignStage, pickNextPuzzle, campaignConfigToPlay, nextCampaignStageToPlay, shouldShowPuzzleHint, puzzleFirstMove, takeCampaignReplay } from './levelPicker';
@@ -394,6 +395,13 @@ export default function GameBoard({ onGoBack, onOpenSettings, gridSize = 8, game
         window.setTimeout(() => setObstacleBursts(prev => prev.filter(b => b.batch !== batch)), 900);
         return broken;
     }, [gameMode, settings.reduceMotion, settings.batterySaver]);
+
+    // Campaign: the 3D pictures this stage can need (its obstacles and what they turn into, and
+    // the win screen's trophy and stars) start loading as the stage opens, so none pops in late
+    useEffect(() => {
+        if (!isCampaignGame) return;
+        preloadImages([...obstaclePicturesFor(campaignConfig.initialGrid), ...WIN_PICTURES]);
+    }, [campaignConfig, isCampaignGame]);
 
     // One-time card the first time a crate, a bomb or a vine is on the board
     const [obstacleIntro, setObstacleIntro] = useState<NewObstacle | null>(null);
@@ -2690,6 +2698,15 @@ export default function GameBoard({ onGoBack, onOpenSettings, gridSize = 8, game
         const isRecent = lastPlaced.some(p => p.r === r && p.c === c);
         const isAlmostFull = value === 0 && !isClearing && (almostFullLines.rows.includes(r) || almostFullLines.cols.includes(c));
         const isNeonTarget = gameMode === 'event' && neonZones.some(z => z.r === r && z.c === c);
+        // A balloon the piece being dragged would pop (a piece square right next to it) wobbles
+        let balloonWouldPop = false;
+        if (value === BALLOON_CELL_VALUE && allowGhostPreview && draggingBlock && hoverCell && canPlaceBlock(grid, draggingBlock.block, hoverCell.row, hoverCell.col)) {
+            const g = draggingBlock.block.grid;
+            balloonWouldPop = [[-1, 0], [1, 0], [0, -1], [0, 1]].some(([dr, dc]) => {
+                const br = r + dr - hoverCell.row, bc = c + dc - hoverCell.col;
+                return br >= 0 && bc >= 0 && br < g.length && bc < g[0].length && g[br][bc] !== 0;
+            });
+        }
 
         if (allowGhostPreview && draggingBlock && hoverCell) {
             const dr = r - hoverCell.row;
@@ -2966,8 +2983,10 @@ export default function GameBoard({ onGoBack, onOpenSettings, gridSize = 8, game
                             isBombCell(value) && !settings.reduceMotion && !settings.batterySaver && "nx-bomb-live",
                             isBombCell(value) && bombTimer(value) <= 3 && "nx-bomb-urgent",
                             value === VINE_CELL_VALUE && !settings.reduceMotion && !settings.batterySaver && "nx-vine-live",
-                            value === BALLOON_CELL_VALUE && !settings.reduceMotion && !settings.batterySaver && "nx-balloon-live"
+                            value === BALLOON_CELL_VALUE && !settings.reduceMotion && !settings.batterySaver && "nx-balloon-live",
+                            balloonWouldPop && "nx-balloon-soon"
                         )}
+                        data-balloon-pops={balloonWouldPop ? '' : undefined}
                         data-obstacle={obstacleLookOf(value)}
                         style={value === VINE_CELL_VALUE || value === BALLOON_CELL_VALUE ? { animationDelay: `${((r * 5 + c * 3) % 7) * -0.35}s` } : undefined}
                     >
