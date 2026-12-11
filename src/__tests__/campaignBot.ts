@@ -2,8 +2,8 @@
 // inside its move limit. It is not clever: it clears lines when it can, keeps the board
 // compact, and aims at obstacles on obstacle stages. A real player does better.
 import {
-  canPlaceBlock, checkLines, evaluatePlacementMove, getRandomBlocks, isCampaignGoalMet,
-  ICE_CELL_VALUE, STONE_CELL_VALUE, type BlockShape, type CampaignStageConfig,
+  advanceCampaignObstacles, bombTimer, canPlaceBlock, checkLines, evaluatePlacementMove, getRandomBlocks,
+  isCampaignGoalMet, isObstacleCell, VINE_CELL_VALUE, type BlockShape, type CampaignStageConfig,
 } from '../GameEngine';
 import { setUsePRNG } from '../PRNG';
 
@@ -22,13 +22,30 @@ function rate(grid: number[][], b: BlockShape, r0: number, c0: number, aimObstac
   if (aimObstacles) {
     let before = 0, left = 0;
     for (let r = 0; r < size; r++) for (let c = 0; c < size; c++) {
-      const v0 = grid[r][c], v1 = after[r][c];
-      if (v0 === ICE_CELL_VALUE || v0 === STONE_CELL_VALUE) before++;
-      if (v1 === ICE_CELL_VALUE || v1 === STONE_CELL_VALUE) left++;
+      if (isObstacleCell(grid[r][c])) before++;
+      if (isObstacleCell(after[r][c])) left++;
     }
     score += (before - left) * 60;
     // fill rows and columns that hold obstacles
-    for (let r = 0; r < size; r++) if (grid[r].some(v => v === ICE_CELL_VALUE || v === STONE_CELL_VALUE)) score += placed[r].filter(Boolean).length * 0.6;
+    for (let r = 0; r < size; r++) if (grid[r].some(isObstacleCell)) score += placed[r].filter(Boolean).length * 0.6;
+  }
+  // On every goal: defuse bombs (sooner the closer they are to 0) and cut vines back
+  for (let r = 0; r < size; r++) for (let c = 0; c < size; c++) {
+    const v0 = grid[r][c];
+    if (after[r][c] !== 0 || v0 === 0) continue;
+    const t = bombTimer(v0);
+    if (t > 0) score += 90 + (10 - t) * 25;
+    else if (v0 === VINE_CELL_VALUE) score += 45;
+  }
+  for (let r = 0; r < size; r++) {
+    for (let c = 0; c < size; c++) {
+      const t = bombTimer(grid[r][c]);
+      if (t > 0) {
+        // fill the bomb's row or column, the fuller one first
+        const rowFill = placed[r].filter(Boolean).length, colFill = placed.reduce((n, row) => n + (row[c] ? 1 : 0), 0);
+        score += Math.max(rowFill, colFill) * (11 - t) * 1.2;
+      }
+    }
   }
   // compactness: touching walls and filled squares, few lonely holes
   for (let r = 0; r < b.grid.length; r++) for (let c = 0; c < b.grid[r].length; c++) {
@@ -105,6 +122,7 @@ export function playStage(cfg: CampaignStageConfig, seed: number, cap = 600): { 
     let grid = cfg.initialGrid.map(r => r.slice());
     let score = 0, lines = 0, combo = 0, bestCombo = 0, turns = 0, moves = 0;
     let tray: BlockShape[] = [];
+    let vineMoves = 0;
     const aim = cfg.goal.kind === 'obstacles';
     while (moves < cap) {
       if (tray.length === 0) tray = getRandomBlocks(3, grid, false);
@@ -115,7 +133,8 @@ export function playStage(cfg: CampaignStageConfig, seed: number, cap = 600): { 
         comboCount: combo, turnsPlayed: turns, momentum: 0, pressure: 0, sessionTime: 0,
         multiplier: { active: false, duration: 0 },
       });
-      grid = res.finalGrid; score += res.pointsEarned; lines += res.linesCleared;
+      const tick = advanceCampaignObstacles(grid, res.finalGrid, vineMoves, cfg.stage * 977 + moves + 1);
+      grid = tick.grid; vineMoves = tick.vineMoves; score += res.pointsEarned; lines += res.linesCleared;
       combo = res.newCombo; bestCombo = Math.max(bestCombo, combo); turns = res.newTurnsPlayed;
       tray.splice(best.i, 1);
       moves++;

@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
   CAMPAIGN_STAGE_COUNT, CAMPAIGN_WORLDS, CAMPAIGN_WORLD_SIZE, ICE_CELL_VALUE, STONE_CELL_VALUE,
-  campaignGoalProgress, campaignStars, countObstacles, createCampaignStageConfig, createEmptyGrid,
+  campaignGoalProgress, campaignStars, countObstacles, countObstaclesByKind, createCampaignStageConfig, createEmptyGrid,
   describeCampaignGoal, isCampaignGoalMet,
 } from '../GameEngine';
 import { playStage } from './campaignBot';
@@ -63,8 +63,12 @@ test('Campaign: boards are fair, deterministic and fit every size', () => {
       let ice = 0, stone = 0;
       for (const row of c.initialGrid) for (const v of row) { if (v === ICE_CELL_VALUE) ice++; if (v === STONE_CELL_VALUE) stone++; }
       assert.equal(ice, c.iceCount); assert.equal(stone, c.stoneCount);
-      assert.ok(ice + stone <= Math.floor(size * size * 0.15), `stage ${s} (${size}x${size}) keeps obstacles under 15%`);
-      if (c.goal.kind === 'obstacles') assert.equal(c.goal.target, ice + stone, 'obstacle goal = break them all');
+      const byKind = countObstaclesByKind(c.initialGrid);
+      assert.equal(byKind.crate, c.crateCount); assert.equal(byKind.bomb, c.bombCount); assert.equal(byKind.vine, c.vineCount);
+      const all = countObstacles(c.initialGrid);
+      assert.equal(all, ice + stone + c.crateCount + c.bombCount + c.vineCount);
+      assert.ok(all <= Math.floor(size * size * 0.15), `stage ${s} (${size}x${size}) keeps obstacles under 15%`);
+      if (c.goal.kind === 'obstacles') assert.equal(c.goal.target, all, 'obstacle goal = break them all');
       assert.ok(c.starMoves[0] < c.starMoves[1]);
       if (c.moveLimit) assert.ok(c.moveLimit > c.starMoves[1], 'two stars is reachable inside the limit');
     }

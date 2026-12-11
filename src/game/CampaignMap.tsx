@@ -9,12 +9,15 @@ import {
   CAMPAIGN_WORLDS,
   ICE_CELL_VALUE,
   STONE_CELL_VALUE,
+  obstacleKind,
 } from '../GameEngine';
+import { obstacleTileClass } from './ObstacleArt';
 
 const WORLD_COUNT = CAMPAIGN_STAGE_COUNT / CAMPAIGN_WORLD_SIZE;
 const GOAL_TAG: Record<string, string> = { score: 'Score', lines: 'Lines', obstacles: 'Break', combo: 'Streak' };
 
-/** Tiny picture of a stage's starting board: stone brown, ice pale blue, as on the board. */
+/** Tiny picture of a stage's starting board, coloured as on the board: stone brown, ice pale
+ *  blue, crates wood, bombs dark, vines green. */
 const StagePreview = ({ grid }: { grid: number[][] }) => (
   <div
     className="grid gap-[2px] p-1 rounded-nx-sm bg-surface-soft border border-line shrink-0"
@@ -28,6 +31,7 @@ const StagePreview = ({ grid }: { grid: number[][] }) => (
           className={
             v === STONE_CELL_VALUE ? 'rounded-cell nx-stone nx-light-scope border border-ink'
             : v === ICE_CELL_VALUE ? 'rounded-cell nx-ice nx-light-scope border border-sky-ink'
+            : obstacleKind(v) ? `rounded-cell border ${obstacleTileClass(obstacleKind(v)!)}`
             : 'rounded-cell bg-line'
           }
         />

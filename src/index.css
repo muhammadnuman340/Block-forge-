@@ -579,8 +579,16 @@ html.extra-large-btns button {
    like a piece: stone is a warm brown rock with a crack drawn on it, ice a pale blue crystal with
    frost streaks and a snowflake; once broken it turns pale and cracked. All are mixed from palette
    tokens and also carry .nx-light-scope, so they keep the same colours at night. */
+/* Stone (changed 11 Dec 2026): carved rock. A lighter chiselled face top left, grains of darker
+   rock, and the lower edge in shadow. */
 .nx-stone {
   background-color: color-mix(in srgb, var(--color-tangerine-ink) 50%, var(--color-line-strong));
+  background-image:
+    radial-gradient(circle at 30% 62%, color-mix(in srgb, var(--color-ink) 30%, transparent) 0 5%, transparent 6%),
+    radial-gradient(circle at 70% 36%, color-mix(in srgb, var(--color-ink) 26%, transparent) 0 4%, transparent 5%),
+    radial-gradient(circle at 62% 74%, color-mix(in srgb, var(--color-surface) 22%, transparent) 0 4%, transparent 5%),
+    linear-gradient(135deg, color-mix(in srgb, var(--color-surface) 20%, transparent) 0 34%, transparent 34%),
+    linear-gradient(to bottom, transparent 55%, color-mix(in srgb, var(--color-ink) 34%, transparent) 100%);
 }
 .nx-ice {
   background-color: color-mix(in srgb, var(--color-sky) 35%, var(--color-sky-soft));
@@ -622,6 +630,95 @@ html.extra-large-btns button {
 @media (prefers-reduced-motion: reduce) {
   .nx-shard { display: none; }
 }
+
+/* Ice catches the light now and then: a small glint flashes on one square at a time (the delay
+   is set per square). Not with Reduce motion, battery saver or the system setting. */
+@keyframes nx-sparkle {
+  0%, 88% { opacity: 0; transform: scale(0.3) rotate(0deg); }
+  93% { opacity: 1; transform: scale(1) rotate(45deg); }
+  100% { opacity: 0; transform: scale(0.3) rotate(90deg); }
+}
+.nx-sparkle {
+  position: absolute;
+  top: 16%;
+  left: 18%;
+  width: 34%;
+  aspect-ratio: 1;
+  background-color: var(--color-surface);
+  clip-path: polygon(50% 0, 60% 40%, 100% 50%, 60% 60%, 50% 100%, 40% 60%, 0 50%, 40% 40%);
+  opacity: 0;
+  animation: nx-sparkle 6.3s linear infinite;
+  pointer-events: none;
+}
+html.reduce-motion .nx-sparkle,
+html.battery-saver .nx-sparkle { display: none; }
+@media (prefers-reduced-motion: reduce) {
+  .nx-sparkle { display: none; }
+}
+
+/* New obstacles (11 Dec 2026). Crate: warm wood with plank lines (tangerine, the coin family, as
+   it drops coins). Bomb: a dark round charge with its moves left in white; red with 3 or fewer.
+   Vine: leafy green with a curl drawn on it. Mixed from palette tokens like stone and ice. */
+.nx-crate {
+  background-color: color-mix(in srgb, var(--color-tangerine) 55%, var(--color-tangerine-soft));
+  background-image:
+    repeating-linear-gradient(to bottom, transparent 0 30%, color-mix(in srgb, var(--color-tangerine-ink) 22%, transparent) 30% 33%);
+}
+.nx-bomb {
+  background-color: color-mix(in srgb, var(--color-ink) 82%, var(--color-line-strong));
+  background-image: radial-gradient(circle at 36% 32%, color-mix(in srgb, var(--color-surface) 30%, transparent) 0 14%, transparent 34%);
+}
+.nx-bomb-hot {
+  background-color: color-mix(in srgb, var(--color-danger) 88%, var(--color-ink));
+}
+.nx-vine {
+  background-color: color-mix(in srgb, var(--color-mint) 42%, var(--color-mint-soft));
+  background-image:
+    radial-gradient(circle at 78% 78%, color-mix(in srgb, var(--color-mint-ink) 22%, transparent) 0 18%, transparent 19%),
+    radial-gradient(circle at 20% 24%, color-mix(in srgb, var(--color-mint-ink) 16%, transparent) 0 14%, transparent 15%);
+}
+.nx-shard-crate {
+  background-color: color-mix(in srgb, var(--color-tangerine) 60%, var(--color-tangerine-soft));
+  box-shadow: inset 0 0 0 1.5px var(--color-tangerine-ink);
+  clip-path: polygon(0 30%, 100% 10%, 100% 55%, 0 75%);
+}
+.nx-shard-vine {
+  background-color: color-mix(in srgb, var(--color-mint) 60%, var(--color-mint-soft));
+  box-shadow: inset 0 0 0 1.5px var(--color-mint-ink);
+  clip-path: ellipse(50% 28% at 50% 50%);
+}
+.nx-shard-bomb {
+  background-color: color-mix(in srgb, var(--color-accent) 85%, var(--color-surface));
+  box-shadow: inset 0 0 0 1.5px var(--color-ink);
+  clip-path: polygon(50% 0, 62% 38%, 100% 50%, 62% 62%, 50% 100%, 38% 62%, 0 50%, 38% 38%);
+}
+
+/* "+120" rises from each obstacle square a line clear breaks. With Reduce motion it stays still
+   and the game removes it after a moment. */
+@keyframes nx-pop-rise {
+  0% { transform: translate(var(--pop-x, -50%), -50%) scale(0.6); opacity: 0; }
+  20% { transform: translate(var(--pop-x, -50%), -80%) scale(1.1); opacity: 1; }
+  75% { opacity: 1; }
+  100% { transform: translate(var(--pop-x, -50%), -190%) scale(1); opacity: 0; }
+}
+/* --pop-x keeps a pop from an edge column inside the board */
+.nx-pop {
+  transform: translate(var(--pop-x, -50%), -50%);
+  animation: nx-pop-rise var(--nx-mask) cubic-bezier(.2,.7,.3,1) forwards;
+}
+html.reduce-motion .nx-pop,
+html.battery-saver .nx-pop { animation: none; opacity: 1; }
+@media (prefers-reduced-motion: reduce) {
+  .nx-pop { animation: none; opacity: 1; }
+}
+
+/* A square that just turned to stone (a bomb burst) or that a vine just grew into. */
+@keyframes nx-fresh {
+  0% { transform: scale(0.4); }
+  70% { transform: scale(1.12); }
+  100% { transform: scale(1); }
+}
+.nx-fresh { animation: nx-fresh var(--nx-ui) cubic-bezier(.3,1.4,.5,1); }
 
 /* "Soft raised" theme: a lighter top edge and a soft shade at the bottom, still flat colour */
 .block-raised,

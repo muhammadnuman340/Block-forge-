@@ -4,7 +4,8 @@ import { Check, Crown, Dna, Flame, Ghost, Pause, Puzzle, Settings, Skull, Sparkl
 import { clsx, type ClassValue } from 'clsx';
 import { twMerge } from '../ui/cn';
 import { audio } from '../AudioEngine';
-import { isCountdownMode, createCampaignStageConfig, createPuzzleDefinition, doesModeDrainMomentumFatal, computeSimulatedGhostScore, PUZZLE_COUNT, type BlockShape, type OverdriveState } from '../GameEngine';
+import { isCountdownMode, createCampaignStageConfig, createPuzzleDefinition, doesModeDrainMomentumFatal, computeSimulatedGhostScore, PUZZLE_COUNT, type BlockShape, type ObstacleKind, type OverdriveState } from '../GameEngine';
+import { OBSTACLE_NAMES, ObstacleSwatch } from './ObstacleArt';
 import { getSelectedDnaMutation, DNA_MUTATIONS, MAX_EVENT_TOKENS_PER_MATCH } from '../EconomyManager';
 import { getRankTier, type GameSettings, type MatchStats } from './GameTypes';
 import { AnimatedCounter, OverdriveMeterBar } from './GameVfx';
@@ -24,7 +25,16 @@ export interface TopHudProps {
   bestScore: number;
   campaignConfig: ReturnType<typeof createCampaignStageConfig>;
   /** Live campaign goal progress, worked out by the board. */
-  campaignStatus?: { current: number; target: number; movesLeft: number | null; label: string };
+  campaignStatus?: {
+    current: number;
+    target: number;
+    movesLeft: number | null;
+    label: string;
+    /** Obstacle goals: what is left by type, shown instead of "Obstacles broken 2 / 9". */
+    left?: { kind: ObstacleKind; count: number }[];
+    /** Moves until a vine grows, when vines are on the board. */
+    vineGrowIn?: number | null;
+  };
   comboCount: number;
   dnaMutation: ReturnType<typeof getSelectedDnaMutation>;
   draggingBlock: { block: BlockShape; originalIndex: number } | null;
@@ -266,7 +276,21 @@ export const TopHud = ({ gameMode, gridSize, onOpenSettings, activeTargetPowerUp
             {isCampaign && campaignStatus && (
                 <div className="w-full min-w-0 flex flex-col gap-1" data-campaign-hud>
                     <HudLine>
-                        <span className="flex items-center gap-1 min-w-0"><Target className="w-3.5 h-3.5 shrink-0" aria-hidden="true" /> <span className="truncate">{campaignStatus.label}</span> <span className="tabular-nums whitespace-nowrap">{campaignStatus.current.toLocaleString()} / {campaignStatus.target.toLocaleString()}</span></span>
+                        {campaignStatus.left ? (
+                            // What is left to break, by type: "Stone 3 · Ice 4"
+                            <span className="flex items-center flex-wrap gap-x-1.5 gap-y-0.5 min-w-0" data-obstacles-left>
+                                <span className="sr-only">Obstacles left: </span>
+                                {campaignStatus.left.length === 0 ? <span>All broken</span> : campaignStatus.left.map((o, i) => (
+                                    <span key={o.kind} className="flex items-center gap-1 whitespace-nowrap" data-obstacle-left={o.kind}>
+                                        {i > 0 && <span className="text-ink-muted" aria-hidden="true">·</span>}
+                                        <ObstacleSwatch kind={o.kind} />
+                                        {OBSTACLE_NAMES[o.kind]} <span className="tabular-nums">{o.count}</span>
+                                    </span>
+                                ))}
+                            </span>
+                        ) : (
+                            <span className="flex items-center gap-1 min-w-0"><Target className="w-3.5 h-3.5 shrink-0" aria-hidden="true" /> <span className="truncate">{campaignStatus.label}</span> <span className="tabular-nums whitespace-nowrap">{campaignStatus.current.toLocaleString()} / {campaignStatus.target.toLocaleString()}</span></span>
+                        )}
                         {campaignStatus.movesLeft !== null && (
                             <span className={cn('tabular-nums whitespace-nowrap', campaignStatus.movesLeft <= 3 && 'text-danger')}>
                                 {campaignStatus.movesLeft} {campaignStatus.movesLeft === 1 ? 'move' : 'moves'}
@@ -274,6 +298,11 @@ export const TopHud = ({ gameMode, gridSize, onOpenSettings, activeTargetPowerUp
                         )}
                     </HudLine>
                     <HudBar label="Goal progress" pct={(campaignStatus.current / Math.max(1, campaignStatus.target)) * 100} />
+                    {typeof campaignStatus.vineGrowIn === 'number' && (
+                        <HudLine className="font-semibold text-ink-muted">
+                            <span className="flex items-center gap-1" data-vine-timer><ObstacleSwatch kind="vine" /> Vines grow in {campaignStatus.vineGrowIn} {campaignStatus.vineGrowIn === 1 ? 'move' : 'moves'}</span>
+                        </HudLine>
+                    )}
                     <div className="flex items-center w-full gap-3 min-w-0">
                         <span className="text-[13px] font-semibold text-ink-muted truncate min-w-0 shrink-0 max-w-[50%]">Stage {campaignConfig.stage} · {campaignConfig.easier ? 'Easier version' : campaignConfig.isBoss ? 'Boss' : campaignConfig.worldName}</span>
                         <div className="flex-1 min-w-0">{power}</div>

@@ -482,6 +482,16 @@ Choices: Plan A (the game picks the levels), Crate + Bomb + Vine, Campaign 400 s
   unchanged; new keys `nx_campaign_losses_N` and `nx_puzzle_fails_N`. Tests: 10 in
   `next-round.test.ts` (picking, easier versions on all 200 stages and 3 sizes, hints on all 30
   puzzles and 3 sizes, saved games).
+- **Step 3, obstacles that feel good, then crates, bombs and vines.** Stone and ice get their own
+  sounds, a vibration, "+120" pops from each square, a small shake for 3 or more breaks (not with
+  Reduce motion or Battery saver), richer art (carved stone, ice that sparkles now and then) and a
+  goal line that counts what is left by type. New types replace some stone on the same squares:
+  crates from world 3 (one clear, 10 coins), bombs from world 7 (count down by 1 each placed piece;
+  at 0 the 8 squares around turn to stone), vines from world 11 (one grows after 3 moves without
+  clearing a vine). Worlds 1 and 2 are unchanged; cleared stages keep their stars. Bombs are stored
+  in the board itself (100 + moves left) and the vine count in the saved game and Undo, so saves
+  and Undo bring them back exactly. A one-time card shows each new type. The test bot now defuses
+  bombs and cuts vines; it still clears every sampled stage. Tests: 7 more in `next-round.test.ts`.
 
 ### Later
 

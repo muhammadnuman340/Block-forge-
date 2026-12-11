@@ -242,7 +242,7 @@ test('Campaign obstacles: broken ice stays as cracked ice, and breaking throws c
   for (let c = 0; c < 6; c++) if (c !== 1) once[0][c] = 2;
   const twice = E.checkLines(once).grid;
   assert.equal(twice[0][1], 0, 'cracked ice goes on the next clear, like any block');
-  assert.deepEqual(E.findBrokenObstacles(once, twice), [{ r: 0, c: 1, kind: 'ice' }]);
+  assert.deepEqual(E.findBrokenObstacles(once, twice), [{ r: 0, c: 1, kind: 'cracked-ice' }], 'cracked ice going has its own shatter');
 
   const cross = E.createEmptyGrid(6);
   for (let i = 0; i < 6; i++) { cross[2][i] = 1; cross[i][2] = 1; }
@@ -269,10 +269,10 @@ test('Campaign obstacles: broken ice stays as cracked ice, and breaking throws c
   assert.match(board, /value === CRACKED_ICE_CELL_VALUE\s*\?\s*"nx-ice-cracked nx-light-scope block-tactile nx-tile border-sky-ink"/);
   assert.match(board, /data-obstacle="cracked-ice"/);
   assert.match(board, /', cracked ice \(broken, clears like a block\)'/, 'screen readers hear it is already broken');
-  assert.match(board, /burstObstacles\(grid, finalGrid\);/, 'a drop breaks obstacles with the effect');
-  assert.equal((board.match(/burstObstacles\(grid, res\.grid\);/g) || []).length, 2, 'and so do both power-up paths');
-  assert.match(board, /if \(settings\.reduceMotion \|\| settings\.batterySaver\) return;/, 'no effect with Reduce motion or battery saver');
-  assert.match(board, /obstacle\$\{obstaclesCleared > 1 \? 's' : ''\} broken/);
+  assert.match(board, /burstObstacles\(grid, clearedGrid, /, 'a drop breaks obstacles with the effect');
+  assert.equal((board.match(/burstObstacles\(grid, res\.grid\)/g) || []).length, 2, 'and so do both power-up paths');
+  assert.match(board, /const motionOff = settings\.reduceMotion \|\| settings\.batterySaver;[\s\S]{0,900}if \(motionOff\) return broken;/, 'no flying pieces with Reduce motion or battery saver');
+  assert.match(board, /obstacle\$\{scored\.length > 1 \? 's' : ''\} broken/);
   const css = fs.readFileSync(path.join(process.cwd(), 'src', 'index.css'), 'utf8');
   assert.match(css, /@media \(prefers-reduced-motion: reduce\) \{\n  \.nx-shard \{ display: none; \}/, 'nor with the system setting');
   assert.match(read('GameModesSystem.tsx'), /Ice cracks on the first clear \(that counts as broken\) and goes on the second/);

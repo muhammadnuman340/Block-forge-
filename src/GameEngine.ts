@@ -346,8 +346,9 @@ export function checkLines(grid: number[][]): { grid: number[][], clearedRows: n
     if (full) clearedCols.push(c);
   }
 
-  // Clear them. Ice (98) breaks on its first clear and leaves cracked ice (96), which is no longer an
-  // obstacle and clears like any block. Stone (97), cracked ice and standard blocks clear to 0.
+  // Clear them. Obstacles fill their square, so they count towards a full line. Ice (98) breaks on
+  // its first clear and leaves cracked ice (96), which is no longer an obstacle and clears like any
+  // block. Stone (97), crates (95), vines (94), bombs (101-109), cracked ice and blocks clear to 0.
   for (let r of clearedRows) {
     for (let c = 0; c < size; c++) {
       newGrid[r][c] = grid[r][c] === ICE_CELL_VALUE ? CRACKED_ICE_CELL_VALUE : 0;
@@ -384,7 +385,56 @@ export const ICE_CELL_VALUE = 98;
  *  scored when it cracked), it clears like any block. Campaign only, like stone and ice. */
 export const CRACKED_ICE_CELL_VALUE = 96;
 export const VIRUS_CELL_VALUE = 99;
+/** A wooden crate: one clear opens it and drops CRATE_COINS coins. Campaign only, from world 3. */
+export const CRATE_CELL_VALUE = 95;
+/** A vine: one clear removes it, but every VINE_GROW_EVERY moves without clearing a vine, one
+ *  vine grows into an empty square next to it. Campaign only, from world 11. */
+export const VINE_CELL_VALUE = 94;
+/** A bomb is BOMB_CELL_BASE + the moves it has left (1 to 9), so the board alone is the whole
+ *  state and saved games need nothing extra. At 0 it bursts: the 8 squares around it turn to
+ *  stone (not game over). Campaign only, from world 7. */
+export const BOMB_CELL_BASE = 100;
+export const BOMB_MAX_TIMER = 9;
+export const CRATE_COINS = 10;
+export const VINE_GROW_EVERY = 3;
+/** Points for each obstacle a line clear breaks (the "+120" that rises from the square). */
+export const OBSTACLE_POINTS = 120;
 export const BLITZ_DURATION_SECONDS = 180;
+
+export type ObstacleKind = 'stone' | 'ice' | 'crate' | 'bomb' | 'vine';
+
+export function isBombCell(v: number): boolean {
+  return v > BOMB_CELL_BASE && v <= BOMB_CELL_BASE + BOMB_MAX_TIMER;
+}
+
+/** Moves a bomb has left (0 if the square is not a bomb). */
+export function bombTimer(v: number): number {
+  return isBombCell(v) ? v - BOMB_CELL_BASE : 0;
+}
+
+export function bombCell(timer: number): number {
+  return BOMB_CELL_BASE + Math.max(1, Math.min(BOMB_MAX_TIMER, Math.floor(timer)));
+}
+
+/** Which obstacle a square holds, or null (empty, a block, cracked ice). */
+export function obstacleKind(v: number): ObstacleKind | null {
+  if (v === STONE_CELL_VALUE) return 'stone';
+  if (v === ICE_CELL_VALUE) return 'ice';
+  if (v === CRATE_CELL_VALUE) return 'crate';
+  if (v === VINE_CELL_VALUE) return 'vine';
+  if (isBombCell(v)) return 'bomb';
+  return null;
+}
+
+/** Still an obstacle to break: stone, whole ice, a crate, a vine or a bomb. Cracked ice is broken. */
+export function isObstacleCell(v: number): boolean {
+  return obstacleKind(v) !== null;
+}
+
+/** Any Campaign-only square (the obstacles and cracked ice), for saved games and old saves. */
+export function isCampaignCell(v: number): boolean {
+  return v === CRACKED_ICE_CELL_VALUE || isObstacleCell(v);
+}
 
 export interface NeonZoneCell {
   r: number;
@@ -563,7 +613,7 @@ export function evaluatePlacementMove(input: MoveEvaluationInput): MoveEvaluatio
         const nr = row + r;
         const nc = col + c;
         if (nr >= 0 && nr < gridSize && nc >= 0 && nc < gridSize) {
-          if (placedGrid[nr][nc] === STONE_CELL_VALUE || placedGrid[nr][nc] === ICE_CELL_VALUE) {
+          if (isObstacleCell(placedGrid[nr][nc])) {
             obstaclesCleared++;
           }
           placedGrid[nr][nc] = 0;
@@ -597,7 +647,7 @@ export function evaluatePlacementMove(input: MoveEvaluationInput): MoveEvaluatio
       for (const r of clearedRows) {
         for (let c = 0; c < gridSize; c++) {
           if (gameMode === 'survival' && placedGrid[r][c] === VIRUS_CELL_VALUE) virusesCleared++;
-          if (placedGrid[r][c] === STONE_CELL_VALUE || placedGrid[r][c] === ICE_CELL_VALUE) {
+          if (isObstacleCell(placedGrid[r][c])) {
             obstaclesCleared++;
           }
         }
@@ -606,7 +656,7 @@ export function evaluatePlacementMove(input: MoveEvaluationInput): MoveEvaluatio
         for (let r = 0; r < gridSize; r++) {
           if (!clearedRows.includes(r)) {
             if (gameMode === 'survival' && placedGrid[r][c] === VIRUS_CELL_VALUE) virusesCleared++;
-            if (placedGrid[r][c] === STONE_CELL_VALUE || placedGrid[r][c] === ICE_CELL_VALUE) {
+            if (isObstacleCell(placedGrid[r][c])) {
               obstaclesCleared++;
             }
           }
@@ -715,7 +765,7 @@ export function evaluatePlacementMove(input: MoveEvaluationInput): MoveEvaluatio
         survivalBonus +
         momentumBonus +
         (gameMode === 'survival' ? virusesCleared * 500 : 0) +
-        obstaclesCleared * 120;
+        obstaclesCleared * OBSTACLE_POINTS;
 
       if (gameMode === 'survival' && pressure > 80) {
         pointsEarned = Math.floor(pointsEarned * 1.5);
@@ -886,6 +936,13 @@ export interface CampaignStageConfig {
   targetScore: number;
   iceCount: number;
   stoneCount: number;
+  /** Crates (from world 3), bombs (from world 7) and vines (from world 11) take the place of some
+   *  of the stone, on the same squares, so the board keeps its shape and size of goal. */
+  crateCount: number;
+  bombCount: number;
+  vineCount: number;
+  /** Moves each bomb starts with (0 when the stage has no bombs). */
+  bombTimer: number;
   rewardCoins: number;
   initialGrid: number[][];
   /** Rebuilt a little easier after 3 losses: about 20% more moves and fewer obstacles. */
@@ -902,6 +959,14 @@ const WORLD_PLAN: [CampaignGoalKind, boolean][] = [
   ['lines', true], ['obstacles', true], ['score', false], ['lines', true], ['obstacles', true],
 ];
 const LAYOUTS: CampaignLayout[] = ['ring', 'corners', 'diagonal', 'stripes', 'scatter', 'walls'];
+
+/** First world with each new obstacle, and the stages inside a world that have bombs and vines
+ *  (crates come on every stage with stone from their first world). */
+export const CRATE_FIRST_WORLD = 3;
+export const BOMB_FIRST_WORLD = 7;
+export const VINE_FIRST_WORLD = 11;
+const BOMB_WORLD_STAGES = new Set([3, 4, 8, 10]);
+const VINE_WORLD_STAGES = new Set([2, 6, 7, 10]);
 
 function campaignRng(seed: number) {
   let s = (seed * 2654435761 + 1013904223) >>> 0;
@@ -958,7 +1023,6 @@ export function createCampaignStageConfig(stage: number, gridSize: number = 8, o
   // Easier version: about a third fewer obstacles (at least 1 is left)
   const obstacles = easier ? Math.max(1, Math.round(normalObstacles * EASIER_OBSTACLE_FACTOR)) : normalObstacles;
   const iceCount = Math.round(obstacles * iceShare);
-  const stoneCount = obstacles - iceCount;
 
   // Board-size factor: a 6x6 clears lines faster, a 10x10 slower
   const sizeK = size / 8;
@@ -971,10 +1035,24 @@ export function createCampaignStageConfig(stage: number, gridSize: number = 8, o
   }
   const goal: CampaignGoal = { kind, target };
 
-  // Moves and stars come from the normal stage, so the easier version keeps the same star bar
+  // New obstacles take the place of some stone, on the same squares: bombs and vines on their
+  // stages (two on later bosses), then about 40% of the stone that is left becomes crates.
+  const composeStone = (stone: number) => {
+    let left = stone;
+    const bombs = world >= BOMB_FIRST_WORLD && BOMB_WORLD_STAGES.has(worldStage) ? Math.min(left, isBoss && world >= 13 ? 2 : 1) : 0;
+    left -= bombs;
+    const vines = world >= VINE_FIRST_WORLD && VINE_WORLD_STAGES.has(worldStage) ? Math.min(left, isBoss && world >= 15 ? 2 : 1) : 0;
+    left -= vines;
+    const crates = world >= CRATE_FIRST_WORLD && left > 0 ? Math.max(1, Math.round(left * 0.4)) : 0;
+    return { bombs, vines, crates, stone: left - crates };
+  };
+
+  // Moves and stars come from the normal stage, so the easier version keeps the same star bar.
+  // A bomb or a vine costs a few moves more (cut back the vines, clear the bomb in time).
   const normalIce = Math.round(normalObstacles * iceShare);
   const normalGoal: CampaignGoal = kind === 'obstacles' ? { kind, target: normalObstacles } : goal;
-  const expected = estimateCampaignMoves(normalGoal, size, normalIce);
+  const normalNew = composeStone(normalObstacles - normalIce);
+  const expected = estimateCampaignMoves(normalGoal, size, normalIce) + (normalNew.bombs * 2 + normalNew.vines * 3) * sizeK * sizeK;
   const normalLimit = limited || isBoss ? Math.ceil(expected * (1.8 - t * 0.3)) : 0;
   const moveLimit = easier && normalLimit > 0 ? Math.ceil(normalLimit * EASIER_MOVE_FACTOR) : normalLimit;
   const starMoves: [number, number] = [Math.ceil(expected), Math.ceil(expected * 1.35)];
@@ -982,9 +1060,23 @@ export function createCampaignStageConfig(stage: number, gridSize: number = 8, o
   const layout = LAYOUTS[(n * 5 + world) % LAYOUTS.length];
   const grid = createEmptyGrid(size);
   const cells = layoutCells(layout, size, rand);
-  for (let i = 0; i < obstacles && i < cells.length; i++) {
+  const placed = Math.min(obstacles, cells.length);
+  const iceOnBoard = Math.min(iceCount, placed);
+
+  const { bombs: bombCount, vines: vineCount, crates: crateCount, stone: stoneLeft } = composeStone(placed - iceOnBoard);
+  // Bombs start with 8 moves (6 late on), one more on 10x10 and two more in the easier version
+  const bombTimer = bombCount > 0
+    ? Math.min(BOMB_MAX_TIMER, 9 - Math.round(t * 3) + (size === 10 ? 1 : 0) + (easier ? 2 : 0))
+    : 0;
+
+  for (let i = 0; i < placed; i++) {
     const [r, c] = cells[i];
-    grid[r][c] = i < iceCount ? ICE_CELL_VALUE : STONE_CELL_VALUE;
+    const k = i - iceOnBoard; // index among the stone squares
+    grid[r][c] = i < iceOnBoard ? ICE_CELL_VALUE
+      : k < bombCount ? bombCell(bombTimer)
+      : k < bombCount + vineCount ? VINE_CELL_VALUE
+      : k < bombCount + vineCount + crateCount ? CRATE_CELL_VALUE
+      : STONE_CELL_VALUE;
   }
 
   return {
@@ -998,8 +1090,12 @@ export function createCampaignStageConfig(stage: number, gridSize: number = 8, o
     starMoves,
     layout,
     targetScore: kind === 'score' ? target : 0,
-    iceCount: Math.min(iceCount, cells.length),
-    stoneCount: Math.max(0, Math.min(stoneCount, cells.length - iceCount)),
+    iceCount: iceOnBoard,
+    stoneCount: stoneLeft,
+    crateCount,
+    bombCount,
+    vineCount,
+    bombTimer,
     rewardCoins: (120 + n * 15) * (isBoss ? 2 : 1),
     initialGrid: grid,
     ...(easier ? { easier: true } : {}),
@@ -1024,27 +1120,145 @@ export interface CampaignProgress {
   grid: number[][];
 }
 
-/** Obstacle squares that broke between two boards (a line clear, a bomb or a power-up), for the
- *  break effect: stone that went, ice that cracked or shattered, and cracked ice that went. */
-export function findBrokenObstacles(before: number[][], after: number[][]): { r: number; c: number; kind: 'stone' | 'ice' }[] {
-  const out: { r: number; c: number; kind: 'stone' | 'ice' }[] = [];
+/** What broke in a square: an obstacle, or cracked ice going (already broken, so not scored). */
+export type BrokenKind = ObstacleKind | 'cracked-ice';
+export interface BrokenObstacle { r: number; c: number; kind: BrokenKind }
+
+/** Obstacle squares that broke between two boards (a line clear, a bomb piece or a power-up), for
+ *  the break effect, sounds and score pops: stone, crates, vines and bombs that went, ice that
+ *  cracked or shattered, and cracked ice that went. Compare before the bombs tick (a bomb that
+ *  bursts is not broken). */
+export function findBrokenObstacles(before: number[][], after: number[][]): BrokenObstacle[] {
+  const out: BrokenObstacle[] = [];
   for (let r = 0; r < before.length; r++) {
     for (let c = 0; c < (before[r]?.length ?? 0); c++) {
       const was = before[r][c];
       const now = after[r]?.[c];
-      if (was === STONE_CELL_VALUE && now === 0) out.push({ r, c, kind: 'stone' });
-      else if (was === ICE_CELL_VALUE && now !== ICE_CELL_VALUE) out.push({ r, c, kind: 'ice' });
-      else if (was === CRACKED_ICE_CELL_VALUE && now === 0) out.push({ r, c, kind: 'ice' });
+      if (was === ICE_CELL_VALUE) {
+        if (now !== ICE_CELL_VALUE) out.push({ r, c, kind: 'ice' });
+      } else if (was === CRACKED_ICE_CELL_VALUE) {
+        if (now === 0) out.push({ r, c, kind: 'cracked-ice' });
+      } else {
+        const kind = obstacleKind(was);
+        if (kind && now === 0) out.push({ r, c, kind });
+      }
     }
   }
   return out;
 }
 
-/** Obstacles still to break: stone and whole ice. Cracked ice is already broken. */
+/** Obstacles still to break: stone, whole ice, crates, vines and bombs. Cracked ice is broken. */
 export function countObstacles(grid: number[][]): number {
   let n = 0;
-  for (const row of grid) for (const v of row) if (v === ICE_CELL_VALUE || v === STONE_CELL_VALUE) n++;
+  for (const row of grid) for (const v of row) if (isObstacleCell(v)) n++;
   return n;
+}
+
+/** Obstacles still to break, by type, for the goal line ("Stone 3 · Ice 4"). */
+export function countObstaclesByKind(grid: number[][]): Record<ObstacleKind, number> {
+  const out: Record<ObstacleKind, number> = { stone: 0, ice: 0, crate: 0, bomb: 0, vine: 0 };
+  for (const row of grid) for (const v of row) {
+    const k = obstacleKind(v);
+    if (k) out[k]++;
+  }
+  return out;
+}
+
+/** The obstacle types a board holds, in the order the goal line lists them. */
+export const OBSTACLE_ORDER: ObstacleKind[] = ['stone', 'ice', 'crate', 'bomb', 'vine'];
+
+export interface ObstacleTick {
+  grid: number[][];
+  /** Moves since a vine was last cleared or grew (it grows at VINE_GROW_EVERY). */
+  vineMoves: number;
+  /** Bombs that reached 0 with this move and burst. */
+  burst: { r: number; c: number }[];
+  /** Squares the bursts turned to stone. */
+  petrified: { r: number; c: number }[];
+  /** The square a vine grew into, if one grew. */
+  grown: { r: number; c: number } | null;
+  /** A bomb has just come down to 3 moves. */
+  bombWarning: boolean;
+}
+
+/**
+ * What the board does after each placed piece in Campaign (power-ups don't use a move, so they
+ * don't call this). `before` is the board before the piece went down and `after` the board once
+ * its lines cleared. Every bomb left loses a move; one at 0 bursts and turns the 8 squares around
+ * it to stone (empty squares, blocks and cracked ice; other obstacles stay as they are). Vines:
+ * after VINE_GROW_EVERY moves in a row without clearing a vine, one vine grows into an empty
+ * square next to a vine. `seed` (stage and move number) picks the square, so it is repeatable.
+ */
+export function advanceCampaignObstacles(
+  before: number[][],
+  after: number[][],
+  vineMoves: number,
+  seed: number
+): ObstacleTick {
+  const size = after.length;
+  const grid = after.map(row => row.slice());
+  const burst: { r: number; c: number }[] = [];
+  let bombWarning = false;
+  for (let r = 0; r < size; r++) {
+    for (let c = 0; c < size; c++) {
+      const t = bombTimer(grid[r][c]);
+      if (t === 0) continue;
+      if (t <= 1) burst.push({ r, c });
+      else {
+        grid[r][c] = bombCell(t - 1);
+        if (t - 1 === 3) bombWarning = true;
+      }
+    }
+  }
+  for (const b of burst) grid[b.r][b.c] = 0;
+  const petrified: { r: number; c: number }[] = [];
+  for (const b of burst) {
+    for (let dr = -1; dr <= 1; dr++) {
+      for (let dc = -1; dc <= 1; dc++) {
+        if (dr === 0 && dc === 0) continue;
+        const r = b.r + dr, c = b.c + dc;
+        if (r < 0 || c < 0 || r >= size || c >= size) continue;
+        const v = grid[r][c];
+        if (v === 0 || (v >= 1 && v <= 9) || v === CRACKED_ICE_CELL_VALUE) {
+          grid[r][c] = STONE_CELL_VALUE;
+          petrified.push({ r, c });
+        }
+      }
+    }
+  }
+
+  let vineCleared = false;
+  let vinesLeft = 0;
+  for (let r = 0; r < size; r++) {
+    for (let c = 0; c < size; c++) {
+      if (before[r]?.[c] === VINE_CELL_VALUE && grid[r][c] !== VINE_CELL_VALUE) vineCleared = true;
+      if (grid[r][c] === VINE_CELL_VALUE) vinesLeft++;
+    }
+  }
+  let nextVineMoves = vinesLeft === 0 || vineCleared ? 0 : Math.max(0, Math.floor(vineMoves) || 0) + 1;
+  let grown: { r: number; c: number } | null = null;
+  if (nextVineMoves >= VINE_GROW_EVERY) {
+    nextVineMoves = 0;
+    const seen = new Set<number>();
+    const spots: { r: number; c: number }[] = [];
+    for (let r = 0; r < size; r++) {
+      for (let c = 0; c < size; c++) {
+        if (grid[r][c] !== VINE_CELL_VALUE) continue;
+        for (const [dr, dc] of [[-1, 0], [1, 0], [0, -1], [0, 1]]) {
+          const rr = r + dr, cc = c + dc;
+          if (rr < 0 || cc < 0 || rr >= size || cc >= size || grid[rr][cc] !== 0 || seen.has(rr * size + cc)) continue;
+          seen.add(rr * size + cc);
+          spots.push({ r: rr, c: cc });
+        }
+      }
+    }
+    spots.sort((a, b) => a.r - b.r || a.c - b.c);
+    if (spots.length > 0) {
+      grown = spots[Math.floor(campaignRng(seed)() * spots.length)];
+      grid[grown.r][grown.c] = VINE_CELL_VALUE;
+    }
+  }
+  return { grid, vineMoves: nextVineMoves, burst, petrified, grown, bombWarning };
 }
 
 /** How far along the goal is: `current` of `target` (obstacles: broken of total). */
@@ -2228,6 +2442,8 @@ export interface SavedGameSession {
   campaignStage?: number;
   /** Campaign: the board is the easier version of the stage. */
   campaignEasier?: boolean;
+  /** Campaign: moves since a vine was last cleared or grew. */
+  vineMoves?: number;
 }
 
 export function getSessionStorageKey(gameMode: string, gridSize: number): string {
@@ -2253,8 +2469,9 @@ export function sanitizeSessionGrid(
       } else if (val === VIRUS_CELL_VALUE) {
         // Virus cells (99) are strictly exclusive to Survival mode
         cleanRow.push(gameMode === 'survival' ? VIRUS_CELL_VALUE : 0);
-      } else if (val === STONE_CELL_VALUE || val === ICE_CELL_VALUE || val === CRACKED_ICE_CELL_VALUE) {
-        // Campaign obstacles (97, 98) and cracked ice (96) are exclusive to Campaign ('level' / 'campaign')
+      } else if (isCampaignCell(val)) {
+        // Campaign obstacles (stone 97, ice 98, crate 95, vine 94, bombs 101-109) and cracked ice (96)
+        // are exclusive to Campaign ('level' / 'campaign')
         cleanRow.push(gameMode === 'level' || gameMode === 'campaign' ? val : 0);
       } else if (val > 9) {
         cleanRow.push(0);
@@ -2401,7 +2618,7 @@ export function loadIsolatedSession(
         parsed.grid.some(
           (r: unknown) =>
             Array.isArray(r) &&
-            (r.includes(STONE_CELL_VALUE) || r.includes(ICE_CELL_VALUE) || r.includes(CRACKED_ICE_CELL_VALUE))
+            r.some((v: unknown) => typeof v === 'number' && isCampaignCell(v))
         );
       if (hasVirusCells && gameMode !== 'survival') {
         // Do not allow a legacy survival board to bleed into Zen/Classic/Endless
@@ -2491,7 +2708,11 @@ export function loadIsolatedSession(
           : getInitialSessionTime(gameMode),
       neonStep: gameMode === 'event' ? safeNonNeg(parsed.neonStep, 0) : undefined,
       ...(isCampaignMode(gameMode) && Number.isInteger(parsed.campaignStage) && parsed.campaignStage >= 1 && parsed.campaignStage <= CAMPAIGN_STAGE_COUNT
-        ? { campaignStage: parsed.campaignStage, campaignEasier: parsed.campaignEasier === true }
+        ? {
+            campaignStage: parsed.campaignStage,
+            campaignEasier: parsed.campaignEasier === true,
+            vineMoves: Number.isInteger(parsed.vineMoves) && parsed.vineMoves >= 0 && parsed.vineMoves < VINE_GROW_EVERY ? parsed.vineMoves : 0,
+          }
         : {}),
     };
   } catch {
@@ -2526,6 +2747,8 @@ export interface UndoSnapshot<TReplay = any> {
   eventTokensBalance?: number;
   neonStep?: number;
   neonZones?: NeonZoneCell[];
+  /** Campaign: moves since a vine was last cleared or grew. */
+  vineMoves?: number;
 }
 
 export function createUndoSnapshot<TReplay = any>(
@@ -2551,6 +2774,7 @@ export function createUndoSnapshot<TReplay = any>(
     eventTokensBalance: state.eventTokensBalance,
     neonStep: state.neonStep,
     neonZones: state.neonZones ? state.neonZones.map(z => ({ ...z })) : undefined,
+    vineMoves: state.vineMoves,
   };
 }
 

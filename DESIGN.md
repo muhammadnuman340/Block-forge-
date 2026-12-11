@@ -173,6 +173,28 @@ Both are self-hosted in `public/fonts/` (SIL OFL) because the game runs offline.
   clears like a block (it used to turn into a yellow block). When an obstacle breaks, six chips of
   stone or shards of ice fly off the square and fade (`.nx-shard`, 550 ms); not drawn with Reduce
   motion, battery saver or the system setting. The Campaign map's stage picture uses the same classes.
+- Obstacles that feel good (changed 11 Dec 2026, 1.3.0). Stone now looks carved: a lighter
+  chiselled face top left, darker grains and a shadowed lower edge, all mixed from tokens. Ice
+  catches the light now and then (`.nx-sparkle`, one square at a time, off with Reduce motion,
+  Battery saver and the system setting). Each type has its own sound (`AudioEngine.playObstacleBreak`:
+  heavy crack for stone, glassy crack for ice, shatter for cracked ice going, splinters and coins for
+  a crate, a snap for a vine, a fizzle for a defused bomb) and one short vibration that follows the
+  Haptic intensity setting. "+120" (the points each obstacle scores, `OBSTACLE_POINTS`; 75 from a bomb
+  piece, none from power-ups) rises from each broken square as a small yellow pill (`.nx-pop`, 13px,
+  kept inside the board; still with Reduce motion). 3 or more breaks with one move shake the board a
+  little (not with Reduce motion or Battery saver). The goal line of a break-everything stage lists
+  what is left by type with a small swatch of each ("Stone 3 · Ice 4 · Crate 2"); with vines on the
+  board a line under the bar says "Vines grow in N moves".
+- New obstacles (11 Dec 2026), on the squares stone had, so boards keep their shape: crates from
+  world 3 (`.nx-crate`, value 95: wood in the tangerine coin family, planks and a brace; one clear
+  opens it and drops 10 coins), bombs from world 7 (`.nx-bomb`, values 101 to 109 = 100 + moves left:
+  a dark charge with its number in white, red `.nx-bomb-hot` at 3 or fewer; each placed piece takes a
+  move off, at 0 it bursts and the 8 squares around it turn to stone, never game over), vines from
+  world 11 (`.nx-vine`, value 94: leafy green with a curl; after 3 moves in a row without clearing a
+  vine one grows into an empty square next to it). A bomb or vine stage gets 2 or 3 more expected
+  moves per bomb or vine (on 8x8) in its move limit and star bar. Each new type gets a one-time card
+  the first time it is on the board (`ObstacleIntroModal`, "New: crates. Break them for coins. ...",
+  keys `nx_seen_obstacle_crate|bomb|vine`).
 - Dragging (changed 8 Dec 2026): the floating piece is drawn at the board's own square size and
   floats `dragLift` px (48, moved by Drag sensitivity) above the finger; the landing square comes
   from the same measured board, so the piece lands exactly under where it is drawn. The landing

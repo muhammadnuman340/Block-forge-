@@ -191,3 +191,172 @@ test('Level picking: no stage or puzzle picker is left, the end screen offers Ne
   assert.match(board, /setPuzzleStage\(pickNextPuzzle\(\)\)/);
   assert.match(board, /settleLevelAttempt\(\);\n\s*if \(gameMode === 'level'/, 'Try again counts the loss first');
 });
+
+// --- Step 3: obstacles that feel good, then crates, bombs and vines ---
+
+test('Obstacles: crates, vines and bombs fill their square, break with one clear and are counted by type', async () => {
+  const E = await import('../GameEngine');
+  assert.deepEqual([E.CRATE_CELL_VALUE, E.VINE_CELL_VALUE, E.CRACKED_ICE_CELL_VALUE, E.STONE_CELL_VALUE, E.ICE_CELL_VALUE], [95, 94, 96, 97, 98]);
+  assert.equal(E.bombCell(5), 105);
+  assert.equal(E.bombTimer(105), 5);
+  assert.equal(E.bombTimer(97), 0);
+  assert.ok(E.isBombCell(101) && E.isBombCell(109) && !E.isBombCell(100) && !E.isBombCell(110));
+  const g = E.createEmptyGrid(6);
+  for (let c = 0; c < 6; c++) g[0][c] = 1;
+  g[0][0] = E.CRATE_CELL_VALUE; g[0][1] = E.VINE_CELL_VALUE; g[0][2] = E.bombCell(4); g[0][3] = E.STONE_CELL_VALUE; g[0][4] = E.ICE_CELL_VALUE;
+  g[3][3] = E.VINE_CELL_VALUE;
+  assert.deepEqual(E.countObstaclesByKind(g), { stone: 1, ice: 1, crate: 1, bomb: 1, vine: 2 });
+  assert.equal(E.countObstacles(g), 6);
+  const after = E.checkLines(g).grid;
+  assert.deepEqual(after[0], [0, 0, 0, 0, E.CRACKED_ICE_CELL_VALUE, 0], 'a full row with obstacles in it clears');
+  assert.deepEqual(E.findBrokenObstacles(g, after).map(b => b.kind), ['crate', 'vine', 'bomb', 'stone', 'ice']);
+  // Each counts and scores as an obstacle when a line clears it
+  const move = E.createEmptyGrid(6);
+  for (let c = 0; c < 5; c++) move[5][c] = 1;
+  move[5][0] = E.CRATE_CELL_VALUE; move[5][1] = E.bombCell(3); move[5][2] = E.VINE_CELL_VALUE;
+  const res = E.evaluatePlacementMove({
+    grid: move, block: { id: 'x', grid: [[1]], color: 1, rarity: 'common', type: 'standard' }, row: 5, col: 5,
+    gridSize: 6, gameMode: 'level', comboCount: 0, turnsPlayed: 0, momentum: 0, pressure: 0, sessionTime: 0,
+    multiplier: { active: false, duration: 0 },
+  });
+  assert.equal(res.obstaclesCleared, 3);
+  assert.equal(E.OBSTACLE_POINTS, 120, 'the "+120" pop is what each one scores');
+});
+
+test('Obstacles: a bomb loses a move each move and at 0 turns the 8 squares around it to stone', async () => {
+  const E = await import('../GameEngine');
+  const g = E.createEmptyGrid(6);
+  g[2][2] = E.bombCell(2);
+  g[1][1] = 3; g[1][2] = E.ICE_CELL_VALUE; g[3][3] = E.CRACKED_ICE_CELL_VALUE; g[2][3] = E.CRATE_CELL_VALUE;
+  const one = E.advanceCampaignObstacles(g, g, 0, 1);
+  assert.equal(one.grid[2][2], E.bombCell(1));
+  assert.deepEqual(one.burst, []);
+  const two = E.advanceCampaignObstacles(one.grid, one.grid, 0, 2);
+  assert.deepEqual(two.burst, [{ r: 2, c: 2 }]);
+  assert.equal(two.grid[2][2], 0, 'the bomb itself is gone');
+  for (const [r, c] of [[1, 1], [1, 3], [2, 1], [3, 1], [3, 2], [3, 3]]) assert.equal(two.grid[r][c], E.STONE_CELL_VALUE, `${r},${c} turned to stone`);
+  assert.equal(two.grid[1][2], E.ICE_CELL_VALUE, 'other obstacles stay as they are');
+  assert.equal(two.grid[2][3], E.CRATE_CELL_VALUE);
+  assert.equal(two.petrified.length, 6);
+  assert.equal(two.grid[0][0], 0, 'squares further away are untouched');
+  // A warning when a bomb comes down to 3
+  const w = E.createEmptyGrid(6); w[0][0] = E.bombCell(4);
+  assert.equal(E.advanceCampaignObstacles(w, w, 0, 1).bombWarning, true);
+  // A bomb in a cleared line is gone before it can tick
+  const c = E.createEmptyGrid(6); c[0][0] = E.bombCell(1);
+  assert.deepEqual(E.advanceCampaignObstacles(c, E.createEmptyGrid(6), 0, 1).burst, []);
+});
+
+test('Obstacles: a vine grows after 3 moves without a vine cleared, into an empty square next to one', async () => {
+  const E = await import('../GameEngine');
+  assert.equal(E.VINE_GROW_EVERY, 3);
+  const g = E.createEmptyGrid(6);
+  g[2][2] = E.VINE_CELL_VALUE;
+  let t = E.advanceCampaignObstacles(g, g, 0, 7);
+  assert.equal(t.vineMoves, 1); assert.equal(t.grown, null);
+  t = E.advanceCampaignObstacles(t.grid, t.grid, t.vineMoves, 8);
+  assert.equal(t.vineMoves, 2);
+  t = E.advanceCampaignObstacles(t.grid, t.grid, t.vineMoves, 9);
+  assert.ok(t.grown, 'the third move grows one');
+  assert.equal(t.vineMoves, 0);
+  assert.equal(Math.abs(t.grown!.r - 2) + Math.abs(t.grown!.c - 2), 1, 'next to the vine');
+  assert.equal(E.countObstaclesByKind(t.grid).vine, 2);
+  assert.deepEqual(E.advanceCampaignObstacles(g, g, 2, 9).grid, t.grid, 'the same move picks the same square');
+  // Clearing a vine starts the count again
+  const cut = E.createEmptyGrid(6); cut[4][4] = E.VINE_CELL_VALUE;
+  const before = cut.map(r => r.slice()); before[0][0] = E.VINE_CELL_VALUE;
+  assert.equal(E.advanceCampaignObstacles(before, cut, 2, 1).vineMoves, 0);
+  // No vines: nothing counts
+  assert.equal(E.advanceCampaignObstacles(E.createEmptyGrid(6), E.createEmptyGrid(6), 2, 1).vineMoves, 0);
+});
+
+test('Obstacles: crates from world 3, bombs from world 7, vines from world 11, on the squares stone had', async () => {
+  const E = await import('../GameEngine');
+  for (const size of [6, 8, 10]) {
+    for (let s = 1; s <= E.CAMPAIGN_STAGE_COUNT; s++) {
+      const c = E.createCampaignStageConfig(s, size);
+      if (c.world < E.CRATE_FIRST_WORLD) assert.equal(c.crateCount, 0, `stage ${s}`);
+      if (c.world < E.BOMB_FIRST_WORLD) assert.equal(c.bombCount, 0, `stage ${s}`);
+      if (c.world < E.VINE_FIRST_WORLD) assert.equal(c.vineCount, 0, `stage ${s}`);
+      if (c.bombCount) {
+        assert.ok(c.bombTimer >= 6 && c.bombTimer <= 9, `stage ${s}: bombs start with 6 to 9 moves`);
+        for (const row of c.initialGrid) for (const v of row) if (E.isBombCell(v)) assert.equal(E.bombTimer(v), c.bombTimer);
+      }
+      const easy = E.createCampaignStageConfig(s, size, { easier: true });
+      if (easy.bombCount) assert.ok(easy.bombTimer >= c.bombTimer, 'the easier version gives bombs more moves');
+    }
+    // Each type first shows up in its world
+    assert.ok(E.createCampaignStageConfig(21, size).crateCount > 0, `${size}: crates on stage 21`);
+    assert.ok(Array.from({ length: 10 }, (_, i) => E.createCampaignStageConfig(61 + i, size)).some(c => c.bombCount > 0), `${size}: bombs in world 7`);
+    assert.ok(Array.from({ length: 10 }, (_, i) => E.createCampaignStageConfig(101 + i, size)).some(c => c.vineCount > 0), `${size}: vines in world 11`);
+  }
+  // Worlds 1 and 2 are exactly as they were: stone and ice only
+  for (let s = 1; s <= 20; s++) {
+    const g = E.createCampaignStageConfig(s, 8).initialGrid;
+    for (const row of g) for (const v of row) assert.ok(v === 0 || v === E.STONE_CELL_VALUE || v === E.ICE_CELL_VALUE);
+  }
+});
+
+test('Obstacles: saved Campaign games keep crates, bombs, vines and the vine count; other modes drop them', async () => {
+  const E = await import('../GameEngine');
+  const grid = [[E.CRATE_CELL_VALUE, E.bombCell(6)], [E.VINE_CELL_VALUE, 0]];
+  assert.deepEqual(E.sanitizeSessionGrid(grid, 2, 'level'), grid);
+  assert.deepEqual(E.sanitizeSessionGrid(grid, 2, 'classic'), [[0, 0], [0, 0]]);
+  const st = mem();
+  const g8 = E.createEmptyGrid(8); g8[0][0] = E.bombCell(4); g8[1][1] = E.VINE_CELL_VALUE;
+  const base = { gameMode: 'level', gridSize: 8, grid: g8, score: 0, blocksInTray: [null, null, null], comboCount: 0, turnsPlayed: 1, momentum: 0, pressure: 0, multiplier: { active: false, duration: 0 }, stats: { linesCleared: 0, blocksPlaced: 1, maxCombo: 0, megaClears: 0, isNewBest: false }, sessionTime: 0 };
+  E.saveIsolatedSession(st, { ...base, campaignStage: 110, vineMoves: 2 });
+  const loaded = E.loadIsolatedSession(st, 'level', 8)!;
+  assert.equal(loaded.grid[0][0], E.bombCell(4), 'the bomb keeps its moves');
+  assert.equal(loaded.grid[1][1], E.VINE_CELL_VALUE);
+  assert.equal(loaded.vineMoves, 2);
+  E.saveIsolatedSession(st, { ...base, campaignStage: 110, vineMoves: 99 });
+  assert.equal(E.loadIsolatedSession(st, 'level', 8)!.vineMoves, 0, 'a broken count starts again');
+});
+
+test('Obstacles: sounds, vibration, pops, shake, art and the one-time cards are wired in', async () => {
+  const board = read('GameBoard.tsx');
+  assert.match(board, /audio\.playObstacleBreak\(broken\.map\(b => b\.kind\)\)/, 'each type has its own sound');
+  assert.match(board, /addCoins\(crates \* CRATE_COINS\)/, 'a crate pays its coins');
+  assert.match(board, /burstObstacles\(grid, clearedGrid, draggingBlock\.block\.type === 'bomb' \? 75 : OBSTACLE_POINTS\)/, 'the pop shows what each break scored');
+  assert.match(board, /scored\.length >= 3 && !motionOff[\s\S]{0,80}setShakeIntensity/, 'a small shake for 3 or more, not with Reduce motion or Battery saver');
+  assert.match(board, /tickObstacles\(grid, clearedGrid, stats\.blocksPlaced \+ 1\)/, 'bombs and vines move after each placed piece');
+  assert.match(board, /data-obstacle-pops/);
+  for (const k of ['crate', 'vine', 'bomb']) assert.match(board, new RegExp(`data-obstacle="${k}"`));
+  assert.match(board, /className="nx-sparkle"/, 'ice catches the light now and then');
+  assert.match(board, /vineMoves,\n/, 'Undo brings back the vine count');
+  assert.match(board, /<ObstacleIntroModal kind=\{showHowTo \|\| isGameOver \? null : obstacleIntro\}/);
+  const audioSrc = read('AudioEngine.ts');
+  for (const k of ["has('stone')", "has('ice')", "has('cracked-ice')", "has('crate')", "has('vine')", "has('bomb')"]) assert.ok(audioSrc.includes(k), k);
+  assert.match(audioSrc, /this\.triggerHaptic\(scored >= 3 \? 'heavy' : 'medium'\)/, 'the vibration follows the Haptic intensity setting');
+  const hud = read('game/TopHud.tsx');
+  assert.match(hud, /data-obstacles-left/, 'the goal line lists what is left by type');
+  assert.match(hud, /Vines grow in \{campaignStatus\.vineGrowIn\}/);
+  const art = read('game/ObstacleArt.tsx');
+  assert.match(art, /title: 'New: crates',\n\s+body: `Break them for coins\. One clear opens a crate and drops \$\{CRATE_COINS\} coins\.`/);
+  assert.match(art, /title: 'New: bombs'/);
+  assert.match(art, /title: 'New: vines'/);
+  assert.doesNotMatch(art + read('game/ObstacleIntro.tsx'), /!['"`]/, 'no exclamation marks');
+  const css = readFileSync(join(process.cwd(), 'src', 'index.css'), 'utf8');
+  for (const cls of ['.nx-crate', '.nx-bomb', '.nx-bomb-hot', '.nx-vine', '.nx-shard-crate', '.nx-shard-vine', '.nx-shard-bomb']) {
+    const start = css.indexOf(`\n${cls} {`);
+    assert.ok(start > 0, `${cls} is defined`);
+    const rule = css.slice(start, css.indexOf('\n}', start));
+    assert.match(rule, /color-mix\(in srgb, var\(--color-/, `${cls} is mixed from palette tokens`);
+    assert.doesNotMatch(rule, /#[0-9a-f]{3,8}\b/i, `${cls} has no hard-coded colour`);
+  }
+  assert.match(css, /html\.reduce-motion \.nx-sparkle,\nhtml\.battery-saver \.nx-sparkle \{ display: none; \}/);
+});
+
+test('Obstacles: the one-time card shows once per new type', async () => {
+  const A = await import('../game/ObstacleArt');
+  const E = await import('../GameEngine');
+  const st = mem();
+  const g = E.createEmptyGrid(6);
+  g[0][0] = E.VINE_CELL_VALUE; g[1][1] = E.CRATE_CELL_VALUE;
+  assert.equal(A.nextObstacleIntro(g, E.obstacleKind, st), 'crate');
+  A.markObstacleSeen('crate', st);
+  assert.equal(A.nextObstacleIntro(g, E.obstacleKind, st), 'vine');
+  A.markObstacleSeen('vine', st);
+  assert.equal(A.nextObstacleIntro(g, E.obstacleKind, st), null);
+});

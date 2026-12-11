@@ -1187,6 +1187,103 @@ export class AudioEngine {
     this.scheduleSfx(() => this.announce("Daily Mission Complete."), 400);
   }
 
+  /** A short burst of filtered noise: the body of cracks, splinters and shatters. */
+  private playNoise(duration: number, vol: number, type: BiquadFilterType, freq: number, q = 1, sweepTo?: number) {
+    if (!this.ctx || !this.sfxGain || this.isMuted() || this.masterVol <= 0 || this.sfxVol <= 0) return;
+    const buffer = this.getNoiseBuffer();
+    if (!buffer) return;
+    const src = this.ctx.createBufferSource();
+    src.buffer = buffer;
+    const filter = this.ctx.createBiquadFilter();
+    filter.type = type;
+    filter.Q.value = q;
+    const gain = this.ctx.createGain();
+    const t0 = this.ctx.currentTime;
+    filter.frequency.setValueAtTime(freq, t0);
+    if (sweepTo) filter.frequency.exponentialRampToValueAtTime(Math.max(20, sweepTo), t0 + duration);
+    gain.gain.setValueAtTime(0.0001, t0);
+    gain.gain.linearRampToValueAtTime(Math.max(0.0002, vol), t0 + 0.004);
+    gain.gain.exponentialRampToValueAtTime(0.0001, t0 + duration);
+    src.connect(filter);
+    filter.connect(gain);
+    gain.connect(this.sfxGain);
+    src.onended = () => {
+      try { src.disconnect(); filter.disconnect(); gain.disconnect(); } catch {}
+    };
+    src.start(t0, Math.random() * 0.3);
+    src.stop(t0 + duration + 0.02);
+  }
+
+  /**
+   * Obstacles breaking, each with its own sound (played just after the line-clear sound): a heavy
+   * crack for stone, a glassy crack for ice, a shatter when cracked ice goes, splintering wood and
+   * coins for a crate, a snap for a vine, a fizzle for a defused bomb. One short vibration that
+   * follows the Haptic intensity setting, stronger for 3 or more.
+   */
+  public playObstacleBreak(kinds: string[]) {
+    this.init();
+    if (kinds.length === 0) return;
+    const has = (k: string) => kinds.includes(k);
+    const soft = this.lowDistraction || this.nightModeEnabled ? 0.5 : 1;
+    this.scheduleSfx(() => {
+      if (has('stone')) {
+        this.playTone(150, 'triangle', 0.22, 0.45 * soft, 60);
+        this.playNoise(0.14, 0.5 * soft, 'bandpass', 900, 0.9, 300);
+        this.scheduleSfx(() => this.playNoise(0.08, 0.35 * soft, 'bandpass', 1800, 1.2), 45);
+      }
+      if (has('ice')) {
+        this.playTone(2400, 'sine', 0.12, 0.16 * soft, 1700);
+        this.playNoise(0.1, 0.3 * soft, 'highpass', 3500, 0.7);
+        this.scheduleSfx(() => this.playTone(3100, 'sine', 0.09, 0.1 * soft, 2600), 35);
+      }
+      if (has('cracked-ice')) {
+        [0, 28, 55, 85].forEach((d, i) => this.scheduleSfx(() => this.playTone(2200 + i * 450 + Math.random() * 300, 'sine', 0.08, 0.1 * soft), d));
+        this.playNoise(0.18, 0.25 * soft, 'highpass', 4500, 0.6);
+      }
+      if (has('crate')) {
+        this.playTone(260, 'triangle', 0.12, 0.35 * soft, 140);
+        this.playNoise(0.12, 0.4 * soft, 'bandpass', 650, 1.5);
+        this.scheduleSfx(() => this.playTone(1320, 'sine', 0.12, 0.14 * soft), 90);
+        this.scheduleSfx(() => this.playTone(1760, 'sine', 0.16, 0.14 * soft), 150);
+      }
+      if (has('vine')) {
+        this.playNoise(0.06, 0.35 * soft, 'bandpass', 2400, 2);
+        this.playTone(520, 'triangle', 0.1, 0.2 * soft, 260);
+      }
+      if (has('bomb')) {
+        this.playNoise(0.3, 0.25 * soft, 'lowpass', 3000, 0.7, 400);
+        this.scheduleSfx(() => this.playTone(880, 'sine', 0.18, 0.16 * soft, 1100), 120);
+      }
+    }, 60);
+    const scored = kinds.filter(k => k !== 'cracked-ice').length;
+    if (scored > 0) setTimeout(() => this.triggerHaptic(scored >= 3 ? 'heavy' : 'medium'), 70);
+  }
+
+  /** A bomb reached 0: a low boom. */
+  public playBombBurst() {
+    this.init();
+    const soft = this.lowDistraction || this.nightModeEnabled ? 0.5 : 1;
+    this.playNoise(0.5, 0.6 * soft, 'lowpass', 900, 0.8, 120);
+    this.playTone(110, 'sine', 0.45, 0.5 * soft, 40);
+    this.triggerHaptic('heavy');
+  }
+
+  /** A vine grew: a soft rising rustle. */
+  public playVineGrow() {
+    this.init();
+    const soft = this.lowDistraction || this.nightModeEnabled ? 0.5 : 1;
+    this.playNoise(0.22, 0.18 * soft, 'bandpass', 1200, 1.5, 2600);
+    this.playTone(330, 'triangle', 0.18, 0.12 * soft, 495);
+  }
+
+  /** A bomb has 3 moves left: two quick ticks. */
+  public playBombWarning() {
+    this.init();
+    this.playTone(1500, 'square', 0.03, 0.08);
+    this.scheduleSfx(() => this.playTone(1500, 'square', 0.03, 0.08), 140);
+    this.triggerHaptic('light');
+  }
+
   public playMenuHover() {
     this.init();
     this.playTone(800, 'sine', 0.05, 0.05);
