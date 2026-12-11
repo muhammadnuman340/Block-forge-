@@ -21,8 +21,27 @@ export function popupLineTone(line: string, base = ''): string {
   if (/^\+\d[\d,]* (coins?|tokens)$/.test(t) || /^Puzzle solved \+/.test(t)) return 'text-tangerine-ink';
   if (/^\+\d+ seconds?$/.test(t)) return 'text-sky-ink';
   if (/^(Puzzle solved|Stage clear)/.test(t)) return 'text-mint-ink';
+  if (/^New best/.test(t)) return 'text-tangerine-ink';
+  const pts = /^\+(\d[\d,]*)$/.exec(t);
+  if (pts) return gainTone(Number(pts[1].replace(/,/g, '')));
   return 'text-ink';
 }
+
+/**
+ * Colour of a gain of points, the same on the score while it counts up and on a "+48" popup:
+ * a small move sky, a line mint, a double violet, a big clear coral (the clear words use the same
+ * order). Ink when nothing was gained.
+ */
+export function gainTone(points: number): string {
+  if (!(points > 0)) return 'text-ink';
+  if (points < 10) return 'text-sky-ink';
+  if (points < 30) return 'text-mint-ink';
+  if (points < 80) return 'text-violet-ink';
+  return 'text-coral-ink';
+}
+
+/** Colour of Best: tangerine once this game has beaten it. */
+export const NEW_BEST_TONE = 'text-tangerine-ink';
 
 /** Colour of the points over a broken obstacle: the obstacle's own colour. */
 export function obstacleTone(kind: ObstacleTone): string {

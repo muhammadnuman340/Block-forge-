@@ -9,6 +9,9 @@ import { OBSTACLE_NAMES, ObstacleSwatch } from './ObstacleArt';
 import { getSelectedDnaMutation, DNA_MUTATIONS, MAX_EVENT_TOKENS_PER_MATCH, getDailyScore, dailySeedDaysAgo } from '../EconomyManager';
 import { getRankTier, type GameSettings, type MatchStats } from './GameTypes';
 import { AnimatedCounter, OverdriveMeterBar } from './GameVfx';
+import { gainTone, NEW_BEST_TONE } from './popupTone';
+
+const bestCountTone = () => NEW_BEST_TONE;
 import { POWER_UPS } from '../PowerUpsSystem';
 import { NX_DURATION, NX_EASE } from '../designTokens';
 
@@ -140,7 +143,9 @@ export const TopHud = ({ gameMode, gridSize, onOpenSettings, activeTargetPowerUp
         <div data-hud-score className="order-2 flex flex-col items-center text-center min-w-0">
             {gameMode === 'puzzle' ? null : gameMode !== 'zen' ? (
                 <span className="flex items-center gap-1 text-ink-muted text-[13px] font-bold leading-tight whitespace-nowrap">
-                    <Trophy className="w-3 h-3 text-ink" aria-hidden="true" /> Best <AnimatedCounter value={bestScore} />
+                    <Trophy className={cn("w-3 h-3", stats.isNewBest ? NEW_BEST_TONE : "text-ink")} aria-hidden="true" />
+                    <span data-hud-best={stats.isNewBest ? 'new' : 'old'} className={cn(stats.isNewBest && NEW_BEST_TONE)}>{stats.isNewBest ? 'New best' : 'Best'}</span>
+                    <AnimatedCounter value={bestScore} toneFor={bestCountTone} className={stats.isNewBest ? NEW_BEST_TONE : undefined} />
                 </span>
             ) : (
                 <span className="flex items-center gap-1 text-ink-muted text-[13px] font-bold leading-tight whitespace-nowrap">
@@ -149,36 +154,9 @@ export const TopHud = ({ gameMode, gridSize, onOpenSettings, activeTargetPowerUp
             )}
 
             <div className="relative">
-                {/* Combo popup */}
-                <AnimatePresence>
-                    {comboCount > 1 && (
-                        <motion.div 
-                            key={`combo-${comboCount}`}
-                            initial={{ opacity: 0, scale: 0, y: 10, filter: "blur(10px)" }}
-                            animate={{ opacity: 1, scale: 1, y: 0, filter: "blur(0px)" }}
-                            exit={{ opacity: 0, scale: 1.5, y: -20, filter: "blur(5px)" }}
-                            className="absolute -top-16 left-1/2 -translate-x-1/2 z-[200]"
-                        >
-                            <div className={cn(
-                                "flex items-center gap-2 px-6 py-2 rounded-full border-2 text-ink font-display font-black tracking-tighter whitespace-nowrap",
-                                comboCount >= 8 ? "bg-ink border-ink text-on-ink text-3xl  animate-shake-intense" :
-                                comboCount >= 4 ? "bg-accent border-ink text-2xl" :
-                                "bg-ink border-ink text-on-ink text-xl"
-                            )}>
-                                {comboCount >= 8 ? (
-                                    <>Unstoppable</>
-                                ) : comboCount >= 5 ? (
-                                    <>Master combo</>
-                                ) : (
-                                    <><Flame className="w-5 h-5 fill-current" /> Combo ×{comboCount}</>
-                                )}
-                            </div>
-                        </motion.div>
-                    )}
-                </AnimatePresence>
+                {/* No combo pill over the score (1.3.0): the move's popup already says Combo ×N */}
                 <motion.span 
-                    key={gameMode === 'zen' ? 'zen' : score}
-                    initial={{ scale: 1.1, filter: "brightness(2)" }}
+                    key={gameMode === 'zen' ? 'zen' : 'score'}
                     animate={isScoreGlowing ? { 
                         scale: [1, 1.3, 0.95, 1], 
                         filter: ["brightness(1)", "brightness(2)", "brightness(1)"],
@@ -194,7 +172,7 @@ export const TopHud = ({ gameMode, gridSize, onOpenSettings, activeTargetPowerUp
                     {/* Zen keeps no score in sight: only the minutes played */}
                     {gameMode === 'zen'
                         ? <span data-zen-time aria-label={`${Math.floor(sessionTime / 60)} minutes ${sessionTime % 60} seconds played`}>{Math.floor(sessionTime / 60)}:{(sessionTime % 60).toString().padStart(2, '0')}</span>
-                        : <AnimatedCounter value={score} />}
+                        : <AnimatedCounter value={score} toneFor={gainTone} />}
                 </motion.span>
             </div>
 

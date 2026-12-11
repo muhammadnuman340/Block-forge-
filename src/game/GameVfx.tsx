@@ -13,11 +13,19 @@ function cn(...inputs: ClassValue[]) {
 }
 
 // Smooth number interpolation with RAF cleanup and reduced-motion/battery-saver compliance
-export const AnimatedCounter = React.memo(({ value }: { value: number }) => {
+/**
+ * A number that counts up to its new value (ease-out cubic, like the NumanX design system's
+ * `.count`), in a colour while it counts. `toneFor(gain)` picks that colour from the size of the
+ * gain; the number goes back to its own colour when it lands. Reduce motion and battery saver
+ * show the new value at once.
+ */
+export const AnimatedCounter = React.memo(({ value, toneFor, className, durationMs }: { value: number; toneFor?: (gain: number) => string; className?: string; durationMs?: number }) => {
   const [displayValue, setDisplayValue] = useState(value);
+  const [tone, setTone] = useState<string | null>(null);
+  const shownRef = React.useRef(value);
 
   useEffect(() => {
-    const start = displayValue;
+    const start = shownRef.current;
     const end = value;
     if (start === end) return;
 
@@ -25,25 +33,31 @@ export const AnimatedCounter = React.memo(({ value }: { value: number }) => {
       typeof document !== 'undefined' &&
       (document.documentElement.classList.contains('reduce-motion') ||
         document.documentElement.classList.contains('battery-saver'));
-    if (isReduced) {
+    if (isReduced || end < start) {
+      shownRef.current = end;
       setDisplayValue(end);
+      setTone(null);
       return;
     }
 
+    // Longer for a bigger gain, so a big clear is seen counting: 450 ms to 1.1 s
+    const duration = durationMs ?? Math.min(1100, 450 + (end - start) * 4);
     const startTime = performance.now();
-    const duration = 220;
     let rafId = 0;
+    setTone(toneFor ? toneFor(end - start) : null);
 
     const animate = (currentTime: number) => {
-      const elapsed = currentTime - startTime;
-      const progress = Math.min(elapsed / duration, 1);
-      const easeProgress = 1 - Math.pow(1 - progress, 3);
-      setDisplayValue(Math.floor(start + (end - start) * easeProgress));
-
+      const progress = Math.min((currentTime - startTime) / duration, 1);
+      const eased = 1 - Math.pow(1 - progress, 3);
+      const v = Math.round(start + (end - start) * eased);
+      shownRef.current = v;
+      setDisplayValue(v);
       if (progress < 1) {
         rafId = requestAnimationFrame(animate);
       } else {
+        shownRef.current = end;
         setDisplayValue(end);
+        setTone(null);
       }
     };
 
@@ -51,10 +65,29 @@ export const AnimatedCounter = React.memo(({ value }: { value: number }) => {
     return () => {
       if (rafId) cancelAnimationFrame(rafId);
     };
-  }, [value]);
+  }, [value, toneFor, durationMs]);
 
-  return <span className="tabular-nums">{displayValue.toLocaleString()}</span>;
+  return (
+    <span className={cn('tabular-nums transition-colors', tone ?? className)} data-counting={tone ? 'true' : undefined}>
+      {displayValue.toLocaleString()}
+    </span>
+  );
 });
+
+/** The number in a "+48" popup counts up from 0 while the popup is in view (0.5 s). */
+const PopupNumber = ({ to }: { to: number }) => {
+  const [v, setV] = useState(0);
+  useEffect(() => { setV(to); }, [to]);
+  return <AnimatedCounter value={v} durationMs={500} />;
+};
+
+/** A popup line: "+48" or "+12 coins" counts its number up; any other line is shown as it is. */
+const PopupLine = ({ line }: { line: string }) => {
+  const m = /^\+(\d[\d,]*)( .*)?$/.exec(line.trim());
+  if (!m) return <>{line}</>;
+  const n = Number(m[1].replace(/,/g, ''));
+  return <span aria-label={line.trim()}>+<PopupNumber to={n} />{m[2] ?? ''}</span>;
+};
 
 // Compositor-only particle bursts for cleared lines
 // Flat confetti in the block colours, each square outlined in ink
@@ -203,7 +236,7 @@ export const FloatingCalloutsLayer = React.memo(
                 t.poster && i === 1 && 'mt-1'
               )}
             >
-              {line}
+              <PopupLine line={line} />
             </span>
           ))}
         </motion.div>

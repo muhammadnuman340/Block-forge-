@@ -83,7 +83,11 @@ test('Coloured popups: each kind of popup has its own colour', async () => {
   assert.equal(popupLineTone('Board clear'), HERO_TONE, 'yellow only for the hero moment');
   assert.equal(popupLineTone('+15 coins'), 'text-tangerine-ink');
   assert.equal(popupLineTone('+2 seconds'), 'text-sky-ink');
-  assert.equal(popupLineTone('+13'), 'text-ink');
+  assert.equal(popupLineTone('+5'), 'text-sky-ink', 'points take the colour of their size');
+  assert.equal(popupLineTone('+13'), 'text-mint-ink');
+  assert.equal(popupLineTone('+48'), 'text-violet-ink');
+  assert.equal(popupLineTone('+200'), 'text-coral-ink');
+  assert.equal(popupLineTone('New best score'), 'text-tangerine-ink');
   assert.equal(popupLineTone('Milestone'), 'text-ink');
   assert.equal(popupLineTone('Needs 100 points', 'text-danger font-bold'), 'text-danger', 'errors stay red');
   assert.equal(obstacleTone('stone'), 'text-ink-muted');
@@ -179,4 +183,22 @@ test('Campaign map is a full screen: worlds, a winding path, a play bar and a st
   const css = read('index.css');
   assert.match(css, /--color-world-1:/);
   assert.match(css, /html\[data-ui="night"\][^{]*\{[^}]*--color-world-1:/);
+});
+
+test('Score counts up in the colour of the gain, and Best turns tangerine once beaten', async () => {
+  const { gainTone, NEW_BEST_TONE } = await import('../game/popupTone');
+  assert.equal(gainTone(0), 'text-ink');
+  assert.equal(gainTone(4), 'text-sky-ink');
+  assert.equal(gainTone(20), 'text-mint-ink');
+  assert.equal(gainTone(50), 'text-violet-ink');
+  assert.equal(gainTone(200), 'text-coral-ink');
+  assert.equal(NEW_BEST_TONE, 'text-tangerine-ink');
+  const vfx = read('game/GameVfx.tsx');
+  assert.match(vfx, /1 - Math\.pow\(1 - progress, 3\)/, 'ease-out cubic, like the design system count-up');
+  assert.match(vfx, /data-counting/);
+  assert.match(vfx, /<PopupLine line=\{line\} \/>/, 'popup numbers count up too');
+  const hud = read('game/TopHud.tsx');
+  assert.match(hud, /<AnimatedCounter value=\{score\} toneFor=\{gainTone\} \/>/);
+  assert.match(hud, /stats\.isNewBest \? 'New best' : 'Best'/);
+  assert.doesNotMatch(hud, /key=\{gameMode === 'zen' \? 'zen' : score\}/, 'the score is not remounted on every change, so it can count');
 });

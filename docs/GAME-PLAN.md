@@ -577,6 +577,11 @@ from the map, Game modes as its own full screen. Logo settled later.
   use is yellow. No tags on pieces (Rare, Epic, No fit), and a special piece shows its mark inside
   it. The piece count and "% full" line is gone. The tray is open, with a thin line above it.
 
+- **Clean 2, numbers that count.** The score counts up after each move in the colour of what you
+  gained (small sky, a line green, a double violet, big coral), and the "+48" popup counts too.
+  When you pass your best, "New best" shows in orange and counts along. The black combo pill that
+  covered the score is gone.
+
 ### Later
 
 - Daily streak and calendar polish, adventure map, share-your-score card (1200×630, NumanX style).

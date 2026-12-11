@@ -315,6 +315,12 @@ and a white floating card (`.nx-float`) with the board size and the single prima
   its name says so to screen readers), and a bomb, gold or ×2 piece shows its mark inside the
   square. The line above the tray no longer shows the piece count or "% full"; it only speaks
   while dragging or when a hint is shown. The tray is a hairline above the pieces, not a box.
+- Score count-up (1.3.0, `AnimatedCounter`): the score counts up to its new value with ease-out
+  cubic, like the design system's `.count`, over 450 ms to 1.1 s (longer for a bigger gain), in
+  the colour of the gain (`gainTone`: under 10 sky, under 30 mint, under 80 violet, then coral),
+  then lands back in ink. A "+48" popup counts from 0 in the same colour. Once this game beats the
+  best, the Best line reads "New best" in tangerine and counts with the score. The score is no
+  longer remounted on each change, and the combo pill over it is gone (the popup says Combo ×N).
 - Announcer: 40 lines (`VOICE_LINES` in `src/voiceClips.ts`, list in `docs/VOICE-LINES.md`). A line
   said right after another waits for it (`audio.announceNext`).
 - Level picking (Plan A, 10 Dec 2026, `src/levelPicker.ts`): the game picks the stage and the
