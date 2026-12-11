@@ -1154,7 +1154,7 @@ export function countObstacles(grid: number[][]): number {
   return n;
 }
 
-/** Obstacles still to break, by type, for the goal line ("Stone 3 · Ice 4"). */
+/** Obstacles still to break, by type, for the goal line (a swatch and a number each). */
 export function countObstaclesByKind(grid: number[][]): Record<ObstacleKind, number> {
   const out: Record<ObstacleKind, number> = { stone: 0, ice: 0, crate: 0, bomb: 0, vine: 0 };
   for (const row of grid) for (const v of row) {

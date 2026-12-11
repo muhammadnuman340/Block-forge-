@@ -360,3 +360,15 @@ test('Obstacles: the one-time card shows once per new type', async () => {
   A.markObstacleSeen('vine', st);
   assert.equal(A.nextObstacleIntro(g, E.obstacleKind, st), null);
 });
+
+test('Callouts and score pops are text with no box; the obstacle goal line has numbers, not names', () => {
+  const vfx = read('game/GameVfx.tsx');
+  const layer = vfx.slice(vfx.indexOf('export const FloatingCalloutsLayer'), vfx.indexOf('// Power meter Gauge Bar'));
+  assert.doesNotMatch(layer, /bg-accent|bg-surface|border-2|rounded-btn|rounded-card/, 'no chip behind "Good", "Excellent" or "Clear"');
+  assert.match(layer, /nx-callout/);
+  const board = read('GameBoard.tsx');
+  const pop = board.slice(board.indexOf('data-obstacle-pops'), board.indexOf('data-obstacle-pops') + 900);
+  assert.doesNotMatch(pop, /bg-accent|border border-ink|rounded-pill/, 'the "+120" has no pill');
+  const hud = read('game/TopHud.tsx');
+  assert.match(hud, /<span className="sr-only">\{OBSTACLE_NAMES\[o\.kind\]\}<\/span>/, 'names only for screen readers');
+});

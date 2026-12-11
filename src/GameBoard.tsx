@@ -512,7 +512,7 @@ export default function GameBoard({ onGoBack, onOpenSettings, gridSize = 8, game
         const label = g.kind === 'score' ? 'Score' : g.kind === 'lines' ? 'Lines' : g.kind === 'combo' ? 'Lines in a row' : 'Obstacles broken';
         const movesLeft = campaignConfig.moveLimit > 0 ? Math.max(0, campaignConfig.moveLimit - stats.blocksPlaced) : null;
         const counts = countObstaclesByKind(grid);
-        // Obstacle goals list what is left by type ("Stone 3 · Ice 4"); bursts and vines can add more
+        // Obstacle goals list what is left by type (swatch and number); bursts and vines can add more
         const left = g.kind === 'obstacles' ? OBSTACLE_ORDER.filter(k => counts[k] > 0).map(k => ({ kind: k, count: counts[k] })) : undefined;
         const vineGrowIn = counts.vine > 0 ? VINE_GROW_EVERY - vineMoves : null;
         return { current: p.current, target: p.target, movesLeft, label, left, vineGrowIn };
@@ -3123,7 +3123,7 @@ export default function GameBoard({ onGoBack, onOpenSettings, gridSize = 8, game
                                     {obstaclePops.map(p => (
                                         <span
                                             key={`${p.batch}-${p.r}-${p.c}`}
-                                            className="nx-pop absolute flex flex-col items-center font-display font-black text-[13px] leading-none whitespace-nowrap text-ink bg-accent border border-ink rounded-pill px-1 py-0.5"
+                                            className="nx-pop nx-callout absolute flex flex-col items-center font-display font-black text-[15px] leading-none whitespace-nowrap text-ink"
                                             style={{
                                                 // kept inside the board; every other column sits a little higher so neighbours don't cover each other
                                                 left: `${((p.c === 0 ? 0.05 : p.c === gridSize - 1 ? gridSize - 0.05 : p.c + 0.5) / gridSize) * 100}%`,

@@ -177,11 +177,11 @@ export const FloatingCalloutsLayer = React.memo(
           }
           onAnimationComplete={() => onRemove(t.id)}
           className={cn(
-            // Callout chip: Archivo 900 on yellow with an ink outline (errors: white chip, red outline)
-            'fixed pointer-events-none z-[200] font-display font-black text-lg sm:text-2xl text-center floating-text whitespace-pre-line',
-            'px-3 py-1 rounded-btn border-2 leading-tight',
-            t.poster && 'px-5 py-3 rounded-card max-w-[calc(100vw-24px)]',
-            /text-danger/.test(t.color || '') ? 'bg-surface border-danger' : 'bg-accent border-ink',
+            // Callout text (changed 11 Dec 2026): Archivo 900 with no box around it, outlined in the
+            // page colour so it reads over any block (errors in red)
+            'fixed pointer-events-none z-[200] font-display font-black text-lg sm:text-2xl text-center floating-text whitespace-pre-line nx-callout',
+            'leading-tight',
+            t.poster && 'max-w-[calc(100vw-24px)]',
             t.color,
             /text-danger/.test(t.color || '') ? '' : 'text-ink'
           )}

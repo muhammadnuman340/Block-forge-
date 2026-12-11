@@ -277,14 +277,14 @@ export const TopHud = ({ gameMode, gridSize, onOpenSettings, activeTargetPowerUp
                 <div className="w-full min-w-0 flex flex-col gap-1" data-campaign-hud>
                     <HudLine>
                         {campaignStatus.left ? (
-                            // What is left to break, by type: "Stone 3 · Ice 4"
+                            // What is left to break, by type: a swatch and a number each, no names
                             <span className="flex items-center flex-wrap gap-x-1.5 gap-y-0.5 min-w-0" data-obstacles-left>
                                 <span className="sr-only">Obstacles left: </span>
                                 {campaignStatus.left.length === 0 ? <span>All broken</span> : campaignStatus.left.map((o, i) => (
                                     <span key={o.kind} className="flex items-center gap-1 whitespace-nowrap" data-obstacle-left={o.kind}>
                                         {i > 0 && <span className="text-ink-muted" aria-hidden="true">·</span>}
                                         <ObstacleSwatch kind={o.kind} />
-                                        {OBSTACLE_NAMES[o.kind]} <span className="tabular-nums">{o.count}</span>
+                                        <span className="sr-only">{OBSTACLE_NAMES[o.kind]}</span> <span className="tabular-nums">{o.count}</span>
                                     </span>
                                 ))}
                             </span>

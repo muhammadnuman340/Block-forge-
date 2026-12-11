@@ -180,10 +180,11 @@ Both are self-hosted in `public/fonts/` (SIL OFL) because the game runs offline.
   heavy crack for stone, glassy crack for ice, shatter for cracked ice going, splinters and coins for
   a crate, a snap for a vine, a fizzle for a defused bomb) and one short vibration that follows the
   Haptic intensity setting. "+120" (the points each obstacle scores, `OBSTACLE_POINTS`; 75 from a bomb
-  piece, none from power-ups) rises from each broken square as a small yellow pill (`.nx-pop`, 13px,
-  kept inside the board; still with Reduce motion). 3 or more breaks with one move shake the board a
+  piece, none from power-ups) rises from each broken square as plain outlined text (`.nx-pop
+  .nx-callout`, 15px, kept inside the board; still with Reduce motion). 3 or more breaks with one move shake the board a
   little (not with Reduce motion or Battery saver). The goal line of a break-everything stage lists
-  what is left by type with a small swatch of each ("Stone 3 · Ice 4 · Crate 2"); with vines on the
+  what is left by type as a small swatch of each and its number, no names ("▣ 3 · ▣ 4"; screen
+  readers hear the names); with vines on the
   board a line under the bar says "Vines grow in N moves".
 - New obstacles (11 Dec 2026), on the squares stone had, so boards keep their shape: crates from
   world 3 (`.nx-crate`, value 95: wood in the tangerine coin family, planks and a brace; one clear
@@ -211,9 +212,10 @@ Both are self-hosted in `public/fonts/` (SIL OFL) because the game runs offline.
 
 - Placing: 180ms "stamp" (`.nx-stamp`: scale 1.16 → 0.94 → 1) and a light haptic.
 - Clearing: yellow flash on the line, flat confetti (yellow squares with an ink outline and solid ink
-  squares), score and callout chips in Archivo 900 on yellow with a 2px ink outline.
+  squares), score and callout text in Archivo 900 with no box around it (changed 11 Dec 2026),
+  outlined in the page colour (`.nx-callout`) so it reads over any block; errors in red.
 - Size matches the event: screen shake only for 2+ lines at once, and never with reduced motion or
-  battery saver on. Errors use a white chip with a red outline.
+  battery saver on. Errors are red text.
 
 ## Menu
 
