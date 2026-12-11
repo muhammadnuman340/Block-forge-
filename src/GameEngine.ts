@@ -363,24 +363,48 @@ export function checkLines(grid: number[][]): { grid: number[][], clearedRows: n
 
   // Clear them. Obstacles fill their square, so they count towards a full line. Ice (98) breaks on
   // its first clear and leaves cracked ice (96), which is no longer an obstacle and clears like any
-  // block. Stone (97), crates (95), vines (94), bombs (101-109), cracked ice and blocks clear to 0.
+  // block. Steel (93, 92, 91) loses one of its 3 hits per clear and stays until the last one.
+  // Stone (97), crates (95), vines (94), balloons (90), bombs (101-109), cracked ice and blocks
+  // clear to 0. A square where a cleared row and column cross takes two hits (ice shatters).
   for (let r of clearedRows) {
     for (let c = 0; c < size; c++) {
-      newGrid[r][c] = grid[r][c] === ICE_CELL_VALUE ? CRACKED_ICE_CELL_VALUE : 0;
+      newGrid[r][c] = afterHits(grid[r][c], clearedCols.includes(c) ? 2 : 1);
     }
   }
   for (let c of clearedCols) {
     for (let r = 0; r < size; r++) {
-      if (!clearedRows.includes(r)) {
-        newGrid[r][c] = grid[r][c] === ICE_CELL_VALUE ? CRACKED_ICE_CELL_VALUE : 0;
-      } else if (grid[r][c] === ICE_CELL_VALUE) {
-        // Intersection of simultaneous row + col clear shatters Ice completely!
-        newGrid[r][c] = 0;
-      }
+      if (!clearedRows.includes(r)) newGrid[r][c] = afterHits(grid[r][c], 1);
     }
   }
 
   return { grid: newGrid, clearedRows, clearedCols };
+}
+
+/** What a square becomes after `hits` clears go through it at once. */
+function afterHits(v: number, hits: number): number {
+  if (v === ICE_CELL_VALUE) return hits >= 2 ? 0 : CRACKED_ICE_CELL_VALUE;
+  const steel = steelHitsLeft(v);
+  if (steel > hits) return steelCell(steel - hits);
+  return 0;
+}
+
+/** Balloons on the squares next to a placed piece (above, below, left, right) pop: they go to 0.
+ *  Changes `grid` in place and returns how many popped. */
+export function popBalloonsNextTo(grid: number[][], block: BlockShape, row: number, col: number): number {
+  const size = grid.length;
+  let popped = 0;
+  for (let r = 0; r < block.grid.length; r++) {
+    for (let c = 0; c < block.grid[r].length; c++) {
+      if (!block.grid[r][c]) continue;
+      for (const [dr, dc] of [[-1, 0], [1, 0], [0, -1], [0, 1]]) {
+        const rr = row + r + dr, cc = col + c + dc;
+        if (rr < 0 || cc < 0 || rr >= size || cc >= size || grid[rr][cc] !== BALLOON_CELL_VALUE) continue;
+        grid[rr][cc] = 0;
+        popped++;
+      }
+    }
+  }
+  return popped;
 }
 
 // Check what lines WOULD be cleared if we place this block here
@@ -409,6 +433,13 @@ export const VINE_CELL_VALUE = 94;
  *  state and saved games need nothing extra. At 0 it bursts: the 8 squares around it turn to
  *  stone (not game over). Campaign only, from world 7. */
 export const BOMB_CELL_BASE = 100;
+/** A balloon: it pops when a piece is placed on a square next to it (above, below, left or right),
+ *  or when a line clears it. Campaign only, from world 15. */
+export const BALLOON_CELL_VALUE = 90;
+/** Steel takes STEEL_HITS clears: 93 whole, 92 dented, 91 cracked, then gone. The board alone is
+ *  the whole state, like bombs. Campaign only, from world 19. */
+export const STEEL_HITS = 3;
+const STEEL_CELL_BASE = 90;
 export const BOMB_MAX_TIMER = 9;
 export const CRATE_COINS = 10;
 export const VINE_GROW_EVERY = 3;
@@ -428,7 +459,16 @@ export const BLITZ_CROSS_BONUS = 3;
 /** Classic: a Milestone moment every this many points. */
 export const CLASSIC_MILESTONE = 500;
 
-export type ObstacleKind = 'stone' | 'ice' | 'crate' | 'bomb' | 'vine';
+export type ObstacleKind = 'stone' | 'ice' | 'crate' | 'bomb' | 'vine' | 'balloon' | 'steel';
+
+/** Clears a steel square still takes (0 if the square is not steel). */
+export function steelHitsLeft(v: number): number {
+  return v > STEEL_CELL_BASE && v <= STEEL_CELL_BASE + STEEL_HITS ? v - STEEL_CELL_BASE : 0;
+}
+
+export function steelCell(hits: number): number {
+  return STEEL_CELL_BASE + Math.max(1, Math.min(STEEL_HITS, Math.floor(hits)));
+}
 
 export function isBombCell(v: number): boolean {
   return v > BOMB_CELL_BASE && v <= BOMB_CELL_BASE + BOMB_MAX_TIMER;
@@ -449,11 +489,14 @@ export function obstacleKind(v: number): ObstacleKind | null {
   if (v === ICE_CELL_VALUE) return 'ice';
   if (v === CRATE_CELL_VALUE) return 'crate';
   if (v === VINE_CELL_VALUE) return 'vine';
+  if (v === BALLOON_CELL_VALUE) return 'balloon';
+  if (steelHitsLeft(v) > 0) return 'steel';
   if (isBombCell(v)) return 'bomb';
   return null;
 }
 
-/** Still an obstacle to break: stone, whole ice, a crate, a vine or a bomb. Cracked ice is broken. */
+/** Still an obstacle to break: stone, whole ice, steel, a crate, a balloon, a vine or a bomb.
+ *  Cracked ice is broken. */
 export function isObstacleCell(v: number): boolean {
   return obstacleKind(v) !== null;
 }
@@ -669,6 +712,8 @@ export function evaluatePlacementMove(input: MoveEvaluationInput): MoveEvaluatio
     clearedRows = lineCheck.clearedRows;
     clearedCols = lineCheck.clearedCols;
     linesCleared = clearedRows.length + clearedCols.length;
+    // Campaign: balloons next to the piece pop (after the lines, so a balloon still fills its line)
+    obstaclesCleared += popBalloonsNextTo(finalGrid, block, row, col);
 
     if (linesCleared > 0) {
       for (const r of clearedRows) {
@@ -939,7 +984,7 @@ export const CAMPAIGN_STAGE_COUNT = 400;
 export const CAMPAIGN_FIRST_ROUND = 200;
 /** Version of the stage design. A game saved in the middle of a stage with another design starts
  *  that stage again (its board would not match the new goal). */
-export const CAMPAIGN_DESIGN = 2;
+export const CAMPAIGN_DESIGN = 3;
 export const CAMPAIGN_WORLD_SIZE = 10;
 export const CAMPAIGN_WORLDS = [
   'Meadow', 'Harbour', 'Quarry', 'Orchard', 'Canyon', 'Glacier', 'Bazaar', 'Lagoon', 'Foundry', 'Summit',
@@ -958,7 +1003,7 @@ export interface CampaignGoal {
 /** The shape the obstacles start in (see CAMPAIGN_PATTERNS). */
 export type CampaignLayout = string;
 /** What makes a stage different besides its shape and goal. */
-export type CampaignTwist = 'plain' | 'clutter' | 'frozen' | 'crates' | 'fortress' | 'bombs' | 'overgrown' | 'boss';
+export type CampaignTwist = 'plain' | 'clutter' | 'frozen' | 'crates' | 'fortress' | 'bombs' | 'overgrown' | 'balloons' | 'steel' | 'boss';
 
 /** Short name and one sentence for each twist (top bar, Campaign card). Plain stages show the world. */
 export const CAMPAIGN_TWISTS: Record<Exclude<CampaignTwist, 'plain'>, { label: string; text: string }> = {
@@ -968,6 +1013,8 @@ export const CAMPAIGN_TWISTS: Record<Exclude<CampaignTwist, 'plain'>, { label: s
   fortress: { label: 'Stone fort', text: 'Every obstacle is stone.' },
   bombs: { label: 'Bomb rush', text: 'Several bombs, each with its own count.' },
   overgrown: { label: 'Overgrown', text: 'Vines grow every 2 moves.' },
+  balloons: { label: 'Balloon party', text: 'Lots of balloons. Place a piece next to one to pop it.' },
+  steel: { label: 'Steel yard', text: 'Lots of steel. Each plate takes three clears.' },
   boss: { label: 'Boss', text: 'Every obstacle you have met so far, and a move limit.' },
 };
 
@@ -990,10 +1037,13 @@ export interface CampaignStageConfig {
   targetScore: number;
   iceCount: number;
   stoneCount: number;
-  /** Crates (from world 3), bombs (from world 7) and vines (from world 11). */
+  /** Crates (from world 3), bombs (from world 7), vines (from world 11), balloons (from world 15)
+   *  and steel (from world 19). */
   crateCount: number;
   bombCount: number;
   vineCount: number;
+  balloonCount: number;
+  steelCount: number;
   /** Moves the first bomb starts with (0 when the stage has no bombs); in a bomb rush the others
    *  start 2 and 4 moves later. */
   bombTimer: number;
@@ -1022,6 +1072,11 @@ const WORLD_PLAN: [CampaignGoalKind, boolean][] = [
 export const CRATE_FIRST_WORLD = 3;
 export const BOMB_FIRST_WORLD = 7;
 export const VINE_FIRST_WORLD = 11;
+export const BALLOON_FIRST_WORLD = 15;
+export const STEEL_FIRST_WORLD = 19;
+/** Stages before balloons and steel came (1.4.0) did not change, so a game saved mid-stage on one
+ *  of them with the 1.3.0 stage design still loads. */
+export const CAMPAIGN_UNCHANGED_BEFORE = (BALLOON_FIRST_WORLD - 1) * CAMPAIGN_WORLD_SIZE + 1;
 const BOMB_WORLD_STAGES = new Set([3, 4, 8]);
 const VINE_WORLD_STAGES = new Set([2, 6, 7]);
 
@@ -1137,9 +1192,13 @@ function campaignWorldPlan(world: number): StagePlan[] {
     if (world >= 4) twists.push('fortress');
     if (world >= BOMB_FIRST_WORLD) twists.push('bombs');
     if (world >= VINE_FIRST_WORLD) twists.push('overgrown');
-    // stages 2-9: every twist this world has, at least two plain stages, never one twice in a row
+    if (world >= BALLOON_FIRST_WORLD) twists.push('balloons');
+    if (world >= STEEL_FIRST_WORLD) twists.push('steel');
+    // stages 2-9: six twists (with more than six, a different six each world), at least two plain
+    // stages, never one twice in a row
     const pool: CampaignTwist[] = [];
-    for (let i = 0; pool.length < 6; i++) pool.push(twists[i % twists.length]);
+    const first = twists.length > 6 ? (world * 3) % twists.length : 0;
+    for (let i = 0; pool.length < 6; i++) pool.push(twists[(first + i) % twists.length]);
     pool.push('plain', 'plain');
     let order = seededShuffle(pool, rand);
     for (let tries = 0; tries < 50 && order.some((t, i) => i > 0 && t !== 'plain' && t === order[i - 1]); tries++) order = seededShuffle(pool, rand);
@@ -1227,15 +1286,18 @@ export function createCampaignStageConfig(stage: number, gridSize: number = 8, o
 
   // What goes on the squares
   const unlockedBombs = world >= BOMB_FIRST_WORLD, unlockedVines = world >= VINE_FIRST_WORLD, unlockedCrates = world >= CRATE_FIRST_WORLD;
+  const unlockedBalloons = world >= BALLOON_FIRST_WORLD, unlockedSteel = world >= STEEL_FIRST_WORLD;
   const iceShare = 0.3 + d * 0.2;
   const mix = (count: number) => {
-    let bombs = 0, vines = 0, ice = 0, crates = 0;
+    let bombs = 0, vines = 0, ice = 0, crates = 0, balloons = 0, steel = 0;
     switch (twist) {
       case 'frozen': ice = count; break;
       case 'crates': crates = count; break;
       case 'fortress': break;
       case 'bombs': bombs = Math.min(count, size === 6 ? 2 : 3); break;
       case 'overgrown': vines = Math.min(count, size === 6 ? 2 : 3); break;
+      case 'balloons': balloons = Math.min(count, Math.max(size === 6 ? 2 : 3, Math.round(count * 0.5))); break;
+      case 'steel': steel = Math.max(1, Math.round(count * 0.4)); break;
       case 'boss':
         bombs = unlockedBombs ? Math.min(count, world >= 13 ? 2 : 1) : 0;
         vines = unlockedVines ? Math.min(count - bombs, world >= 15 ? 2 : 1) : 0;
@@ -1245,11 +1307,14 @@ export function createCampaignStageConfig(stage: number, gridSize: number = 8, o
         vines = unlockedVines && VINE_WORLD_STAGES.has(worldStage) ? Math.min(1, count - bombs) : 0;
     }
     if (twist !== 'frozen' && twist !== 'crates' && twist !== 'fortress') {
-      const left = count - bombs - vines;
+      let left = count - bombs - vines - balloons - steel;
+      // from their worlds on, some balloons and a little steel on every mixed stage
+      if (unlockedBalloons && twist !== 'balloons') { balloons = Math.round(left * 0.2); left -= balloons; }
+      if (unlockedSteel && twist !== 'steel') { steel = Math.min(Math.round(left * 0.12), size === 6 ? 1 : 2); left -= steel; }
       ice = Math.min(left, Math.round(left * iceShare));
       crates = unlockedCrates ? Math.round((left - ice) * (twist === 'boss' ? 0.3 : 0.4)) : 0;
     }
-    return { bombs, vines, ice, crates, stone: count - bombs - vines - ice - crates };
+    return { bombs, vines, ice, crates, balloons, steel, stone: count - bombs - vines - ice - crates - balloons - steel };
   };
   const mixed = mix(placed);
   const normalMix = mix(normalCount);
@@ -1275,12 +1340,16 @@ export function createCampaignStageConfig(stage: number, gridSize: number = 8, o
   take(x => bombsAt.every(b => Math.max(Math.abs(b[0] - x[0]), Math.abs(b[1] - x[1])) >= 2) && (bombsAt.push(x), true), mixed.bombs,
     i => bombCell(bombTimer + (twist === 'bombs' ? i * 2 : 0)));
   if (bombsAt.length < mixed.bombs) take(() => true, mixed.bombs - bombsAt.length, () => bombCell(bombTimer));
-  // Vines at the far ends of the shape, ice on every other square, crates spread through the rest
+  // Steel next nearest the middle (three lines through it are easier there), vines at the far ends
+  // of the shape, ice on every other square, balloons and crates spread through the rest
+  take(() => true, mixed.steel, () => steelCell(STEEL_HITS));
   free.reverse();
   take(() => true, mixed.vines, () => VINE_CELL_VALUE);
   free.reverse();
   const iceGot = take(([r, c]) => (r + c) % 2 === 0, mixed.ice, () => ICE_CELL_VALUE);
   take(() => true, mixed.ice - iceGot, () => ICE_CELL_VALUE);
+  const balloonGot = take((_, i) => i % 2 === 1, mixed.balloons, () => BALLOON_CELL_VALUE);
+  take(() => true, mixed.balloons - balloonGot, () => BALLOON_CELL_VALUE);
   take((_, i) => i % 2 === 0, mixed.crates, () => CRATE_CELL_VALUE);
   take(() => true, free.length, () => STONE_CELL_VALUE);
   const counts = countObstaclesByKind(grid);
@@ -1313,7 +1382,8 @@ export function createCampaignStageConfig(stage: number, gridSize: number = 8, o
   // Bombs and vines cost a few moves more (clear the bomb in time, cut the vines back).
   const normalGoal: CampaignGoal = kind === 'obstacles' ? { kind, target: normalCount } : goal;
   const edgeCount = shape.filter(([r, c]) => edgeDist(r, c, size) === 0).length;
-  const expected = estimateCampaignMoves(normalGoal, size, normalMix.ice, edgeCount)
+  // each steel plate needs two clears more than stone, ice one more
+  const expected = estimateCampaignMoves(normalGoal, size, normalMix.ice + normalMix.steel * (STEEL_HITS - 1), edgeCount)
     + (normalMix.bombs * 2 + normalMix.vines * (vineEvery === 2 ? 4 : 3)) * sizeK * sizeK;
   // World 1 follows its teaching plan; after that every goal but lines in a row has a move limit.
   // The limit tightens over the 400 stages (less on 10x10) and always stays above the two-star bar.
@@ -1340,6 +1410,8 @@ export function createCampaignStageConfig(stage: number, gridSize: number = 8, o
     crateCount: counts.crate,
     bombCount: counts.bomb,
     vineCount: counts.vine,
+    balloonCount: counts.balloon,
+    steelCount: counts.steel,
     bombTimer,
     vineEvery,
     junkCount,
@@ -1381,7 +1453,8 @@ export interface BrokenObstacle { r: number; c: number; kind: BrokenKind }
 
 /** Obstacle squares that broke between two boards (a line clear, a bomb piece or a power-up), for
  *  the break effect, sounds and score pops: stone, crates, vines and bombs that went, ice that
- *  cracked or shattered, and cracked ice that went. Compare before the bombs tick (a bomb that
+ *  cracked or shattered, steel that took a hit, and cracked ice that went. Compare before the
+ *  bombs tick (a bomb that
  *  bursts is not broken). */
 export function findBrokenObstacles(before: number[][], after: number[][]): BrokenObstacle[] {
   const out: BrokenObstacle[] = [];
@@ -1393,6 +1466,8 @@ export function findBrokenObstacles(before: number[][], after: number[][]): Brok
         if (now !== ICE_CELL_VALUE) out.push({ r, c, kind: 'ice' });
       } else if (was === CRACKED_ICE_CELL_VALUE) {
         if (now === 0) out.push({ r, c, kind: 'cracked-ice' });
+      } else if (steelHitsLeft(was) > 0) {
+        if (steelHitsLeft(now ?? 0) < steelHitsLeft(was)) out.push({ r, c, kind: 'steel' });
       } else {
         const kind = obstacleKind(was);
         if (kind && now === 0) out.push({ r, c, kind });
@@ -1402,7 +1477,7 @@ export function findBrokenObstacles(before: number[][], after: number[][]): Brok
   return out;
 }
 
-/** Obstacles still to break: stone, whole ice, crates, vines and bombs. Cracked ice is broken. */
+/** Obstacles still to break (steel until its last hit). Cracked ice is broken. */
 export function countObstacles(grid: number[][]): number {
   let n = 0;
   for (const row of grid) for (const v of row) if (isObstacleCell(v)) n++;
@@ -1411,7 +1486,7 @@ export function countObstacles(grid: number[][]): number {
 
 /** Obstacles still to break, by type, for the goal line (a swatch and a number each). */
 export function countObstaclesByKind(grid: number[][]): Record<ObstacleKind, number> {
-  const out: Record<ObstacleKind, number> = { stone: 0, ice: 0, crate: 0, bomb: 0, vine: 0 };
+  const out: Record<ObstacleKind, number> = { stone: 0, ice: 0, crate: 0, bomb: 0, vine: 0, balloon: 0, steel: 0 };
   for (const row of grid) for (const v of row) {
     const k = obstacleKind(v);
     if (k) out[k]++;
@@ -1420,7 +1495,7 @@ export function countObstaclesByKind(grid: number[][]): Record<ObstacleKind, num
 }
 
 /** The obstacle types a board holds, in the order the goal line lists them. */
-export const OBSTACLE_ORDER: ObstacleKind[] = ['stone', 'ice', 'crate', 'bomb', 'vine'];
+export const OBSTACLE_ORDER: ObstacleKind[] = ['stone', 'ice', 'steel', 'crate', 'balloon', 'bomb', 'vine'];
 
 export interface ObstacleTick {
   grid: number[][];
@@ -2968,7 +3043,10 @@ export function loadIsolatedSession(
 
     // A Campaign game saved mid-stage before the stages were redesigned (1.3.0): its board belongs
     // to the old stage, so that stage starts again. Cleared stages and stars are kept elsewhere.
-    if (isCampaignMode(gameMode) && parsed.campaignDesign !== CAMPAIGN_DESIGN) {
+    // 1.4.0 (design 3) changed only the stages from world 15 on, so design 2 still loads before them.
+    const sameStage = parsed.campaignDesign === CAMPAIGN_DESIGN
+      || (parsed.campaignDesign === 2 && Number(parsed.campaignStage) < CAMPAIGN_UNCHANGED_BEFORE);
+    if (isCampaignMode(gameMode) && !sameStage) {
       safeRemove(key);
       return null;
     }

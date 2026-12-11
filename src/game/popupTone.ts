@@ -2,7 +2,7 @@
 // what it says. Text classes only, from the -ink tokens in src/index.css; yellow only for a board
 // clear, the hero moment. Every popup keeps the board-colour outline (.nx-callout).
 
-export type ObstacleTone = 'stone' | 'ice' | 'cracked-ice' | 'crate' | 'bomb' | 'vine';
+export type ObstacleTone = 'stone' | 'ice' | 'cracked-ice' | 'crate' | 'bomb' | 'vine' | 'balloon' | 'steel';
 
 export const HERO_TONE = 'text-accent nx-callout-hero';
 
@@ -55,6 +55,8 @@ export function obstacleTone(kind: ObstacleTone): string {
       return 'text-coral-ink';
     case 'vine':
       return 'text-mint-ink';
+    case 'balloon':
+      return 'text-violet-ink';
     default:
       return 'text-ink-muted';
   }

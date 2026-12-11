@@ -207,7 +207,7 @@ test('Obstacles: crates, vines and bombs fill their square, break with one clear
   for (let c = 0; c < 6; c++) g[0][c] = 1;
   g[0][0] = E.CRATE_CELL_VALUE; g[0][1] = E.VINE_CELL_VALUE; g[0][2] = E.bombCell(4); g[0][3] = E.STONE_CELL_VALUE; g[0][4] = E.ICE_CELL_VALUE;
   g[3][3] = E.VINE_CELL_VALUE;
-  assert.deepEqual(E.countObstaclesByKind(g), { stone: 1, ice: 1, crate: 1, bomb: 1, vine: 2 });
+  assert.deepEqual(E.countObstaclesByKind(g), { stone: 1, ice: 1, crate: 1, bomb: 1, vine: 2, balloon: 0, steel: 0 });
   assert.equal(E.countObstacles(g), 6);
   const after = E.checkLines(g).grid;
   assert.deepEqual(after[0], [0, 0, 0, 0, E.CRACKED_ICE_CELL_VALUE, 0], 'a full row with obstacles in it clears');

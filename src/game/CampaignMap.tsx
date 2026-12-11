@@ -25,7 +25,7 @@ const GOAL_TAG: Record<string, string> = { score: 'Score', lines: 'Lines', obsta
 type Twist = Exclude<CampaignTwist, 'plain'>;
 /** The obstacle picture that shows a stage's twist. */
 export const TWIST_OBJECT: Partial<Record<CampaignTwist, ObstacleLook>> = {
-  frozen: 'ice', crates: 'crate', fortress: 'stone', bombs: 'bomb', overgrown: 'vine',
+  frozen: 'ice', crates: 'crate', fortress: 'stone', bombs: 'bomb', overgrown: 'vine', balloons: 'balloon', steel: 'steel',
 };
 
 /** Tiny picture of a stage's starting board, with the obstacles drawn as on the board. */

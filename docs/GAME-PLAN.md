@@ -614,6 +614,11 @@ from the map, Game modes as its own full screen. Logo settled later.
   A bomb about to go off turns red-hot; its count and spark are still drawn live on top.
 - **3D trophy and stars.** Win screens open with a gold 3D trophy, and Campaign stars are 3D gold
   stars (grey for the ones still to earn).
+- **Two new obstacles (1.4.0, docs/PLAN-BIG-IMPACT.md).** Balloons from world 15: place a piece on
+  a square next to one (not diagonally) and it pops; a line clear pops it too. Steel from world 19:
+  it takes 3 clears, and its lamps show how many are left (a row and a column through it at once
+  count as two). New twists: Balloon party and Steel yard. Stages 1 to 140 are exactly as before,
+  so games saved mid-stage there still load.
 
 ### Later
 

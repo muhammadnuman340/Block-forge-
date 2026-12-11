@@ -13,7 +13,7 @@ import {
   doesModeDrainMomentumFatal, createCampaignStageConfig, isCampaignGoalMet, campaignStars, describeCampaignGoal, campaignGoalProgress, type CampaignProgress, createPuzzleDefinition, PUZZLE_COUNT,
   evaluatePuzzleOutcome, computeSimulatedGhostScore, generateNeonTargetZones,
   executePowerUpAction, STONE_CELL_VALUE, ICE_CELL_VALUE, CRACKED_ICE_CELL_VALUE, findBrokenObstacles,
-  CRATE_CELL_VALUE, VINE_CELL_VALUE, CRATE_COINS, OBSTACLE_POINTS, BOMB_PIECE_OBSTACLE_POINTS, POINT_SCALE, OBSTACLE_ORDER, CAMPAIGN_DESIGN, CAMPAIGN_TWISTS, BLITZ_DOUBLE_BONUS, BLITZ_CROSS_BONUS, CLASSIC_MILESTONE,
+  CRATE_CELL_VALUE, VINE_CELL_VALUE, BALLOON_CELL_VALUE, CRATE_COINS, OBSTACLE_POINTS, BOMB_PIECE_OBSTACLE_POINTS, POINT_SCALE, OBSTACLE_ORDER, CAMPAIGN_DESIGN, CAMPAIGN_TWISTS, BLITZ_DOUBLE_BONUS, BLITZ_CROSS_BONUS, CLASSIC_MILESTONE,
   isBombCell, bombTimer, obstacleKind, countObstaclesByKind, countObstacles, advanceCampaignObstacles, type BrokenKind,
   getBoardTelemetry, findBestTacticalMove, type TacticalMoveHint,
   findMagneticSnapCell, canUseHoldSlotInMode, executeHoldPieceSwap,
@@ -43,7 +43,7 @@ import {
   type FloatingCallout,
 } from './game/GameTypes';
 import { HowToPlayModal, hasSeenHowToPlay, markHowToPlaySeen } from './game/HowToPlay';
-import { ObstacleObject, obstacleLookOf, isObstacleSquare, nextObstacleIntro, markObstacleSeen } from './game/ObstacleArt';
+import { ObstacleObject, obstacleLookOf, isObstacleSquare, nextObstacleIntro, markObstacleSeen, type NewObstacle } from './game/ObstacleArt';
 import { ObstacleIntroModal } from './game/ObstacleIntro';
 import { recordFinishedGame, addRecentGame, getLifetimeStats } from './lifetimeStats';
 import { recordDailyProgress } from './dailyMissions';
@@ -396,7 +396,7 @@ export default function GameBoard({ onGoBack, onOpenSettings, gridSize = 8, game
     }, [gameMode, settings.reduceMotion, settings.batterySaver]);
 
     // One-time card the first time a crate, a bomb or a vine is on the board
-    const [obstacleIntro, setObstacleIntro] = useState<'crate' | 'bomb' | 'vine' | null>(null);
+    const [obstacleIntro, setObstacleIntro] = useState<NewObstacle | null>(null);
     useEffect(() => {
         if (!isCampaignGame || obstacleIntro) return;
         const next = nextObstacleIntro(grid, obstacleKind);
@@ -2965,10 +2965,11 @@ export default function GameBoard({ onGoBack, onOpenSettings, gridSize = 8, game
                             "absolute inset-0 pointer-events-none z-10",
                             isBombCell(value) && !settings.reduceMotion && !settings.batterySaver && "nx-bomb-live",
                             isBombCell(value) && bombTimer(value) <= 3 && "nx-bomb-urgent",
-                            value === VINE_CELL_VALUE && !settings.reduceMotion && !settings.batterySaver && "nx-vine-live"
+                            value === VINE_CELL_VALUE && !settings.reduceMotion && !settings.batterySaver && "nx-vine-live",
+                            value === BALLOON_CELL_VALUE && !settings.reduceMotion && !settings.batterySaver && "nx-balloon-live"
                         )}
                         data-obstacle={obstacleLookOf(value)}
-                        style={value === VINE_CELL_VALUE ? { animationDelay: `${((r * 5 + c * 3) % 7) * -0.35}s` } : undefined}
+                        style={value === VINE_CELL_VALUE || value === BALLOON_CELL_VALUE ? { animationDelay: `${((r * 5 + c * 3) % 7) * -0.35}s` } : undefined}
                     >
                         <ObstacleObject kind={obstacleLookOf(value)!} timer={isBombCell(value) ? bombTimer(value) : 0} mirror={(r + c) % 2 === 1} />
                         {value === ICE_CELL_VALUE && <span className="nx-sparkle" style={{ animationDelay: `${((r * 7 + c * 3) % 9) * 0.7}s` }} aria-hidden="true" />}
@@ -3248,6 +3249,8 @@ export default function GameBoard({ onGoBack, onOpenSettings, gridSize = 8, game
                                                             : b.kind === 'crate' ? "nx-shard-crate"
                                                             : b.kind === 'vine' ? "nx-shard-vine"
                                                             : b.kind === 'bomb' ? "nx-shard-bomb"
+                                                            : b.kind === 'balloon' ? "nx-shard-balloon"
+                                                            : b.kind === 'steel' ? "nx-shard-steel"
                                                             : "nx-shard-ice")}
                                                         style={{ ...at, width: `${(i % 3 === 0 ? 58 : i % 3 === 1 ? 44 : 34) / gridSize}%`, ['--dx' as string]: d.dx, ['--dy' as string]: d.dy, ['--rot' as string]: d.rot }}
                                                     />

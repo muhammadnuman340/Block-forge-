@@ -31,3 +31,4 @@ android/keystore.properties
 
 # 3D logo renders (rebuild with scripts/blender/logo3d.py)
 design/logo/3d/
+__pycache__/

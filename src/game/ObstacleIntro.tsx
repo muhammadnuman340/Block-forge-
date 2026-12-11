@@ -1,10 +1,10 @@
 import React from 'react';
 import { motion, AnimatePresence } from 'motion/react';
 import { NX_DURATION, NX_EASE } from '../designTokens';
-import { NEW_OBSTACLE_INTRO, ObstacleSwatch } from './ObstacleArt';
+import { NEW_OBSTACLE_INTRO, ObstacleSwatch, type NewObstacle } from './ObstacleArt';
 
-/** One-time card the first time a crate, a bomb or a vine is on a Campaign board. */
-export const ObstacleIntroModal = React.memo(({ kind, onClose }: { kind: 'crate' | 'bomb' | 'vine' | null; onClose: () => void }) => {
+/** One-time card the first time a crate, a bomb, a vine, a balloon or steel is on a Campaign board. */
+export const ObstacleIntroModal = React.memo(({ kind, onClose }: { kind: NewObstacle | null; onClose: () => void }) => {
   const buttonRef = React.useRef<HTMLButtonElement>(null);
   const titleId = React.useId();
 

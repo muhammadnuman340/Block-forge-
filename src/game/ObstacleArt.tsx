@@ -1,5 +1,5 @@
 import React, { useId, useState } from 'react';
-import { CRATE_COINS, VINE_GROW_EVERY, CRACKED_ICE_CELL_VALUE, obstacleKind, type ObstacleKind } from '../GameEngine';
+import { CRATE_COINS, VINE_GROW_EVERY, STEEL_HITS, CRACKED_ICE_CELL_VALUE, obstacleKind, steelHitsLeft, type ObstacleKind } from '../GameEngine';
 
 /**
  * Campaign obstacles, drawn the same way everywhere: on the board, in the top bar goal line,
@@ -13,14 +13,19 @@ export const OBSTACLE_NAMES: Record<ObstacleKind, string> = {
   crate: 'Crate',
   bomb: 'Bomb',
   vine: 'Vine',
+  balloon: 'Balloon',
+  steel: 'Steel',
 };
 
-/** What a square holds: the five obstacles, plus ice once it has cracked. */
-export type ObstacleLook = ObstacleKind | 'cracked-ice';
+/** What a square holds: the seven obstacles, plus ice once it has cracked and steel once it has
+ *  taken one or two hits. */
+export type ObstacleLook = ObstacleKind | 'cracked-ice' | 'steel-dented' | 'steel-cracked';
 
 /** The object a board value shows, or null for anything that is not an obstacle. */
 export function obstacleLookOf(value: number): ObstacleLook | null {
   if (value === CRACKED_ICE_CELL_VALUE) return 'cracked-ice';
+  const steel = steelHitsLeft(value);
+  if (steel > 0) return steel >= STEEL_HITS ? 'steel' : steel === 2 ? 'steel-dented' : 'steel-cracked';
   return obstacleKind(value);
 }
 export const isObstacleSquare = (value: number): boolean => obstacleLookOf(value) !== null;
@@ -90,6 +95,27 @@ export const ObstacleObject = ({ kind, timer = 0, mirror = false, className = 'w
             </>
           )}
         </>
+      )}
+      {!pic && kind === 'balloon' && (
+        <g strokeLinejoin="round" strokeLinecap="round">
+          {shadow(91, 16)}
+          <path d="M50 66 C46 74 56 80 50 90" fill="none" stroke={V('ob-metal')} strokeWidth={2} />
+          <ellipse cx="50" cy="38" rx="25" ry="29" fill={V('ob-balloon')} stroke={V('ob-balloon-dark')} strokeWidth={2.5} />
+          <path d="M46 67 L54 67 L50 61 Z" fill={V('ob-balloon-dark')} />
+          <ellipse cx="40" cy="26" rx="6" ry="9" transform="rotate(-24 40 26)" fill={V('ob-shine')} opacity={0.55} />
+        </g>
+      )}
+      {!pic && (kind === 'steel' || kind === 'steel-dented' || kind === 'steel-cracked') && (
+        <g strokeLinejoin="round">
+          {shadow(90, 38)}
+          <rect x="14" y="20" width="72" height="66" rx="8" fill={V('ob-metal-light')} stroke={V('ob-metal')} strokeWidth={2.5} />
+          <rect x="14" y="48" width="72" height="8" fill={V('ob-metal')} opacity={0.6} />
+          {[0, 1, 2].map(i => (
+            <circle key={i} cx={34 + i * 16} cy="70" r="4.5" fill={V(i < (kind === 'steel' ? 3 : kind === 'steel-dented' ? 2 : 1) ? 'ob-lamp' : 'ob-metal')} />
+          ))}
+          {kind !== 'steel' && <ellipse cx="56" cy="32" rx="9" ry="4" fill={V('ob-metal')} opacity={0.5} />}
+          {kind === 'steel-cracked' && <path d="M24 24 L36 40 L32 54" fill="none" stroke={V('ob-shadow')} strokeWidth={2} strokeLinecap="round" />}
+        </g>
       )}
       {!pic && (<>
       {kind === 'stone' && (
@@ -247,8 +273,13 @@ export const ObstacleSwatch = ({ kind, size = 'sm', timer }: { kind: ObstacleKin
   return <ObstacleObject kind={kind} timer={0} className="inline-block shrink-0 w-[18px] h-[18px]" />;
 };
 
+/** The obstacles that get a one-time card the first time they show up (stone and ice come first,
+ *  in world 1, and are taught by How to play). */
+export type NewObstacle = 'crate' | 'bomb' | 'vine' | 'balloon' | 'steel';
+export const NEW_OBSTACLES: NewObstacle[] = ['crate', 'bomb', 'vine', 'balloon', 'steel'];
+
 /** What each new obstacle does, for the one-time card the first time it shows up. */
-export const NEW_OBSTACLE_INTRO: Record<'crate' | 'bomb' | 'vine', { title: string; body: string }> = {
+export const NEW_OBSTACLE_INTRO: Record<NewObstacle, { title: string; body: string }> = {
   crate: {
     title: 'New: crates',
     body: `Break them for coins. One clear opens a crate and drops ${CRATE_COINS} coins.`,
@@ -261,11 +292,19 @@ export const NEW_OBSTACLE_INTRO: Record<'crate' | 'bomb' | 'vine', { title: stri
     title: 'New: vines',
     body: `After ${VINE_GROW_EVERY} moves in a row without clearing a vine, one grows into an empty square next to it. Clear them early.`,
   },
+  balloon: {
+    title: 'New: balloons',
+    body: 'Place a piece on a square next to a balloon (above, below or beside it) and it pops. A line clear pops it too.',
+  },
+  steel: {
+    title: 'New: steel',
+    body: `Steel takes ${STEEL_HITS} clears. Each clear through it dents it and turns off one of its lights.`,
+  },
 };
 
 const seenKey = (kind: string) => `nx_seen_obstacle_${kind}`;
 
-export function hasSeenObstacle(kind: 'crate' | 'bomb' | 'vine', storage: Storage | undefined = typeof localStorage !== 'undefined' ? localStorage : undefined): boolean {
+export function hasSeenObstacle(kind: NewObstacle, storage: Storage | undefined = typeof localStorage !== 'undefined' ? localStorage : undefined): boolean {
   try {
     return storage ? storage.getItem(seenKey(kind)) === '1' : true;
   } catch {
@@ -273,7 +312,7 @@ export function hasSeenObstacle(kind: 'crate' | 'bomb' | 'vine', storage: Storag
   }
 }
 
-export function markObstacleSeen(kind: 'crate' | 'bomb' | 'vine', storage: Storage | undefined = typeof localStorage !== 'undefined' ? localStorage : undefined): void {
+export function markObstacleSeen(kind: NewObstacle, storage: Storage | undefined = typeof localStorage !== 'undefined' ? localStorage : undefined): void {
   try {
     storage?.setItem(seenKey(kind), '1');
   } catch {
@@ -282,10 +321,10 @@ export function markObstacleSeen(kind: 'crate' | 'bomb' | 'vine', storage: Stora
 }
 
 /** The first new obstacle on this board the player has not had the card for, or null. */
-export function nextObstacleIntro(grid: number[][], kindOf: (v: number) => ObstacleKind | null, storage?: Storage): 'crate' | 'bomb' | 'vine' | null {
+export function nextObstacleIntro(grid: number[][], kindOf: (v: number) => ObstacleKind | null, storage?: Storage): NewObstacle | null {
   const present = new Set<ObstacleKind>();
   for (const row of grid) for (const v of row) { const k = kindOf(v); if (k) present.add(k); }
-  for (const kind of ['crate', 'bomb', 'vine'] as const) {
+  for (const kind of NEW_OBSTACLES) {
     if (present.has(kind) && !hasSeenObstacle(kind, storage)) return kind;
   }
   return null;

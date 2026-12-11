@@ -356,6 +356,12 @@ and a white floating card (`.nx-float`) with the board size and the single prima
   springs in above the title. Campaign stars are 3D: gold when earned, stone grey when not, the
   middle one larger. No ground shadow on the trophy, so it sits cleanly on day and night cards.
   The stars keep their "N of 3 stars" label; a picture that can't load falls back (no trophy, flat stars).
+- Balloon and steel (1.4.0, `scripts/blender/obstacles.py`): a glossy pink balloon on a string,
+  tied to a small weight, floats gently on its square (`.nx-balloon-live`, off with reduced motion
+  and battery saver). Steel is a bolted metal block with three green lamps on its front: one lamp
+  goes dark and a dent appears with each clear (whole, dented, cracked). Balloon breaks use violet
+  (`nx-burst-balloon`, `nx-shard-balloon`); steel uses grey line colours. Tokens
+  `--color-ob-balloon`, `--color-ob-balloon-dark` and `--color-ob-lamp` are for the flat fallback.
 - Score count-up (1.3.0, `AnimatedCounter`): the score counts up to its new value with ease-out
   cubic, like the design system's `.count`, over 450 ms to 1.1 s (longer for a bigger gain), in
   the colour of the gain (`gainTone`: under 10 sky, under 30 mint, under 80 violet, then coral),

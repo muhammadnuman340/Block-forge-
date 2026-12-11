@@ -1,5 +1,6 @@
 """
-Block Forge: 3D obstacles for the board (stone, ice, cracked ice, crate, bomb, hot bomb, vine).
+Block Forge: 3D obstacles for the board (stone, ice, cracked ice, crate, bomb, hot bomb, vine,
+balloon, and steel whole, dented and cracked).
 
     blender -b -P scripts/blender/obstacles.py -- [name ...]
     python3 scripts/blender/to-webp.py
@@ -18,7 +19,7 @@ import sys
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import bf3d as b  # noqa: E402
 
-NAMES = ['stone', 'ice', 'cracked-ice', 'crate', 'bomb', 'bomb-hot', 'vine']
+NAMES = ['stone', 'ice', 'cracked-ice', 'crate', 'bomb', 'bomb-hot', 'vine', 'balloon', 'steel', 'steel-dented', 'steel-cracked']
 OUT = os.path.normpath(os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', '..', 'public', '3d'))
 SIZE = 288  # rendered; to-webp.py makes 192 (sharp at 3x for a 64px square)
 
@@ -133,6 +134,54 @@ def vine():
     return 0.46
 
 
+def balloon():
+    # a glossy balloon on a short string, tied to a small weight on the square
+    b.ball(0.3, (0.02, 0, 0.66), '#ff4f8b', scale=(1.0, 0.96, 1.14), rough=0.18, coat=1.0)
+    b.cyl(0.05, 0.07, (0.02, 0, 0.3), '#e03a74', r2=0.02, rot=(math.pi, 0, 0), rough=0.3)
+    b.tube([(0.02, 0, 0.28), (-0.06, 0, 0.18), (0.04, -0.01, 0.1), (-0.02, -0.01, 0.05)], 0.014, '#7b8590', rough=0.6)
+    b.box((0.13, 0.13, 0.07), (-0.02, -0.01, 0.035), '#6b737b', bevel=0.02, rough=0.4, metal=0.6)
+    return 0.5
+
+
+def dent(x, y, r, top=0.64):
+    """A sphere pressed into the steel's top face (applied as a boolean by steel())."""
+    bpy.ops.mesh.primitive_uv_sphere_add(segments=32, ring_count=16, radius=r, location=(x, y, top + r * 0.55))
+    o = bpy.context.object
+    o.hide_render = True
+    return o
+
+
+def steel(hits=3):
+    # a heavy steel block with bolts; the three lamps on the front show the clears it still takes
+    body = b.box((0.78, 0.78, 0.64), (0, 0, 0.32), '#9aa4ae', bevel=0.06, rough=0.32, metal=0.9)
+    body.modifiers['bevel'].segments = 4
+    dents = []
+    if hits <= 2:
+        dents.append(dent(0.1, 0.06, 0.17))
+    if hits <= 1:
+        dents.append(dent(-0.16, -0.12, 0.13))
+        dents.append(dent(0.2, -0.2, 0.09))
+    for d in dents:
+        mod = body.modifiers.new('dent', 'BOOLEAN')
+        mod.object = d
+        mod.operation = 'DIFFERENCE'
+    # a darker inset band round the middle and four bolts on top
+    b.box((0.8, 0.8, 0.08), (0, 0, 0.3), '#6f7983', bevel=0.02, rough=0.4, metal=0.9)
+    for dx in (-1, 1):
+        for dy in (-1, 1):
+            b.cyl(0.045, 0.03, (dx * 0.28, dy * 0.28, 0.645), '#5c656e', verts=6, rough=0.35, metal=0.9, bevel=0.005)
+    for i, x in enumerate((-0.2, 0, 0.2)):
+        lit = i < hits
+        b.ball(0.05, (x, -0.395, 0.48), '#3ce07a' if lit else '#3b4148', scale=(1, 0.5, 1),
+               rough=0.2, emit=2.2 if lit else 0, coat=0.6)
+    if hits <= 1:
+        for p, q in [((-0.3, 0.62), (-0.1, 0.4)), ((-0.1, 0.4), (-0.16, 0.16))]:
+            dx, dz = q[0] - p[0], q[1] - p[1]
+            b.box((math.hypot(dx, dz) + 0.02, 0.012, 0.022), ((p[0] + q[0]) / 2, -0.394, (p[1] + q[1]) / 2), '#2b3036',
+                  rot=(0, -math.atan2(dz, dx), 0), bevel=0, rough=0.5)
+    return 0.4
+
+
 def main():
     argv = sys.argv[sys.argv.index('--') + 1:] if '--' in sys.argv else []
     names = [a for a in argv if a in NAMES] or NAMES
@@ -149,6 +198,10 @@ def main():
             look = crate()
         elif name in ('bomb', 'bomb-hot'):
             look, tip = bomb(name == 'bomb-hot')
+        elif name == 'balloon':
+            look = balloon()
+        elif name.startswith('steel'):
+            look = steel({'steel': 3, 'steel-dented': 2, 'steel-cracked': 1}[name])
         else:
             look = vine()
         b.camera((0, 0, look + 0.03), ortho_scale=1.32, elev_deg=24, azim_deg=-16)

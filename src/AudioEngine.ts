@@ -1291,6 +1291,17 @@ export class AudioEngine {
         this.playNoise(0.06, 0.35 * soft, 'bandpass', 2400, 2);
         this.playTone(520, 'triangle', 0.1, 0.2 * soft, 260);
       }
+      if (has('balloon')) {
+        // a pop: a short bright burst of noise and a quick falling squeak
+        this.playNoise(0.05, 0.5 * soft, 'highpass', 1800, 0.8);
+        this.playTone(900, 'sine', 0.08, 0.18 * soft, 300);
+      }
+      if (has('steel')) {
+        // a clang: two metal partials that ring a little
+        this.playTone(620, 'square', 0.05, 0.08 * soft, 600);
+        this.playTone(1240, 'sine', 0.35, 0.16 * soft, 1180);
+        this.playTone(1873, 'sine', 0.25, 0.08 * soft, 1800);
+      }
       if (has('bomb')) {
         this.playNoise(0.3, 0.25 * soft, 'lowpass', 3000, 0.7, 400);
         this.scheduleSfx(() => this.playTone(880, 'sine', 0.18, 0.16 * soft, 1100), 120);
