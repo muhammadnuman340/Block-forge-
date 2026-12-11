@@ -496,7 +496,7 @@ export default function MainMenuUltra({ onOpenSettings, onPlayGame }: MainMenuPr
                         </span>
                      </button>
                      {chests.length > 0 && (
-                        // A star chest has its stars: one tap opens the map at that world
+                        // A chest (star or gold) has its stars: one tap opens the map at that world
                         <button
                            type="button"
                            data-home-chest={chests[0]}
@@ -505,7 +505,7 @@ export default function MainMenuUltra({ onOpenSettings, onPlayGame }: MainMenuPr
                         >
                            <img src={CHEST_PICTURES[0]} alt="" width={40} height={40} className="w-10 h-10 object-contain shrink-0 nx-chest-ready" draggable={false} />
                            <span className="flex-1 min-w-0 text-[14px] text-ink leading-snug">
-                              <span className="font-semibold">Star chest ready in world {chests[0]}</span>
+                              <span className="font-semibold">Chest ready in world {chests[0]}</span>
                               {chests.length > 1 && <span className="text-ink-muted">{` and ${chests.length - 1} more`}</span>}
                            </span>
                            <span className="flex items-center gap-1 text-[14px] font-semibold text-ink shrink-0">

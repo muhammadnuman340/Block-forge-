@@ -61,9 +61,9 @@ test('the map shows the chest at the end of the road, with its 3D pictures', () 
   assert.match(map, /<WorldChestStop/);
   assert.match(map, /pathPoints\(CAMPAIGN_WORLD_SIZE \+ 1\)/);
   const chest = read('game/WorldChest.tsx');
-  assert.match(chest, /openWorldChest\(world\)/);
+  assert.match(chest, /openWorldChest\(world, undefined, kind\)/);
   assert.match(chest, /playChestOpen/);
-  for (const f of ['prop-chest.webp', 'prop-chest-open.webp']) {
+  for (const f of ['prop-chest.webp', 'prop-chest-open.webp', 'prop-chest-gold.webp', 'prop-chest-gold-open.webp']) {
     const p = join(process.cwd(), 'public', '3d', f);
     assert.ok(existsSync(p), f);
     assert.ok(statSync(p).size < 20_000, `${f} stays small`);
@@ -82,8 +82,8 @@ test('a boss win says which world is cleared and shows the next land', async () 
   assert.equal(bossWorldOf(0), null);
   assert.equal(NEW_IN_WORLD[7], 'bomb');
   assert.equal(NEW_IN_WORLD[19], 'steel');
-  assert.deepEqual(worldClearedPictures(60), ['3d/landmark-sand.webp', '3d/prop-chest.webp']);
-  assert.deepEqual(worldClearedPictures(400), ['3d/prop-chest.webp'], 'no world after the last');
+  assert.deepEqual(worldClearedPictures(60), ['3d/landmark-sand.webp', '3d/prop-chest.webp', '3d/prop-chest-gold.webp']);
+  assert.deepEqual(worldClearedPictures(400), ['3d/prop-chest.webp', '3d/prop-chest-gold.webp'], 'no world after the last');
   assert.deepEqual(worldClearedPictures(61), []);
   for (const f of worldClearedPictures(60)) assert.ok(existsSync(join(process.cwd(), 'public', f)), f);
   const overlays = read('game/GameOverlays.tsx');
@@ -96,7 +96,7 @@ test('Home points to a ready chest and opens the map at its world', () => {
   const home = read('MainMenuUltra.tsx');
   assert.match(home, /readyChestWorlds\(\)/);
   assert.match(home, /openModal\(`campaign-map-\$\{chests\[0\]\}`\)/);
-  assert.match(home, /Star chest ready in world \{chests\[0\]\}/);
+  assert.match(home, /Chest ready in world \{chests\[0\]\}/);
   // Home loads the small chest module, not the chest card (which pulls in the power-up list)
   assert.match(home, /from '\.\/game\/chestState'/);
   assert.doesNotMatch(home, /from '\.\/game\/WorldChest'/);
@@ -115,7 +115,7 @@ test('1.5.0 release notes fit Play Console', () => {
 
 test('opening a chest: coins fly into a counter that counts up, confetti, and sounds', () => {
   const chest = read('game/WorldChest.tsx');
-  assert.match(chest, /<ChestCelebration from=\{flight\.from\} to=\{flight\.to\} \/>/);
+  assert.match(chest, /<ChestCelebration key=\{flight\.key\} from=\{flight\.from\} to=\{flight\.to\} \/>/);
   assert.match(chest, /<CountUp value=\{coins\} from=\{coinsFrom\}/);
   assert.match(chest, /audio\.playCoinShower\(COIN_COUNT\)/);
   assert.doesNotMatch(chest, /Math\.random/, 'the same confetti every time');
@@ -128,4 +128,32 @@ test('opening a chest: coins fly into a counter that counts up, confetti, and so
 test('a boss win plays the world-cleared fanfare', () => {
   assert.match(read('GameBoard.tsx'), /if \(campaignConfig\.isBoss\) audio\.playWorldCleared\(\)/);
   assert.match(read('AudioEngine.ts'), /public playWorldCleared\(\)/);
+});
+
+test('a gold chest opens with all 30 stars: more coins and 5 gems', () => {
+  const s = memStore();
+  s.setItem('nx_coins', '100');
+  assert.equal(M.GOLD_CHEST_STARS, 30);
+  assert.deepEqual(M.worldChestReward(1, 'gold'), { coins: 460, gems: 5 });
+  assert.equal(M.worldChestReward(40, 'gold').coins, 2020);
+  giveStars(s, 2, [3, 3, 3, 3, 3, 3, 3, 3, 3, 2]); // 29 stars: the star chest yes, the gold no
+  assert.equal(M.openWorldChest(2, s, 'gold'), null);
+  assert.ok(M.openWorldChest(2, s, 'star'));
+  s.setItem('nx_campaign_stars_20', '3');
+  assert.deepEqual(M.openWorldChest(2, s, 'gold'), { coins: 500, gems: 5 });
+  assert.equal(s.getItem('nx_gems'), '55', '50 to start, plus 5');
+  assert.equal(s.getItem('nx_coins'), String(100 + 240 + 500));
+  assert.equal(M.isWorldChestOpened(2, s, 'gold'), true);
+  assert.equal(M.openWorldChest(2, s, 'gold'), null, 'once only');
+  // the two chests are kept apart
+  assert.equal(s.getItem('nx_campaign_chest_2'), 'true');
+  assert.equal(s.getItem('nx_campaign_gold_chest_2'), 'true');
+});
+
+test('the map shows both chests and the card lists both', () => {
+  const map = read('game/CampaignMap.tsx');
+  assert.match(map, /<WorldChestStop world=\{world\} worldStars=\{worldStars\} kind="gold"/);
+  const chest = read('game/WorldChest.tsx');
+  assert.match(chest, /CHEST_KINDS\.map\(kind => \(\s*<ChestRow/);
+  assert.match(read('game/chestState.ts'), /CHEST_KINDS\.some\(k => stars >= chestStarsFor\(k\) && !isWorldChestOpened\(w, undefined, k\)\)/);
 });

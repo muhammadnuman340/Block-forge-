@@ -10,10 +10,10 @@ import {
   BALLOON_FIRST_WORLD,
   STEEL_FIRST_WORLD,
 } from '../GameEngine';
-import { CHEST_STARS, getCampaignStarTotal, isWorldChestOpened } from '../EconomyManager';
+import { chestStarsFor, getCampaignStarTotal, isWorldChestOpened } from '../EconomyManager';
 import { landOfWorld, landmarkImage } from './MapScenery';
 import { ObstacleObject, type NewObstacle } from './ObstacleArt';
-import { CHEST_PICTURES } from './chestState';
+import { CHEST_KINDS, chestPictures, chestName } from './chestState';
 
 /** The world whose boss a stage is, or null when the stage is not a boss (stage 10, 20, ...). */
 export function bossWorldOf(stage: number): number | null {
@@ -37,7 +37,8 @@ export function worldClearedPictures(stage: number): string[] {
   const world = bossWorldOf(stage);
   if (!world) return [];
   const next = world + 1;
-  return next * CAMPAIGN_WORLD_SIZE <= CAMPAIGN_STAGE_COUNT ? [landmarkImage(landOfWorld(next)), CHEST_PICTURES[0]] : [CHEST_PICTURES[0]];
+  const chests = CHEST_KINDS.map(k => chestPictures(k)[0]);
+  return next * CAMPAIGN_WORLD_SIZE <= CAMPAIGN_STAGE_COUNT ? [landmarkImage(landOfWorld(next)), ...chests] : chests;
 }
 
 /**
@@ -50,7 +51,8 @@ export const WorldCleared = ({ stage }: { stage: number }) => {
   const next = world + 1;
   const hasNext = next * CAMPAIGN_WORLD_SIZE <= CAMPAIGN_STAGE_COUNT;
   const stars = getCampaignStarTotal(world);
-  const chestOpened = isWorldChestOpened(world);
+  // the first chest of the world still shut: the star chest, then the gold one
+  const chest = CHEST_KINDS.find(k => !isWorldChestOpened(world, undefined, k));
   const newThing = hasNext ? NEW_IN_WORLD[next] : undefined;
   return (
     <div className="w-full mb-4 [@media(max-height:700px)]:mb-3 border-y border-line py-3 [@media(max-height:700px)]:py-2 flex flex-col gap-2.5" data-world-cleared={world}>
@@ -69,16 +71,19 @@ export const WorldCleared = ({ stage }: { stage: number }) => {
           </div>
         </div>
       )}
-      {!chestOpened && (
-        <div className="flex items-center gap-3 [@media(max-height:700px)]:hidden" data-world-cleared-chest={stars >= CHEST_STARS ? 'ready' : 'closed'}>
-          <img src={CHEST_PICTURES[0]} alt="" width={64} height={64} className="w-16 h-16 object-contain shrink-0" draggable={false} />
-          <p className="text-[14px] text-ink leading-snug">
-            {stars >= CHEST_STARS
-              ? <>This world's star chest is ready. Open it on the map.</>
-              : <>Star chest: <span className="font-semibold tabular-nums">{stars}/{CHEST_STARS}</span> <Star className="inline w-3.5 h-3.5 -mt-0.5 fill-accent text-ink" aria-hidden="true" /><span className="sr-only">stars</span>. Replay stages for more stars to open it.</>}
-          </p>
-        </div>
-      )}
+      {chest && (() => {
+        const need = chestStarsFor(chest);
+        return (
+          <div className="flex items-center gap-3 [@media(max-height:700px)]:hidden" data-world-cleared-chest={stars >= need ? 'ready' : 'closed'} data-chest-kind={chest}>
+            <img src={chestPictures(chest)[0]} alt="" width={64} height={64} className="w-16 h-16 object-contain shrink-0" draggable={false} />
+            <p className="text-[14px] text-ink leading-snug">
+              {stars >= need
+                ? <>This world's {chestName(chest).toLowerCase()} is ready. Open it on the map.</>
+                : <>{chestName(chest)}: <span className="font-semibold tabular-nums">{stars}/{need}</span> <Star className="inline w-3.5 h-3.5 -mt-0.5 fill-accent text-ink" aria-hidden="true" /><span className="sr-only">stars</span>. Replay stages for more stars to open it.</>}
+            </p>
+          </div>
+        );
+      })()}
     </div>
   );
 };

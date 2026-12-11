@@ -195,23 +195,34 @@ def half_cyl(r, length, loc, colour, **kw):
     return o
 
 
-def chest(opened=False):
-    """The star chest at the end of each world's road: wood, gold bands and a lock; open, it is full of coins."""
+def chest(opened=False, gold=False):
+    """The chests at the end of each world's road. Star chest: wood, gold bands and a lock. Gold
+    chest: gold with dark bands and a red gem. Open, they are full of coins (and gems)."""
     from mathutils import Matrix, Vector
     w, d, h = 0.72, 0.46, 0.36
-    b.box((w, d, h), (0, 0, h / 2), WOOD, bevel=0.025, rough=0.7)
+    body, band, base = (GOLD, '#5a3a1e', '#8a5a12') if gold else (WOOD, GOLD, WOOD_DARK)
+    body_kw = dict(rough=0.22, metal=0.9) if gold else dict(rough=0.7)
+    band_kw = dict(rough=0.6) if gold else dict(rough=0.3, metal=0.8)
+    b.box((w, d, h), (0, 0, h / 2), body, bevel=0.025, **body_kw)
     for x in (-0.24, 0.24):
-        b.box((0.07, d + 0.02, h + 0.01), (x, 0, h / 2), GOLD, bevel=0.01, rough=0.3, metal=0.8)
-    b.box((w + 0.02, d + 0.02, 0.05), (0, 0, 0.03), WOOD_DARK, bevel=0.01, rough=0.7)
-    # the lid: half a log with gold bands
+        b.box((0.07, d + 0.02, h + 0.01), (x, 0, h / 2), band, bevel=0.01, **band_kw)
+    b.box((w + 0.02, d + 0.02, 0.05), (0, 0, 0.03), base, bevel=0.01, rough=0.6, metal=0.5 if gold else 0.0)
+    # the lid: half a log with bands
     lid = [
-        half_cyl(d / 2, w, (0, 0, h), WOOD, rough=0.7),
-        half_cyl(d / 2 + 0.012, 0.07, (-0.24, 0, h), GOLD, rough=0.3, metal=0.8),
-        half_cyl(d / 2 + 0.012, 0.07, (0.24, 0, h), GOLD, rough=0.3, metal=0.8),
+        half_cyl(d / 2, w, (0, 0, h), body, **body_kw),
+        half_cyl(d / 2 + 0.012, 0.07, (-0.24, 0, h), band, **band_kw),
+        half_cyl(d / 2 + 0.012, 0.07, (0.24, 0, h), band, **band_kw),
         # its inside face, just under the lid (hidden in the body while it is shut)
         b.box((w + 0.01, d + 0.01, 0.012), (0, 0, h - 0.008), WOOD_DARK, bevel=0.0, rough=0.8),
     ]
-    if not opened:
+    if not opened and gold:
+        # a big red gem set in the front, in a dark mount
+        b.box((0.13, 0.04, 0.14), (0, -d / 2 - 0.015, h - 0.03), band, bevel=0.015, rough=0.6)
+        bpy.ops.mesh.primitive_ico_sphere_add(subdivisions=1, radius=0.06, location=(0, -d / 2 - 0.045, h - 0.03))
+        o = bpy.context.object
+        o.scale = (1, 0.55, 1)
+        b.finish(o, '#e8433a', rough=0.05, coat=1.0, smooth=False)
+    elif not opened:
         b.box((0.11, 0.05, 0.13), (0, -d / 2 - 0.02, h - 0.02), GOLD, bevel=0.015, rough=0.25, metal=0.85)
         b.ball(0.022, (0, -d / 2 - 0.05, h - 0.03), '#3a2a10', rough=0.5)
     else:
@@ -226,7 +237,10 @@ def chest(opened=False):
             x, y = rnd.uniform(-0.28, 0.28), rnd.uniform(-0.16, 0.14)
             z = h + 0.01 + 0.07 * (1 - (x / 0.34) ** 2) * (1 - (y / 0.2) ** 2) + rnd.uniform(0, 0.02)
             b.cyl(0.055, 0.018, (x, y, z), GOLD, verts=24, rot=(rnd.uniform(-0.5, 0.5), rnd.uniform(-0.5, 0.5), 0), rough=0.25, metal=0.9)
-        for (x, y, c) in [(-0.12, -0.05, '#e8433a'), (0.14, -0.02, '#3aa0e8'), (0.02, 0.06, '#3ce07a')]:
+        gems = [(-0.12, -0.05, '#e8433a'), (0.14, -0.02, '#3aa0e8'), (0.02, 0.06, '#3ce07a')]
+        if gold:
+            gems += [(-0.2, 0.04, '#a46bf0'), (0.22, 0.06, '#e8433a'), (0.06, -0.1, '#3aa0e8'), (-0.04, 0.0, '#ffc414')]
+        for (x, y, c) in gems:
             bpy.ops.mesh.primitive_ico_sphere_add(subdivisions=1, radius=0.05, location=(x, y, h + 0.1))
             b.finish(bpy.context.object, c, rough=0.1, coat=1.0, smooth=False)
         b.box((w - 0.04, d - 0.04, 0.02), (0, 0, h - 0.01), '#4a2c10', bevel=0.0, rough=0.9)
@@ -237,10 +251,18 @@ def chest_open():
     return chest(opened=True)
 
 
+def chest_gold():
+    return chest(gold=True)
+
+
+def chest_gold_open():
+    return chest(opened=True, gold=True)
+
+
 PROPS = {
     'tree': tree, 'bush': bush, 'pine': pine, 'palm': palm, 'cactus': cactus, 'rock': rock, 'rocks': rocks,
     'crystal': crystal, 'reeds': reeds, 'flowers': flowers, 'deadtree': deadtree, 'castle': castle, 'cloud': cloud,
-    'chest': chest, 'chest-open': chest_open,
+    'chest': chest, 'chest-open': chest_open, 'chest-gold': chest_gold, 'chest-gold-open': chest_gold_open,
 }
 
 

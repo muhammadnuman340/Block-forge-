@@ -16,7 +16,7 @@ import { requestCampaignReplay } from '../levelPicker';
 import { MapScenery, MapLandmark, MapGroundPatches, MapClouds, landTintIndex, landPictures } from './MapScenery';
 import { preloadImages } from '../ui/preload';
 import { ObstacleObject, obstacleLookOf, type ObstacleLook } from './ObstacleArt';
-import { WorldChestStop, ChestCard, CHEST_PICTURES } from './WorldChest';
+import { WorldChestStop, ChestCard, CHEST_PICTURES, GOLD_CHEST_PICTURES } from './WorldChest';
 
 export const WORLD_COUNT = CAMPAIGN_STAGE_COUNT / CAMPAIGN_WORLD_SIZE;
 /** 8 world colours (--color-world-1..8, with night versions) that repeat over the 40 worlds. */
@@ -195,7 +195,7 @@ export const CampaignMap = ({
   const [world, setWorld] = React.useState(() => startWorld ?? Math.ceil(next / CAMPAIGN_WORLD_SIZE));
   // The worlds either side are one swipe away: have their pictures ready
   React.useEffect(() => {
-    preloadImages([...CHEST_PICTURES, ...[world - 1, world + 1].filter(w => w >= 1 && w <= CAMPAIGN_WORLDS.length).flatMap(landPictures)]);
+    preloadImages([...CHEST_PICTURES, ...GOLD_CHEST_PICTURES, ...[world - 1, world + 1].filter(w => w >= 1 && w <= CAMPAIGN_WORLDS.length).flatMap(landPictures)]);
   }, [world]);
   const firstNext = React.useRef(next);
   React.useEffect(() => {
@@ -244,6 +244,8 @@ export const CampaignMap = ({
   // The road goes on past the boss to the world's star chest
   const chestPt = pathPoints(CAMPAIGN_WORLD_SIZE + 1)[CAMPAIGN_WORLD_SIZE];
   const road = [...pts, chestPt];
+  // the gold chest stands beside the star chest, on the open side of the road's end
+  const goldPt = { x: chestPt.x + (chestPt.x < 0.5 ? 0.27 : -0.27), y: chestPt.y + 8 };
   const height = chestPt.y + 84;
   const lastDone = stages.reduce((n, s, i) => (completed[s - 1] ? i : n), -1);
   const replay = (stage: number) => { if (requestCampaignReplay(stage)) onPlay(); };
@@ -381,6 +383,7 @@ export const CampaignMap = ({
               })}
             </ol>
             <WorldChestStop world={world} worldStars={worldStars} x={chestPt.x} y={chestPt.y} onOpenCard={() => setChestOpen(true)} />
+            <WorldChestStop world={world} worldStars={worldStars} kind="gold" x={goldPt.x} y={goldPt.y} onOpenCard={() => setChestOpen(true)} />
           </div>
         </div>
       </div>

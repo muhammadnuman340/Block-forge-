@@ -1281,44 +1281,65 @@ export function shouldWelcomeBack(now: number = Date.now(), storage: Storage | n
   return Number.isFinite(last) && last > 0 && now - last >= 86_400_000;
 }
 
-/** Stars a world needs (of its 30) to open its chest: 2 stars on every stage. */
+/** Stars a world needs (of its 30) to open its star chest: 2 stars on every stage. */
 export const CHEST_STARS = 20;
-/** The tool in each world's chest, in turn. */
+/** Stars a world needs to open its gold chest: 3 stars on every stage. */
+export const GOLD_CHEST_STARS = 30;
+/** The tool in each world's star chest, in turn. */
 export const CHEST_TOOLS = ['hammer', 'line_blaster', 'shuffle', 'undo'] as const;
 
-/** What a world's chest holds: coins that grow with the world, and one tool. */
-export function worldChestReward(world: number): { coins: number; tool: (typeof CHEST_TOOLS)[number] } {
+/** A world has two chests: the star chest (20 stars) and the gold chest (30 stars). */
+export type ChestKind = 'star' | 'gold';
+export type ChestReward = { coins: number; tool?: (typeof CHEST_TOOLS)[number]; gems?: number };
+
+export const chestStarsFor = (kind: ChestKind) => (kind === 'gold' ? GOLD_CHEST_STARS : CHEST_STARS);
+const chestKey = (world: number, kind: ChestKind) => `nx_campaign_${kind === 'gold' ? 'gold_chest' : 'chest'}_${Math.floor(world)}`;
+
+/**
+ * What a world's chest holds. Star chest: coins that grow with the world and one tool.
+ * Gold chest: twice as many coins plus 20, and 5 gems.
+ */
+export function worldChestReward(world: number, kind: ChestKind = 'star'): ChestReward {
   const w = Math.max(1, Math.floor(Number.isFinite(world) ? world : 1));
+  if (kind === 'gold') return { coins: 420 + 40 * w, gems: 5 };
   return { coins: 200 + 20 * w, tool: CHEST_TOOLS[(w - 1) % CHEST_TOOLS.length] };
 }
 
 export function isWorldChestOpened(
   world: number,
-  storage: Storage | null = hasLocalStorage() ? localStorage : null
+  storage: Storage | null = hasLocalStorage() ? localStorage : null,
+  kind: ChestKind = 'star'
 ): boolean {
   if (!storage || !Number.isFinite(world)) return false;
-  return safeGetItem(storage, `nx_campaign_chest_${Math.floor(world)}`) === 'true';
+  return safeGetItem(storage, chestKey(world, kind)) === 'true';
 }
 
 /**
- * Open a world's chest once it has CHEST_STARS stars: pays its coins and tool and remembers it.
+ * Open a world's chest once the world has its stars: pays what it holds and remembers it.
  * Returns what it gave, or null (not enough stars, already open, or nothing could be saved).
  */
 export function openWorldChest(
   world: number,
-  storage: Storage | null = hasLocalStorage() ? localStorage : null
-): { coins: number; tool: (typeof CHEST_TOOLS)[number] } | null {
+  storage: Storage | null = hasLocalStorage() ? localStorage : null,
+  kind: ChestKind = 'star'
+): ChestReward | null {
   if (!storage || !Number.isFinite(world)) return null;
   const w = Math.floor(world);
-  if (isWorldChestOpened(w, storage) || getCampaignStarTotal(w, storage) < CHEST_STARS) return null;
-  if (!safeSetItem(storage, `nx_campaign_chest_${w}`, 'true')) return null;
-  const reward = worldChestReward(w);
+  if (isWorldChestOpened(w, storage, kind) || getCampaignStarTotal(w, storage) < chestStarsFor(kind)) return null;
+  if (!safeSetItem(storage, chestKey(w, kind), 'true')) return null;
+  const reward = worldChestReward(w, kind);
   const coins = parseNonNegativeInt(safeGetItem(storage, 'nx_coins'), 500, MAX_CURRENCY);
   safeSetItem(storage, 'nx_coins', Math.min(MAX_CURRENCY, coins + reward.coins).toString());
-  const toolKey = `nx_powerup_${reward.tool}`;
-  const saved = safeGetItem(storage, toolKey);
-  const have = saved === null ? (DEFAULT_POWERUP_INVENTORY[reward.tool] ?? 0) : parseNonNegativeInt(saved, 0, MAX_POWERUP_COUNT);
-  safeSetItem(storage, toolKey, Math.min(MAX_POWERUP_COUNT, have + 1).toString());
+  if (reward.tool) {
+    const toolKey = `nx_powerup_${reward.tool}`;
+    const saved = safeGetItem(storage, toolKey);
+    const have = saved === null ? (DEFAULT_POWERUP_INVENTORY[reward.tool] ?? 0) : parseNonNegativeInt(saved, 0, MAX_POWERUP_COUNT);
+    safeSetItem(storage, toolKey, Math.min(MAX_POWERUP_COUNT, have + 1).toString());
+  }
+  if (reward.gems) {
+    const gems = parseNonNegativeInt(safeGetItem(storage, 'nx_gems'), 50, MAX_CURRENCY);
+    safeSetItem(storage, 'nx_gems', Math.min(MAX_CURRENCY, gems + reward.gems).toString());
+  }
   emitEconomyUpdate();
   return reward;
 }

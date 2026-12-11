@@ -388,6 +388,10 @@ and a white floating card (`.nx-float`) with the board size and the single prima
   (`.nx-world-next`, 0.5 s after 0.35 s, still with reduced motion), "Now open, world 7" in muted
   13px, the world name in 18px display, and "New there: bombs" with the obstacle. A second row with
   the chest picture says how the world's star chest stands; it hides on screens under 700px tall.
+- Gold chest (`prop-chest-gold`): the same chest in polished gold with dark bands and a red gem in
+  front; open, it holds more gems. On the map it stands beside the star chest (70px), on the open
+  side of the road's end, with the same pill. The card lists both chests as rows (88px picture,
+  72px on short screens), each with a star bar and a 44px yellow **Open** button at its end.
 - Chest opening: a coin pill (Coins icon in tangerine ink, 14px bold, line border) sits by the
   card's close button. On open, 18 confetti bits in the token colours (accent, coral, mint, sky,
   violet, tangerine; `rounded-cell`) fly out of the chest over 1.3 s, and 10 coins (16px, accent

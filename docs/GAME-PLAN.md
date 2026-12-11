@@ -636,6 +636,8 @@ from the map, Game modes as its own full screen. Logo settled later.
   card; a tap opens the map at that world, at the chest. Version 1.5.0 (versionCode 7).
 - **Chest moment and boss fanfare.** Opening a chest throws confetti and flies 10 coins into a coin
   counter on its card that counts up; a boss win plays a rising fanfare.
+- **Gold chests.** A second, gold chest in every world opens with all 30 stars: 420 coins plus 40 per
+  world, and 5 gems.
 - Daily streak and calendar polish, adventure map, share-your-score card (1200×630, NumanX style).
 
 ## Sources

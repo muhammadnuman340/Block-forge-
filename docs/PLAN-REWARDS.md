@@ -42,3 +42,13 @@ more to feel when you get there. Three steps, each checked and pushed on its own
   from your old total to the new one as they land, with a run of coin clinks.
 - No coins or confetti with reduced motion or battery saver; the total just changes.
 - Beating a boss plays a rising fanfare on top of the stage-clear sound.
+
+### 5. A gold chest at 30 stars
+
+- Every world now has two chests side by side at the end of its road: the star chest (20 stars)
+  and a 3D **gold chest** that opens with all 30 stars (3 on every stage).
+- Gold chest: 420 coins plus 40 for each world number (460 in world 1, 2020 in world 40) and 5 gems.
+  Saved apart from the star chest (`nx_campaign_gold_chest_<world>`).
+- The chest card is now "Chests": a row for each, with what it holds, a star bar and its own
+  **Open** button. Home's hint says "Chest ready in world N" for either chest; the world-cleared
+  screen shows the first chest still shut.
