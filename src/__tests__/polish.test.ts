@@ -316,3 +316,20 @@ test('3D landmarks: one small Blender render per land, with the flat drawing as 
   assert.match(scen, /alt="" draggable=\{false\} aria-hidden="true"/, 'decoration only');
   assert.ok(existsSync(join(process.cwd(), 'scripts', 'blender', 'landmarks.py')), 'the Blender scene script is kept');
 });
+
+test('3D obstacles: a Blender picture for each look, bomb count and spark on top, flat drawing as fallback', async () => {
+  const { obstacleImage } = await import('../game/ObstacleArt');
+  const { statSync, existsSync } = await import('node:fs');
+  for (const look of ['stone', 'ice', 'cracked-ice', 'crate', 'bomb', 'vine'] as const) {
+    const file = join(process.cwd(), 'public', obstacleImage(look));
+    assert.ok(existsSync(file), `${look} has a 3D picture`);
+    assert.ok(statSync(file).size < 20 * 1024, `${look} stays small`);
+  }
+  assert.equal(obstacleImage('bomb', true), '3d/obstacle-bomb-hot.webp', 'a bomb about to go off glows red');
+  assert.equal(obstacleImage('ice', true), '3d/obstacle-ice.webp');
+  const art = read('game/ObstacleArt.tsx');
+  assert.match(art, /data-bomb-timer>\{timer\}<\/text>/, 'the count is still drawn by the game');
+  assert.match(art, /BOMB_FUSE_TIP\[0\] - 76/, 'the spark sits on the 3D fuse tip');
+  assert.match(art, /onError=\{\(\) => setFailed\(true\)\}/);
+  assert.match(art, /kind === 'vine' \? flip : undefined/, 'only the vine is mirrored; the others keep their light from the top left');
+});

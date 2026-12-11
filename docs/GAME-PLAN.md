@@ -610,6 +610,8 @@ from the map, Game modes as its own full screen. Logo settled later.
   trees, a lighthouse with a boat, rocky mountains, snowy peaks with pines, a pyramid with a palm, a
   smoking volcano with lava, and a floating island with crystals. The Blender script is in
   `scripts/blender/`, so they can be changed and rendered again.
+- **3D obstacles (Blender).** Stone, ice, cracked ice, crate, bomb and vine on the board are 3D now.
+  A bomb about to go off turns red-hot; its count and spark are still drawn live on top.
 
 ### Later
 

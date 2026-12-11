@@ -344,6 +344,13 @@ and a white floating card (`.nx-float`) with the board size and the single prima
   rounded shapes, one sun from the top left, the game's palette. If a picture can't load, the flat
   SVG drawing shows instead. To change one: edit the script, run
   `blender -b -P scripts/blender/landmarks.py -- <land>` and `python3 scripts/blender/to-webp.py`.
+- 3D obstacles: stone, ice, cracked ice, crate, bomb (and a red-hot bomb for the last 3 moves) and
+  vine are Blender renders too (`scripts/blender/obstacles.py`, 192px webp, 4-11 KB), drawn inside
+  the same 100 x 100 SVG as before, so every place that shows an obstacle (board, goal line, map,
+  stage preview, new-type card) gets them. The bomb's count, its fuse spark and the hot glow stay
+  live SVG on top, lined up with the fuse tip and body centre the script prints. Light from the top
+  left and more overhead than on the map, so shadows stay inside the square; only the vine is
+  mirrored on alternate squares. The flat drawings remain as the fallback.
 - Score count-up (1.3.0, `AnimatedCounter`): the score counts up to its new value with ease-out
   cubic, like the design system's `.count`, over 450 ms to 1.1 s (longer for a bigger gain), in
   the colour of the gain (`gainTone`: under 10 sky, under 30 mint, under 80 violet, then coral),

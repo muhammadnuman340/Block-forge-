@@ -7,7 +7,8 @@ import os
 
 from PIL import Image
 
-SIZE = 384
+SIZE = 384  # landmarks; obstacles are smaller (a board square)
+SIZES = {'obstacle-': 192}
 HERE = os.path.dirname(os.path.abspath(__file__))
 for png in sorted(glob.glob(os.path.join(HERE, '..', '..', 'public', '3d', '*.png'))):
     im = Image.open(png).convert('RGBA')
@@ -15,7 +16,8 @@ for png in sorted(glob.glob(os.path.join(HERE, '..', '..', 'public', '3d', '*.pn
     # keeping the real shadow soft
     a = im.getchannel('A').point(lambda v: 0 if v <= 8 else min(255, round((v - 8) * 255 / 247)))
     im.putalpha(a)
-    im = im.resize((SIZE, SIZE), Image.LANCZOS)
+    size = next((v for k, v in SIZES.items() if os.path.basename(png).startswith(k)), SIZE)
+    im = im.resize((size, size), Image.LANCZOS)
     out = png[:-4] + '.webp'
     im.save(out, 'WEBP', quality=86, method=6)
     os.remove(png)

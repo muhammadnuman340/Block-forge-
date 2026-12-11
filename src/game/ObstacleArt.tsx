@@ -1,4 +1,4 @@
-import React, { useId } from 'react';
+import React, { useId, useState } from 'react';
 import { CRATE_COINS, VINE_GROW_EVERY, CRACKED_ICE_CELL_VALUE, obstacleKind, type ObstacleKind } from '../GameEngine';
 
 /**
@@ -36,6 +36,12 @@ const LEAVES: Array<[number, number, number, number]> = [
   [48, 84, 110, 0.75],
 ];
 
+/** The 3D obstacle pictures, rendered in Blender by scripts/blender/obstacles.py (public/3d). */
+export const obstacleImage = (kind: ObstacleLook, hot = false) => `3d/obstacle-${kind === 'bomb' && hot ? 'bomb-hot' : kind}.webp`;
+/** Where the fuse ends and the body's middle are on the 3D bomb picture (0-100), as obstacles.py prints them. */
+const BOMB_FUSE_TIP = [70.1, 10.9] as const;
+const BOMB_BODY_CENTRE = [50, 62.5] as const;
+
 /**
  * Obstacles as natural objects (Clean 3, after Polish 3 design A): a mossy boulder, a clear block
  * of ice, a nailed wooden crate with grain and iron corners, an iron bomb with a rope fuse and its
@@ -56,9 +62,36 @@ export const ObstacleObject = ({ kind, timer = 0, mirror = false, className = 'w
   const flip = mirror ? 'translate(100 0) scale(-1 1)' : undefined;
   const hot = kind === 'bomb' && timer > 0 && timer <= 3;
   const cracked = kind === 'cracked-ice';
+  const [failed, setFailed] = useState(false);
+  const pic = failed ? null : obstacleImage(kind, hot);
   const shadow = (cy: number, rx: number) => <ellipse cx="52" cy={cy} rx={rx} ry={rx * 0.2} fill={V('ob-shadow')} opacity={0.22} />;
   return (
-    <svg viewBox="0 0 100 100" className={className} aria-hidden="true" data-obstacle-object={kind}>
+    <svg viewBox="0 0 100 100" className={className} aria-hidden="true" data-obstacle-object={kind} data-obstacle-3d={pic ? '' : undefined}>
+      {pic && (
+        // The 3D object (rendered in Blender); the flat drawing below stands in if it can't load
+        <>
+          {hot && <circle cx="50" cy={BOMB_BODY_CENTRE[1]} r="46" fill={V('ob-bomb-glow')} opacity={0.3} className="nx-bomb-glow" />}
+          <image href={pic} x="0" y="0" width="100" height="100" transform={kind === 'vine' ? flip : undefined /* mirroring others would move their light and shadow */} onError={() => setFailed(true)} />
+          {kind === 'bomb' && (
+            <>
+              <defs>
+                <radialGradient id={id('sp3')}>
+                  <stop offset="0" stopColor={V('accent')} stopOpacity={0.9} />
+                  <stop offset="1" stopColor={V('accent')} stopOpacity={0} />
+                </radialGradient>
+              </defs>
+              <g transform={`translate(${BOMB_FUSE_TIP[0] - 76} ${BOMB_FUSE_TIP[1] - 6})`}>
+                <circle cx="76" cy="6" r="9" fill={url('sp3')} className="nx-fuse-spark" />
+                <polygon points="84,6 79.2,7.6 79,12.4 76,8.6 71.4,10 74,6 71.4,2 76,3.4 79,-0.4 79.2,4.4" fill={V('accent')} className="nx-fuse-spark" />
+              </g>
+              {timer > 0 && (
+                <text x="50" y={BOMB_BODY_CENTRE[1] + 12} textAnchor="middle" fontSize="34" fontWeight={900} className="font-display tabular-nums" fill={V(hot ? 'ob-bomb-count-hot' : 'ob-shine')} data-bomb-timer>{timer}</text>
+              )}
+            </>
+          )}
+        </>
+      )}
+      {!pic && (<>
       {kind === 'stone' && (
         <g transform={flip} strokeLinecap="round" strokeLinejoin="round">
           <defs>
@@ -196,6 +229,7 @@ export const ObstacleObject = ({ kind, timer = 0, mirror = false, className = 'w
           ))}
         </g>
       )}
+      </>)}
     </svg>
   );
 };
