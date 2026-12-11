@@ -71,3 +71,44 @@ test('Old best scores show in Classic, not 0', async () => {
   assert.equal(econ.updateModeBestScore('zen', 8, 3000, s), true);
   assert.equal(econ.getModeBestScore('classic', 8, s), 1234, 'a Zen run does not change the Classic best');
 });
+
+test('Coloured popups: each kind of popup has its own colour', async () => {
+  const { popupLineTone, obstacleTone, HERO_TONE } = await import('../game/popupTone');
+  assert.equal(popupLineTone('Clear'), 'text-sky-ink');
+  assert.equal(popupLineTone('Double clear'), 'text-mint-ink');
+  assert.equal(popupLineTone('Triple clear'), 'text-violet-ink');
+  assert.equal(popupLineTone('Mega clear'), 'text-coral-ink');
+  assert.equal(popupLineTone('Cross double clear'), 'text-tangerine-ink');
+  assert.equal(popupLineTone('Combo ×3'), 'text-violet-ink');
+  assert.equal(popupLineTone('Board clear'), HERO_TONE, 'yellow only for the hero moment');
+  assert.equal(popupLineTone('+15 coins'), 'text-tangerine-ink');
+  assert.equal(popupLineTone('+2 seconds'), 'text-sky-ink');
+  assert.equal(popupLineTone('+13'), 'text-ink');
+  assert.equal(popupLineTone('Milestone'), 'text-ink');
+  assert.equal(popupLineTone('Needs 100 points', 'text-danger font-bold'), 'text-danger', 'errors stay red');
+  assert.equal(obstacleTone('stone'), 'text-ink-muted');
+  assert.equal(obstacleTone('ice'), 'text-sky-ink');
+  assert.equal(obstacleTone('crate'), 'text-tangerine-ink');
+  // Only token colours
+  const src = read('game/popupTone.ts');
+  assert.doesNotMatch(src, /#[0-9a-f]{3,8}\b/i);
+  const used = new Set([...src.matchAll(/text-([a-z-]+)/g)].map(m => m[1]));
+  const css = read('index.css');
+  for (const name of used) assert.match(css, new RegExp(`--color-${name}:`), `token for text-${name}`);
+});
+
+test('Coloured popups: wired into the popup layer, obstacle points and clear popups', () => {
+  const vfx = read('game/GameVfx.tsx');
+  assert.match(vfx, /popupLineTone\(line, t\.color\)/);
+  const board = read('GameBoard.tsx');
+  assert.match(board, /obstacleTone\(p\.kind\)/);
+  assert.match(board, /msg \+= `\\n\+\$\{pointsEarned\}`;/, 'a clear shows its points too');
+  assert.match(read('index.css'), /\.nx-callout-hero \{/);
+});
+
+test('Milestone waits for the move\'s own popups and is not repeated after a resume', () => {
+  const board = read('GameBoard.tsx');
+  assert.match(board, /showing\.some\(t => t\.poster\) \? MILESTONE_AFTER_POSTER_MS : showing\.length > 0 \? MILESTONE_AFTER_POPUP_MS : 0/);
+  assert.match(board, /if \(prev === 0\) \{ milestoneRef\.current = reached; return; \}/);
+  assert.match(board, /const MILESTONE_AFTER_POSTER_MS = 1400;/);
+});

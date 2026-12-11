@@ -57,7 +57,7 @@ test('Moments: a full board clear and a new rank are poster callouts', () => {
   const src = read('src/GameBoard.tsx');
   assert.match(src, /const poster = popText\.startsWith\('Board clear'\)/);
   assert.match(src, /text: `\$\{currentRank\} badge`[\s\S]{0,200}poster: true/);
-  assert.match(read('src/game/GameVfx.tsx'), /t\.poster \?/);
+  assert.match(read('src/game/GameVfx.tsx'), /t\.poster && i === 0/);
 });
 
 test('Moments: How to play highlights one phrase per step, and the phrase is in the text', () => {

@@ -52,6 +52,7 @@ import {
   LineClearParticles,
   ClearShine,
   FloatingCalloutsLayer,
+  POPUP_SECONDS,
   HoldSlotWidget,
 } from './game/GameVfx';
 import { GameOverModal, PauseOverlayModal } from './game/GameOverlays';
@@ -59,6 +60,7 @@ import { LeftStatusPanel, RightToolsPanel } from './game/GameSidePanels';
 import { TopHud } from './game/TopHud';
 import { pickNextCampaignStage, pickNextPuzzle, campaignConfigToPlay, nextCampaignStageToPlay, shouldShowPuzzleHint, puzzleFirstMove } from './levelPicker';
 import { NX_EASE } from './designTokens';
+import { obstacleTone } from './game/popupTone';
 
 function cn(...inputs: ClassValue[]) {
   return twMerge(clsx(inputs));
@@ -146,6 +148,8 @@ export default function GameBoard({ onGoBack, onOpenSettings, gridSize = 8, game
     const [lastActionTime, setLastActionTime] = useState<number>(Date.now());
     const [turnsPlayed, setTurnsPlayed] = useState<number>(0);
     const [floatingTexts, setFloatingTexts] = useState<FloatingCallout[]>([]);
+    const MILESTONE_AFTER_POSTER_MS = 1400; // a poster stays about 1.35 s
+    const MILESTONE_AFTER_POPUP_MS = 800;
     const [boardScale, setBoardScale] = useState(1);
     const [history, setHistory] = useState<UndoSnapshot<ReplayAction> | null>(null);
     const [lastPlaced, setLastPlaced] = useState<{r: number, c: number}[]>([]);
@@ -319,7 +323,7 @@ export default function GameBoard({ onGoBack, onOpenSettings, gridSize = 8, game
     // Campaign obstacles that broke this move: chips of stone, shards of ice, splinters of crate,
     // leaves of vine or sparks of a defused bomb fly off them, and "+12" rises from each square
     const [obstacleBursts, setObstacleBursts] = useState<{ batch: number; r: number; c: number; kind: BrokenKind }[]>([]);
-    const [obstaclePops, setObstaclePops] = useState<{ batch: number; r: number; c: number; points: number; coins: number }[]>([]);
+    const [obstaclePops, setObstaclePops] = useState<{ batch: number; r: number; c: number; points: number; coins: number; kind: BrokenKind }[]>([]);
     // Campaign: obstacle voice lines already said this stage ("Ice cracked!" and the like come once)
     const obstacleSaidRef = useRef(new Set<string>());
     useEffect(() => { obstacleSaidRef.current = new Set(); }, [campaignConfig]);
@@ -353,7 +357,7 @@ export default function GameBoard({ onGoBack, onOpenSettings, gridSize = 8, game
             setObstaclePops(prev => [...prev, ...scored
                 .filter(b => pointsEach > 0 || b.kind === 'crate')
                 .slice(0, 12)
-                .map(b => ({ batch, r: b.r, c: b.c, points: pointsEach, coins: b.kind === 'crate' ? CRATE_COINS : 0 }))]);
+                .map(b => ({ batch, r: b.r, c: b.c, points: pointsEach, coins: b.kind === 'crate' ? CRATE_COINS : 0, kind: b.kind }))]);
             window.setTimeout(() => setObstaclePops(prev => prev.filter(p => p.batch !== batch)), 900);
         }
         // One obstacle voice line per move, after the clear's own line; "first" lines once a stage
@@ -970,18 +974,30 @@ export default function GameBoard({ onGoBack, onOpenSettings, gridSize = 8, game
         };
     }, [gridSize, gameMode]);
 
-    // Classic: a Milestone moment every 500 points
+    // Classic: a Milestone moment every 500 points. It waits for the move's own popups (a board
+    // clear poster would sit under it), and a resumed game does not repeat milestones already passed.
     const milestoneRef = useRef(0);
+    const prevScoreRef = useRef(0);
+    const textsRef = useRef(floatingTexts);
+    textsRef.current = floatingTexts;
     useEffect(() => {
         if (gameMode !== 'classic') return;
         const reached = Math.floor(score / CLASSIC_MILESTONE);
+        const prev = prevScoreRef.current;
+        prevScoreRef.current = score;
         if (score === 0) { milestoneRef.current = 0; return; }
+        if (prev === 0) { milestoneRef.current = reached; return; } // a saved game just loaded
         if (reached > milestoneRef.current) {
             milestoneRef.current = reached;
-            audio.playReward();
-            audio.announceNext('Milestone!');
-            setSrAnnouncement(`Milestone: ${(reached * CLASSIC_MILESTONE).toLocaleString()} points`);
-            setFloatingTexts(prev => [...prev, { id: Date.now() + 51, text: `Milestone\n${(reached * CLASSIC_MILESTONE).toLocaleString()}`, x: window.innerWidth / 2, y: window.innerHeight / 2 - 60, color: 'text-ink', poster: true }]);
+            const showing = textsRef.current;
+            const wait = showing.some(t => t.poster) ? MILESTONE_AFTER_POSTER_MS : showing.length > 0 ? MILESTONE_AFTER_POPUP_MS : 0;
+            const points = (reached * CLASSIC_MILESTONE).toLocaleString();
+            scheduleGameplayTimeout(() => {
+                audio.playReward();
+                audio.announceNext('Milestone!');
+                setSrAnnouncement(`Milestone: ${points} points`);
+                setFloatingTexts(list => [...list, { id: Date.now() + 51, text: `Milestone\n${points}`, x: window.innerWidth / 2, y: window.innerHeight / 2 - 60, color: 'text-ink', poster: true }]);
+            }, wait);
         }
     }, [score, gameMode]);
 
@@ -1326,6 +1342,7 @@ export default function GameBoard({ onGoBack, onOpenSettings, gridSize = 8, game
                                 if (newCombo > 3) voiceMsg = "Unbelievable combo!";
                                 else voiceMsg = "Nice combo!";
                             }
+                            msg += `\n+${pointsEarned}`;
                             if (multiplier.active) msg += "\nScore ×2";
                             if (isPerfect) {
                                 msg = "Board clear\n" + msg;
@@ -1472,7 +1489,7 @@ export default function GameBoard({ onGoBack, onOpenSettings, gridSize = 8, game
                         setFloatingTexts(prev => [...prev, poster
                             ? { id, text: popText, x: window.innerWidth / 2, y: window.innerHeight / 2, color: popColor, poster }
                             : { id, text: popText, x: dropX, y: dropY, color: popColor }]);
-                        setTimeout(() => setFloatingTexts(prev => prev.filter(t => t.id !== id)), poster ? 1350 : 750);
+                        setTimeout(() => setFloatingTexts(prev => prev.filter(t => t.id !== id)), poster ? 1350 : POPUP_SECONDS * 1000 + 50);
                     }
 
                     // Remove from tray
@@ -3275,12 +3292,12 @@ export default function GameBoard({ onGoBack, onOpenSettings, gridSize = 8, game
                                 </div>
                             )}
                             {obstaclePops.length > 0 && (
-                                // "+120" from each broken square (and "+10 coins" from a crate); the score already counts them
+                                // "+12" from each broken square in the obstacle's colour (and "+10 coins" from a crate); the score already counts them
                                 <div className="absolute inset-1.5 sm:inset-3 pointer-events-none z-40" aria-hidden="true" data-obstacle-pops>
                                     {obstaclePops.map(p => (
                                         <span
                                             key={`${p.batch}-${p.r}-${p.c}`}
-                                            className="nx-pop nx-callout absolute flex flex-col items-center font-display font-black text-[15px] leading-none whitespace-nowrap text-ink"
+                                            className={cn("nx-pop nx-callout absolute flex flex-col items-center font-display font-black text-[15px] leading-none whitespace-nowrap", obstacleTone(p.kind))}
                                             style={{
                                                 // kept inside the board; every other column sits a little higher so neighbours don't cover each other
                                                 left: `${((p.c === 0 ? 0.05 : p.c === gridSize - 1 ? gridSize - 0.05 : p.c + 0.5) / gridSize) * 100}%`,
@@ -3289,7 +3306,7 @@ export default function GameBoard({ onGoBack, onOpenSettings, gridSize = 8, game
                                             }}
                                         >
                                             {p.points > 0 && <span>+{p.points}</span>}
-                                            {p.coins > 0 && <span className="flex items-center gap-0.5"><Coins className="w-3 h-3" aria-hidden="true" />+{p.coins}</span>}
+                                            {p.coins > 0 && <span className="flex items-center gap-0.5 text-tangerine-ink"><Coins className="w-3 h-3" aria-hidden="true" />+{p.coins}</span>}
                                         </span>
                                     ))}
                                 </div>

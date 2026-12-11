@@ -546,6 +546,15 @@ from the map, Game modes as its own full screen. Logo settled later.
   campaign score goals 70 to about 650, coins 1 per 10 points + 10, XP 10 for each point (same XP as
   before). Saved best scores, daily scores, recent games and saved games are divided by 10 once on
   the first open (`migratePointScale`, flag `nx_point_scale`), so old bests still compare fairly.
+- **Polish 2, coloured popups.** Each line of a popup has the colour of what it says
+  (`src/game/popupTone.ts`): Clear sky, Double clear green, Triple clear violet, Mega clear coral,
+  a cross tangerine, Combo violet, coins tangerine, seconds sky, Board clear yellow with a dark
+  outline (the one hero moment), points and Milestone ink, errors red. Points over a broken
+  obstacle take the obstacle's colour (stone grey, ice blue, crate orange, bomb red, vine green).
+  A clear now shows its points too ("+48"). Fixed: a normal popup used to fade in for 0.65 s and
+  vanish at 0.75 s, so it was never fully visible; now it is in at once, held, then out over 1 s.
+  Fixed: "Milestone" waits for the move's own popups instead of landing on "Board clear", and a
+  resumed game does not repeat a milestone already passed.
 
 ### Later
 

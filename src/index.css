@@ -768,6 +768,16 @@ html.battery-saver .nx-sparkle { display: none; }
     -2px 0 0 var(--color-page), 2px 0 0 var(--color-page);
 }
 
+/* The hero popup (a board clear): yellow letters with a dark outline in day and night */
+.nx-callout-hero {
+  text-shadow:
+    -2px -2px 0 var(--color-accent-ink), 2px -2px 0 var(--color-accent-ink),
+    -2px 2px 0 var(--color-accent-ink), 2px 2px 0 var(--color-accent-ink),
+    0 -2px 0 var(--color-accent-ink), 0 2px 0 var(--color-accent-ink),
+    -2px 0 0 var(--color-accent-ink), 2px 0 0 var(--color-accent-ink),
+    0 4px 0 var(--color-accent-ink);
+}
+
 /* A Campaign stage's twist, over the board as the stage starts: in, held, out (about 2.6s,
    the game removes it after). With Reduce motion it simply shows and goes. */
 @keyframes nx-stage-intro {

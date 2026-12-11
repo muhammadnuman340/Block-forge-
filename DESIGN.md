@@ -289,6 +289,10 @@ and a white floating card (`.nx-float`) with the board size and the single prima
 - Points (1.3.0): a tenth of the old values (`POINT_SCALE` = 10). One line 10, a clear board 200,
   badges from Silver 1,000 to Legend 50,000. Saved scores were divided by 10 once
   (`migratePointScale`).
+- Popup colours (1.3.0): one colour per line, from the -ink tokens (`popupLineTone` in
+  `src/game/popupTone.ts`), no box, page-colour outline (`.nx-callout`). Yellow only for "Board
+  clear", with a dark outline (`.nx-callout-hero`). Obstacle points use the obstacle's colour
+  (`obstacleTone`). A popup is held for most of its second (`POPUP_SECONDS`).
 - Announcer: 40 lines (`VOICE_LINES` in `src/voiceClips.ts`, list in `docs/VOICE-LINES.md`). A line
   said right after another waits for it (`audio.announceNext`).
 - Level picking (Plan A, 10 Dec 2026, `src/levelPicker.ts`): the game picks the stage and the

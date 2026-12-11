@@ -5,6 +5,7 @@ import { clsx, type ClassValue } from 'clsx';
 import { twMerge } from '../ui/cn';
 import type { BlockShape, OverdriveState } from '../GameEngine';
 import type { FloatingCallout } from './GameTypes';
+import { popupLineTone } from './popupTone';
 import { NX_EASE } from '../designTokens';
 
 function cn(...inputs: ClassValue[]) {
@@ -147,6 +148,8 @@ export const ClearShine = React.memo(({ r, c, gridSize }: { r?: number; c?: numb
 
 // Poster callouts: one easing per keyframe segment (in, hold, out) so the times below hold the chip on screen
 const POSTER_EASE = cubicBezier(...NX_EASE);
+/** How long a normal popup stays (seconds). GameBoard removes it a little after this. */
+export const POPUP_SECONDS = 1;
 
 // Floating callouts overlay layer
 export const FloatingCalloutsLayer = React.memo(
@@ -173,13 +176,15 @@ export const FloatingCalloutsLayer = React.memo(
             t.poster
               ? // Poster: in fast, hold so the big line can be read, then out
                 { duration: 1.3, times: [0, 0.15, 0.8, 1], ease: [POSTER_EASE, 'linear', POSTER_EASE] }
-              : { duration: 0.9, ease: 'circOut' }
+              : // Popup: in fast, fully visible for most of its second, then out (was a slow fade that the
+                // board removed before it was ever fully visible)
+                { duration: POPUP_SECONDS, times: [0, 0.15, 0.75, 1], ease: [POSTER_EASE, 'linear', POSTER_EASE] }
           }
           onAnimationComplete={() => onRemove(t.id)}
           className={cn(
-            // Callout text (changed 11 Dec 2026): Archivo 900 with no box around it, outlined in the
-            // page colour so it reads over any block (errors in red)
-            'fixed pointer-events-none z-[200] font-display font-black text-lg sm:text-2xl text-center floating-text whitespace-pre-line nx-callout',
+            // Callout text: Archivo 900 with no box around it, outlined in the page colour so it reads
+            // over any block. Colours per line come from popupLineTone (errors in red)
+            'fixed pointer-events-none z-[200] font-display font-black text-lg sm:text-2xl text-center floating-text nx-callout',
             'leading-tight',
             t.poster && 'max-w-[calc(100vw-24px)]',
             t.color,
@@ -187,14 +192,20 @@ export const FloatingCalloutsLayer = React.memo(
           )}
           style={{ translateX: '-50%', translateY: '-50%' }}
         >
-          {t.poster ? (
-            <>
-              <span className="block text-[min(var(--text-poster),11vw)] leading-[0.95] tracking-[-0.035em]">{t.text.split('\n')[0]}</span>
-              {t.text.includes('\n') && <span className="block mt-1">{t.text.split('\n').slice(1).join('\n')}</span>}
-            </>
-          ) : (
-            t.text
-          )}
+          {/* Each line in the colour of what it says (src/game/popupTone.ts) */}
+          {t.text.split('\n').map((line, i) => (
+            <span
+              key={i}
+              className={cn(
+                'block',
+                popupLineTone(line, t.color),
+                t.poster && i === 0 && 'text-[min(var(--text-poster),11vw)] leading-[0.95] tracking-[-0.035em]',
+                t.poster && i === 1 && 'mt-1'
+              )}
+            >
+              {line}
+            </span>
+          ))}
         </motion.div>
       ))}
     </AnimatePresence>
