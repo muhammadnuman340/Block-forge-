@@ -4,7 +4,7 @@ import { motion } from 'motion/react';
 import { 
   X, ShoppingCart, Dices, Crown, Palette, 
   Gem, Box, Sparkles, Zap, Lock, CheckCircle2, Flame,
-  Target, Shield, Trophy, Mail, Gamepad2, Users, Package, Gift
+  Target, Shield, Trophy, Mail, Gamepad2, Users, Package, Gift, ArrowLeft
 } from 'lucide-react';
 import { clsx, type ClassValue } from 'clsx';
 import { twMerge } from './ui/cn';
@@ -182,6 +182,39 @@ export default function FeatureModal({ type, onClose, onPlayGame }: { type: stri
     };
   }, [onClose]);
 
+  // Game modes is a screen of its own (polish round), like Settings: a back arrow and the title
+  // at the top, the page below, and the bottom bar of the menu still showing (it sits above this)
+  if (type === 'modes') {
+    return (
+      <section
+        ref={dialogRef}
+        tabIndex={-1}
+        aria-label="Game modes"
+        data-modes-screen
+        className="absolute inset-0 z-40 bg-surface flex flex-col focus:outline-none"
+      >
+        <header className="shrink-0 flex items-center gap-1 px-2 sm:px-4 pt-[max(0.5rem,env(safe-area-inset-top))] pb-2 border-b border-line bg-surface">
+          <button
+            type="button"
+            onClick={onClose}
+            aria-label="Back"
+            data-modes-back
+            className="min-w-[44px] min-h-[44px] flex items-center justify-center rounded-btn hover:bg-surface-soft text-ink transition-colors"
+          >
+            <ArrowLeft className="w-5 h-5" aria-hidden="true" />
+          </button>
+          <h1 className="font-display font-black text-[22px] text-ink tracking-tight">Game modes</h1>
+        </header>
+        {/* GameModesSystem scrolls inside and keeps room at the bottom for the menu's bottom bar */}
+        <div className="flex-1 min-h-0 overflow-hidden">
+          <div className="w-full max-w-lg mx-auto h-full">
+            <GameModesSystem onPlayGame={onPlayGame} />
+          </div>
+        </div>
+      </section>
+    );
+  }
+
   return (
     <div
       ref={dialogRef}
@@ -239,7 +272,6 @@ export default function FeatureModal({ type, onClose, onPlayGame }: { type: stri
              {type === 'ranks' && <LeaderboardSystem />}
              {type === 'profile' && <PlayerProfileSystem />}
              {type === 'inbox' && <InboxView />}
-             {type === 'modes' && <GameModesSystem onPlayGame={onPlayGame} />}
              {type === 'inventory' && <PowerUpsSystem />}
           </div>
        </motion.div>

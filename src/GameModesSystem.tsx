@@ -510,7 +510,7 @@ export default function GameModesSystem({ onPlayGame }: { onPlayGame?: (size: nu
 
     if (detailMode) {
         return (
-            <div className="flex flex-col h-full w-full bg-surface text-ink overflow-y-auto">
+            <div className="flex flex-col h-full w-full bg-surface text-ink overflow-y-auto pb-[calc(6rem+env(safe-area-inset-bottom))]">
                 {/* Detail Header */}
                 <div className={cn("px-4 sm:px-8 pt-4 pb-6 sm:py-10 border-b border-line shrink-0 flex flex-col relative overflow-hidden", detailMode.bgGradient)}>
                     <div className="absolute inset-0 bg-surface-soft" />
@@ -903,14 +903,15 @@ export default function GameModesSystem({ onPlayGame }: { onPlayGame?: (size: nu
     };
 
     return (
-        <div className="flex flex-col h-full w-full bg-surface text-ink overflow-hidden pb-12 sm:pb-0">
+        <div className="flex flex-col h-full w-full bg-surface text-ink overflow-hidden">
             <div className="px-4 pt-3 pb-3 border-b border-line shrink-0 bg-surface flex flex-col gap-2.5">
                 {/* Board size sits above the modes and never scrolls away */}
                 <BoardSizeSwitch />
                 <p className="text-[14px] text-ink-muted">Tap a mode to play {selectedGridSize}×{selectedGridSize}. ⓘ for rules.</p>
             </div>
 
-            <div className="flex-1 overflow-y-auto px-4 pt-4 pb-8 flex flex-col gap-5">
+            {/* Bottom room for the menu's bottom bar, which stays over this screen */}
+            <div className="flex-1 overflow-y-auto px-4 pt-4 pb-[calc(6rem+env(safe-area-inset-bottom))] flex flex-col gap-5">
                 {MENU_MODE_GROUPS.map((group, g) => (
                     <section key={group.id} data-mode-group-section={group.id} aria-labelledby={`mode-group-${group.id}`} className="flex flex-col gap-2.5">
                         <div className={cn('flex items-baseline gap-2 px-0.5', `nx-grp-${group.id}`)}>

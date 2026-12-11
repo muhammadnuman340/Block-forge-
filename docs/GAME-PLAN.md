@@ -562,6 +562,9 @@ from the map, Game modes as its own full screen. Logo settled later.
   that curls across the square. One drawing (`ObstacleObject` in `src/game/ObstacleArt.tsx`) is used
   on the board, in the goal line, on the map preview and on the new-type card. Colours are the
   `--color-ob-*` tokens; they stay the same at night. Breaking effects are unchanged.
+- **Polish 4a, Game modes screen.** Game modes is a full screen like Settings: a back arrow and
+  "Game modes" at the top, the modes below, and the menu's bottom bar still showing (Play is
+  lit). The phone's back button closes it as before. It used to be a floating card.
 
 ### Later
 

@@ -130,3 +130,15 @@ test('Obstacles are real objects drawn from tokens, the same on the board, goal 
   assert.match(art, /const hot = kind === 'bomb' && timer > 0 && timer <= 3/);
   assert.match(css, /prefers-reduced-motion: reduce\) \{\n  :is\(\.nx-fuse-spark, \.nx-bomb-glow\) \{ animation: none; \}/);
 });
+
+test('Game modes is a screen of its own, with a back arrow, and the bottom bar stays', () => {
+  const fm = read('FeatureModals.tsx');
+  assert.match(fm, /if \(type === 'modes'\) \{/);
+  assert.match(fm, /data-modes-screen[\s\S]{0,120}className="absolute inset-0 z-40/, 'below the menu bottom bar (z-50)');
+  assert.match(fm, /aria-label="Back"/);
+  assert.match(fm, /<h1 className="[^"]*">Game modes<\/h1>/);
+  assert.match(read('MainMenuUltra.tsx'), /className="fixed left-1\/2 -translate-x-1\/2 z-50/);
+  // Android back closes it (history entry from openModal)
+  assert.match(read('MainMenuUltra.tsx'), /document\.addEventListener\('backbutton', handleModalBack\)/);
+  assert.match(read('GameModesSystem.tsx'), /pb-\[calc\(6rem\+env\(safe-area-inset-bottom\)\)\]/);
+});

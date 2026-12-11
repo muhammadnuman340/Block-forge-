@@ -297,6 +297,8 @@ and a white floating card (`.nx-float`) with the board size and the single prima
   "not a block": boulder, ice cube, crate, bomb with count, vine. Dark outline from
   `--color-accent-ink` by day and night; fills from `--color-ob-*` (a plain `:root` block, as no
   class uses them). The fuse spark flickers and a hot bomb's glow pulses, off with Reduce motion.
+- Game modes screen (1.3.0): full screen (`data-modes-screen`, z-40 under the bottom bar at z-50),
+  back arrow and an h1. Content scrolls inside and keeps room at the bottom for the bar.
 - Announcer: 40 lines (`VOICE_LINES` in `src/voiceClips.ts`, list in `docs/VOICE-LINES.md`). A line
   said right after another waits for it (`audio.announceNext`).
 - Level picking (Plan A, 10 Dec 2026, `src/levelPicker.ts`): the game picks the stage and the
