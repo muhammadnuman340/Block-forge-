@@ -273,7 +273,7 @@ test('Campaign obstacles: broken ice stays as cracked ice, and breaking throws c
   assert.match(board, /', cracked ice \(broken, clears like a block\)'/, 'screen readers hear it is already broken');
   assert.match(board, /burstObstacles\(grid, clearedGrid, /, 'a drop breaks obstacles with the effect');
   assert.equal((board.match(/burstObstacles\(grid, res\.grid\)/g) || []).length, 2, 'and so do both power-up paths');
-  assert.match(board, /const motionOff = settings\.reduceMotion \|\| settings\.batterySaver;[\s\S]{0,900}if \(motionOff\) return broken;/, 'no flying pieces with Reduce motion or battery saver');
+  assert.match(board, /const motionOff = settings\.reduceMotion \|\| settings\.batterySaver;[\s\S]{0,1500}if \(motionOff\) return broken;/, 'no flying pieces with Reduce motion or battery saver');
   assert.match(board, /obstacle\$\{scored\.length > 1 \? 's' : ''\} broken/);
   const css = fs.readFileSync(path.join(process.cwd(), 'src', 'index.css'), 'utf8');
   assert.match(css, /@media \(prefers-reduced-motion: reduce\) \{\n  \.nx-shard \{ display: none; \}/, 'nor with the system setting');

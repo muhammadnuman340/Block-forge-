@@ -13,7 +13,7 @@ import {
   doesModeDrainMomentumFatal, createCampaignStageConfig, isCampaignGoalMet, campaignStars, describeCampaignGoal, campaignGoalProgress, type CampaignProgress, createPuzzleDefinition, PUZZLE_COUNT,
   evaluatePuzzleOutcome, computeSimulatedGhostScore, generateNeonTargetZones,
   executePowerUpAction, STONE_CELL_VALUE, ICE_CELL_VALUE, CRACKED_ICE_CELL_VALUE, findBrokenObstacles,
-  CRATE_CELL_VALUE, VINE_CELL_VALUE, CRATE_COINS, OBSTACLE_POINTS, VINE_GROW_EVERY, OBSTACLE_ORDER,
+  CRATE_CELL_VALUE, VINE_CELL_VALUE, CRATE_COINS, OBSTACLE_POINTS, OBSTACLE_ORDER, CAMPAIGN_DESIGN, CAMPAIGN_TWISTS,
   isBombCell, bombTimer, obstacleKind, countObstaclesByKind, advanceCampaignObstacles, type BrokenKind,
   getBoardTelemetry, findBestTacticalMove, type TacticalMoveHint,
   findMagneticSnapCell, canUseHoldSlotInMode, executeHoldPieceSwap,
@@ -100,15 +100,26 @@ export function measureBoardGeom(board: HTMLElement | null, gridSize: number) {
     return { left: ax - pitch / 2, top: ay - pitch / 2, pitch, gap };
 }
 
-/** Where the six pieces of a breaking obstacle fly, in multiples of their own size (index.css .nx-shard). */
+/** Where the ten pieces of a breaking obstacle fly, in multiples of their own size (index.css
+ *  .nx-shard-fall: they arc up and fall). */
 const OBSTACLE_SHARDS: { dx: string; dy: string; rot: string }[] = [
-    { dx: '-170%', dy: '-150%', rot: '-140deg' },
-    { dx: '10%', dy: '-210%', rot: '110deg' },
-    { dx: '180%', dy: '-130%', rot: '190deg' },
-    { dx: '-200%', dy: '90%', rot: '-100deg' },
-    { dx: '-10%', dy: '210%', rot: '150deg' },
-    { dx: '190%', dy: '120%', rot: '-200deg' },
+    { dx: '-260%', dy: '-230%', rot: '-160deg' },
+    { dx: '0%', dy: '-320%', rot: '120deg' },
+    { dx: '270%', dy: '-210%', rot: '200deg' },
+    { dx: '-340%', dy: '-40%', rot: '-120deg' },
+    { dx: '350%', dy: '-60%', rot: '150deg' },
+    { dx: '-280%', dy: '160%', rot: '-220deg' },
+    { dx: '-60%', dy: '260%', rot: '170deg' },
+    { dx: '120%', dy: '240%', rot: '-140deg' },
+    { dx: '300%', dy: '150%', rot: '240deg' },
+    { dx: '-150%', dy: '-280%', rot: '90deg' },
 ];
+/** Where the sparks of a break shoot, in multiples of their own (small) size: about 1.5 squares. */
+const BURST_SPARKS: { dx: string; dy: string }[] = Array.from({ length: 8 }, (_, i) => {
+    const a = (i / 8) * Math.PI * 2 + 0.3;
+    const d = i % 2 ? 850 : 1100;
+    return { dx: `${Math.round(Math.cos(a) * d)}%`, dy: `${Math.round(Math.sin(a) * d)}%` };
+});
 
 export default function GameBoard({ onGoBack, onOpenSettings, gridSize = 8, gameMode = 'endless' }: { onGoBack: () => void, onOpenSettings?: () => void, gridSize?: number, gameMode?: 'endless' | 'classic' | 'zen' | 'survival' | 'daily' | 'weekly' | string }) {
     const [grid, setGrid] = useState(createEmptyGrid(gridSize));
@@ -309,6 +320,10 @@ export default function GameBoard({ onGoBack, onOpenSettings, gridSize = 8, game
     // leaves of vine or sparks of a defused bomb fly off them, and "+120" rises from each square
     const [obstacleBursts, setObstacleBursts] = useState<{ batch: number; r: number; c: number; kind: BrokenKind }[]>([]);
     const [obstaclePops, setObstaclePops] = useState<{ batch: number; r: number; c: number; points: number; coins: number }[]>([]);
+    // Bombs that just burst: a wide ring over the 3x3 they turn to stone
+    const [blasts, setBlasts] = useState<{ batch: number; r: number; c: number }[]>([]);
+    // What makes a Campaign stage different, shown over the board for a moment as it starts
+    const [stageIntro, setStageIntro] = useState<{ title: string; text: string } | null>(null);
     // Squares that just turned to stone (a bomb burst) or that a vine just grew into
     const [freshCells, setFreshCells] = useState<{ batch: number; r: number; c: number }[]>([]);
     // Campaign: moves since a vine was last cleared or grew (one grows at VINE_GROW_EVERY)
@@ -337,9 +352,13 @@ export default function GameBoard({ onGoBack, onOpenSettings, gridSize = 8, game
             window.setTimeout(() => setObstaclePops(prev => prev.filter(p => p.batch !== batch)), 900);
         }
         const motionOff = settings.reduceMotion || settings.batterySaver;
-        if (scored.length >= 3 && !motionOff) {
-            setShakeIntensity(1.2);
-            window.setTimeout(() => setShakeIntensity(0), 260);
+        // Every break shakes the board, harder the more go at once
+        if (scored.length > 0 && !motionOff) {
+            setShakeIntensity(scored.length >= 6 ? 2.2 : scored.length >= 3 ? 1.6 : scored.length === 2 ? 1.1 : 0.8);
+            window.setTimeout(() => setShakeIntensity(0), scored.length >= 3 ? 340 : 240);
+        }
+        if (scored.length >= 3) {
+            setFloatingTexts(prev => [...prev, { id: Date.now() + 41, text: `Smash ×${scored.length}`, x: window.innerWidth / 2, y: window.innerHeight / 2 - 120, color: 'text-ink' }]);
         }
         const parts: string[] = [];
         if (scored.length > 0) parts.push(`${scored.length} obstacle${scored.length > 1 ? 's' : ''} broken`);
@@ -347,7 +366,7 @@ export default function GameBoard({ onGoBack, onOpenSettings, gridSize = 8, game
         if (parts.length) setSrAnnouncement(parts.join('. ') + '.');
         if (motionOff) return broken;
         setObstacleBursts(prev => [...prev, ...broken.map(b => ({ ...b, batch }))]);
-        window.setTimeout(() => setObstacleBursts(prev => prev.filter(b => b.batch !== batch)), 700);
+        window.setTimeout(() => setObstacleBursts(prev => prev.filter(b => b.batch !== batch)), 900);
         return broken;
     }, [gameMode, settings.reduceMotion, settings.batterySaver]);
 
@@ -367,7 +386,7 @@ export default function GameBoard({ onGoBack, onOpenSettings, gridSize = 8, game
 
     /** After each placed piece in Campaign: bombs lose a move (and burst at 0), vines may grow. */
     const tickObstacles = (before: number[][], cleared: number[][], movesUsed: number) => {
-        const tick = advanceCampaignObstacles(before, cleared, vineMoves, campaignConfig.stage * 977 + movesUsed);
+        const tick = advanceCampaignObstacles(before, cleared, vineMoves, campaignConfig.stage * 977 + movesUsed, campaignConfig.vineEvery);
         setVineMoves(tick.vineMoves);
         const batch = Date.now() + Math.random();
         const fresh = [...tick.petrified, ...(tick.grown ? [tick.grown] : [])];
@@ -378,7 +397,11 @@ export default function GameBoard({ onGoBack, onOpenSettings, gridSize = 8, game
         if (tick.burst.length > 0) {
             window.setTimeout(() => audio.playBombBurst(), 240);
             if (!settings.reduceMotion && !settings.batterySaver) {
-                window.setTimeout(() => { setShakeIntensity(1.6); window.setTimeout(() => setShakeIntensity(0), 300); }, 240);
+                window.setTimeout(() => { setShakeIntensity(2.6); window.setTimeout(() => setShakeIntensity(0), 420); }, 240);
+                window.setTimeout(() => {
+                    setBlasts(prev => [...prev, ...tick.burst.map(b => ({ ...b, batch }))]);
+                    window.setTimeout(() => setBlasts(prev => prev.filter(b => b.batch !== batch)), 900);
+                }, 200);
             }
             setFloatingTexts(prev => [...prev, {
                 id: Date.now() + 21,
@@ -514,7 +537,7 @@ export default function GameBoard({ onGoBack, onOpenSettings, gridSize = 8, game
         const counts = countObstaclesByKind(grid);
         // Obstacle goals list what is left by type (swatch and number); bursts and vines can add more
         const left = g.kind === 'obstacles' ? OBSTACLE_ORDER.filter(k => counts[k] > 0).map(k => ({ kind: k, count: counts[k] })) : undefined;
-        const vineGrowIn = counts.vine > 0 ? VINE_GROW_EVERY - vineMoves : null;
+        const vineGrowIn = counts.vine > 0 ? campaignConfig.vineEvery - vineMoves : null;
         return { current: p.current, target: p.target, movesLeft, label, left, vineGrowIn };
     }, [gameMode, campaignConfig, score, stats.linesCleared, stats.maxCombo, stats.blocksPlaced, comboCount, grid, vineMoves]);
 
@@ -872,6 +895,13 @@ export default function GameBoard({ onGoBack, onOpenSettings, gridSize = 8, game
                      // The game picks the stage (no picker): the first one not cleared yet
                      const cfg = campaignConfigToPlay(setCampaignStage(pickNextCampaignStage()), gridSize);
                      setCampaignConfig(cfg);
+                     // Say what makes this stage different, as it starts
+                     if (cfg.twist !== 'plain') {
+                         const tw = CAMPAIGN_TWISTS[cfg.twist];
+                         setStageIntro({ title: `Stage ${cfg.stage} · ${tw.label}`, text: tw.text });
+                         window.setTimeout(() => setStageIntro(null), 2600);
+                         setSrAnnouncement(`Stage ${cfg.stage}, ${tw.label}. ${tw.text}`);
+                     }
                      setVineMoves(0);
                      freshGrid = cfg.initialGrid.map(r => [...r]);
                  }
@@ -1907,7 +1937,7 @@ export default function GameBoard({ onGoBack, onOpenSettings, gridSize = 8, game
                 stats,
                 sessionTime,
                 neonStep: gameMode === 'event' ? neonStep : undefined,
-                ...(gameMode === 'level' || gameMode === 'campaign' ? { campaignStage: campaignConfig.stage, campaignEasier: campaignConfig.easier === true, vineMoves } : {}),
+                ...(gameMode === 'level' || gameMode === 'campaign' ? { campaignStage: campaignConfig.stage, campaignEasier: campaignConfig.easier === true, vineMoves, campaignDesign: CAMPAIGN_DESIGN } : {}),
             });
             
             setShowSaveIndicator(true);
@@ -1945,7 +1975,7 @@ export default function GameBoard({ onGoBack, onOpenSettings, gridSize = 8, game
                 stats,
                 sessionTime,
                 neonStep: gameMode === 'event' ? neonStep : undefined,
-                ...(gameMode === 'level' || gameMode === 'campaign' ? { campaignStage: campaignConfig.stage, campaignEasier: campaignConfig.easier === true, vineMoves } : {}),
+                ...(gameMode === 'level' || gameMode === 'campaign' ? { campaignStage: campaignConfig.stage, campaignEasier: campaignConfig.easier === true, vineMoves, campaignDesign: CAMPAIGN_DESIGN } : {}),
             });
         }
         onGoBack();
@@ -2835,10 +2865,10 @@ export default function GameBoard({ onGoBack, onOpenSettings, gridSize = 8, game
                     <div className="absolute inset-[16%] pointer-events-none z-10" data-obstacle="crate"><ObstacleGlyph kind="crate" /></div>
                 )}
                 {value === VINE_CELL_VALUE && (
-                    <div className="absolute inset-[14%] pointer-events-none z-10" data-obstacle="vine" style={(r + c) % 2 ? { transform: 'scaleX(-1)' } : undefined}><ObstacleGlyph kind="vine" /></div>
+                    <div className="absolute inset-[14%] pointer-events-none z-10" data-obstacle="vine" style={(r + c) % 2 ? { transform: 'scaleX(-1)' } : undefined}><div className={cn("w-full h-full", !settings.reduceMotion && !settings.batterySaver && "nx-vine-live")} style={{ animationDelay: `${((r * 5 + c * 3) % 7) * -0.35}s` }}><ObstacleGlyph kind="vine" /></div></div>
                 )}
                 {isBombCell(value) && (
-                    <div className="absolute inset-[16%] pointer-events-none z-10" data-obstacle="bomb"><ObstacleGlyph kind="bomb" timer={bombTimer(value)} /></div>
+                    <div className={cn("absolute inset-[16%] pointer-events-none z-10", !settings.reduceMotion && !settings.batterySaver && "nx-bomb-live", bombTimer(value) <= 3 && "nx-bomb-urgent")} data-obstacle="bomb"><ObstacleGlyph kind="bomb" timer={bombTimer(value)} /></div>
                 )}
                 {isNeonTarget && value === 0 && (
                     <div className="absolute inset-0 flex items-center justify-center opacity-75 pointer-events-none">
@@ -3094,27 +3124,53 @@ export default function GameBoard({ onGoBack, onOpenSettings, gridSize = 8, game
                                     </div>
                                 ))}
                             </div>
-                            {obstacleBursts.length > 0 && (
+                            {(obstacleBursts.length > 0 || blasts.length > 0) && (
                                 <div className="absolute inset-1.5 sm:inset-3 pointer-events-none z-30 nx-light-scope" aria-hidden="true" data-obstacle-bursts>
-                                    {obstacleBursts.map(b => OBSTACLE_SHARDS.map((d, i) => (
-                                        <span
-                                            key={`${b.batch}-${b.r}-${b.c}-${i}`}
-                                            className={cn("nx-shard absolute aspect-square",
-                                                b.kind === 'stone' ? "nx-stone nx-shard-stone"
-                                                : b.kind === 'crate' ? "nx-shard-crate"
-                                                : b.kind === 'vine' ? "nx-shard-vine"
-                                                : b.kind === 'bomb' ? "nx-shard-bomb"
-                                                : "nx-shard-ice")}
-                                            style={{
-                                                left: `${((b.c + 0.5) / gridSize) * 100}%`,
-                                                top: `${((b.r + 0.5) / gridSize) * 100}%`,
-                                                width: `${(i % 2 ? 36 : 46) / gridSize}%`,
-                                                ['--dx' as string]: d.dx,
-                                                ['--dy' as string]: d.dy,
-                                                ['--rot' as string]: d.rot,
-                                            }}
-                                        />
-                                    )))}
+                                    {obstacleBursts.map(b => {
+                                        const at = { left: `${((b.c + 0.5) / gridSize) * 100}%`, top: `${((b.r + 0.5) / gridSize) * 100}%` };
+                                        const tone = b.kind === 'cracked-ice' ? 'ice' : b.kind;
+                                        // with many breaks at once each square throws fewer pieces
+                                        const shards = obstacleBursts.length > 8 ? OBSTACLE_SHARDS.slice(0, 5) : OBSTACLE_SHARDS;
+                                        return (
+                                            <React.Fragment key={`${b.batch}-${b.r}-${b.c}`}>
+                                                <span className={cn("nx-burst-flash absolute aspect-square", `nx-burst-${tone}`)} style={{ ...at, width: `${100 / gridSize}%` }} />
+                                                <span className={cn("nx-burst-ring absolute aspect-square", `nx-burst-${tone}`)} style={{ ...at, width: `${100 / gridSize}%`, backgroundColor: 'transparent' }} />
+                                                {shards.map((d, i) => (
+                                                    <span
+                                                        key={i}
+                                                        className={cn("nx-shard-fall absolute aspect-square",
+                                                            b.kind === 'stone' ? "nx-stone nx-shard-stone"
+                                                            : b.kind === 'crate' ? "nx-shard-crate"
+                                                            : b.kind === 'vine' ? "nx-shard-vine"
+                                                            : b.kind === 'bomb' ? "nx-shard-bomb"
+                                                            : "nx-shard-ice")}
+                                                        style={{ ...at, width: `${(i % 3 === 0 ? 58 : i % 3 === 1 ? 44 : 34) / gridSize}%`, ['--dx' as string]: d.dx, ['--dy' as string]: d.dy, ['--rot' as string]: d.rot }}
+                                                    />
+                                                ))}
+                                                {BURST_SPARKS.map((d, i) => (
+                                                    <span key={`s${i}`} className={cn("nx-burst-spark absolute aspect-square", `nx-burst-${tone}`)} style={{ ...at, width: `${14 / gridSize}%`, ['--dx' as string]: d.dx, ['--dy' as string]: d.dy }} />
+                                                ))}
+                                            </React.Fragment>
+                                        );
+                                    })}
+                                    {blasts.map(b => {
+                                        const at = { left: `${((b.c + 0.5) / gridSize) * 100}%`, top: `${((b.r + 0.5) / gridSize) * 100}%` };
+                                        return (
+                                            <React.Fragment key={`blast-${b.batch}-${b.r}-${b.c}`}>
+                                                <span className="nx-burst-flash nx-burst-blast absolute aspect-square" style={{ ...at, width: `${300 / gridSize}%` }} />
+                                                <span className="nx-burst-ring nx-burst-blast absolute aspect-square" style={{ ...at, width: `${300 / gridSize}%`, backgroundColor: 'transparent' }} />
+                                                {BURST_SPARKS.map((d, i) => (
+                                                    <span key={i} className="nx-burst-spark nx-burst-bomb absolute aspect-square" style={{ ...at, width: `${22 / gridSize}%`, ['--dx' as string]: d.dx, ['--dy' as string]: d.dy }} />
+                                                ))}
+                                            </React.Fragment>
+                                        );
+                                    })}
+                                </div>
+                            )}
+                            {stageIntro && (
+                                <div className="absolute inset-x-2 top-[30%] pointer-events-none z-40 text-center nx-stage-intro" data-stage-intro role="status">
+                                    <p className="font-display font-black text-[26px] leading-tight text-ink nx-callout">{stageIntro.title}</p>
+                                    <p className="font-semibold text-[15px] leading-snug text-ink mt-1 nx-callout">{stageIntro.text}</p>
                                 </div>
                             )}
                             {obstaclePops.length > 0 && (

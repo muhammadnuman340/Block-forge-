@@ -133,7 +133,7 @@ export function playStage(cfg: CampaignStageConfig, seed: number, cap = 600): { 
         comboCount: combo, turnsPlayed: turns, momentum: 0, pressure: 0, sessionTime: 0,
         multiplier: { active: false, duration: 0 },
       });
-      const tick = advanceCampaignObstacles(grid, res.finalGrid, vineMoves, cfg.stage * 977 + moves + 1);
+      const tick = advanceCampaignObstacles(grid, res.finalGrid, vineMoves, cfg.stage * 977 + moves + 1, cfg.vineEvery);
       grid = tick.grid; vineMoves = tick.vineMoves; score += res.pointsEarned; lines += res.linesCleared;
       combo = res.newCombo; bestCombo = Math.max(bestCombo, combo); turns = res.newTurnsPlayed;
       tray.splice(best.i, 1);

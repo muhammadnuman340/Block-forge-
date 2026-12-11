@@ -135,11 +135,13 @@ test('Level picking: a saved Campaign game resumes its own stage, old saves keep
   assert.deepEqual(P.nextCampaignStageToPlay(8, st), { stage: 4, easier: false, resumed: true });
   const loaded = E.loadIsolatedSession(st, 'level', 8);
   assert.equal(loaded?.campaignStage, 4, 'the stage comes back with the board');
-  // A save from 1.2.0 has no stage: the stored stage (the one it was saved with) is used
+  // A save from before the stage redesign (1.3.0) belongs to an old board: it is dropped and the
+  // game picks the stage again (cleared stages stay cleared)
   st.setItem('nx_campaign_stage', '7');
   st.setItem(E.getSessionStorageKey('level', 8), JSON.stringify({ ...base, schemaVersion: undefined }));
-  assert.deepEqual(P.nextCampaignStageToPlay(8, st), { stage: 7, easier: false, resumed: true });
-  assert.equal(E.loadIsolatedSession(st, 'level', 8)?.campaignStage, undefined);
+  assert.equal(E.loadIsolatedSession(st, 'level', 8), null);
+  st.setItem(E.getSessionStorageKey('level', 8), JSON.stringify({ ...base, campaignStage: 4 }));
+  assert.equal(P.nextCampaignStageToPlay(8, st).resumed, false);
   // Nothing saved: the game's pick
   assert.deepEqual(P.nextCampaignStageToPlay(8, st), { stage: 10, easier: false, resumed: false });
 });
@@ -281,20 +283,23 @@ test('Obstacles: crates from world 3, bombs from world 7, vines from world 11, o
       if (c.bombCount) {
         const least = s <= 200 ? 6 : 5;
         assert.ok(c.bombTimer >= least && c.bombTimer <= 9, `stage ${s}: bombs start with ${least} to 9 moves`);
-        for (const row of c.initialGrid) for (const v of row) if (E.isBombCell(v)) assert.equal(E.bombTimer(v), c.bombTimer);
+        const timers = c.initialGrid.flat().filter(E.isBombCell).map(E.bombTimer);
+        assert.equal(Math.min(...timers), c.bombTimer);
+        // a bomb rush starts its bombs 2 moves apart; elsewhere every bomb has the same count
+        if (c.twist !== 'bombs') assert.ok(timers.every(t => t === c.bombTimer));
       }
       const easy = E.createCampaignStageConfig(s, size, { easier: true });
       if (easy.bombCount) assert.ok(easy.bombTimer >= c.bombTimer, 'the easier version gives bombs more moves');
     }
     // Each type first shows up in its world
-    assert.ok(E.createCampaignStageConfig(21, size).crateCount > 0, `${size}: crates on stage 21`);
+    assert.ok(Array.from({ length: 10 }, (_, i) => E.createCampaignStageConfig(21 + i, size)).some(c => c.crateCount > 0), `${size}: crates in world 3`);
     assert.ok(Array.from({ length: 10 }, (_, i) => E.createCampaignStageConfig(61 + i, size)).some(c => c.bombCount > 0), `${size}: bombs in world 7`);
     assert.ok(Array.from({ length: 10 }, (_, i) => E.createCampaignStageConfig(101 + i, size)).some(c => c.vineCount > 0), `${size}: vines in world 11`);
   }
-  // Worlds 1 and 2 are exactly as they were: stone and ice only
+  // Worlds 1 and 2 have stone and ice only (and plain blocks on Cluttered stages)
   for (let s = 1; s <= 20; s++) {
     const g = E.createCampaignStageConfig(s, 8).initialGrid;
-    for (const row of g) for (const v of row) assert.ok(v === 0 || v === E.STONE_CELL_VALUE || v === E.ICE_CELL_VALUE);
+    for (const row of g) for (const v of row) assert.ok(v <= 9 || v === E.STONE_CELL_VALUE || v === E.ICE_CELL_VALUE);
   }
 });
 
@@ -320,7 +325,16 @@ test('Obstacles: sounds, vibration, pops, shake, art and the one-time cards are 
   assert.match(board, /audio\.playObstacleBreak\(broken\.map\(b => b\.kind\)\)/, 'each type has its own sound');
   assert.match(board, /addCoins\(crates \* CRATE_COINS\)/, 'a crate pays its coins');
   assert.match(board, /burstObstacles\(grid, clearedGrid, draggingBlock\.block\.type === 'bomb' \? 75 : OBSTACLE_POINTS\)/, 'the pop shows what each break scored');
-  assert.match(board, /scored\.length >= 3 && !motionOff[\s\S]{0,80}setShakeIntensity/, 'a small shake for 3 or more, not with Reduce motion or Battery saver');
+  assert.match(board, /scored\.length > 0 && !motionOff[\s\S]{0,80}setShakeIntensity/, 'every break shakes the board, not with Reduce motion or Battery saver');
+  // Bigger breaks: a flash, a ring, falling chips and sparks per square; a wide ring for a bomb burst
+  const burstCss = readFileSync(join(process.cwd(), 'src', 'index.css'), 'utf8');
+  for (const cls of ['nx-burst-flash', 'nx-burst-ring', 'nx-shard-fall', 'nx-burst-spark']) {
+    assert.ok(board.includes(cls), `${cls} drawn on the board`);
+    assert.match(burstCss, new RegExp(`\\.${cls}[\\s\\S]*prefers-reduced-motion[\\s\\S]*\\.${cls}`), `${cls} is off with reduced motion`);
+  }
+  assert.ok(board.includes('nx-burst-blast'), 'a bursting bomb sends a wide ring');
+  assert.match(board, /Smash ×\$\{scored\.length\}/, '"Smash ×N" for 3 or more');
+  assert.ok(/nx-bomb-live/.test(board) && /nx-vine-live/.test(board), 'bombs breathe and vines sway');
   assert.match(board, /tickObstacles\(grid, clearedGrid, stats\.blocksPlaced \+ 1\)/, 'bombs and vines move after each placed piece');
   assert.match(board, /data-obstacle-pops/);
   for (const k of ['crate', 'vine', 'bomb']) assert.match(board, new RegExp(`data-obstacle="${k}"`));
@@ -329,7 +343,7 @@ test('Obstacles: sounds, vibration, pops, shake, art and the one-time cards are 
   assert.match(board, /<ObstacleIntroModal kind=\{showHowTo \|\| isGameOver \? null : obstacleIntro\}/);
   const audioSrc = read('AudioEngine.ts');
   for (const k of ["has('stone')", "has('ice')", "has('cracked-ice')", "has('crate')", "has('vine')", "has('bomb')"]) assert.ok(audioSrc.includes(k), k);
-  assert.match(audioSrc, /this\.triggerHaptic\(scored >= 3 \? 'heavy' : 'medium'\)/, 'the vibration follows the Haptic intensity setting');
+  assert.match(audioSrc, /this\.triggerHaptic\(scored >= 2 \? 'heavy' : 'medium'\)/, 'the vibration follows the Haptic intensity setting');
   const hud = read('game/TopHud.tsx');
   assert.match(hud, /data-obstacles-left/, 'the goal line lists what is left by type');
   assert.match(hud, /Vines grow in \{campaignStatus\.vineGrowIn\}/);

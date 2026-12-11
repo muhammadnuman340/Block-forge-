@@ -284,7 +284,7 @@ export const ALL_MODES: ModeProps[] = [
         tags: ["400 stages", "Stars"],
         featured: true,
         rules: ["Meet the stage goal shown on the map and at the top of the board", "Stages with a move limit end when the moves run out", "Stone breaks with one clear. Ice cracks on the first clear (that counts as broken) and goes on the second. Each scores 120 when it breaks", "From world 3, crates: one clear opens a crate for 10 coins. From world 7, bombs: clear one before its number reaches 0, or the 8 squares around it turn to stone. From world 11, vines: one grows after 3 moves without clearing a vine", "Clear a stage to unlock the next"],
-        systems: ["40 worlds of 10 stages; stage 10 of each world is a boss", "From stage 201, every obstacle type, bigger goals and fewer moves", "Up to 3 stars per stage, for clearing it in few moves"],
+        systems: ["40 worlds of 10 stages; stage 10 of each world is a boss", "Every stage has its own obstacle shape and twist; goals grow over all 400", "Up to 3 stars per stage, for clearing it in few moves"],
         progression: ["Coins the first time you clear a stage: 135 at stage 1, 15 more each stage, double on bosses", "250 XP each time you clear a stage, 400 on bosses"],
         entryCost: { type: 'free', amount: 0 }
     },

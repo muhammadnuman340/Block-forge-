@@ -10,6 +10,7 @@ import {
   ICE_CELL_VALUE,
   STONE_CELL_VALUE,
   obstacleKind,
+  CAMPAIGN_TWISTS,
 } from '../GameEngine';
 import { obstacleTileClass } from './ObstacleArt';
 
@@ -32,6 +33,7 @@ const StagePreview = ({ grid }: { grid: number[][] }) => (
             v === STONE_CELL_VALUE ? 'rounded-cell nx-stone nx-light-scope border border-ink'
             : v === ICE_CELL_VALUE ? 'rounded-cell nx-ice nx-light-scope border border-sky-ink'
             : obstacleKind(v) ? `rounded-cell border ${obstacleTileClass(obstacleKind(v)!)}`
+            : v >= 1 && v <= 9 ? 'rounded-cell bg-ink-muted' // a plain block (Cluttered stages)
             : 'rounded-cell bg-line'
           }
         />
@@ -105,10 +107,12 @@ export const CampaignMap = ({
         <div className="min-w-0 flex-1">
           <h4 className="font-display text-[17px] font-bold text-ink leading-tight flex flex-wrap items-center gap-1.5">
             Next: stage {next}
-            {cfg.isBoss && <span className="px-1.5 rounded-full bg-coral-soft text-coral-ink text-[12px] font-bold inline-flex items-center gap-0.5"><Crown className="w-3 h-3" aria-hidden="true" />Boss</span>}
+            {cfg.isBoss && <span className="px-1.5 rounded-full bg-coral-soft text-coral-ink text-[13px] font-bold inline-flex items-center gap-0.5"><Crown className="w-3 h-3" aria-hidden="true" />Boss</span>}
+            {!cfg.isBoss && cfg.twist !== 'plain' && <span className="px-1.5 rounded-full bg-surface-soft border border-line text-ink text-[13px] font-bold" data-campaign-twist>{CAMPAIGN_TWISTS[cfg.twist].label}</span>}
             {easier && <span className="px-1.5 rounded-full bg-mint-soft text-mint-ink text-[13px] font-bold" data-campaign-easier>Easier version</span>}
           </h4>
           <p className="text-[14px] text-ink font-semibold leading-snug mt-0.5" data-campaign-goal>{describeCampaignGoal(cfg)}.</p>
+          {cfg.twist !== 'plain' && <p className="text-[13px] text-ink-muted leading-snug mt-0.5" data-campaign-twist-text>{CAMPAIGN_TWISTS[cfg.twist].text}</p>}
           <p className="text-[13px] text-ink-muted leading-snug mt-0.5">
             3★ in {cfg.starMoves[0]} moves, 2★ in {cfg.starMoves[1]}.{' '}
             {completed[next - 1]

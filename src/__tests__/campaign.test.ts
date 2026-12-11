@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import {
   CAMPAIGN_STAGE_COUNT, CAMPAIGN_WORLDS, CAMPAIGN_WORLD_SIZE, ICE_CELL_VALUE, STONE_CELL_VALUE,
   campaignGoalProgress, campaignStars, countObstacles, countObstaclesByKind, createCampaignStageConfig, createEmptyGrid,
-  describeCampaignGoal, isCampaignGoalMet,
+  describeCampaignGoal, isCampaignGoalMet, campaignStageLabel, CAMPAIGN_TWISTS, CAMPAIGN_PATTERNS,
 } from '../GameEngine';
 import { playStage } from './campaignBot';
 import {
@@ -11,7 +11,6 @@ import {
   recordCampaignStars, setCampaignStage,
 } from '../EconomyManager';
 import { readFileSync } from 'node:fs';
-import { createHash } from 'node:crypto';
 import { join } from 'node:path';
 
 class MemStore implements Storage {
@@ -50,41 +49,79 @@ test('Campaign: every world mixes all four goals and several layouts', () => {
     assert.ok(new Set(stages.map(s => s.layout)).size >= 4, `world ${w} varies its layouts`);
     assert.ok(stages.filter(s => s.moveLimit > 0).length >= 3, `world ${w} has move-limit stages`);
   }
-  // later worlds ask for more
-  const a = createCampaignStageConfig(1, 8), b = createCampaignStageConfig(191, 8);
-  assert.ok(b.goal.target > a.goal.target && countObstacles(b.initialGrid) > countObstacles(a.initialGrid));
 });
 
-test('Campaign: stages 1-200 are exactly as they were before 1.3.0', () => {
-  // Fingerprint of every stage 1-200 on every size, normal and easier, taken from 1.2 (0 changes).
-  const h = createHash('sha256');
-  for (const size of SIZES) for (let s = 1; s <= 200; s++) for (const easier of [false, true]) {
-    h.update(JSON.stringify(createCampaignStageConfig(s, size, { easier })));
-  }
-  assert.equal(h.digest('hex'), '973d4dd1dc960b40a5efa3fe9ea76cbef65f137c9db6f61fa8c82949e3c4206e');
-});
-
-test('Campaign: stages 201-400 mix every obstacle, ask for more and give fewer moves', () => {
+test('Campaign: no stage is a copy of the one before (design 2)', () => {
   for (const size of SIZES) {
-    for (let w = 21; w <= 40; w++) {
+    let prev: ReturnType<typeof createCampaignStageConfig> | null = null;
+    for (let w = 1; w <= CAMPAIGN_WORLDS.length; w++) {
       const stages = Array.from({ length: 10 }, (_, i) => createCampaignStageConfig((w - 1) * 10 + i + 1, size));
-      const sum = (f: (c: typeof stages[number]) => number) => stages.reduce((n, c) => n + f(c), 0);
-      assert.ok(sum(c => c.iceCount) > 0 && sum(c => c.crateCount) > 0, `${size}x${size} world ${w} has ice and crates`);
-      assert.ok(sum(c => c.bombCount) >= 3 && sum(c => c.vineCount) >= 3, `${size}x${size} world ${w} has bombs and vines`);
-      assert.ok(stages.filter(c => c.goal.kind !== 'combo').every(c => c.moveLimit > 0), `${size}x${size} world ${w}: every goal but lines-in-a-row has a move limit`);
-      assert.ok(stages[9].isBoss && stages[9].moveLimit > 0, `world ${w} ends with a boss`);
-    }
-    // The same place in a world asks for more in the second round, with fewer spare moves
-    for (let s = 1; s <= 200; s++) {
-      const a = createCampaignStageConfig(s, size), b = createCampaignStageConfig(s + 200, size);
-      assert.equal(a.goal.kind, b.goal.kind);
-      if (a.goal.kind === 'score' || a.goal.kind === 'lines') assert.ok(b.goal.target > a.goal.target, `${size}x${size} stage ${s + 200} has a bigger goal than ${s}`);
-      if (a.moveLimit && b.moveLimit) {
-        // spare moves over the expected count (rounding can add one move)
-        const spare = (c: typeof a) => (c.moveLimit - 1) / c.starMoves[0];
-        assert.ok(spare(b) <= a.moveLimit / a.starMoves[0], `${size}x${size} stage ${s + 200} gives fewer spare moves than ${s}`);
+      const shapes = stages.map(c => c.layout).filter(l => l !== 'scatter');
+      assert.equal(new Set(shapes).size, shapes.length, `${size}x${size} world ${w}: no shape twice in a world`);
+      assert.equal(new Set(stages.map(c => JSON.stringify(c.initialGrid))).size, 10, `${size}x${size} world ${w}: ten different boards`);
+      if (w >= 2) {
+        assert.ok(new Set(stages.map(c => c.twist)).size >= 4, `${size}x${size} world ${w} has several twists`);
+        assert.ok(stages.filter(c => c.twist === 'plain').length >= 2, `${size}x${size} world ${w} keeps plain stages`);
+      }
+      assert.equal(stages[9].twist, 'boss');
+      for (const c of stages) {
+        if (prev) {
+          assert.ok(c.layout !== prev.layout || c.layout === 'scatter', `${size}x${size} stage ${c.stage} has a new shape`);
+          if (c.twist !== 'plain') assert.notEqual(c.twist, prev.twist, `${size}x${size} stage ${c.stage}: the same twist twice in a row`);
+        }
+        prev = c;
       }
     }
+    // the goal order changes from world to world
+    const orders = new Set(Array.from({ length: 40 }, (_, w) => Array.from({ length: 10 }, (_, i) => createCampaignStageConfig(w * 10 + i + 1, size).goal.kind).join()));
+    assert.ok(orders.size >= 30, `${size}x${size}: worlds run their goals in many orders (${orders.size})`);
+  }
+});
+
+test('Campaign: twists do what their names say', () => {
+  assert.equal(CAMPAIGN_PATTERNS.length, 34, 'DESIGN.md names 34 shapes');
+  for (const size of SIZES) for (let s = 1; s <= CAMPAIGN_STAGE_COUNT; s++) {
+    const c = createCampaignStageConfig(s, size);
+    const all = countObstacles(c.initialGrid);
+    let junk = 0;
+    for (const row of c.initialGrid) for (const v of row) if (v >= 1 && v <= 9) junk++;
+    assert.equal(junk, c.junkCount);
+    assert.equal(c.twist === 'clutter', junk > 0, `stage ${s}: blocks at the start only on Cluttered stages`);
+    assert.equal(c.vineEvery, c.twist === 'overgrown' ? 2 : 3);
+    if (c.twist === 'frozen') assert.equal(c.iceCount, all);
+    if (c.twist === 'crates') assert.equal(c.crateCount, all);
+    if (c.twist === 'fortress') assert.equal(c.stoneCount, all);
+    if (c.twist === 'bombs') assert.ok(c.bombCount >= 2, `stage ${s}: a bomb rush has several bombs`);
+    if (c.twist === 'overgrown') assert.ok(c.vineCount >= 2);
+    if (c.twist !== 'plain') assert.equal(campaignStageLabel(c), CAMPAIGN_TWISTS[c.twist].label);
+    else assert.equal(campaignStageLabel(c), c.worldName);
+    // a boss carries every obstacle met so far
+    if (c.isBoss) {
+      assert.ok(c.iceCount > 0 && c.stoneCount + c.crateCount > 0, `boss ${s} has ice and stone`);
+      if (c.world >= 7) assert.ok(c.bombCount > 0, `boss ${s} has a bomb`);
+      if (c.world >= 11) assert.ok(c.vineCount > 0, `boss ${s} has a vine`);
+    }
+  }
+});
+
+test('Campaign: goals and obstacles rise and moves get tighter over the 400 stages', () => {
+  for (const size of SIZES) {
+    const bands = Array.from({ length: 8 }, (_, b) => Array.from({ length: 50 }, (_, i) => createCampaignStageConfig(b * 50 + i + 1, size)));
+    const mean = (xs: number[]) => xs.reduce((a, x) => a + x, 0) / Math.max(1, xs.length);
+    const stats = bands.map(cs => ({
+      score: mean(cs.filter(c => c.goal.kind === 'score').map(c => c.goal.target)),
+      lines: mean(cs.filter(c => c.goal.kind === 'lines').map(c => c.goal.target)),
+      obstacles: mean(cs.map(c => countObstacles(c.initialGrid))),
+      spare: mean(cs.filter(c => c.moveLimit > 0).map(c => c.moveLimit / c.starMoves[0])),
+      limited: cs.filter(c => c.moveLimit > 0).length,
+    }));
+    for (let b = 1; b < 8; b++) {
+      assert.ok(stats[b].score > stats[b - 1].score && stats[b].lines > stats[b - 1].lines, `${size}x${size} band ${b}: bigger goals`);
+      assert.ok(stats[b].obstacles > stats[b - 1].obstacles * 0.97, `${size}x${size} band ${b}: obstacles keep up (${stats[b].obstacles} vs ${stats[b - 1].obstacles})`);
+      assert.ok(stats[b].spare < stats[b - 1].spare + 0.02, `${size}x${size} band ${b}: no more spare moves than before`);
+    }
+    assert.ok(stats[7].obstacles > stats[0].obstacles * 2.5, `${size}x${size}: late stages have far more obstacles`);
+    assert.ok(stats[1].limited >= 40, `${size}x${size}: from world 2 most stages have a move limit`);
   }
 });
 
@@ -103,7 +140,8 @@ test('Campaign: boards are fair, deterministic and fit every size', () => {
       assert.equal(byKind.crate, c.crateCount); assert.equal(byKind.bomb, c.bombCount); assert.equal(byKind.vine, c.vineCount);
       const all = countObstacles(c.initialGrid);
       assert.equal(all, ice + stone + c.crateCount + c.bombCount + c.vineCount);
-      assert.ok(all <= Math.floor(size * size * 0.15), `stage ${s} (${size}x${size}) keeps obstacles under 15%`);
+      assert.ok(all <= Math.floor(size * size * 0.25), `stage ${s} (${size}x${size}) keeps obstacles under 25%`);
+      for (let i = 0; i < size; i++) assert.ok(c.initialGrid[i].some(v => v === 0) && c.initialGrid.some(row => row[i] === 0), `stage ${s}: no full line at the start`);
       if (c.goal.kind === 'obstacles') assert.equal(c.goal.target, all, 'obstacle goal = break them all');
       assert.ok(c.starMoves[0] < c.starMoves[1]);
       if (c.moveLimit) assert.ok(c.moveLimit > c.starMoves[1], 'two stars is reachable inside the limit');
@@ -143,9 +181,14 @@ test('Campaign: a simple bot can clear every sampled stage inside its move limit
         games++;
         if (r.won && (!c.moveLimit || r.moves <= c.moveLimit)) { stageWins++; wins++; }
       }
-      assert.ok(stageWins > 0, `${size}x${size} stage ${s} (${describeCampaignGoal(c)}) was never cleared in ${tries} tries`);
+      // A hard stage (some late ones are, on purpose) gets more tries before it counts as unwinnable
+      for (let k = 1; stageWins === 0 && k <= 30; k++) {
+        const r = playStage(c, s * 1000 + 500 + k);
+        if (r.won && (!c.moveLimit || r.moves <= c.moveLimit)) stageWins++;
+      }
+      assert.ok(stageWins > 0, `${size}x${size} stage ${s} (${describeCampaignGoal(c)}) was never cleared in ${tries + 30} tries`);
     }
-    assert.ok(wins / games >= 0.65, `${size}x${size}: the bot clears ${Math.round((wins / games) * 100)}% (want 65%+)`);
+    assert.ok(wins / games >= 0.6, `${size}x${size}: the bot clears ${Math.round((wins / games) * 100)}% (want 60%+)`);
   }
 });
 

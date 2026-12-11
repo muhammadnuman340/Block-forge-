@@ -1225,7 +1225,13 @@ export class AudioEngine {
     if (kinds.length === 0) return;
     const has = (k: string) => kinds.includes(k);
     const soft = this.lowDistraction || this.nightModeEnabled ? 0.5 : 1;
+    const many = kinds.filter(k => k !== 'cracked-ice').length;
     this.scheduleSfx(() => {
+      // A low hit under every break, heavier the more obstacles go at once, so it is felt
+      if (many > 0) {
+        this.playTone(95, 'sine', 0.22, (0.32 + Math.min(many, 6) * 0.05) * soft, 38);
+        if (many >= 3) this.playNoise(0.24, 0.32 * soft, 'lowpass', 1400, 0.8, 200);
+      }
       if (has('stone')) {
         this.playTone(150, 'triangle', 0.22, 0.45 * soft, 60);
         this.playNoise(0.14, 0.5 * soft, 'bandpass', 900, 0.9, 300);
@@ -1256,16 +1262,19 @@ export class AudioEngine {
       }
     }, 60);
     const scored = kinds.filter(k => k !== 'cracked-ice').length;
-    if (scored > 0) setTimeout(() => this.triggerHaptic(scored >= 3 ? 'heavy' : 'medium'), 70);
+    if (scored > 0) setTimeout(() => this.triggerHaptic(scored >= 2 ? 'heavy' : 'medium'), 70);
   }
 
   /** A bomb reached 0: a low boom. */
   public playBombBurst() {
     this.init();
     const soft = this.lowDistraction || this.nightModeEnabled ? 0.5 : 1;
-    this.playNoise(0.5, 0.6 * soft, 'lowpass', 900, 0.8, 120);
-    this.playTone(110, 'sine', 0.45, 0.5 * soft, 40);
+    this.playNoise(0.6, 0.7 * soft, 'lowpass', 1100, 0.8, 90);
+    this.playTone(110, 'sine', 0.55, 0.6 * soft, 32);
+    // a second rumble as the stone settles
+    this.scheduleSfx(() => this.playNoise(0.35, 0.35 * soft, 'lowpass', 500, 0.7, 120), 140);
     this.triggerHaptic('heavy');
+    setTimeout(() => this.triggerHaptic('heavy'), 160);
   }
 
   /** A vine grew: a soft rising rustle. */

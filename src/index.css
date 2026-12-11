@@ -631,6 +631,71 @@ html.extra-large-btns button {
   .nx-shard { display: none; }
 }
 
+/* Bigger breaks (changed 11 Dec 2026, players said a break still felt flat). Each broken square
+   now also flashes in its own colour, sends out a shockwave ring and throws small sparks; the
+   chips fly further and fall as they go (.nx-shard-fall). A bomb that bursts sends a ring as wide
+   as the 3x3 it turns to stone. None of it is drawn with Reduce motion, battery saver or the
+   system setting. */
+@keyframes nx-shard-fall {
+  0% { transform: translate(-50%, -50%) rotate(0deg) scale(1.1); opacity: 1; }
+  45% { transform: translate(calc(-50% + var(--dx) * 0.7), calc(-50% + var(--dy) * 0.7 - 60%)) rotate(calc(var(--rot) * 0.6)) scale(1); opacity: 1; }
+  100% { transform: translate(calc(-50% + var(--dx)), calc(-50% + var(--dy) + 140%)) rotate(var(--rot)) scale(0.5); opacity: 0; }
+}
+.nx-shard-fall {
+  animation: nx-shard-fall var(--nx-mask) cubic-bezier(.2,.65,.45,1) forwards;
+}
+@keyframes nx-burst-flash {
+  0% { transform: translate(-50%, -50%) scale(0.9); opacity: 0.95; }
+  100% { transform: translate(-50%, -50%) scale(1.7); opacity: 0; }
+}
+.nx-burst-flash {
+  border-radius: var(--radius-cell);
+  animation: nx-burst-flash var(--nx-reveal) var(--ease-nx) forwards;
+}
+@keyframes nx-burst-ring {
+  0% { transform: translate(-50%, -50%) scale(0.35); opacity: 1; border-width: 5px; }
+  100% { transform: translate(-50%, -50%) scale(2.8); opacity: 0; border-width: 1px; }
+}
+.nx-burst-ring {
+  border-radius: 50%;
+  border-style: solid;
+  animation: nx-burst-ring var(--nx-reveal) cubic-bezier(.15,.7,.3,1) forwards;
+}
+@keyframes nx-burst-spark {
+  0% { transform: translate(-50%, -50%) scale(1); opacity: 1; }
+  100% { transform: translate(calc(-50% + var(--dx)), calc(-50% + var(--dy))) scale(0.2); opacity: 0; }
+}
+.nx-burst-spark {
+  border-radius: 50%;
+  animation: nx-burst-spark var(--nx-reveal) cubic-bezier(.1,.8,.3,1) forwards;
+}
+.nx-burst-stone { background-color: color-mix(in srgb, var(--color-tangerine-soft) 70%, var(--color-surface)); border-color: color-mix(in srgb, var(--color-tangerine-ink) 70%, var(--color-ink)); }
+.nx-burst-ice { background-color: color-mix(in srgb, var(--color-sky-soft) 60%, var(--color-surface)); border-color: var(--color-sky-ink); }
+.nx-burst-crate { background-color: color-mix(in srgb, var(--color-tangerine) 50%, var(--color-surface)); border-color: var(--color-tangerine-ink); }
+.nx-burst-vine { background-color: color-mix(in srgb, var(--color-mint) 45%, var(--color-surface)); border-color: var(--color-mint-ink); }
+.nx-burst-bomb { background-color: color-mix(in srgb, var(--color-accent) 80%, var(--color-surface)); border-color: var(--color-accent); }
+.nx-burst-blast { background-color: color-mix(in srgb, var(--color-danger) 45%, transparent); border-color: var(--color-danger); }
+@media (prefers-reduced-motion: reduce) {
+  .nx-shard-fall, .nx-burst-flash, .nx-burst-ring, .nx-burst-spark { display: none; }
+}
+
+/* Obstacles that are alive (changed 11 Dec 2026): a bomb breathes, faster once it has 3 moves or
+   fewer, and a vine sways. Not with Reduce motion, battery saver or the system setting. */
+@keyframes nx-bomb-breathe {
+  0%, 100% { transform: scale(1); }
+  50% { transform: scale(1.09); }
+}
+.nx-bomb-live { animation: nx-bomb-breathe calc(var(--nx-mask) * 2) ease-in-out infinite; }
+.nx-bomb-live.nx-bomb-urgent { animation-duration: var(--nx-reveal); }
+@keyframes nx-vine-sway {
+  0%, 100% { transform: rotate(-5deg); }
+  50% { transform: rotate(5deg); }
+}
+.nx-vine-live { transform-origin: 20% 90%; animation: nx-vine-sway calc(var(--nx-mask) * 3) ease-in-out infinite; }
+@media (prefers-reduced-motion: reduce) {
+  .nx-bomb-live, .nx-vine-live { animation: none; }
+}
+
 /* Ice catches the light now and then: a small glint flashes on one square at a time (the delay
    is set per square). Not with Reduce motion, battery saver or the system setting. */
 @keyframes nx-sparkle {
@@ -701,6 +766,21 @@ html.battery-saver .nx-sparkle { display: none; }
     -2px 2px 0 var(--color-page), 2px 2px 0 var(--color-page),
     0 -2px 0 var(--color-page), 0 2px 0 var(--color-page),
     -2px 0 0 var(--color-page), 2px 0 0 var(--color-page);
+}
+
+/* A Campaign stage's twist, over the board as the stage starts: in, held, out (about 2.6s,
+   the game removes it after). With Reduce motion it simply shows and goes. */
+@keyframes nx-stage-intro {
+  0% { opacity: 0; transform: translateY(8px) scale(0.92); }
+  12% { opacity: 1; transform: translateY(0) scale(1); }
+  85% { opacity: 1; }
+  100% { opacity: 0; }
+}
+.nx-stage-intro {
+  animation: nx-stage-intro calc(var(--nx-mask) * 3.25) var(--ease-nx) both;
+}
+@media (prefers-reduced-motion: reduce) {
+  .nx-stage-intro { animation: none; }
 }
 
 /* "+120" rises from each obstacle square a line clear breaks. With Reduce motion it stays still

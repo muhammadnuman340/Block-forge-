@@ -508,6 +508,19 @@ Choices: Plan A (the game picks the levels), Crate + Bomb + Vine, Campaign 400 s
   a fingerprint of stages 1-200, the late-stage mix, every new puzzle on every size (each winning
   order replayed through the real rules, and the solver checked against a full search), and 1.2
   saves carrying on.
+- **Step 5a and 5b, stages that each feel different, and bigger breaks** (asked after Step 4: "every
+  level must not be the upgraded copy of the last one", "should not be easy enough to cross",
+  obstacles "still feel too flat"). All 400 stages are rebuilt (stage design 2): each has its own
+  obstacle shape (34 shapes, turned or mirrored, none twice in a world or twice in a row) and a
+  twist (Cluttered, Frozen, Crate hoard, Stone fort, Bomb rush, Overgrown, or plain), and worlds
+  after the first shuffle their goals. Difficulty now rises over all 400 stages: more obstacles,
+  bigger goals and tighter move limits, with a limit on every goal but lines in a row from world 2.
+  The test bot (no hold, hints or power-ups) clears about 90% of stages 1-50 and 50-60% of
+  351-400; every sampled stage was cleared at least once. Stage numbers, stars and first-clear
+  coins are kept; a game saved mid-stage before the change starts that stage again. Breaks now
+  flash, ring, throw falling chips and sparks, shake the board every time, show "Smash ×N" for 3 or
+  more, and hit harder in sound and vibration; a bursting bomb sends a wide red ring. Bombs breathe
+  and vines sway.
 
 ### Later
 

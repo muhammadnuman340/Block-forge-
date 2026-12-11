@@ -913,16 +913,21 @@ export function doesModeDrainMomentumFatal(gameMode: string): boolean {
 }
 
 // --- Campaign: 400 stages in 40 worlds of 10 ------------------------------------------------
-// Every stage is built from its number, so it is the same on every device. A world runs through
-// the goal types in a fixed order and ends with a boss (dense obstacles, a move limit, double
-// coins). Targets grow across the worlds; layouts change stage to stage. The central 2x2 always
-// starts empty. src/__tests__/campaign.test.ts plays every stage with a simple bot to check that
-// each one can be cleared inside its move limit. Stages 1-200 are the first round (1.2.0) and keep
-// their goals; 201-400 (1.3.0) mix every obstacle, ask for more and give fewer moves.
+// Every stage is built from its number, so it is the same on every device. Since 1.3.0 (design 2)
+// no stage is a bigger copy of the one before: each has its own obstacle shape (a hook in every
+// corner, an X, pillars, a pinwheel, a diamond...), turned or mirrored, and its own twist (a
+// cluttered board, all ice, a bomb rush, fast vines...). Inside a world no shape repeats, and the
+// order of the goals changes from world to world. Goals, obstacles and move limits rise over all
+// 400 stages; every world ends with a boss. The central 2x2 always starts empty.
+// src/__tests__/campaign.test.ts plays stages with a simple bot to check that each one can be
+// cleared inside its move limit.
 
 export const CAMPAIGN_STAGE_COUNT = 400;
-/** The stages from before 1.3.0: their goals and difficulty stay as they were. */
+/** The stages from before 1.3.0 (stage numbers, stars and coins earned on them are kept). */
 export const CAMPAIGN_FIRST_ROUND = 200;
+/** Version of the stage design. A game saved in the middle of a stage with another design starts
+ *  that stage again (its board would not match the new goal). */
+export const CAMPAIGN_DESIGN = 2;
 export const CAMPAIGN_WORLD_SIZE = 10;
 export const CAMPAIGN_WORLDS = [
   'Meadow', 'Harbour', 'Quarry', 'Orchard', 'Canyon', 'Glacier', 'Bazaar', 'Lagoon', 'Foundry', 'Summit',
@@ -937,7 +942,22 @@ export interface CampaignGoal {
   /** Points, lines, combo length; for obstacles the number of obstacle squares to break (all of them). */
   target: number;
 }
-export type CampaignLayout = 'ring' | 'corners' | 'diagonal' | 'stripes' | 'scatter' | 'walls';
+
+/** The shape the obstacles start in (see CAMPAIGN_PATTERNS). */
+export type CampaignLayout = string;
+/** What makes a stage different besides its shape and goal. */
+export type CampaignTwist = 'plain' | 'clutter' | 'frozen' | 'crates' | 'fortress' | 'bombs' | 'overgrown' | 'boss';
+
+/** Short name and one sentence for each twist (top bar, Campaign card). Plain stages show the world. */
+export const CAMPAIGN_TWISTS: Record<Exclude<CampaignTwist, 'plain'>, { label: string; text: string }> = {
+  clutter: { label: 'Cluttered', text: 'Some squares start with blocks on them.' },
+  frozen: { label: 'Frozen', text: 'Every obstacle is ice: two clears each.' },
+  crates: { label: 'Crate hoard', text: 'Every obstacle is a crate with coins inside.' },
+  fortress: { label: 'Stone fort', text: 'Every obstacle is stone.' },
+  bombs: { label: 'Bomb rush', text: 'Several bombs, each with its own count.' },
+  overgrown: { label: 'Overgrown', text: 'Vines grow every 2 moves.' },
+  boss: { label: 'Boss', text: 'Every obstacle you have met so far, and a move limit.' },
+};
 
 export interface CampaignStageConfig {
   stage: number;
@@ -951,18 +971,24 @@ export interface CampaignStageConfig {
   moveLimit: number;
   /** Moves for 3 stars and for 2 stars (clearing at all is 1 star). */
   starMoves: [number, number];
+  /** The obstacle shape (an id from CAMPAIGN_PATTERNS, or 'scatter'). */
   layout: CampaignLayout;
+  twist: CampaignTwist;
   /** The score goal's target, 0 for other goals (kept for the score bar and old saves). */
   targetScore: number;
   iceCount: number;
   stoneCount: number;
-  /** Crates (from world 3), bombs (from world 7) and vines (from world 11) take the place of some
-   *  of the stone, on the same squares, so the board keeps its shape and size of goal. */
+  /** Crates (from world 3), bombs (from world 7) and vines (from world 11). */
   crateCount: number;
   bombCount: number;
   vineCount: number;
-  /** Moves each bomb starts with (0 when the stage has no bombs). */
+  /** Moves the first bomb starts with (0 when the stage has no bombs); in a bomb rush the others
+   *  start 2 and 4 moves later. */
   bombTimer: number;
+  /** A vine grows after this many moves without clearing one (2 on Overgrown stages, else 3). */
+  vineEvery: number;
+  /** Plain blocks already on the board at the start (Cluttered stages). */
+  junkCount: number;
   rewardCoins: number;
   initialGrid: number[][];
   /** Rebuilt a little easier after 3 losses: about 20% more moves and fewer obstacles. */
@@ -973,23 +999,19 @@ export interface CampaignStageConfig {
 export const EASIER_MOVE_FACTOR = 1.2;
 export const EASIER_OBSTACLE_FACTOR = 0.67;
 
-// Order of goals inside a world: [kind, has move limit]
+// World 1 teaches the goals in this order: [kind, has move limit]. Later worlds shuffle it.
 const WORLD_PLAN: [CampaignGoalKind, boolean][] = [
   ['score', false], ['lines', false], ['obstacles', false], ['score', true], ['combo', false],
   ['lines', true], ['obstacles', true], ['score', false], ['lines', true], ['obstacles', true],
 ];
-const LAYOUTS: CampaignLayout[] = ['ring', 'corners', 'diagonal', 'stripes', 'scatter', 'walls'];
 
 /** First world with each new obstacle, and the stages inside a world that have bombs and vines
- *  (crates come on every stage with stone from their first world). */
+ *  on plain and cluttered stages. */
 export const CRATE_FIRST_WORLD = 3;
 export const BOMB_FIRST_WORLD = 7;
 export const VINE_FIRST_WORLD = 11;
-const BOMB_WORLD_STAGES = new Set([3, 4, 8, 10]);
-const VINE_WORLD_STAGES = new Set([2, 6, 7, 10]);
-// From stage 201 on, more stages carry bombs and vines (bosses carry two of each)
-const BOMB_LATE_STAGES = new Set([1, 3, 4, 6, 8, 10]);
-const VINE_LATE_STAGES = new Set([2, 3, 6, 7, 9, 10]);
+const BOMB_WORLD_STAGES = new Set([3, 4, 8]);
+const VINE_WORLD_STAGES = new Set([2, 6, 7]);
 
 function campaignRng(seed: number) {
   let s = (seed * 2654435761 + 1013904223) >>> 0;
@@ -999,31 +1021,162 @@ function campaignRng(seed: number) {
   };
 }
 
-/** Squares for a layout, in the order obstacles are placed. Never the central 2x2. */
-function layoutCells(layout: CampaignLayout, size: number, rand: () => number): [number, number][] {
-  const m = Math.floor(size / 2);
-  const isCentre = (r: number, c: number) => r >= m - 1 && r <= m && c >= m - 1 && c <= m;
-  const all: [number, number][] = [];
-  for (let r = 0; r < size; r++) for (let c = 0; c < size; c++) if (!isCentre(r, c)) all.push([r, c]);
-  const shuffled = (cells: [number, number][]) => {
-    const out = [...cells];
-    for (let i = out.length - 1; i > 0; i--) { const j = Math.floor(rand() * (i + 1)); [out[i], out[j]] = [out[j], out[i]]; }
-    return out;
-  };
-  const edge = (r: number, c: number) => Math.min(r, c, size - 1 - r, size - 1 - c);
-  let first: [number, number][];
-  switch (layout) {
-    case 'ring': first = all.filter(([r, c]) => edge(r, c) === 0); break;
-    case 'corners': first = all.filter(([r, c]) => (r < 2 || r >= size - 2) && (c < 2 || c >= size - 2)); break;
-    case 'diagonal': first = all.filter(([r, c]) => r === c || r + c === size - 1); break;
-    case 'stripes': first = all.filter(([r, c]) => c % 3 === 1 && (r < m - 1 || r > m)); break;
-    case 'walls': first = all.filter(([, c]) => c === 0 || c === size - 1); break;
-    default: first = [];
+function seededShuffle<T>(items: T[], rand: () => number): T[] {
+  const out = [...items];
+  for (let i = out.length - 1; i > 0; i--) { const j = Math.floor(rand() * (i + 1)); [out[i], out[j]] = [out[j], out[i]]; }
+  return out;
+}
+
+const edgeDist = (r: number, c: number, s: number) => Math.min(r, c, s - 1 - r, s - 1 - c);
+const near = (x: number, s: number) => Math.min(x, s - 1 - x);
+
+/**
+ * Obstacle shapes, drawn for any board size (6, 8 or 10). A shape never fills a whole row or
+ * column (it would clear at once), and the central 2x2 is left out of every shape.
+ */
+export const CAMPAIGN_PATTERNS: { id: string; on: (r: number, c: number, s: number) => boolean }[] = [
+  // small shapes for the first stages
+  { id: 'twin-corners', on: (r, c, s) => r === c && near(r, s) === 0 },
+  { id: 'twin-posts', on: (r, c, s) => r === c && near(r, s) === 1 },
+  { id: 'hook', on: (r, c) => r <= 1 && c <= 1 && !(r === 1 && c === 1) },
+  { id: 'steps', on: (r, c) => r + c === 2 },
+  { id: 'four-corners', on: (r, c, s) => near(r, s) === 0 && near(c, s) === 0 },
+  { id: 'sentinels', on: (r, c, s) => near(r, s) === 1 && near(c, s) === 1 },
+  { id: 'tips', on: (r, c, s) => r === c && near(r, s) <= 1 },
+  { id: 'twin-bars', on: (r, c, s) => near(r, s) === 1 && c >= 1 && c <= 2 },
+  { id: 'edge-marks', on: (r, c, s) => edgeDist(r, c, s) === 0 && (r === s / 2 - 1 || c === s / 2) },
+  { id: 'opposite-corners', on: (r, c, s) => (r < s / 2) === (c < s / 2) && near(r, s) + near(c, s) <= 1 },
+  { id: 'edge-pairs', on: (r, c, s) => edgeDist(r, c, s) === 0 && (r === s / 2 - 1 || r === s / 2 || c === s / 2 - 1 || c === s / 2) },
+  // bigger shapes
+  { id: 'corner-hooks', on: (r, c, s) => (near(r, s) === 0 && near(c, s) <= 1) || (near(c, s) === 0 && near(r, s) <= 1) },
+  { id: 'corner-blocks', on: (r, c, s) => near(r, s) <= 1 && near(c, s) <= 1 },
+  { id: 'cross', on: (r, c, s) => r === c || r + c === s - 1 },
+  { id: 'plus', on: (r, c, s) => {
+    const m = s / 2, mid = (x: number) => x === m - 1 || x === m, reach = s > 6 ? 1 : 0;
+    return (mid(c) && near(r, s) <= reach) || (mid(r) && near(c, s) <= reach);
+  } },
+  { id: 'pillars', on: (r, c, s) => (c === 1 || c === s - 2) && r >= 1 && r <= s - 2 },
+  { id: 'shelves', on: (r, c, s) => (r === 1 || r === s - 2) && c >= 1 && c <= s - 2 },
+  { id: 'frame-dots', on: (r, c, s) => edgeDist(r, c, s) === 0 && (r + c) % 2 === 0 },
+  { id: 'inner-ring', on: (r, c, s) => edgeDist(r, c, s) === 1 && (s < 10 || (r + c) % 2 === 1 || near(r, s) === near(c, s)) },
+  { id: 'diamond', on: (r, c, s) => { const m = (s - 1) / 2, d = Math.abs(r - m) + Math.abs(c - m); return d === s / 2; } },
+  { id: 'stairs', on: (r, c) => c === r + 1 || c === r - 2 },
+  { id: 'islands', on: (r, c, s) => near(r, s) >= 1 && near(r, s) <= 2 && near(c, s) >= 1 && near(c, s) <= 2 && (s > 6 || (near(r, s) === 1 && near(c, s) === 1)) },
+  { id: 'cup', on: (r, c, s) => ((c === 0 || c === s - 1) && r >= 2 && r <= s - 2) || (r === s - 1 && c >= 1 && c <= s - 2) },
+  { id: 'tee', on: (r, c, s) => { const m = s / 2; return (r === 0 && c >= 1 && c <= s - 2) || ((c === m - 1 || c === m) && r >= 1 && r <= m - 2); } },
+  { id: 'pinwheel', on: (r, c, s) => { const m = s / 2, L = m - 1; return (c === m - 1 && r < L) || (r === m - 1 && c >= s - L) || (c === m && r >= s - L) || (r === m && c < L); } },
+  { id: 'dots', on: (r, c, s) => { const k = s === 6 ? 2 : 3, o = s === 8 ? 1 : 0; return r >= o && c >= o && (r - o) % k === 0 && (c - o) % k === 0 && !(s === 6 && (r === 4 || c === 4)); } },
+  { id: 'gates', on: (r, c, s) => { const m = s / 2, mid = (x: number) => x === m - 1 || x === m; return edgeDist(r, c, s) === 0 && !mid(r) && !mid(c) && near(r, s) + near(c, s) > 0; } },
+  { id: 'zigzag', on: (r, c, s) => { const p = c % 4, row = p === 0 ? 1 : p === 2 ? 3 : 2; return r === row || r === s - 1 - row; } },
+  { id: 'hourglass', on: (r, c, s) => (near(r, s) === 0 && c >= 1 && c <= s - 2) || (s > 6 && near(r, s) === 1 && c >= 2 && c <= s - 3) },
+  { id: 'chevrons', on: (r, c, s) => { if (s === 6) return false; const m = (s - 1) / 2, d = Math.round(Math.abs(c - m) - 0.5); return r === d || r === d + s / 2 + 1; } },
+  { id: 'halves', on: (r, c, s) => { const m = s / 2; return (r < m - 1 && c <= 1) || (r > m && c >= s - 2); } },
+  { id: 'checker-corners', on: (r, c, s) => near(r, s) + near(c, s) <= (s > 6 ? 3 : 2) && (r + c) % 2 === 0 },
+  { id: 'target', on: (r, c, s) => (near(r, s) === 0 && near(c, s) === 0) || (s > 6 ? edgeDist(r, c, s) === 2 : edgeDist(r, c, s) === 1 && (r + c) % 2 === 1) },
+  { id: 'side-combs', on: (r, c, s) => ((c === 0 || c === s - 1) && r % 2 === 1 && r < s - 1) || ((c === 1 || c === s - 2) && r % 2 === 0 && r > 0) },
+];
+
+/** The 8 turns and mirrors of a square board. */
+function transformCell(r: number, c: number, s: number, t: number): [number, number] {
+  let R = r, C = c;
+  if (t & 4) [R, C] = [C, R];
+  if (t & 1) R = s - 1 - R;
+  if (t & 2) C = s - 1 - C;
+  return [R, C];
+}
+
+const patternCellCache = new Map<string, [number, number][]>();
+function patternCells(id: string, s: number): [number, number][] {
+  const key = `${id}:${s}`;
+  const hit = patternCellCache.get(key);
+  if (hit) return hit;
+  const p = CAMPAIGN_PATTERNS.find(x => x.id === id);
+  const m = s / 2;
+  const out: [number, number][] = [];
+  if (p) for (let r = 0; r < s; r++) for (let c = 0; c < s; c++) {
+    const centre = r >= m - 1 && r <= m && c >= m - 1 && c <= m;
+    if (!centre && p.on(r, c, s)) out.push([r, c]);
   }
-  const key = (x: [number, number]) => x[0] * size + x[1];
-  const firstKeys = new Set(first.map(key));
-  // The pattern's squares first (shuffled, so the same pattern varies), then the rest
-  return [...shuffled(first), ...shuffled(all.filter(x => !firstKeys.has(key(x))))];
+  patternCellCache.set(key, out);
+  return out;
+}
+
+interface StagePlan { kind: CampaignGoalKind; plannedLimit: boolean; twist: CampaignTwist }
+
+/** Goals and twists of a world's 10 stages: world 1 teaches, later worlds shuffle both so no two
+ *  worlds run in the same order, and the same twist never comes twice in a row. */
+const worldPlanCache = new Map<number, StagePlan[]>();
+function campaignWorldPlan(world: number): StagePlan[] {
+  const hit = worldPlanCache.get(world);
+  if (hit) return hit;
+  let plan: StagePlan[];
+  if (world === 1) {
+    plan = WORLD_PLAN.map(([kind, plannedLimit], i) => ({ kind, plannedLimit, twist: i === 9 ? 'boss' : 'plain' }));
+  } else {
+    const rand = campaignRng(world * 104729 + 17);
+    const bossKind: CampaignGoalKind = (['obstacles', 'lines', 'obstacles', 'score'] as const)[world % 4];
+    const kinds = WORLD_PLAN.map(([k]) => k);
+    kinds.splice(kinds.lastIndexOf(bossKind), 1); // the boss takes one of its kind
+    // a warm-up first stage (never lines in a row), then the rest shuffled with no kind twice in a row
+    let rest = seededShuffle(kinds, rand);
+    for (let tries = 0; tries < 50 && (rest[0] === 'combo' || rest.some((k, i) => i > 0 && k === rest[i - 1]) || rest[8] === bossKind); tries++) rest = seededShuffle(kinds, rand);
+    const twists: CampaignTwist[] = ['clutter', 'frozen'];
+    if (world >= CRATE_FIRST_WORLD) twists.push('crates');
+    if (world >= 4) twists.push('fortress');
+    if (world >= BOMB_FIRST_WORLD) twists.push('bombs');
+    if (world >= VINE_FIRST_WORLD) twists.push('overgrown');
+    // stages 2-9: every twist this world has, at least two plain stages, never one twice in a row
+    const pool: CampaignTwist[] = [];
+    for (let i = 0; pool.length < 6; i++) pool.push(twists[i % twists.length]);
+    pool.push('plain', 'plain');
+    let order = seededShuffle(pool, rand);
+    for (let tries = 0; tries < 50 && order.some((t, i) => i > 0 && t !== 'plain' && t === order[i - 1]); tries++) order = seededShuffle(pool, rand);
+    plan = [
+      ...rest.map((kind, i) => ({ kind, plannedLimit: true, twist: (i === 0 ? 'plain' : order[i - 1]) as CampaignTwist })),
+      { kind: bossKind, plannedLimit: true, twist: 'boss' as CampaignTwist },
+    ];
+  }
+  worldPlanCache.set(world, plan);
+  return plan;
+}
+
+/** Obstacle squares wanted on a stage before a shape is chosen (the shape picked is the closest). */
+function campaignObstacleTarget(n: number, size: number): number {
+  const world = Math.ceil(n / CAMPAIGN_WORLD_SIZE);
+  const ws = n - (world - 1) * CAMPAIGN_WORLD_SIZE;
+  const { kind, twist } = campaignWorldPlan(world)[ws - 1];
+  const d = (n - 1) / (CAMPAIGN_STAGE_COUNT - 1);
+  const share = 0.05 + d * 0.14 + (twist === 'boss' ? 0.05 : 0) + (kind === 'obstacles' ? 0.02 : kind === 'combo' ? -0.03 : 0);
+  const k = (twist === 'frozen' ? 0.8 : twist === 'fortress' ? 1.2 : twist === 'crates' ? 1.15 : twist === 'clutter' ? 0.8 : 1) * (size === 10 ? 0.9 : 1);
+  return Math.max(2, Math.round(size * size * share * k));
+}
+
+/** The shape of each stage of a world: the closest to its obstacle count, never twice in a world
+ *  nor the last shape of the world before. */
+const worldShapeCache = new Map<string, string[]>();
+function campaignWorldShapes(world: number, size: number): string[] {
+  const key = `${world}:${size}`;
+  const hit = worldShapeCache.get(key);
+  if (hit) return hit;
+  const prevLast = world > 1 ? campaignWorldShapes(world - 1, size)[CAMPAIGN_WORLD_SIZE - 1] : '';
+  const rand = campaignRng(world * 7907 + size * 31);
+  const used = new Set<string>();
+  const out: string[] = [];
+  for (let ws = 1; ws <= CAMPAIGN_WORLD_SIZE; ws++) {
+    const want = campaignObstacleTarget((world - 1) * CAMPAIGN_WORLD_SIZE + ws, size);
+    let best = 'scatter', bestScore = 0.7; // nothing close enough: obstacles scattered at random
+    for (const p of CAMPAIGN_PATTERNS) {
+      const cells = patternCells(p.id, size);
+      const count = cells.length, same = cells.join(';'); // two shapes can draw the same squares on a small board
+      if (count < 2 || count > Math.floor(size * size * 0.25) || used.has(p.id) || used.has(same) || (ws === 1 && p.id === prevLast)) continue;
+      const score = Math.abs(count - want) / want + rand() * 0.3;
+      if (score < bestScore) { bestScore = score; best = p.id; }
+    }
+    if (best !== 'scatter') { used.add(best); used.add(patternCells(best, size).join(';')); }
+    out.push(best);
+  }
+  worldShapeCache.set(key, out);
+  return out;
 }
 
 export function createCampaignStageConfig(stage: number, gridSize: number = 8, opts: { easier?: boolean } = {}): CampaignStageConfig {
@@ -1032,82 +1185,131 @@ export function createCampaignStageConfig(stage: number, gridSize: number = 8, o
   const world = Math.ceil(n / CAMPAIGN_WORLD_SIZE);
   const worldStage = n - (world - 1) * CAMPAIGN_WORLD_SIZE;
   const isBoss = worldStage === CAMPAIGN_WORLD_SIZE;
-  const [kind, plannedLimit] = WORLD_PLAN[worldStage - 1];
-  // t runs 0 to 1 over stages 1-200 exactly as before 1.3.0; u runs 0 to 1 over 201-400
-  const t = (Math.min(n, CAMPAIGN_FIRST_ROUND) - 1) / (CAMPAIGN_FIRST_ROUND - 1);
-  const u = n > CAMPAIGN_FIRST_ROUND ? (n - CAMPAIGN_FIRST_ROUND - 1) / (CAMPAIGN_STAGE_COUNT - CAMPAIGN_FIRST_ROUND - 1) : 0;
-  const late = n > CAMPAIGN_FIRST_ROUND;
-  // Later stages: a move limit on every goal but the lines-in-a-row one
-  const limited = plannedLimit || (late && kind !== 'combo');
+  const { kind, plannedLimit, twist } = campaignWorldPlan(world)[worldStage - 1];
+  // d runs 0 to 1 over all 400 stages: goals, obstacles and the tightness of move limits grow with it
+  const d = (n - 1) / (CAMPAIGN_STAGE_COUNT - 1);
   const area = size * size;
+  const sizeK = size / 8;
+  const easier = opts.easier === true;
   const rand = campaignRng(n * 7919 + size);
 
-  // Obstacles: a few early on, up to 12% of the board (15% for bosses, fewer on combo stages)
-  const maxShare = isBoss ? 0.15 : 0.12 + (kind === 'combo' ? 0 : u * 0.02);
-  const obstacleShare = 0.03 + t * (maxShare - 0.03) + (kind === 'obstacles' ? 0.02 : kind === 'combo' ? -0.03 : 0);
-  const normalObstacles = Math.max(2, Math.min(Math.floor(area * maxShare), Math.round(area * obstacleShare)));
-  const iceShare = 0.25 + t * 0.3 - u * 0.2; // more ice (two clears) up to stage 200, then room for the other types
-  const easier = opts.easier === true;
-  // Easier version: about a third fewer obstacles (at least 1 is left)
-  const obstacles = easier ? Math.max(1, Math.round(normalObstacles * EASIER_OBSTACLE_FACTOR)) : normalObstacles;
-  const iceCount = Math.round(obstacles * iceShare);
+  // The shape, turned or mirrored, and its squares from the inside out
+  const layout = campaignWorldShapes(world, size)[worldStage - 1];
+  const turn = Math.floor(rand() * 8);
+  const m = size / 2;
+  const isCentre = (r: number, c: number) => r >= m - 1 && r <= m && c >= m - 1 && c <= m;
+  let shape: [number, number][];
+  if (layout === 'scatter') {
+    const free: [number, number][] = [];
+    for (let r = 0; r < size; r++) for (let c = 0; c < size; c++) if (!isCentre(r, c)) free.push([r, c]);
+    shape = seededShuffle(free, rand).slice(0, campaignObstacleTarget(n, size));
+  } else {
+    shape = patternCells(layout, size).map(([r, c]) => transformCell(r, c, size, turn));
+  }
+  const fromCentre = (x: [number, number]) => Math.abs(x[0] - (size - 1) / 2) + Math.abs(x[1] - (size - 1) / 2);
+  shape.sort((a, b) => fromCentre(a) - fromCentre(b) || a[0] - b[0] || a[1] - b[1]);
+  // The easier version keeps every third square of the shape out (at least 1 is left)
+  const normalCount = shape.length;
+  const cells = easier ? shape.filter((_, i) => i % 3 !== 2) : shape;
+  const placed = Math.max(1, cells.length);
 
-  // Board-size factor: a 6x6 clears lines faster, a 10x10 slower
-  const sizeK = size / 8;
+  // What goes on the squares
+  const unlockedBombs = world >= BOMB_FIRST_WORLD, unlockedVines = world >= VINE_FIRST_WORLD, unlockedCrates = world >= CRATE_FIRST_WORLD;
+  const iceShare = 0.3 + d * 0.2;
+  const mix = (count: number) => {
+    let bombs = 0, vines = 0, ice = 0, crates = 0;
+    switch (twist) {
+      case 'frozen': ice = count; break;
+      case 'crates': crates = count; break;
+      case 'fortress': break;
+      case 'bombs': bombs = Math.min(count, size === 6 ? 2 : 3); break;
+      case 'overgrown': vines = Math.min(count, size === 6 ? 2 : 3); break;
+      case 'boss':
+        bombs = unlockedBombs ? Math.min(count, world >= 13 ? 2 : 1) : 0;
+        vines = unlockedVines ? Math.min(count - bombs, world >= 15 ? 2 : 1) : 0;
+        break;
+      default:
+        bombs = unlockedBombs && BOMB_WORLD_STAGES.has(worldStage) ? 1 : 0;
+        vines = unlockedVines && VINE_WORLD_STAGES.has(worldStage) ? Math.min(1, count - bombs) : 0;
+    }
+    if (twist !== 'frozen' && twist !== 'crates' && twist !== 'fortress') {
+      const left = count - bombs - vines;
+      ice = Math.min(left, Math.round(left * iceShare));
+      crates = unlockedCrates ? Math.round((left - ice) * (twist === 'boss' ? 0.3 : 0.4)) : 0;
+    }
+    return { bombs, vines, ice, crates, stone: count - bombs - vines - ice - crates };
+  };
+  const mixed = mix(placed);
+  const normalMix = mix(normalCount);
+
+  // Bombs start with 8 moves, down to 5 by stage 400; one more on 10x10 and in a bomb rush, two more in the easier version
+  const bombTimer = mixed.bombs > 0 ? Math.min(BOMB_MAX_TIMER, 8 - Math.round(d * 3) + (size === 10 ? 1 : 0) + (twist === 'bombs' ? 1 : 0) + (easier ? 2 : 0)) : 0;
+  const vineEvery = twist === 'overgrown' ? 2 : VINE_GROW_EVERY;
+
+  const grid = createEmptyGrid(size);
+  const free = cells.map(x => x);
+  const take = (pick: (x: [number, number], i: number) => boolean, count: number, value: (i: number) => number) => {
+    let got = 0;
+    for (let i = 0; i < free.length && got < count; i++) {
+      if (!pick(free[i], i)) continue;
+      const [r, c] = free[i];
+      grid[r][c] = value(got);
+      free.splice(i, 1); i--; got++;
+    }
+    return got;
+  };
+  // Bombs nearest the middle, never next to each other (a bomb rush starts 2 and 4 moves apart)
+  const bombsAt: [number, number][] = [];
+  take(x => bombsAt.every(b => Math.max(Math.abs(b[0] - x[0]), Math.abs(b[1] - x[1])) >= 2) && (bombsAt.push(x), true), mixed.bombs,
+    i => bombCell(bombTimer + (twist === 'bombs' ? i * 2 : 0)));
+  if (bombsAt.length < mixed.bombs) take(() => true, mixed.bombs - bombsAt.length, () => bombCell(bombTimer));
+  // Vines at the far ends of the shape, ice on every other square, crates spread through the rest
+  free.reverse();
+  take(() => true, mixed.vines, () => VINE_CELL_VALUE);
+  free.reverse();
+  const iceGot = take(([r, c]) => (r + c) % 2 === 0, mixed.ice, () => ICE_CELL_VALUE);
+  take(() => true, mixed.ice - iceGot, () => ICE_CELL_VALUE);
+  take((_, i) => i % 2 === 0, mixed.crates, () => CRATE_CELL_VALUE);
+  take(() => true, free.length, () => STONE_CELL_VALUE);
+  const counts = countObstaclesByKind(grid);
+
+  // Cluttered: plain blocks on some empty squares (never a full row or column)
+  let junkCount = 0;
+  if (twist === 'clutter') {
+    const want = Math.round(area * (0.06 + d * 0.04) * (easier ? 0.5 : 1));
+    const spots: [number, number][] = [];
+    for (let r = 0; r < size; r++) for (let c = 0; c < size; c++) if (!isCentre(r, c) && grid[r][c] === 0) spots.push([r, c]);
+    for (const [r, c] of seededShuffle(spots, rand)) {
+      if (junkCount >= want) break;
+      grid[r][c] = 1 + Math.floor(rand() * 6);
+      if (grid[r].every(v => v !== 0) || grid.every(row => row[c] !== 0)) { grid[r][c] = 0; continue; }
+      junkCount++;
+    }
+  }
+
+  // Goal
   let target: number;
   switch (kind) {
-    case 'score': target = Math.round((600 + t * 3400 + u * 2000) * sizeK / 50) * 50; break;
-    case 'lines': target = Math.round(4 + t * 10 + u * 6); break;
-    case 'combo': target = t < 0.4 ? 2 : 3; break;
-    default: target = obstacles; // break every obstacle
+    case 'score': target = Math.round((700 + d * 5800) * sizeK / 50) * 50; break;
+    case 'lines': target = Math.round(5 + d * 17); break;
+    case 'combo': target = d < 0.1 ? 2 : 3; break;
+    default: target = placed; // break every obstacle
   }
   const goal: CampaignGoal = { kind, target };
 
-  // New obstacles take the place of some stone, on the same squares: bombs and vines on their
-  // stages (two on later bosses), then about 40% of the stone that is left becomes crates.
-  const composeStone = (stone: number) => {
-    let left = stone;
-    const bombs = world >= BOMB_FIRST_WORLD && (late ? BOMB_LATE_STAGES : BOMB_WORLD_STAGES).has(worldStage) ? Math.min(left, isBoss && world >= 13 ? 2 : 1) : 0;
-    left -= bombs;
-    const vines = world >= VINE_FIRST_WORLD && (late ? VINE_LATE_STAGES : VINE_WORLD_STAGES).has(worldStage) ? Math.min(left, isBoss && world >= 15 ? 2 : 1) : 0;
-    left -= vines;
-    const crates = world >= CRATE_FIRST_WORLD && left > 0 ? Math.max(1, Math.round(left * 0.4)) : 0;
-    return { bombs, vines, crates, stone: left - crates };
-  };
-
   // Moves and stars come from the normal stage, so the easier version keeps the same star bar.
-  // A bomb or a vine costs a few moves more (cut back the vines, clear the bomb in time).
-  const normalIce = Math.round(normalObstacles * iceShare);
-  const normalGoal: CampaignGoal = kind === 'obstacles' ? { kind, target: normalObstacles } : goal;
-  const normalNew = composeStone(normalObstacles - normalIce);
-  const expected = estimateCampaignMoves(normalGoal, size, normalIce) + (normalNew.bombs * 2 + normalNew.vines * 3) * sizeK * sizeK;
-  // From stage 201 the limit gets a little tighter (less so on 10x10: bigger pieces, slower
-  // clears), and always stays above the two-star bar (1.35 x expected)
-  const normalLimit = limited || isBoss ? Math.ceil(expected * (1.8 - t * 0.3 - u * (size === 10 ? 0.05 : 0.1))) : 0;
+  // Bombs and vines cost a few moves more (clear the bomb in time, cut the vines back).
+  const normalGoal: CampaignGoal = kind === 'obstacles' ? { kind, target: normalCount } : goal;
+  const edgeCount = shape.filter(([r, c]) => edgeDist(r, c, size) === 0).length;
+  const expected = estimateCampaignMoves(normalGoal, size, normalMix.ice, edgeCount)
+    + (normalMix.bombs * 2 + normalMix.vines * (vineEvery === 2 ? 4 : 3)) * sizeK * sizeK;
+  // World 1 follows its teaching plan; after that every goal but lines in a row has a move limit.
+  // The limit tightens over the 400 stages (less on 10x10) and always stays above the two-star bar.
+  const limited = isBoss || (world === 1 ? plannedLimit : kind !== 'combo' || d > 0.5);
+  const factor = 1.75 - d * (size === 10 ? 0.15 : 0.3) + (kind === 'combo' ? 0.3 : 0);
+  const normalLimit = limited ? Math.ceil(expected * factor) : 0;
   const moveLimit = easier && normalLimit > 0 ? Math.ceil(normalLimit * EASIER_MOVE_FACTOR) : normalLimit;
-  const starMoves: [number, number] = [Math.ceil(expected), Math.ceil(expected * 1.35)];
-
-  const layout = LAYOUTS[(n * 5 + world) % LAYOUTS.length];
-  const grid = createEmptyGrid(size);
-  const cells = layoutCells(layout, size, rand);
-  const placed = Math.min(obstacles, cells.length);
-  const iceOnBoard = Math.min(iceCount, placed);
-
-  const { bombs: bombCount, vines: vineCount, crates: crateCount, stone: stoneLeft } = composeStone(placed - iceOnBoard);
-  // Bombs start with 8 moves (6 by stage 200, 5 by 400), one more on 10x10 and two more in the easier version
-  const bombTimer = bombCount > 0
-    ? Math.min(BOMB_MAX_TIMER, 9 - Math.round(t * 3) - Math.round(u) + (size === 10 ? 1 : 0) + (easier ? 2 : 0))
-    : 0;
-
-  for (let i = 0; i < placed; i++) {
-    const [r, c] = cells[i];
-    const k = i - iceOnBoard; // index among the stone squares
-    grid[r][c] = i < iceOnBoard ? ICE_CELL_VALUE
-      : k < bombCount ? bombCell(bombTimer)
-      : k < bombCount + vineCount ? VINE_CELL_VALUE
-      : k < bombCount + vineCount + crateCount ? CRATE_CELL_VALUE
-      : STONE_CELL_VALUE;
-  }
+  const starMoves: [number, number] = [Math.ceil(expected), Math.ceil(expected * 1.3)];
 
   return {
     stage: n,
@@ -1119,13 +1321,16 @@ export function createCampaignStageConfig(stage: number, gridSize: number = 8, o
     moveLimit,
     starMoves,
     layout,
+    twist,
     targetScore: kind === 'score' ? target : 0,
-    iceCount: iceOnBoard,
-    stoneCount: stoneLeft,
-    crateCount,
-    bombCount,
-    vineCount,
+    iceCount: counts.ice,
+    stoneCount: counts.stone,
+    crateCount: counts.crate,
+    bombCount: counts.bomb,
+    vineCount: counts.vine,
     bombTimer,
+    vineEvery,
+    junkCount,
     // 15 more coins a stage up to 200, then 5 more a stage
     rewardCoins: (120 + Math.min(n, CAMPAIGN_FIRST_ROUND) * 15 + Math.max(0, n - CAMPAIGN_FIRST_ROUND) * 5) * (isBoss ? 2 : 1),
     initialGrid: grid,
@@ -1133,14 +1338,21 @@ export function createCampaignStageConfig(stage: number, gridSize: number = 8, o
   };
 }
 
+/** The twist's name for the top bar, or the world's name on a plain stage ("Easier version" wins). */
+export function campaignStageLabel(config: CampaignStageConfig): string {
+  if (config.easier) return 'Easier version';
+  return config.twist === 'plain' ? config.worldName : CAMPAIGN_TWISTS[config.twist].label;
+}
+
 /** Typical moves a steady player needs for a goal (tuned with the bot in campaign.test.ts). */
-export function estimateCampaignMoves(goal: CampaignGoal, size: number, iceCount: number): number {
+export function estimateCampaignMoves(goal: CampaignGoal, size: number, iceCount: number, edgeCount = 0): number {
   const sizeK = size / 8;
   switch (goal.kind) {
     case 'score': return Math.max(8, goal.target / 110);
     case 'lines': return Math.max(8, goal.target * 2.3 * sizeK);
     case 'combo': return 8 + goal.target * 6;
-    default: return Math.max(8, (goal.target + iceCount) * 1.3 * sizeK * sizeK + 5);
+    // obstacles on the edge of the board take longer: only one line through them is easy to fill
+    default: return Math.max(8, (goal.target + iceCount + edgeCount * 0.7) * 1.3 * sizeK * sizeK + 5);
   }
 }
 
@@ -1224,7 +1436,9 @@ export function advanceCampaignObstacles(
   before: number[][],
   after: number[][],
   vineMoves: number,
-  seed: number
+  seed: number,
+  /** Moves without a vine clear before one grows (CampaignStageConfig.vineEvery). */
+  growEvery: number = VINE_GROW_EVERY
 ): ObstacleTick {
   const size = after.length;
   const grid = after.map(row => row.slice());
@@ -1268,7 +1482,7 @@ export function advanceCampaignObstacles(
   }
   let nextVineMoves = vinesLeft === 0 || vineCleared ? 0 : Math.max(0, Math.floor(vineMoves) || 0) + 1;
   let grown: { r: number; c: number } | null = null;
-  if (nextVineMoves >= VINE_GROW_EVERY) {
+  if (nextVineMoves >= Math.max(1, Math.floor(growEvery) || VINE_GROW_EVERY)) {
     nextVineMoves = 0;
     const seen = new Set<number>();
     const spots: { r: number; c: number }[] = [];
@@ -2543,6 +2757,8 @@ export interface SavedGameSession {
   campaignEasier?: boolean;
   /** Campaign: moves since a vine was last cleared or grew. */
   vineMoves?: number;
+  /** Campaign: the stage design the board was made with (CAMPAIGN_DESIGN; none before 1.3.0). */
+  campaignDesign?: number;
 }
 
 export function getSessionStorageKey(gameMode: string, gridSize: number): string {
@@ -2593,6 +2809,7 @@ export function saveIsolatedSession(
     const payload: SavedGameSession = {
       ...session,
       schemaVersion: SESSION_SCHEMA_VERSION,
+      ...(isCampaignMode(session.gameMode) ? { campaignDesign: CAMPAIGN_DESIGN } : {}),
     };
     storage.setItem(key, JSON.stringify(payload));
     return true;
@@ -2732,6 +2949,13 @@ export function loadIsolatedSession(
       safeRemove(`savedSession_${gridSize}`);
     }
 
+    // A Campaign game saved mid-stage before the stages were redesigned (1.3.0): its board belongs
+    // to the old stage, so that stage starts again. Cleared stages and stars are kept elsewhere.
+    if (isCampaignMode(gameMode) && parsed.campaignDesign !== CAMPAIGN_DESIGN) {
+      safeRemove(key);
+      return null;
+    }
+
     const cleanGrid = sanitizeSessionGrid(parsed.grid, gridSize, gameMode);
     if (!cleanGrid) {
       safeRemove(key);
@@ -2811,6 +3035,7 @@ export function loadIsolatedSession(
             campaignStage: parsed.campaignStage,
             campaignEasier: parsed.campaignEasier === true,
             vineMoves: Number.isInteger(parsed.vineMoves) && parsed.vineMoves >= 0 && parsed.vineMoves < VINE_GROW_EVERY ? parsed.vineMoves : 0,
+            campaignDesign: CAMPAIGN_DESIGN,
           }
         : {}),
     };

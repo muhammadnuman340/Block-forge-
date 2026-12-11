@@ -4,7 +4,7 @@ import { Check, Crown, Dna, Flame, Ghost, Pause, Puzzle, Settings, Skull, Sparkl
 import { clsx, type ClassValue } from 'clsx';
 import { twMerge } from '../ui/cn';
 import { audio } from '../AudioEngine';
-import { isCountdownMode, createCampaignStageConfig, createPuzzleDefinition, doesModeDrainMomentumFatal, computeSimulatedGhostScore, PUZZLE_COUNT, type BlockShape, type ObstacleKind, type OverdriveState } from '../GameEngine';
+import { isCountdownMode, createCampaignStageConfig, campaignStageLabel, createPuzzleDefinition, doesModeDrainMomentumFatal, computeSimulatedGhostScore, PUZZLE_COUNT, type BlockShape, type ObstacleKind, type OverdriveState } from '../GameEngine';
 import { OBSTACLE_NAMES, ObstacleSwatch } from './ObstacleArt';
 import { getSelectedDnaMutation, DNA_MUTATIONS, MAX_EVENT_TOKENS_PER_MATCH } from '../EconomyManager';
 import { getRankTier, type GameSettings, type MatchStats } from './GameTypes';
@@ -304,7 +304,7 @@ export const TopHud = ({ gameMode, gridSize, onOpenSettings, activeTargetPowerUp
                         </HudLine>
                     )}
                     <div className="flex items-center w-full gap-3 min-w-0">
-                        <span className="text-[13px] font-semibold text-ink-muted truncate min-w-0 shrink-0 max-w-[50%]">Stage {campaignConfig.stage} · {campaignConfig.easier ? 'Easier version' : campaignConfig.isBoss ? 'Boss' : campaignConfig.worldName}</span>
+                        <span className="text-[13px] font-semibold text-ink-muted truncate min-w-0 shrink-0 max-w-[50%]">Stage {campaignConfig.stage} · {campaignStageLabel(campaignConfig)}</span>
                         <div className="flex-1 min-w-0">{power}</div>
                     </div>
                 </div>

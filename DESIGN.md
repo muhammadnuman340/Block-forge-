@@ -181,8 +181,15 @@ Both are self-hosted in `public/fonts/` (SIL OFL) because the game runs offline.
   a crate, a snap for a vine, a fizzle for a defused bomb) and one short vibration that follows the
   Haptic intensity setting. "+120" (the points each obstacle scores, `OBSTACLE_POINTS`; 75 from a bomb
   piece, none from power-ups) rises from each broken square as plain outlined text (`.nx-pop
-  .nx-callout`, 15px, kept inside the board; still with Reduce motion). 3 or more breaks with one move shake the board a
-  little (not with Reduce motion or Battery saver). The goal line of a break-everything stage lists
+  .nx-callout`, 15px, kept inside the board; still with Reduce motion). Bigger breaks (changed 11
+  Dec 2026, players still found a break flat): each broken square flashes in its own colour
+  (`.nx-burst-flash`), sends out a shockwave ring (`.nx-burst-ring`), throws 10 chips that arc and
+  fall (`.nx-shard-fall`) and 8 sparks (`.nx-burst-spark`); every break shakes the board, harder
+  the more go at once, and 3 or more show "Smash ×N". A low hit plays under every break and two or
+  more vibrate heavily. A bomb that bursts sends a red ring as wide as the 3x3 it turns to stone
+  (`.nx-burst-blast`), a bigger shake and a double rumble. Bombs breathe (faster at 3 or fewer) and
+  vines sway (`.nx-bomb-live`, `.nx-vine-live`). None of the motion runs with Reduce motion,
+  Battery saver or the system setting. The goal line of a break-everything stage lists
   what is left by type as a small swatch of each and its number, no names ("▣ 3 · ▣ 4"; screen
   readers hear the names); with vines on the
   board a line under the bar says "Vines grow in N moves".
@@ -241,10 +248,20 @@ and a white floating card (`.nx-float`) with the board size and the single prima
   Tapping a tile starts the mode at once (board size: the last one picked on a detail screen, 8×8 at
   first; Campaign and Puzzle lab at the stage the game picks, see "Level picking"). The ⓘ button on a tile opens its detail
   screen, which has Play at the top. The daily, once played, opens its details instead.
-- Campaign: 400 stages in 40 named worlds of 10 (`CAMPAIGN_WORLDS`; 200 in 20 before 1.3.0, and
-  stages 1-200 are unchanged, which a fingerprint test checks). Stages 201-400 (Aurora to Zenith) mix
-  every obstacle type, ask for bigger scores and more lines, and put a move limit on every goal but
-  lines-in-a-row; bombs start with as few as 5 moves. Stage 10 of each world is a
+- Campaign: 400 stages in 40 named worlds of 10 (`CAMPAIGN_WORLDS`; 200 in 20 before 1.3.0).
+  Stage design 2 (changed 11 Dec 2026, players said each stage felt like a bigger copy of the last
+  and too easy to cross; `CAMPAIGN_DESIGN`): every stage has its own obstacle shape from
+  `CAMPAIGN_PATTERNS` (34 shapes such as hooks in the corners, an X, pillars, a pinwheel, a diamond,
+  a cup, chevrons; turned or mirrored), never twice in a world nor twice in a row, and its own
+  twist (`CAMPAIGN_TWISTS`): Cluttered (plain blocks on some squares at the start), Frozen (all
+  ice), Crate hoard (all crates), Stone fort (all stone), Bomb rush (several bombs 2 moves apart),
+  Overgrown (vines grow every 2 moves) or plain; at least two plain stages a world. World 1 teaches
+  the goals in a fixed order; later worlds shuffle them. Goals, obstacles and the tightness of move
+  limits rise over all 400 stages, and from world 2 every goal but lines in a row has a move limit.
+  The top bar and the Campaign card name the twist (a plain stage shows the world), and as a stage
+  with a twist starts its name and one sentence show over the board for about 2.6s
+  (`.nx-stage-intro`, `data-stage-intro`). A game saved mid-stage under the old design starts that
+  stage again; cleared stages and stars are kept. Stage 10 of each world is a
   boss (more obstacles, a move limit, double coins). Each stage has one goal: a score, a number of
   lines, lines in a row, or breaking every obstacle, and some have a move limit. Stars: 3 at or under
   `starMoves[0]` moves, 2 at or under `starMoves[1]`, else 1; the best is kept. The map shows a world
