@@ -112,3 +112,20 @@ test('1.5.0 release notes fit Play Console', () => {
   assert.ok(m![1].length < 500);
   assert.doesNotMatch(m![1], /!/);
 });
+
+test('opening a chest: coins fly into a counter that counts up, confetti, and sounds', () => {
+  const chest = read('game/WorldChest.tsx');
+  assert.match(chest, /<ChestCelebration from=\{flight\.from\} to=\{flight\.to\} \/>/);
+  assert.match(chest, /<CountUp value=\{coins\} from=\{coinsFrom\}/);
+  assert.match(chest, /audio\.playCoinShower\(COIN_COUNT\)/);
+  assert.doesNotMatch(chest, /Math\.random/, 'the same confetti every time');
+  const css = read('index.css');
+  assert.match(css, /@keyframes nx-coin-fly/);
+  assert.match(css, /\.nx-chest-burst, \.nx-coin-fly, \.nx-confetti \{ display: none; \}/, 'none with reduced motion');
+  assert.match(css, /html\.battery-saver \.nx-confetti/);
+});
+
+test('a boss win plays the world-cleared fanfare', () => {
+  assert.match(read('GameBoard.tsx'), /if \(campaignConfig\.isBoss\) audio\.playWorldCleared\(\)/);
+  assert.match(read('AudioEngine.ts'), /public playWorldCleared\(\)/);
+});

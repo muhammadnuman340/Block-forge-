@@ -1208,6 +1208,27 @@ export class AudioEngine {
     this.triggerHaptic('success');
   }
 
+  /** A boss beaten and a world cleared: a rising fanfare that lands on a bright chord. */
+  public playWorldCleared() {
+    this.init();
+    [392.0, 523.25, 659.25, 783.99].forEach((freq, i) => {
+      this.scheduleSfx(() => this.playTone(freq, 'triangle', 0.35, 0.4), 450 + i * 110);
+    });
+    // the closing chord, held a little longer, with a sparkle on top
+    [523.25, 659.25, 1046.5].forEach(freq => this.scheduleSfx(() => this.playTone(freq, 'sine', 0.9, 0.3), 450 + 4 * 110));
+    this.scheduleSfx(() => this.playTone(2093, 'sine', 0.25, 0.12, 2637), 450 + 4 * 110 + 120);
+    this.scheduleSfx(() => this.triggerHaptic('success'), 450 + 4 * 110);
+  }
+
+  /** Coins landing in the counter after a chest opens: a quick run of bright clinks. */
+  public playCoinShower(count = 8) {
+    this.init();
+    for (let i = 0; i < count; i++) {
+      const freq = 1400 + ((i * 373) % 700);
+      this.scheduleSfx(() => this.playTone(freq, 'triangle', 0.08, 0.18, freq * 1.25), 380 + i * 70);
+    }
+  }
+
   public playAchievementUnlock() {
     this.init();
     this.playReward();

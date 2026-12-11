@@ -634,6 +634,8 @@ from the map, Game modes as its own full screen. Logo settled later.
   its name, what is new there, and how the world's star chest stands.
 - **Chest hint on Home (1.5.0).** When a world's chest has its stars, Home says so under the Campaign
   card; a tap opens the map at that world, at the chest. Version 1.5.0 (versionCode 7).
+- **Chest moment and boss fanfare.** Opening a chest throws confetti and flies 10 coins into a coin
+  counter on its card that counts up; a boss win plays a rising fanfare.
 - Daily streak and calendar polish, adventure map, share-your-score card (1200×630, NumanX style).
 
 ## Sources

@@ -1163,7 +1163,24 @@ html.reduce-motion .nx-world-next, html.battery-saver .nx-world-next { animation
   background: radial-gradient(circle, color-mix(in srgb, var(--color-accent) 85%, transparent) 0%, color-mix(in srgb, var(--color-accent) 30%, transparent) 45%, transparent 70%);
   animation: nx-chest-burst 0.7s ease-out both;
 }
-@media (prefers-reduced-motion: reduce) { .nx-chest-ready, .nx-chest-glow, .nx-chest-pop { animation: none; } .nx-chest-burst { display: none; } }
+/* Opening a chest: coins arc from the chest into the coin counter, confetti flies out */
+@keyframes nx-coin-fly {
+  0% { transform: translate(0, 0) scale(0.5); opacity: 0; }
+  12% { opacity: 1; }
+  45% { transform: translate(calc(var(--dx) * 0.35 + var(--arc)), calc(var(--dy) * 0.35 - 46px)) scale(1.1); }
+  92% { opacity: 1; }
+  100% { transform: translate(var(--dx), var(--dy)) scale(0.6); opacity: 0; }
+}
+@keyframes nx-confetti {
+  0% { transform: translate(0, 0) rotate(0deg); opacity: 1; }
+  70% { opacity: 1; }
+  100% { transform: translate(var(--cx), calc(var(--cy) + 120px)) rotate(var(--turn)); opacity: 0; }
+}
+.nx-coin-fly { opacity: 0; animation: nx-coin-fly 0.75s cubic-bezier(0.45, 0, 0.55, 1) both; }
+.nx-confetti { opacity: 0; animation: nx-confetti 1.3s cubic-bezier(0.2, 0.7, 0.4, 1) both; }
+@media (prefers-reduced-motion: reduce) { .nx-chest-ready, .nx-chest-glow, .nx-chest-pop { animation: none; } .nx-chest-burst, .nx-coin-fly, .nx-confetti { display: none; } }
 html.reduce-motion .nx-chest-ready, html.reduce-motion .nx-chest-glow, html.reduce-motion .nx-chest-pop,
 html.battery-saver .nx-chest-ready, html.battery-saver .nx-chest-glow, html.battery-saver .nx-chest-pop { animation: none; }
-html.reduce-motion .nx-chest-burst, html.battery-saver .nx-chest-burst { display: none; }
+html.reduce-motion .nx-chest-burst, html.battery-saver .nx-chest-burst,
+html.reduce-motion .nx-coin-fly, html.battery-saver .nx-coin-fly,
+html.reduce-motion .nx-confetti, html.battery-saver .nx-confetti { display: none; }

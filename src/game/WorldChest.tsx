@@ -1,6 +1,8 @@
 import React from 'react';
-import { Star, X } from 'lucide-react';
-import { CHEST_STARS, worldChestReward, openWorldChest } from '../EconomyManager';
+import { Coins, Star, X } from 'lucide-react';
+import { CHEST_STARS, worldChestReward, openWorldChest, getCoins } from '../EconomyManager';
+import { CountUp } from '../ui/CountUp';
+import { prefersLessMotion } from '../ui/motionPrefs';
 import { CHEST_PICTURES, chestStateOf, type ChestState } from './chestState';
 
 import { POWER_UPS } from '../PowerUpsSystem';
@@ -57,11 +59,58 @@ export const WorldChestStop = ({ world, worldStars, x, y, onOpenCard }: {
   );
 };
 
+/** A few coins and bits of confetti, placed the same way every time (no randomness while drawing). */
+const COIN_COUNT = 10;
+const CONFETTI = Array.from({ length: 18 }, (_, i) => ({
+  x: Math.round(Math.cos(i * 2.4) * (60 + (i % 4) * 22)),
+  y: Math.round(-70 - ((i * 37) % 90)),
+  turn: (i % 2 ? 1 : -1) * (180 + (i * 47) % 360),
+  tone: ['bg-accent', 'bg-coral', 'bg-mint', 'bg-sky', 'bg-violet', 'bg-tangerine'][i % 6],
+  delay: (i % 6) * 30,
+}));
+
+/**
+ * The moment a chest opens: confetti out of the chest, and coins that fly from it into the coin
+ * counter at the top of the card. Hidden for reduced motion and battery saver (the CSS says so).
+ */
+const ChestCelebration = ({ from, to }: { from: { x: number; y: number }; to: { x: number; y: number } }) => (
+  <div className="absolute inset-0 pointer-events-none overflow-visible z-10" aria-hidden="true" data-chest-celebration>
+    {CONFETTI.map((c, i) => (
+      <span
+        key={`c${i}`}
+        className={`absolute w-2 h-3 rounded-cell nx-confetti ${c.tone}`}
+        style={{ left: from.x - 4, top: from.y - 6, '--cx': `${c.x}px`, '--cy': `${c.y}px`, '--turn': `${c.turn}deg`, animationDelay: `${c.delay}ms` } as React.CSSProperties}
+      />
+    ))}
+    {Array.from({ length: COIN_COUNT }, (_, i) => (
+      <span
+        key={`m${i}`}
+        className="absolute w-4 h-4 rounded-full bg-accent border-[1.5px] border-ink nx-coin-fly"
+        style={{
+          left: from.x - 8,
+          top: from.y - 8,
+          '--dx': `${to.x - from.x}px`,
+          '--dy': `${to.y - from.y}px`,
+          '--arc': `${((i % 5) - 2) * 18}px`,
+          animationDelay: `${250 + i * 70}ms`,
+        } as React.CSSProperties}
+      />
+    ))}
+  </div>
+);
+
 /** The chest's card: what it holds and how to open it; opens it when it is ready. */
 export const ChestCard = ({ world, worldStars, onClose }: { world: number; worldStars: number; onClose: () => void }) => {
   const [state, setState] = React.useState<ChestState>(() => chestStateOf(world, worldStars));
   const [justOpened, setJustOpened] = React.useState(false);
+  const [coins, setCoins] = React.useState(() => getCoins());
+  const [coinsFrom, setCoinsFrom] = React.useState(coins);
+  const [flight, setFlight] = React.useState<{ from: { x: number; y: number }; to: { x: number; y: number } } | null>(null);
   const ref = React.useRef<HTMLDivElement>(null);
+  const chestRef = React.useRef<HTMLDivElement>(null);
+  const coinRef = React.useRef<HTMLSpanElement>(null);
+  const timers = React.useRef<number[]>([]);
+  React.useEffect(() => () => timers.current.forEach(t => window.clearTimeout(t)), []);
   React.useEffect(() => {
     ref.current?.focus();
     const key = (e: KeyboardEvent) => { if (e.key === 'Escape') { e.stopPropagation(); onClose(); } };
@@ -69,11 +118,26 @@ export const ChestCard = ({ world, worldStars, onClose }: { world: number; world
     return () => window.removeEventListener('keydown', key, true);
   }, [onClose]);
   const open = () => {
-    if (openWorldChest(world)) {
-      audio.playChestOpen();
-      setJustOpened(true);
-      setState('opened');
+    const before = getCoins();
+    if (!openWorldChest(world)) return;
+    audio.playChestOpen();
+    audio.playCoinShower(COIN_COUNT);
+    setJustOpened(true);
+    setState('opened');
+    // coins fly from the chest to the counter, which counts up as they land
+    const card = ref.current?.getBoundingClientRect();
+    const chest = chestRef.current?.getBoundingClientRect();
+    const pill = coinRef.current?.getBoundingClientRect();
+    if (card && chest && pill) {
+      setFlight({
+        from: { x: chest.left - card.left + chest.width / 2, y: chest.top - card.top + chest.height * 0.45 },
+        to: { x: pill.left - card.left + 12, y: pill.top - card.top + pill.height / 2 },
+      });
     }
+    setCoinsFrom(before);
+    const after = getCoins();
+    timers.current.push(window.setTimeout(() => setCoins(after), prefersLessMotion() ? 0 : 650));
+    timers.current.push(window.setTimeout(() => setFlight(null), 2200));
   };
   const reward = chestRewardText(world);
   return (
@@ -87,6 +151,7 @@ export const ChestCard = ({ world, worldStars, onClose }: { world: number; world
         aria-labelledby="chest-card-title"
         className="relative w-full max-w-lg bg-surface border border-line rounded-t-panel p-4 pb-[calc(6.5rem+env(safe-area-inset-bottom))] focus:outline-none"
       >
+        {flight && <ChestCelebration from={flight.from} to={flight.to} />}
         <div className="flex items-start justify-between gap-2">
           <div className="min-w-0">
             <p className="text-[13px] text-ink-muted">World {world}</p>
@@ -94,12 +159,20 @@ export const ChestCard = ({ world, worldStars, onClose }: { world: number; world
               {justOpened ? 'Chest opened' : 'Star chest'}
             </h2>
           </div>
-          <button type="button" onClick={onClose} aria-label="Close" className="min-w-[44px] min-h-[44px] flex items-center justify-center rounded-btn hover:bg-surface-soft text-ink">
-            <X className="w-5 h-5" aria-hidden="true" />
-          </button>
+          <div className="flex items-center gap-1">
+            {/* Your coins: they count up as the chest's coins land */}
+            <span ref={coinRef} className="inline-flex items-center gap-1 px-2.5 min-h-[32px] rounded-pill border border-line text-[14px] font-bold text-ink tabular-nums" data-chest-coins>
+              <Coins className="w-4 h-4 text-tangerine-ink" aria-hidden="true" />
+              <CountUp value={coins} from={coinsFrom} duration={1.1} />
+              <span className="sr-only">coins</span>
+            </span>
+            <button type="button" onClick={onClose} aria-label="Close" className="min-w-[44px] min-h-[44px] flex items-center justify-center rounded-btn hover:bg-surface-soft text-ink">
+              <X className="w-5 h-5" aria-hidden="true" />
+            </button>
+          </div>
         </div>
         <div className="flex gap-3 items-center mt-1">
-          <div className="relative shrink-0 w-[112px] h-[112px]">
+          <div ref={chestRef} className="relative shrink-0 w-[112px] h-[112px]">
             {justOpened && <span className="absolute inset-0 rounded-full nx-chest-burst pointer-events-none" aria-hidden="true" />}
             <img src={state === 'opened' ? CHEST_PICTURES[1] : CHEST_PICTURES[0]} alt="" width={112} height={112} className={`relative w-full h-full object-contain ${justOpened ? 'nx-chest-pop' : ''}`} />
           </div>

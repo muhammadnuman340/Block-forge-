@@ -32,3 +32,13 @@ more to feel when you get there. Three steps, each checked and pushed on its own
 - The chest helpers live in a small module (`src/game/chestState.ts`), so Home does not load the
   chest card or the power-up list.
 - Version 1.5.0 (versionCode 7), with Play release notes in docs/RELEASE.md.
+
+## More (asked after 1.5.0: "do all")
+
+### 4. Opening a chest feels like a reward, and a world clear sounds like one
+
+- The chest card shows your coins in a pill at the top. Opening a chest pops it with a yellow
+  burst, throws confetti out of it, and sends 10 coins in an arc into that pill, which counts up
+  from your old total to the new one as they land, with a run of coin clinks.
+- No coins or confetti with reduced motion or battery saver; the total just changes.
+- Beating a boss plays a rising fanfare on top of the stage-clear sound.

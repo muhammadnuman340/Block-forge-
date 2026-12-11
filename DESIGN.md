@@ -388,6 +388,12 @@ and a white floating card (`.nx-float`) with the board size and the single prima
   (`.nx-world-next`, 0.5 s after 0.35 s, still with reduced motion), "Now open, world 7" in muted
   13px, the world name in 18px display, and "New there: bombs" with the obstacle. A second row with
   the chest picture says how the world's star chest stands; it hides on screens under 700px tall.
+- Chest opening: a coin pill (Coins icon in tangerine ink, 14px bold, line border) sits by the
+  card's close button. On open, 18 confetti bits in the token colours (accent, coral, mint, sky,
+  violet, tangerine; `rounded-cell`) fly out of the chest over 1.3 s, and 10 coins (16px, accent
+  with an ink edge) arc into the pill over 0.75 s each, 70 ms apart (`.nx-coin-fly`, `transform`
+  and `opacity` only); the pill counts up with `CountUp` (1.1 s). Fixed positions, no randomness.
+  Reduced motion and battery saver hide the coins and confetti.
 - Home chest hint (1.5.0): under the Campaign card, a 48px-tall row on `bg-accent-soft` with an ink
   border (a ready reward is a hero moment): a 40px rocking chest, "Star chest ready in world 1" in
   semibold with "and 5 more" muted, and "Open ›" at the end. Only there while a chest is ready.

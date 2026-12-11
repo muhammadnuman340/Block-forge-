@@ -527,6 +527,7 @@ export default function GameBoard({ onGoBack, onOpenSettings, gridSize = 8, game
             recordCampaignStars(campaignConfig.stage, stars);
             addXp(campaignConfig.isBoss ? 400 : 250);
             audio.playReward();
+            if (campaignConfig.isBoss) audio.playWorldCleared(); // the boss ends the world: a fanfare on top
             audio.announceNext('Stage clear!');
             if (stars === 3) audio.announceNext('Three stars!');
             setFloatingTexts(prev => [...prev, {
