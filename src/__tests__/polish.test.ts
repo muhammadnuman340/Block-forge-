@@ -280,3 +280,24 @@ test('Bigger tray pieces that sit higher, still fitting their slot', () => {
   assert.match(gb, /\(\$\{TRAY_SLOT_W\} - 8px\) \/ \$\{cols\}/, 'a wide piece stays inside its third of the tray');
   assert.match(gb, /mx-auto mt-1 mb-7 relative z-20/, 'tray lifted off the bottom edge');
 });
+
+test('Richer Campaign map: a landmark per land, textured ground, numbered stops, a you-are-here pin', async () => {
+  const { landmarkSpot } = await import('../game/MapScenery');
+  const scen = read('game/MapScenery.tsx');
+  for (const land of ['grass', 'water', 'rock', 'snow', 'sand', 'fire', 'sky']) assert.match(scen, new RegExp(`case '${land}':`), `${land} has a landmark`);
+  assert.match(scen, /export const MapLandmark/);
+  assert.match(scen, /export const MapGroundPatches/);
+  assert.match(scen, /const shown = items\.filter/, 'scenery keeps clear of the landmark');
+  const spot = landmarkSpot([{ x: 0.5, y: 92 }, { x: 0.76, y: 184 }, { x: 0.76, y: 276 }]);
+  assert.ok(spot.x < 0.35 && spot.y === 230, 'the landmark stands left of the road where the road is on the right');
+  const map = read('game/CampaignMap.tsx');
+  assert.match(map, /<MapLandmark world=\{world\} pts=\{pts\} \/>/);
+  assert.match(map, /<MapGroundPatches world=\{world\} height=\{height\} \/>/);
+  assert.match(map, /data-stop-lock/, 'a locked stop shows its number with a small lock');
+  assert.match(map, /data-map-pin/);
+  assert.match(map, /shadow-\[0_5px_0_var\(--color-line-strong\)\]/, 'stops are raised buttons');
+  assert.doesNotMatch(map, /#[0-9a-fA-F]{3,6}\b/, 'colours from tokens only');
+  const css = read('index.css');
+  assert.match(css, /\.nx-map-pin \{ animation: nx-map-pin/);
+  assert.match(css, /html\.reduce-motion \.nx-map-pin/, 'the pin stays still with reduce motion');
+});

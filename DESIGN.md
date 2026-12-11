@@ -332,6 +332,12 @@ and a white floating card (`.nx-float`) with the board size and the single prima
 - Tray pieces: squares up to 32px (24px for 5-long pieces, 18px for bigger), capped by the tray
   height (`clamp(92px, 15dvh, 150px)`) and by a third of the tray width. The tray sits 28px above
   the bottom edge.
+- Campaign map, richer (after 1.3.0): each land has a big landmark left of the road between stops
+  2 and 3 (cottage, lighthouse, mountains, snowy peaks, pyramid, volcano, floating island). The
+  ground has soft lighter and darker patches, a faint speckle and a worn verge along the road;
+  scenery is denser and keeps clear of the landmark. Stops are raised buttons (5px lower edge,
+  soft ground shadow) and always show their number; a locked stop adds a small lock badge. A
+  "you are here" pin bobs beside the next stop, tilted towards it (still with reduce motion).
 - Score count-up (1.3.0, `AnimatedCounter`): the score counts up to its new value with ease-out
   cubic, like the design system's `.count`, over 450 ms to 1.1 s (longer for a bigger gain), in
   the colour of the gain (`gainTone`: under 10 sky, under 30 mint, under 80 violet, then coral),

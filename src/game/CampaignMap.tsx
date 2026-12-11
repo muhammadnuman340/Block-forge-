@@ -13,7 +13,7 @@ import {
   type CampaignTwist,
 } from '../GameEngine';
 import { requestCampaignReplay } from '../levelPicker';
-import { MapScenery, landTintIndex } from './MapScenery';
+import { MapScenery, MapLandmark, MapGroundPatches, landTintIndex } from './MapScenery';
 import { ObstacleObject, obstacleLookOf, type ObstacleLook } from './ObstacleArt';
 
 export const WORLD_COUNT = CAMPAIGN_STAGE_COUNT / CAMPAIGN_WORLD_SIZE;
@@ -59,7 +59,7 @@ const Stars = ({ n, className = 'w-3 h-3' }: { n: number; className?: string }) 
 );
 
 /** Where the 10 stops of a world sit on the winding path (x as a share of the width, y in px). */
-export function pathPoints(count = CAMPAIGN_WORLD_SIZE, step = 92, top = 56): { x: number; y: number }[] {
+export function pathPoints(count = CAMPAIGN_WORLD_SIZE, step = 92, top = 92): { x: number; y: number }[] {
   return Array.from({ length: count }, (_, i) => ({ x: 0.5 + 0.3 * Math.sin(i * 1.05), y: top + i * step }));
 }
 
@@ -270,12 +270,18 @@ export const CampaignMap = ({
 
       {/* The path through the world, on the world's colour with hills; swipe to change world */}
       <div className="flex-1 min-h-0 overflow-y-auto focus:outline-none focus-visible:ring-2 focus-visible:ring-ink" tabIndex={0} role="region" aria-label={`Stages of world ${world}`} data-map-scroll onPointerDown={onPointerDown} onPointerUp={onPointerUp} style={{ touchAction: 'pan-y' }}>
-        <div className="mx-auto w-full max-w-md pb-[calc(10rem+env(safe-area-inset-bottom))]" style={{ background: worldTint(world) }} data-world-band={landTintIndex(world)}>
+        <div className="mx-auto w-full max-w-md pb-[calc(10rem+env(safe-area-inset-bottom))]" style={{
+          backgroundColor: worldTint(world),
+          // a faint speckle, like grass, sand or snow up close
+          backgroundImage: 'radial-gradient(circle, color-mix(in srgb, var(--color-ob-shadow) 10%, transparent) 1.2px, transparent 1.8px), radial-gradient(circle, color-mix(in srgb, var(--color-surface) 35%, transparent) 1.4px, transparent 2px)',
+          backgroundSize: '28px 28px, 36px 36px',
+          backgroundPosition: '0 0, 14px 18px',
+        }} data-world-band={landTintIndex(world)}>
           <div className="relative" style={{ height }}>
             <svg className="absolute inset-0 w-full h-full" viewBox={`0 0 100 ${height}`} preserveAspectRatio="none" aria-hidden="true">
-              <ellipse cx="-8" cy={height * 0.3} rx="34" ry="70" fill="var(--color-surface)" opacity="0.3" />
-              <ellipse cx="108" cy={height * 0.62} rx="36" ry="80" fill="var(--color-surface)" opacity="0.3" />
-              <ellipse cx="-4" cy={height * 0.92} rx="30" ry="60" fill="var(--color-surface)" opacity="0.22" />
+              <MapGroundPatches world={world} height={height} />
+              {/* worn ground either side of the road */}
+              <path d={pathD(pts)} fill="none" stroke="var(--color-surface)" strokeOpacity="0.32" strokeWidth="50" strokeLinecap="round" vectorEffect="non-scaling-stroke" />
               {/* the road: a dirt track with edges; a dashed centre ahead, a solid one up to the next stop */}
               <path d={pathD(pts)} fill="none" stroke="var(--color-map-road-edge)" strokeWidth="30" strokeLinecap="round" vectorEffect="non-scaling-stroke" />
               <path d={pathD(pts)} fill="none" stroke="var(--color-map-road)" strokeWidth="24" strokeLinecap="round" vectorEffect="non-scaling-stroke" />
@@ -283,6 +289,7 @@ export const CampaignMap = ({
               {lastDone >= 0 && <path d={pathD(pts.slice(0, Math.min(pts.length, lastDone + 2)))} fill="none" stroke="var(--color-ink)" strokeWidth="5" strokeLinecap="round" vectorEffect="non-scaling-stroke" />}
             </svg>
             <MapScenery world={world} pts={pts} />
+            <MapLandmark world={world} pts={pts} />
             <ol aria-label={`World ${world}, stages ${start} to ${start + CAMPAIGN_WORLD_SIZE - 1}`}>
               {stages.map((stage, i) => {
                 const cfg = configs[i];
@@ -293,24 +300,45 @@ export const CampaignMap = ({
                 const size = cfg.isBoss ? 68 : 56;
                 const twistObj = TWIST_OBJECT[cfg.twist];
                 const side = p.x > 0.5 ? -1 : 1;
+                const prev = pts[i - 1];
+                const pinDir = prev && Math.abs(prev.x - p.x) > 0.05 ? (prev.x > p.x ? -1 : 1) : (p.x > 0.5 ? 1 : -1);
                 const label = `Stage ${stage}${cfg.isBoss ? ', boss' : ''}, ${describeCampaignGoal(cfg)}${twistObj ? `, ${CAMPAIGN_TWISTS[cfg.twist as Twist].label}` : ''}${isNext ? ', next' : ''}${done ? `, cleared, ${stars[stage - 1]} of 3 stars` : open ? '' : ', locked'}`;
                 const face = (
                   <>
                     {cfg.isBoss && <Crown className="absolute -top-3.5 left-1/2 -translate-x-1/2 w-5 h-5 text-coral-ink fill-coral-soft" aria-hidden="true" />}
-                    {open ? <span className="font-display font-black text-[18px] leading-none tabular-nums" aria-hidden="true">{stage}</span> : <Lock className="w-5 h-5" aria-hidden="true" />}
+                    <span className="font-display font-black text-[18px] leading-none tabular-nums" aria-hidden="true">{stage}</span>
+                    {!open && (
+                      <span className="absolute -bottom-1 -right-1 w-6 h-6 rounded-full bg-surface border-2 border-line-strong flex items-center justify-center text-ink-muted" data-stop-lock>
+                        <Lock className="w-3 h-3" strokeWidth={2.75} aria-hidden="true" />
+                      </span>
+                    )}
                     {done && <Stars n={stars[stage - 1]} className="w-2.5 h-2.5" />}
                     {isNext && !done && <span className="text-[13px] font-bold leading-none" aria-hidden="true">{GOAL_TAG[cfg.goal.kind]}</span>}
                   </>
                 );
                 const cls = [
                   'absolute -translate-x-1/2 -translate-y-1/2 rounded-full border-[3px] flex flex-col items-center justify-center gap-0.5',
-                  isNext ? 'bg-accent border-ink text-ink nx-stage-next'
-                    : done ? 'bg-ink border-ink text-on-ink'
-                    : 'bg-surface border-line-strong text-ink-muted',
+                  // a raised button: a thick lower edge in a darker tone
+                  isNext ? 'bg-accent border-ink text-ink nx-stage-next shadow-[0_5px_0_var(--color-ink)]'
+                    : done ? 'bg-ink border-ink text-on-ink shadow-[0_5px_0_var(--color-ink-muted)]'
+                    : 'bg-surface border-line-strong text-ink-muted shadow-[0_5px_0_var(--color-line-strong)]',
                 ].join(' ');
                 const style: React.CSSProperties = { left: `${p.x * 100}%`, top: p.y, width: size, height: size };
                 return (
                   <li key={stage} data-campaign-stage={stage}>
+                    {/* the stop's shadow on the ground */}
+                    <span className="absolute -translate-x-1/2 rounded-full pointer-events-none" style={{ left: `${p.x * 100}%`, top: p.y + size / 2 + 3, width: size * 0.8, height: 8, backgroundColor: 'color-mix(in srgb, var(--color-ob-shadow) 16%, transparent)', filter: 'blur(3px)' }} aria-hidden="true" />
+                    {isNext && (
+                      // You are here: a pin above the next stop
+                      // up and to the side, away from the stop before it, tilted towards the stop
+                      <span className="absolute -translate-x-1/2 pointer-events-none nx-map-pin z-10" style={{ left: `calc(${p.x * 100}% + ${pinDir * (size / 2 + 2)}px)`, top: p.y - size / 2 - 32, width: 30, height: 38 }} aria-hidden="true" data-map-pin>
+                        <svg viewBox="0 0 30 38" className="w-full h-full" style={{ transform: `rotate(${pinDir * 22}deg)`, transformOrigin: '50% 90%' }}>
+                          <ellipse cx="15" cy="36" rx="6" ry="1.8" fill="var(--color-ob-shadow)" opacity="0.25" />
+                          <path d="M15 34 C10 26 3 20 3 13 A12 12 0 0 1 27 13 C27 20 20 26 15 34 Z" fill="var(--color-ink)" />
+                          <circle cx="15" cy="13" r="5.5" fill="var(--color-accent)" />
+                        </svg>
+                      </span>
+                    )}
                     {open ? (
                       <button type="button" className={cls} style={style} aria-label={label} onClick={() => setCardStage(stage)}>{face}</button>
                     ) : (

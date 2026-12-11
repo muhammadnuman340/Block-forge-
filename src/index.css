@@ -1073,9 +1073,18 @@ html.battery-saver .nx-logo-animate .nx-logo-drop { animation: none; }
 
 /* Campaign map: the next stage to play breathes gently so it's easy to find */
 @keyframes nx-stage-next {
-  0%, 100% { box-shadow: 0 0 0 0 color-mix(in srgb, var(--color-accent) 0%, transparent); }
-  50% { box-shadow: 0 0 0 5px color-mix(in srgb, var(--color-accent) 70%, transparent); }
+  0%, 100% { box-shadow: 0 5px 0 var(--color-ink), 0 0 0 0 color-mix(in srgb, var(--color-accent) 0%, transparent); }
+  50% { box-shadow: 0 5px 0 var(--color-ink), 0 0 0 6px color-mix(in srgb, var(--color-accent) 70%, transparent); }
 }
+/* Campaign map: the "you are here" pin bobs above the next stop */
+@keyframes nx-map-pin {
+  0%, 100% { transform: translate(-50%, 0); }
+  50% { transform: translate(-50%, -5px); }
+}
+.nx-map-pin { animation: nx-map-pin 1.6s ease-in-out infinite; }
+@media (prefers-reduced-motion: reduce) { .nx-map-pin { animation: none; } }
+html.reduce-motion .nx-map-pin,
+html.battery-saver .nx-map-pin { animation: none; }
 .nx-stage-next { animation: nx-stage-next 1.8s ease-in-out infinite; }
 @media (prefers-reduced-motion: reduce) { .nx-stage-next { animation: none; } }
 html.reduce-motion .nx-stage-next,

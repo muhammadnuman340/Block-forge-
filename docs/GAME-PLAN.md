@@ -603,6 +603,9 @@ from the map, Game modes as its own full screen. Logo settled later.
   with the spare space above it, so every drag is shorter. One-hand mode moves it all the way down.
 - **Bigger pieces, higher up.** The three pieces under the board are bigger (32px squares instead of
   26px) and the tray sits higher off the bottom edge.
+- **A richer Campaign map.** A landmark in every world (cottage, lighthouse, mountains, volcano and
+  more), textured ground, more scenery, raised stops that show their numbers even when locked, and a
+  "you are here" pin by the next stage.
 
 ### Later
 
