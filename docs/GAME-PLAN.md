@@ -596,6 +596,10 @@ from the map, Game modes as its own full screen. Logo settled later.
   `src/AndroidReadiness.ts` (Settings shows it). Play Console release notes are in
   `docs/RELEASE.md`. The app icon stays as it is until the logo is chosen.
 
+- **Colour pass (after 1.3.0).** Icons and their names have colours: Pause blue, Sound violet,
+  Settings orange; Hold blue, Hammer red, Undo violet, Shuffle green, Hint orange. The hint line,
+  the goal-line icons and the power meter icon are coloured too. The tool in use is still yellow.
+
 ### Later
 
 - Daily streak and calendar polish, adventure map, share-your-score card (1200×630, NumanX style).

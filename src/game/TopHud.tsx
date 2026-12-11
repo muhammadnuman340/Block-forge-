@@ -10,6 +10,7 @@ import { getSelectedDnaMutation, DNA_MUTATIONS, MAX_EVENT_TOKENS_PER_MATCH, getD
 import { getRankTier, type GameSettings, type MatchStats } from './GameTypes';
 import { AnimatedCounter, OverdriveMeterBar } from './GameVfx';
 import { gainTone, NEW_BEST_TONE } from './popupTone';
+import { HUD_TONE } from './toolTone';
 
 const bestCountTone = () => NEW_BEST_TONE;
 import { POWER_UPS } from '../PowerUpsSystem';
@@ -70,7 +71,7 @@ export interface TopHudProps {
 }
 
 /** One frameless icon button with a 44px touch area (top bar rule: no boxes). */
-const HudIconButton = ({ label, onClick, pressed, danger, children }: { label: string; onClick: () => void; pressed?: boolean; danger?: boolean; children: React.ReactNode }) => (
+const HudIconButton = ({ label, onClick, pressed, danger, tone = 'text-ink', children }: { label: string; onClick: () => void; pressed?: boolean; danger?: boolean; tone?: string; children: React.ReactNode }) => (
     <button
         type="button"
         onClick={onClick}
@@ -78,7 +79,7 @@ const HudIconButton = ({ label, onClick, pressed, danger, children }: { label: s
         aria-pressed={pressed}
         className={cn(
             "min-w-[44px] min-h-[44px] w-11 h-11 rounded-full flex items-center justify-center transition-transform active:scale-95 hover:bg-surface-soft focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ink group",
-            danger ? "text-danger" : "text-ink"
+            danger ? HUD_TONE.muted : tone
         )}
     >
         {children}
@@ -122,13 +123,14 @@ export const TopHud = ({ gameMode, gridSize, onOpenSettings, activeTargetPowerUp
     >
         {/* Pause and Mute: left, or right for left-handed play. Plain icons, no frame. */}
         <div data-hud-controls className={cn("flex items-center min-w-0", settings.leftHanded ? "order-3 justify-self-end -mr-2" : "order-1 justify-self-start -ml-2")}>
-            <HudIconButton label="Pause" onClick={() => setIsPaused(true)}>
+            <HudIconButton label="Pause" tone={HUD_TONE.pause} onClick={() => setIsPaused(true)}>
                 <Pause className="w-6 h-6" aria-hidden="true" />
             </HudIconButton>
             <HudIconButton
                 label={isAudioMuted ? 'Unmute' : 'Mute'}
                 pressed={isAudioMuted}
                 danger={isAudioMuted}
+                tone={HUD_TONE.sound}
                 onClick={() => {
                     const muted = audio.toggleMute();
                     setIsAudioMuted(muted);
@@ -143,13 +145,13 @@ export const TopHud = ({ gameMode, gridSize, onOpenSettings, activeTargetPowerUp
         <div data-hud-score className="order-2 flex flex-col items-center text-center min-w-0">
             {gameMode === 'puzzle' ? null : gameMode !== 'zen' ? (
                 <span className="flex items-center gap-1 text-ink-muted text-[13px] font-bold leading-tight whitespace-nowrap">
-                    <Trophy className={cn("w-3 h-3", stats.isNewBest ? NEW_BEST_TONE : "text-ink")} aria-hidden="true" />
+                    <Trophy className={cn("w-3 h-3", NEW_BEST_TONE)} aria-hidden="true" />
                     <span data-hud-best={stats.isNewBest ? 'new' : 'old'} className={cn(stats.isNewBest && NEW_BEST_TONE)}>{stats.isNewBest ? 'New best' : 'Best'}</span>
                     <AnimatedCounter value={bestScore} toneFor={bestCountTone} className={stats.isNewBest ? NEW_BEST_TONE : undefined} />
                 </span>
             ) : (
                 <span className="flex items-center gap-1 text-ink-muted text-[13px] font-bold leading-tight whitespace-nowrap">
-                    <Sparkles className="w-3 h-3 text-ink" aria-hidden="true" /> Time played
+                    <Sparkles className="text-violet-ink w-3 h-3" aria-hidden="true" /> Time played
                 </span>
             )}
 
@@ -185,16 +187,16 @@ export const TopHud = ({ gameMode, gridSize, onOpenSettings, activeTargetPowerUp
         {/* Settings: right, or left for left-handed play. Then the mode note and the save tick, as text. */}
         <div className={cn("flex flex-col gap-0.5 min-w-0", settings.leftHanded ? "order-1 justify-self-start items-start -ml-2" : "order-3 justify-self-end items-end -mr-2")}>
             {onOpenSettings && (
-                <HudIconButton label="Settings" onClick={onOpenSettings}>
+                <HudIconButton label="Settings" tone={HUD_TONE.settings} onClick={onOpenSettings}>
                     <Settings className="w-6 h-6 transition-transform group-hover:rotate-45" aria-hidden="true" />
                 </HudIconButton>
             )}
             <div className={cn("flex flex-col gap-0.5 min-w-0 px-2", settings.leftHanded ? "items-start" : "items-end")}>
             {gameMode === 'zen' ? (
-                <span className="flex items-center gap-1 text-[13px] font-black text-ink whitespace-nowrap"><Sparkles className="w-3.5 h-3.5" aria-hidden="true" /> Zen</span>
+                <span className="flex items-center gap-1 text-[13px] font-black text-ink whitespace-nowrap"><Sparkles className="text-violet-ink w-3.5 h-3.5" aria-hidden="true" /> Zen</span>
             ) : gameMode === 'daily' ? (
                 <>
-                    <span className="flex items-center gap-1 text-[13px] font-black text-ink whitespace-nowrap"><Crown className="w-3.5 h-3.5" aria-hidden="true" /> Daily</span>
+                    <span className="flex items-center gap-1 text-[13px] font-black text-ink whitespace-nowrap"><Crown className="text-tangerine-ink w-3.5 h-3.5" aria-hidden="true" /> Daily</span>
                     {/* Yesterday's daily score is today's target (only when yesterday was played) */}
                     {yesterdayDaily !== null && (
                         <span className={cn("text-[13px] tabular-nums font-bold whitespace-nowrap", score > yesterdayDaily ? "text-success" : "text-ink-muted")} data-daily-target>
@@ -203,14 +205,14 @@ export const TopHud = ({ gameMode, gridSize, onOpenSettings, activeTargetPowerUp
                     )}
                 </>
             ) : gameMode === 'weekly' ? (
-                <span className="flex items-center gap-1 text-[13px] font-black text-ink whitespace-nowrap"><Trophy className="w-3.5 h-3.5" aria-hidden="true" /> Weekly</span>
+                <span className="flex items-center gap-1 text-[13px] font-black text-ink whitespace-nowrap"><Trophy className="text-tangerine-ink w-3.5 h-3.5" aria-hidden="true" /> Weekly</span>
             ) : gameMode === 'ghost' ? (
                 (() => {
                     const ghostScore = computeSimulatedGhostScore(sessionTime, turnsPlayed, gridSize);
                     const diff = score - ghostScore;
                     return (
                         <>
-                            <span className="flex items-center gap-1 text-[13px] font-black text-ink whitespace-nowrap"><Ghost className="w-3.5 h-3.5" aria-hidden="true" /> <span className="max-[400px]:sr-only">Simulated </span>rival</span>
+                            <span className="flex items-center gap-1 text-[13px] font-black text-ink whitespace-nowrap"><Ghost className="text-violet-ink w-3.5 h-3.5" aria-hidden="true" /> <span className="max-[400px]:sr-only">Simulated </span>rival</span>
                             <span className="text-[13px] tabular-nums font-black text-ink whitespace-nowrap">
                                 {ghostScore.toLocaleString()} <span className={cn(diff >= 0 ? "text-success" : "text-danger")}>({diff >= 0 ? `+${diff}` : diff})</span>
                             </span>
@@ -225,7 +227,7 @@ export const TopHud = ({ gameMode, gridSize, onOpenSettings, activeTargetPowerUp
                     <span className="text-[13px] tabular-nums font-bold text-ink whitespace-nowrap">{matchEventTokens} of {MAX_EVENT_TOKENS_PER_MATCH}<span className="max-[400px]:sr-only"> tokens</span></span>
                 </>
             ) : gameMode === 'hardcore' ? (
-                <span className="flex items-center gap-1 text-[13px] font-black text-ink whitespace-nowrap"><Skull className="w-3.5 h-3.5" aria-hidden="true" /><span className="max-[400px]:sr-only">Hardcore </span>×2</span>
+                <span className="flex items-center gap-1 text-[13px] font-black text-ink whitespace-nowrap"><Skull className="text-coral-ink w-3.5 h-3.5" aria-hidden="true" /><span className="max-[400px]:sr-only">Hardcore </span>×2</span>
             ) : (gameMode === 'survival' && pressure > 80) || (gameMode === 'classic' && momentum >= 90) ? (
             <span data-testid="hud-bonus-chip" className={cn("flex items-center gap-1", gameMode === 'survival' ? "text-danger" : "text-ink")}>
                 <Flame className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
@@ -257,7 +259,7 @@ export const TopHud = ({ gameMode, gridSize, onOpenSettings, activeTargetPowerUp
             {/* Blitz / Weekly countdown */}
             {isCountdownMode(gameMode) && (
                 <HudLine className={sessionTime <= 10 ? 'text-danger' : undefined}>
-                    <span className="flex items-center gap-1"><Timer className="w-3.5 h-3.5" aria-hidden="true" /> Time left</span>
+                    <span className="flex items-center gap-1"><Timer className="text-sky-ink w-3.5 h-3.5" aria-hidden="true" /> Time left</span>
                     <span className="tabular-nums">{formatTime(sessionTime)}</span>
                 </HudLine>
             )}
@@ -279,7 +281,7 @@ export const TopHud = ({ gameMode, gridSize, onOpenSettings, activeTargetPowerUp
                                 ))}
                             </span>
                         ) : (
-                            <span className="flex items-center gap-1 min-w-0"><Target className="w-3.5 h-3.5 shrink-0" aria-hidden="true" /> <span className="truncate">{campaignStatus.label}</span> <span className="tabular-nums whitespace-nowrap">{campaignStatus.current.toLocaleString()} / {campaignStatus.target.toLocaleString()}</span></span>
+                            <span className="flex items-center gap-1 min-w-0"><Target className="text-coral-ink w-3.5 h-3.5 shrink-0" aria-hidden="true" /> <span className="truncate">{campaignStatus.label}</span> <span className="tabular-nums whitespace-nowrap">{campaignStatus.current.toLocaleString()} / {campaignStatus.target.toLocaleString()}</span></span>
                         )}
                         {campaignStatus.movesLeft !== null && (
                             <span className={cn('tabular-nums whitespace-nowrap', campaignStatus.movesLeft <= 3 && 'text-danger')}>
@@ -304,7 +306,7 @@ export const TopHud = ({ gameMode, gridSize, onOpenSettings, activeTargetPowerUp
             {gameMode === 'puzzle' && (
                 <div className="w-full min-w-0 flex flex-col gap-1" data-puzzle-hud>
                     <HudLine>
-                        <span className="flex items-center gap-1 min-w-0"><Puzzle className="w-3.5 h-3.5 shrink-0" aria-hidden="true" /> <span className="truncate">Puzzle {puzzleDef.stage} of {PUZZLE_COUNT}: {puzzleDef.name}</span></span>
+                        <span className="flex items-center gap-1 min-w-0"><Puzzle className="text-violet-ink w-3.5 h-3.5 shrink-0" aria-hidden="true" /> <span className="truncate">Puzzle {puzzleDef.stage} of {PUZZLE_COUNT}: {puzzleDef.name}</span></span>
                         <span className={cn('tabular-nums whitespace-nowrap', puzzleMovesLeft <= 1 && 'text-danger')}>{puzzleMovesLeft} {puzzleMovesLeft === 1 ? 'move' : 'moves'} left</span>
                     </HudLine>
                     <HudBar label="Lines cleared" pct={(Math.min(stats.linesCleared, puzzleDef.targetLines) / Math.max(1, puzzleDef.targetLines)) * 100} />
@@ -319,7 +321,7 @@ export const TopHud = ({ gameMode, gridSize, onOpenSettings, activeTargetPowerUp
             {gameMode === 'survival' && (
                 <>
                     <HudLine className={pressure >= 80 ? 'text-danger' : undefined}>
-                        <span className="flex items-center gap-1 whitespace-nowrap"><Flame className="w-3.5 h-3.5" aria-hidden="true" /> Pressure {pressure}%</span>
+                        <span className="flex items-center gap-1 whitespace-nowrap"><Flame className="text-coral-ink w-3.5 h-3.5" aria-hidden="true" /> Pressure {pressure}%</span>
                         <span className="tabular-nums font-bold text-ink-muted" aria-label={`Survived ${Math.floor(sessionTime / 60)} minutes ${sessionTime % 60} seconds`}>{Math.floor(sessionTime / 60).toString().padStart(2, '0')}:{(sessionTime % 60).toString().padStart(2, '0')}</span>
                     </HudLine>
                     <HudBar label="Pressure" pct={pressure} className={pressure >= 80 ? 'bg-danger' : 'bg-accent'} />
@@ -330,7 +332,7 @@ export const TopHud = ({ gameMode, gridSize, onOpenSettings, activeTargetPowerUp
             {doesModeDrainMomentumFatal(gameMode) && (
                 <>
                     <HudLine className={momentum < 30 ? 'text-danger' : undefined}>
-                        <span className="flex items-center gap-1 whitespace-nowrap"><Skull className="w-3.5 h-3.5" aria-hidden="true" /> {momentum < 30 ? 'Meter low' : 'Meter'} {Math.ceil(momentum)}%</span>
+                        <span className="flex items-center gap-1 whitespace-nowrap"><Skull className="text-coral-ink w-3.5 h-3.5" aria-hidden="true" /> {momentum < 30 ? 'Meter low' : 'Meter'} {Math.ceil(momentum)}%</span>
                         {gameMode === 'hardcore' && <span className="font-bold text-ink-muted whitespace-nowrap">Drain level {Math.floor(score / 200) + 1}</span>}
                     </HudLine>
                     <HudBar label="Meter" pct={momentum} className={momentum < 30 ? 'bg-danger' : 'bg-ink'} />
@@ -350,7 +352,7 @@ export const TopHud = ({ gameMode, gridSize, onOpenSettings, activeTargetPowerUp
                             exit={{ scale: 0, opacity: 0 }}
                             className="text-ink text-[13px] font-bold flex items-center gap-1 whitespace-nowrap"
                         >
-                            <Zap className="w-3.5 h-3.5" aria-hidden="true" /> ×2 points, {multiplier.duration} {multiplier.duration === 1 ? 'move' : 'moves'}
+                            <Zap className="text-tangerine-ink w-3.5 h-3.5" aria-hidden="true" /> ×2 points, {multiplier.duration} {multiplier.duration === 1 ? 'move' : 'moves'}
                         </motion.span>
                     )}
                     {freezeTimeRemaining > 0 && (
@@ -360,7 +362,7 @@ export const TopHud = ({ gameMode, gridSize, onOpenSettings, activeTargetPowerUp
                             exit={{ scale: 0, opacity: 0 }}
                             className="text-ink text-[13px] font-bold flex items-center gap-1 whitespace-nowrap"
                         >
-                            <Timer className="w-3.5 h-3.5" aria-hidden="true" /> Time frozen {freezeTimeRemaining}s
+                            <Timer className="text-sky-ink w-3.5 h-3.5" aria-hidden="true" /> Time frozen {freezeTimeRemaining}s
                         </motion.span>
                     )}
                     {activeTargetPowerUp && (
@@ -370,7 +372,7 @@ export const TopHud = ({ gameMode, gridSize, onOpenSettings, activeTargetPowerUp
                             exit={{ scale: 0.9, opacity: 0 }}
                             className="text-ink text-[13px] font-black flex items-center gap-2"
                         >
-                            <Target className="w-3.5 h-3.5" aria-hidden="true" />
+                            <Target className="text-coral-ink w-3.5 h-3.5" aria-hidden="true" />
                             <span>Tap a square: {(POWER_UPS.find(p => p.id === activeTargetPowerUp)?.title ?? activeTargetPowerUp.replace('_', ' ')).toLowerCase()}</span>
                             <button
                                 type="button"

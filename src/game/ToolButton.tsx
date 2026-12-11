@@ -2,11 +2,13 @@ import React from 'react';
 import { ArrowLeftRight, Lock } from 'lucide-react';
 import { twMerge } from '../ui/cn';
 import type { BlockShape } from '../GameEngine';
+import { toolTone } from './toolTone';
 
 /**
  * In-game tool without a box (1.3.0 clean-up): an icon with its name under it and, when it has
  * one, its count beside the icon. Only the tool being used gets the yellow disc (yellow means
- * active). A tool that can't be used now is greyed.
+ * active). A tool that can't be used now is greyed. Each tool has its own colour for its icon
+ * and name (src/game/toolTone.ts); on the yellow disc the icon turns ink.
  */
 export function ToolButton({
   label, icon, count, active = false, disabled = false, onClick, ariaLabel, title, tool, countTone = 'text-ink',
@@ -32,12 +34,13 @@ export function ToolButton({
       title={title}
       data-tool={tool}
       className={twMerge(
-        'relative min-w-[52px] min-h-[52px] px-1 flex flex-col items-center justify-center gap-0.5 rounded-btn text-ink',
+        'relative min-w-[52px] min-h-[52px] px-1 flex flex-col items-center justify-center gap-0.5 rounded-btn',
+        toolTone(tool),
         'transition-transform active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ink',
         disabled && 'text-ink-muted opacity-45 cursor-not-allowed'
       )}
     >
-      <span className={twMerge('relative w-9 h-9 flex items-center justify-center rounded-full', active && 'bg-accent')}>
+      <span className={twMerge('relative w-9 h-9 flex items-center justify-center rounded-full', active && 'bg-accent text-ink')}>
         {icon}
         {count !== undefined && (
           <span data-tool-count className={twMerge('absolute -top-1 -right-2.5 min-w-[13px] text-[13px] font-black tabular-nums leading-none', countTone)}>

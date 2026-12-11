@@ -260,7 +260,7 @@ export const OverdriveMeterBar = React.memo(
     const pct = isActive ? 100 : Math.min(100, Math.max(0, overdrive.charge));
     const label = isActive ? (boostAllowed ? 'Power ×1.5' : 'Power meter full') : compact ? 'Power' : 'Power meter';
     const value = isActive ? `${overdrive.activeMovesLeft} ${overdrive.activeMovesLeft === 1 ? 'move' : 'moves'} left` : `${Math.round(overdrive.charge)}%`;
-    const icon = isActive ? <Flame className="w-3.5 h-3.5 text-ink shrink-0" aria-hidden="true" /> : <Zap className="w-3.5 h-3.5 text-ink shrink-0" aria-hidden="true" />;
+    const icon = isActive ? <Flame className="w-3.5 h-3.5 text-coral-ink shrink-0" aria-hidden="true" /> : <Zap className="w-3.5 h-3.5 text-tangerine-ink shrink-0" aria-hidden="true" />;
     // Plain text and a thin bar: no box around the numbers (top bar rule)
     const bar = (
       <div

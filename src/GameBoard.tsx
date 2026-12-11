@@ -55,6 +55,7 @@ import {
   POPUP_SECONDS,
 } from './game/GameVfx';
 import { ToolButton, HoldTool } from './game/ToolButton';
+import { TOOL_TONE } from './game/toolTone';
 import { GameOverModal, PauseOverlayModal } from './game/GameOverlays';
 import { LeftStatusPanel, RightToolsPanel } from './game/GameSidePanels';
 import { TopHud } from './game/TopHud';
@@ -3388,8 +3389,8 @@ export default function GameBoard({ onGoBack, onOpenSettings, gridSize = 8, game
                               const pendingClearCount = potentialClears.rows.length + potentialClears.cols.length;
                               if (canShowGhostPreview(gameMode) && draggingBlock && pendingClearCount > 0) {
                                   return (
-                                      <div className="flex items-center gap-1.5 text-ink font-display font-black text-[13px]">
-                                          <Sparkles className="w-3.5 h-3.5 text-ink" />
+                                      <div className="flex items-center gap-1.5 text-mint-ink font-display font-black text-[13px]">
+                                          <Sparkles className="w-3.5 h-3.5" aria-hidden="true" />
                                           <span>
                                               {pendingClearCount >= 3
                                                   ? `${pendingClearCount} lines ready to clear`
@@ -3407,16 +3408,16 @@ export default function GameBoard({ onGoBack, onOpenSettings, gridSize = 8, game
                               }
                               if (canShowGhostPreview(gameMode) && draggingBlock && hoverPreviewPoints !== null) {
                                   return (
-                                      <div className="flex items-center gap-1.5 text-ink tabular-nums font-bold text-[13px] tabular-nums">
-                                          <Zap className="w-3.5 h-3.5 text-ink" />
+                                      <div className="flex items-center gap-1.5 text-sky-ink tabular-nums font-bold text-[13px]">
+                                          <Zap className="w-3.5 h-3.5" aria-hidden="true" />
                                           <span>+{hoverPreviewPoints} points if placed here</span>
                                       </div>
                                   );
                               }
                               if (shownHint) {
                                   return (
-                                      <div className="flex items-center gap-1.5 text-ink tabular-nums font-bold text-[13px]" data-hint-line>
-                                          <Lightbulb className="w-3.5 h-3.5 text-ink" />
+                                      <div className={cn("flex items-center gap-1.5 tabular-nums font-bold text-[13px]", TOOL_TONE.hint)} data-hint-line>
+                                          <Lightbulb className="w-3.5 h-3.5" aria-hidden="true" />
                                           <span>
                                               {shownHint === puzzleHint
                                                   ? `Hint: piece ${shownHint.trayIndex + 1} goes on the marked squares`

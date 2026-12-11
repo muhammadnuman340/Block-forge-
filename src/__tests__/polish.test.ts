@@ -244,3 +244,21 @@ test('Wide screens: side panels are plain sections with the same box-less tools'
   assert.doesNotMatch(side, /Board space|−1k/, 'no board-fill box, no stale Purge cost');
   assert.doesNotMatch(read('game/GameVfx.tsx'), /HoldSlotWidget/, 'the old boxed Hold is gone');
 });
+
+test('Colour pass: top icons and every tool have their own colour, from -ink tokens', async () => {
+  const { HUD_TONE, TOOL_TONE, toolTone } = await import('../game/toolTone');
+  const css = read('index.css');
+  const tones = [...Object.values(HUD_TONE), ...Object.values(TOOL_TONE)];
+  for (const t of tones) {
+    assert.match(t, /^text-([a-z]+-ink|danger)$/, `${t} is an ink tone (readable day and night)`);
+    assert.match(css, new RegExp(`--color-${t.slice(5)}:`));
+  }
+  assert.notEqual(toolTone('hammer'), toolTone('shuffle'));
+  assert.equal(toolTone('unknown'), 'text-ink');
+  assert.doesNotMatch(tones.join(' '), /accent/, 'yellow stays for the tool in use');
+  const btn = read('game/ToolButton.tsx');
+  assert.match(btn, /toolTone\(tool\)/);
+  assert.match(btn, /active && 'bg-accent text-ink'/);
+  const hud = read('game/TopHud.tsx');
+  for (const k of ['pause', 'sound', 'settings']) assert.match(hud, new RegExp(`HUD_TONE\\.${k}`));
+});
