@@ -29,6 +29,53 @@ import { AdSlot } from './AdSlot';
 import { formatTimeLeft, msUntilNextUtcDay } from '../EventsSystem';
 import { NX_DURATION, NX_EASE } from '../designTokens';
 
+/** The 3D trophy (rendered in Blender, scripts/blender/trophy.py) that pops up on a win; hidden if it can't load. */
+const WinTrophy = () => {
+  const [failed, setFailed] = React.useState(false);
+  if (failed) return null;
+  return (
+    <motion.img
+      src="3d/trophy.webp"
+      alt=""
+      aria-hidden="true"
+      draggable={false}
+      data-win-trophy
+      onError={() => setFailed(true)}
+      className="w-28 h-28 [@media(max-height:700px)]:w-20 [@media(max-height:700px)]:h-20 -mt-2 mb-1 select-none pointer-events-none"
+      initial={{ scale: 0.4, opacity: 0, rotate: -10, y: 12 }}
+      animate={{ scale: 1, opacity: 1, rotate: 0, y: 0 }}
+      transition={{ type: 'spring', stiffness: 380, damping: 16, delay: 0.05 }}
+    />
+  );
+};
+
+/** One of the three stars: a 3D gold star when earned, a grey one when not (the flat star if the picture can't load). */
+const WinStar = ({ index, filled }: { index: number; filled: boolean }) => {
+  const [failed, setFailed] = React.useState(false);
+  const pop = {
+    initial: { scale: 0.4, opacity: 0, rotate: -20 },
+    animate: { scale: 1, opacity: 1, rotate: 0 },
+    transition: { delay: 0.15 + index * 0.12, type: 'spring' as const, stiffness: 520, damping: 18 },
+  };
+  if (!failed) {
+    return (
+      <motion.img {...pop} src={filled ? '3d/star.webp' : '3d/star-empty.webp'} alt="" aria-hidden="true" draggable={false}
+        data-win-star={filled ? 'filled' : 'empty'} onError={() => setFailed(true)}
+        className={cn('select-none pointer-events-none', index === 2 ? 'w-14 h-14 -mt-2' : 'w-11 h-11')} />
+    );
+  }
+  return (
+    <motion.svg {...pop} viewBox="0 0 24 24" className="w-9 h-9" aria-hidden="true">
+      <path
+        d="M12 2.5l2.9 6 6.6.9-4.8 4.6 1.2 6.5L12 17.4l-5.9 3.1 1.2-6.5L2.5 9.4l6.6-.9z"
+        className={filled ? 'fill-accent stroke-ink' : 'fill-surface-soft stroke-line-strong'}
+        strokeWidth="1.5"
+        strokeLinejoin="round"
+      />
+    </motion.svg>
+  );
+};
+
 function cn(...inputs: ClassValue[]) {
   return twMerge(clsx(inputs));
 }
@@ -160,6 +207,7 @@ export const GameOverModal = React.memo((props: GameOverModalProps) => {
           >
 
             <div className="relative z-10 flex flex-col items-center">
+              {isWinMoment && <WinTrophy />}
               <h2 id="game-over-title" className="text-[28px] leading-tight font-black font-display text-ink mb-1 text-center">
                 {gameMode === 'daily'
                   ? 'Daily complete'
@@ -195,24 +243,7 @@ export const GameOverModal = React.memo((props: GameOverModalProps) => {
 
               {(gameMode === 'level' || gameMode === 'campaign') && campaignWon && campaignStars > 0 && (
                 <div className="flex items-center gap-1.5 -mt-1 mb-3" role="img" aria-label={`${campaignStars} of 3 stars`} data-campaign-stars={campaignStars}>
-                  {[1, 2, 3].map(i => (
-                    <motion.svg
-                      key={i}
-                      viewBox="0 0 24 24"
-                      className="w-9 h-9"
-                      initial={{ scale: 0.4, opacity: 0, rotate: -20 }}
-                      animate={{ scale: 1, opacity: 1, rotate: 0 }}
-                      transition={{ delay: 0.15 + i * 0.12, type: 'spring', stiffness: 520, damping: 18 }}
-                      aria-hidden="true"
-                    >
-                      <path
-                        d="M12 2.5l2.9 6 6.6.9-4.8 4.6 1.2 6.5L12 17.4l-5.9 3.1 1.2-6.5L2.5 9.4l6.6-.9z"
-                        className={i <= campaignStars ? 'fill-accent stroke-ink' : 'fill-surface-soft stroke-line-strong'}
-                        strokeWidth="1.5"
-                        strokeLinejoin="round"
-                      />
-                    </motion.svg>
-                  ))}
+                  {[1, 2, 3].map(i => <WinStar key={i} index={i} filled={i <= campaignStars} />)}
                 </div>
               )}
 

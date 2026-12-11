@@ -612,6 +612,8 @@ from the map, Game modes as its own full screen. Logo settled later.
   `scripts/blender/`, so they can be changed and rendered again.
 - **3D obstacles (Blender).** Stone, ice, cracked ice, crate, bomb and vine on the board are 3D now.
   A bomb about to go off turns red-hot; its count and spark are still drawn live on top.
+- **3D trophy and stars.** Win screens open with a gold 3D trophy, and Campaign stars are 3D gold
+  stars (grey for the ones still to earn).
 
 ### Later
 

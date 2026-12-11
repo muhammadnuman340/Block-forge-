@@ -8,7 +8,7 @@ import os
 from PIL import Image
 
 SIZE = 384  # landmarks; obstacles are smaller (a board square)
-SIZES = {'obstacle-': 192}
+SIZES = {'obstacle-': 192, 'trophy': 320, 'star': 144}
 HERE = os.path.dirname(os.path.abspath(__file__))
 for png in sorted(glob.glob(os.path.join(HERE, '..', '..', 'public', '3d', '*.png'))):
     im = Image.open(png).convert('RGBA')

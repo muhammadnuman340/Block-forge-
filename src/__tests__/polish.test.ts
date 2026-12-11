@@ -333,3 +333,19 @@ test('3D obstacles: a Blender picture for each look, bomb count and spark on top
   assert.match(art, /onError=\{\(\) => setFailed\(true\)\}/);
   assert.match(art, /kind === 'vine' \? flip : undefined/, 'only the vine is mirrored; the others keep their light from the top left');
 });
+
+test('3D trophy and stars on win screens, from Blender, with fallbacks', async () => {
+  const { statSync, existsSync } = await import('node:fs');
+  for (const f of ['trophy', 'star', 'star-empty']) {
+    const file = join(process.cwd(), 'public', '3d', `${f}.webp`);
+    assert.ok(existsSync(file), `${f} picture`);
+    assert.ok(statSync(file).size < 30 * 1024, `${f} stays small`);
+  }
+  const ov = read('game/GameOverlays.tsx');
+  assert.match(ov, /\{isWinMoment && <WinTrophy \/>\}/, 'the trophy shows only on a win');
+  assert.match(ov, /<WinStar key=\{i\} index=\{i\} filled=\{i <= campaignStars\} \/>/);
+  assert.match(ov, /role="img" aria-label=\{`\$\{campaignStars\} of 3 stars`\}/, 'the stars still read as a count');
+  assert.match(ov, /alt="" aria-hidden="true"/, 'pictures are decoration');
+  assert.equal((ov.match(/onError=\{\(\) => setFailed\(true\)\}/g) ?? []).length, 2, 'both fall back if a picture cannot load');
+  assert.ok(existsSync(join(process.cwd(), 'scripts', 'blender', 'trophy.py')));
+});

@@ -351,6 +351,11 @@ and a white floating card (`.nx-float`) with the board size and the single prima
   live SVG on top, lined up with the fuse tip and body centre the script prints. Light from the top
   left and more overhead than on the map, so shadows stay inside the square; only the vine is
   mirrored on alternate squares. The flat drawings remain as the fallback.
+- 3D trophy and stars (`scripts/blender/trophy.py`): every win screen (stage cleared, puzzle
+  solved, new best, daily done) opens with a gold trophy (112px, 80px on short screens) that
+  springs in above the title. Campaign stars are 3D: gold when earned, stone grey when not, the
+  middle one larger. No ground shadow on the trophy, so it sits cleanly on day and night cards.
+  The stars keep their "N of 3 stars" label; a picture that can't load falls back (no trophy, flat stars).
 - Score count-up (1.3.0, `AnimatedCounter`): the score counts up to its new value with ease-out
   cubic, like the design system's `.count`, over 450 ms to 1.1 s (longer for a bigger gain), in
   the colour of the gain (`gainTone`: under 10 sky, under 30 mint, under 80 violet, then coral),
