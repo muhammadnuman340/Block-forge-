@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { motion, AnimatePresence, cubicBezier } from 'motion/react';
-import { ArrowLeftRight, Flame, Lock, Zap } from 'lucide-react';
+import { Flame, Zap } from 'lucide-react';
 import { clsx, type ClassValue } from 'clsx';
 import { twMerge } from '../ui/cn';
 import type { BlockShape, OverdriveState } from '../GameEngine';
@@ -294,101 +294,6 @@ export const OverdriveMeterBar = React.memo(
         </div>
         {bar}
       </div>
-    );
-  }
-);
-
-// Tactical Hold / Swap Pocket Widget
-export const HoldSlotWidget = React.memo(
-  ({
-    heldBlock,
-    allowed,
-    usedThisTurn,
-    canSwapNow,
-    getBlockColor,
-    onSwapClick,
-    compact = false,
-  }: {
-    heldBlock: BlockShape | null;
-    allowed: boolean;
-    usedThisTurn: boolean;
-    canSwapNow: boolean;
-    getBlockColor: (colorIdx: number) => string;
-    onSwapClick: () => void;
-    compact?: boolean;
-  }) => {
-    if (!allowed) {
-      return (
-        <div
-          className={cn(
-            'rounded-card border border-line bg-surface-soft flex items-center justify-center gap-1.5 text-ink-muted',
-            compact ? 'w-12 h-12 flex-col' : 'w-full py-3 px-3'
-          )}
-          title="Hold is off in this mode"
-        >
-          <Lock className="w-3.5 h-3.5" />
-          <span className="text-[13px] tabular-nums font-bold">Off</span>
-        </div>
-      );
-    }
-
-    return (
-      <button
-        type="button"
-        onClick={onSwapClick}
-        disabled={!canSwapNow}
-        aria-label={
-          heldBlock
-            ? `Swap held piece with tray (Press H). ${usedThisTurn ? 'Already used this turn.' : 'Ready.'}`
-            : `Hold a tray piece for later (Press H). ${usedThisTurn ? 'Already used this turn.' : 'Ready.'}`
-        }
-        title={usedThisTurn ? 'Hold swap resets after your next placement' : 'Hold / Swap Piece (Shortcut: H)'}
-        className={cn(
-          'relative rounded-card border transition-all flex items-center justify-center group active:scale-95',
-          compact ? 'w-12 h-12' : 'w-full min-h-[76px] px-3 py-2 flex-col gap-1.5',
-          !canSwapNow
-            ? 'bg-surface-soft border-line opacity-50 cursor-not-allowed'
-            : heldBlock
-              ? 'bg-ink border-ink hover:border-ink cursor-pointer'
-              : 'bg-accent-soft border-[1.5px] border-ink hover:bg-accent text-ink cursor-pointer'
-        )}
-      >
-        <div className="absolute -top-1.5 -left-1.5 bg-surface border border-line-strong text-ink text-[13px] tabular-nums font-black px-1 h-4 flex items-center justify-center rounded-nx-sm tracking-tighter">
-          Hold
-        </div>
-        {heldBlock ? (
-          <div
-            className="grid gap-[1.5px]"
-            style={{ gridTemplateColumns: `repeat(${heldBlock.grid[0].length}, 1fr)` }}
-          >
-            {heldBlock.grid.map((row, r) =>
-              row.map((cell, c) =>
-                cell === 0 ? null : (
-                  <div
-                    key={`${r}-${c}`}
-                    className={cn('rounded-cell nx-tile nx-tile-sm', getBlockColor(heldBlock.color))}
-                    style={{
-                      gridColumn: c + 1,
-                      gridRow: r + 1,
-                      width: compact ? 7 : 12,
-                      height: compact ? 7 : 12,
-                    }}
-                  />
-                )
-              )
-            )}
-          </div>
-        ) : (
-          <div className="flex flex-col items-center justify-center text-ink group-hover:text-ink transition-colors">
-            <ArrowLeftRight className={cn(compact ? 'w-4 h-4' : 'w-5 h-5')} />
-            {!compact && (
-              <span className="text-[13px] tabular-nums font-bold mt-1">
-                Press H or Tap
-              </span>
-            )}
-          </div>
-        )}
-      </button>
     );
   }
 );

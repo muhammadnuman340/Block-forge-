@@ -235,3 +235,12 @@ test('Natural map: each world has a land with its own ground, road and scenery',
   assert.match(css, /--color-map-road: #/);
   assert.match(css, /html\[data-ui="night"\][^{]*\{[^}]*--color-map-road:/);
 });
+
+test('Wide screens: side panels are plain sections with the same box-less tools', () => {
+  const side = read('game/GameSidePanels.tsx');
+  assert.doesNotMatch(side, /rounded-card bg-surface-soft border/, 'no cards');
+  assert.match(side, /<HoldTool/);
+  assert.match(side, /<ToolButton/);
+  assert.doesNotMatch(side, /Board space|−1k/, 'no board-fill box, no stale Purge cost');
+  assert.doesNotMatch(read('game/GameVfx.tsx'), /HoldSlotWidget/, 'the old boxed Hold is gone');
+});

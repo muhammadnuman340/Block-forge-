@@ -3535,7 +3535,7 @@ export default function GameBoard({ onGoBack, onOpenSettings, gridSize = 8, game
                     </div>
                 </div>
 
-                {/* DESKTOP RIGHT PANEL: Hold, power-ups, hint, board space */}
+                {/* DESKTOP RIGHT PANEL: Hold, power-ups, hint (no boxes) */}
                 <RightToolsPanel
                     dimmed={isPaused || isGameOver}
                     gameMode={gameMode}
@@ -3552,7 +3552,6 @@ export default function GameBoard({ onGoBack, onOpenSettings, gridSize = 8, game
                     handleActivatePowerUpSlot={handleActivatePowerUpSlot}
                     handleTacticalHintOrPurge={handleTacticalHintOrPurge}
                     tacticalHint={tacticalHint}
-                    boardTelemetry={boardTelemetry}
                 />
 
             </div>

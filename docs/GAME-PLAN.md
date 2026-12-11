@@ -589,6 +589,9 @@ from the map, Game modes as its own full screen. Logo settled later.
   beside a dirt road: trees and flowers, reeds and waves, rocks and crystals, snowy pines, cactuses
   and palms, lava and sparks.
 
+- **Clean 4, wide screens too.** On a computer or tablet, the side panels lose their boxes: plain
+  sections with small headings, the same tool buttons as on phones, and no board-space box.
+
 ### Later
 
 - Daily streak and calendar polish, adventure map, share-your-score card (1200×630, NumanX style).

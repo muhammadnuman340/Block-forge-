@@ -317,6 +317,8 @@ and a white floating card (`.nx-float`) with the board size and the single prima
   its name says so to screen readers), and a bomb, gold or ×2 piece shows its mark inside the
   square. The line above the tray no longer shows the piece count or "% full"; it only speaks
   while dragging or when a hint is shown. The tray is a hairline above the pieces, not a box.
+  On wide screens the side panels follow: plain sections with a small heading and a hairline
+  between them (no cards), the same Hold and tool buttons, and no "Board space" box.
 - Score count-up (1.3.0, `AnimatedCounter`): the score counts up to its new value with ease-out
   cubic, like the design system's `.count`, over 450 ms to 1.1 s (longer for a bigger gain), in
   the colour of the gain (`gainTone`: under 10 sky, under 30 mint, under 80 violet, then coral),
