@@ -599,6 +599,8 @@ from the map, Game modes as its own full screen. Logo settled later.
 - **Colour pass (after 1.3.0).** Icons and their names have colours: Pause blue, Sound violet,
   Settings orange; Hold blue, Hammer red, Undo violet, Shuffle green, Hint orange. The hint line,
   the goal-line icons and the power meter icon are coloured too. The tool in use is still yellow.
+- **Board closer to the pieces.** On phones the board sits low, just above the tools and pieces,
+  with the spare space above it, so every drag is shorter. One-hand mode moves it all the way down.
 
 ### Later
 

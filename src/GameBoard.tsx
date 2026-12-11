@@ -3145,7 +3145,7 @@ export default function GameBoard({ onGoBack, onOpenSettings, gridSize = 8, game
                     {/* The phone Power meter lives in the top bar (TopHud), as text with a thin bar */}
 
                     {/* GAME BOARD */}
-                    <div className={cn("flex-1 min-h-0 [container-type:size] flex flex-col items-center w-full relative z-10 transition-all duration-(--nx-reveal)", (settings.oneHandMode ? "justify-end pb-6" : "justify-center"), isPaused && "opacity-40 pointer-events-none blur-sm")}>
+                    <div className={cn("flex-1 min-h-0 [container-type:size] flex flex-col items-center w-full relative z-10 transition-all duration-(--nx-reveal)", isPaused && "opacity-40 pointer-events-none blur-sm")}>
                         {isGameOver && (
                             <motion.div 
                                 initial={{ opacity: 0, scale: 0 }}
@@ -3154,6 +3154,7 @@ export default function GameBoard({ onGoBack, onOpenSettings, gridSize = 8, game
                                 className="absolute inset-0 bg-danger/10 pointer-events-none z-50 rounded-full hidden"
                             />
                         )}
+                        <div aria-hidden="true" data-board-space="top" className={cn("min-h-0", settings.oneHandMode ? "flex-1" : "flex-[4] lg:flex-1")} />
                         <motion.div 
                             ref={gridRef}
                             animate={isGameOver ? {
@@ -3294,6 +3295,8 @@ export default function GameBoard({ onGoBack, onOpenSettings, gridSize = 8, game
                                 </div>
                             )}
                         </motion.div>
+                        {/* Spare height goes mostly above the board, so it sits near the tools and pieces (shorter drags). One-hand mode puts it all above. */}
+                        <div aria-hidden="true" data-board-space="bottom" className={cn("min-h-0", settings.oneHandMode ? "h-2" : "flex-1")} />
                     </div>
 
                     {/* MOBILE IN-MATCH LOADOUT + HOLD POCKET BAR (Desktop renders this in Right Panel) */}

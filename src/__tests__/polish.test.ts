@@ -262,3 +262,12 @@ test('Colour pass: top icons and every tool have their own colour, from -ink tok
   const hud = read('game/TopHud.tsx');
   for (const k of ['pause', 'sound', 'settings']) assert.match(hud, new RegExp(`HUD_TONE\\.${k}`));
 });
+
+test('Board sits near the tools and pieces on phones; one-hand mode moves it all the way down', () => {
+  const gb = read('GameBoard.tsx');
+  assert.match(gb, /data-board-space="top" className=\{cn\("min-h-0", settings\.oneHandMode \? "flex-1" : "flex-\[4\] lg:flex-1"\)\}/);
+  assert.match(gb, /data-board-space="bottom" className=\{cn\("min-h-0", settings\.oneHandMode \? "h-2" : "flex-1"\)\}/);
+  assert.ok(gb.indexOf('data-board-space="top"') < gb.indexOf('ref={gridRef}'), 'top space comes before the board');
+  assert.ok(gb.indexOf('ref={gridRef}') < gb.indexOf('data-board-space="bottom"'), 'bottom space comes after the board');
+  assert.doesNotMatch(gb, /justify-end pb-6/, 'old one-hand rule replaced');
+});
