@@ -2,8 +2,12 @@ import React, { useState, useEffect, Suspense, lazy } from "react";
 import { AdConsentPrompt } from "./game/AdConsentPrompt";
 import MainMenuUltra, { LivingBackground } from "./MainMenuUltra";
 import { ALL_THEMES } from "./ThemesSystem";
-import { migrateEconomyStorage } from "./EconomyManager";
+import { migrateEconomyStorage, shouldWelcomeBack } from "./EconomyManager";
+
 import { audio } from "./AudioEngine";
+
+// Checked once when the app loads (not per render or per effect run)
+const WELCOME_BACK = typeof window !== "undefined" && shouldWelcomeBack();
 
 const GameBoard = lazy(() => import("./GameBoard"));
 const SettingsSystem = lazy(() => import("./SettingsSystem"));
@@ -19,6 +23,14 @@ export default function App() {
 
   useEffect(() => {
     migrateEconomyStorage();
+  }, []);
+
+  // Back after a day or more away: "Welcome back." on the first tap (sound needs a tap to start)
+  useEffect(() => {
+    if (!WELCOME_BACK) return;
+    const greet = () => audio.announce('Welcome back.');
+    window.addEventListener('pointerdown', greet, { once: true });
+    return () => window.removeEventListener('pointerdown', greet);
   }, []);
 
   useEffect(() => {

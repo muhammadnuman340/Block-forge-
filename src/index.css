@@ -783,6 +783,18 @@ html.battery-saver .nx-sparkle { display: none; }
   .nx-stage-intro { animation: none; }
 }
 
+/* Zen: when the board renews it fades out, empties at the midpoint and fades back (900ms). With
+   Reduce motion it simply empties. */
+@keyframes nx-zen-wipe {
+  0% { opacity: 1; filter: blur(0); }
+  45%, 55% { opacity: 0; filter: blur(3px); }
+  100% { opacity: 1; filter: blur(0); }
+}
+.nx-zen-wipe { animation: nx-zen-wipe calc(var(--nx-mask) + 100ms) ease-in-out both; }
+@media (prefers-reduced-motion: reduce) {
+  .nx-zen-wipe { animation: none; }
+}
+
 /* "+120" rises from each obstacle square a line clear breaks. With Reduce motion it stays still
    and the game removes it after a moment. */
 @keyframes nx-pop-rise {

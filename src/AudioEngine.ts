@@ -851,20 +851,22 @@ export class AudioEngine {
     this.voiceEndsAt = 0;
   }
 
-  private async playVoiceClips(urls: string[], text: string) {
-    const token = ++this.voiceToken;
+  private async playVoiceClips(urls: string[], text: string, after = false) {
+    const token = after ? this.voiceToken : ++this.voiceToken;
     const buffers = await Promise.all(urls.map((url) => this.loadVoiceBuffer(url)));
     if (token !== this.voiceToken) return; // a newer line was asked for
     const ctx = this.ctx;
     const out = this.voiceGain;
     if (!ctx || !out || buffers.some((b) => !b)) {
-      this.speakWithDevice(text);
+      this.speakWithDevice(text, after);
       return;
     }
     // Let a line that is nearly finished end, otherwise fade it out and start the new one.
+    // A line asked for "after" waits for whatever is playing.
     const now = ctx.currentTime;
     let t = now + 0.01;
-    if (this.voiceEndsAt - now > 0 && this.voiceEndsAt - now < 0.6) t = this.voiceEndsAt + 0.02;
+    if (after) t = Math.max(t, this.voiceEndsAt + 0.08);
+    else if (this.voiceEndsAt - now > 0 && this.voiceEndsAt - now < 0.6) t = this.voiceEndsAt + 0.02;
     else this.stopVoiceClips();
     for (const buffer of buffers as AudioBuffer[]) {
       const src = ctx.createBufferSource();
@@ -887,11 +889,11 @@ export class AudioEngine {
     this.voiceEndsAt = t;
   }
 
-  private speakWithDevice(text: string) {
-    this.playTone(600, 'sine', 0.1, 0.3);
+  private speakWithDevice(text: string, after = false) {
+    if (!after) this.playTone(600, 'sine', 0.1, 0.3);
     if (typeof window !== 'undefined' && 'speechSynthesis' in window) {
       try {
-        window.speechSynthesis.cancel();
+        if (!after) window.speechSynthesis.cancel();
         const utterance = new SpeechSynthesisUtterance(text);
         utterance.volume = Math.min(1, Math.max(0, this.voiceVol * this.masterVol));
         utterance.rate = 1.1;
@@ -904,6 +906,20 @@ export class AudioEngine {
         window.speechSynthesis.speak(utterance);
       } catch {}
     }
+  }
+
+  /** Says a line after the one playing now instead of cutting it off (an obstacle line after
+   *  "Great!", "Three stars!" after "Stage clear!"). */
+  public announceNext(text: string) {
+    if (this.isMuted() || this.masterVol <= 0 || this.voiceVol <= 0.05) return;
+    if (this.streamerSafeEnabled) return;
+    this.init();
+    const urls = voiceClipUrlsFor(text);
+    if (urls && this.ctx && this.voiceGain) {
+      void this.playVoiceClips(urls, text, true);
+      return;
+    }
+    this.speakWithDevice(text, true);
   }
 
   public announce(text: string, force: boolean = false) {
@@ -1072,7 +1088,7 @@ export class AudioEngine {
     this.triggerHaptic('heavy');
   }
 
-  public playGameOver() {
+  public playGameOver(line = "Game over.") {
     this.init();
     this.stopMusic();
     
@@ -1081,7 +1097,7 @@ export class AudioEngine {
        this.scheduleSfx(() => this.playTone(freq, 'sine', 1.0, 0.4, freq * 0.9), idx * 300);
     });
     this.triggerHaptic('heavy');
-    this.announce("Game Over.");
+    this.announce(line);
   }
 
   public playVictory() {
@@ -1103,10 +1119,29 @@ export class AudioEngine {
      this.lowDistraction = enabled;
   }
 
+  /** Zen: softer clear sounds (a low chime and a light tap instead of the bright run). */
+  private calm = false;
+  public setCalm(on: boolean) {
+    this.calm = on;
+  }
+
+  /** Blitz, last 10 seconds: a short tick each second. */
+  public playClockTick(last = false) {
+    this.init();
+    this.playTone(last ? 1320 : 1100, 'square', 0.035, last ? 0.12 : 0.07);
+  }
+
   public playClear(lines: number) {
     this.init();
     
     const volMod = this.nightModeEnabled ? 0.4 : 1.0;
+
+    if (this.calm) {
+      this.playTone(330 + lines * 45, 'sine', 0.55, 0.14 * volMod);
+      if (lines >= 2) this.scheduleSfx(() => this.playTone((330 + lines * 45) * 1.5, 'sine', 0.6, 0.09 * volMod), 120);
+      this.triggerHaptic('light');
+      return;
+    }
     
     if (this.lowDistraction) {
        this.playTone(400, 'sine', 0.1, 0.1 * volMod);

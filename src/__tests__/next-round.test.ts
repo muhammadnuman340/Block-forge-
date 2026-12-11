@@ -487,3 +487,138 @@ test('Step 4 copy: 400 stages in 40 worlds, 100 puzzles, nothing says 200 or han
   assert.doesNotMatch(read('MainMenuUltra.tsx'), /200 stages/);
   assert.match(read('../package.json'), /"puzzles": "tsx scripts\/puzzles\/generate\.ts"/);
 });
+
+// --- Step 5c: mode upgrades and the 22 new voice lines ---
+
+const memStore = () => {
+  const m = new Map<string, string>();
+  return {
+    getItem: (k: string) => (m.has(k) ? m.get(k)! : null),
+    setItem: (k: string, v: string) => void m.set(k, String(v)),
+    removeItem: (k: string) => void m.delete(k),
+    clear: () => m.clear(),
+    key: (i: number) => [...m.keys()][i] ?? null,
+    get length() { return m.size; },
+  } as Storage;
+};
+
+test('Voice: 40 lines, the script and the recording list match the game', async () => {
+  const v = await import('../voiceClips');
+  assert.equal(v.VOICE_LINES.length, 40);
+  const script = readFileSync(join(process.cwd(), 'docs', 'VOICEOVER-SCRIPT.md'), 'utf8');
+  const list = readFileSync(join(process.cwd(), 'docs', 'VOICE-LINES.md'), 'utf8');
+  for (const l of v.VOICE_LINES) {
+    assert.ok(script.includes(`| ${l.id} | ${l.text} |`), `script has ${l.id}`);
+    assert.ok(list.includes(`| ${l.text} | ${l.id}. |`), `recording list has ${l.id}`);
+  }
+  assert.doesNotMatch(script, /\(planned\)/, 'Part B is in use now');
+});
+
+test('Voice: every fixed line the game says has a recording slot', async () => {
+  const v = await import('../voiceClips');
+  const src = read('GameBoard.tsx') + read('App.tsx');
+  const said = [...src.matchAll(/audio\.(?:announce|announceNext|playGameOver)\((['"])([^'"]+)\1\)/g)].map((m) => m[2]);
+  const choices = [...src.matchAll(/\? (['"])([^'"]+[.!])\1/g), ...src.matchAll(/: (['"])([^'"]+[.!])\1/g)].map((m) => m[2]);
+  const voiceIds = new Set(v.VOICE_LINES.map((l) => l.id));
+  assert.ok(said.length >= 15, `found ${said.length} lines`);
+  for (const t of said) assert.ok(v.voiceLineIdsFor(t), `no slot for "${t}"`);
+  for (const t of ['All obstacles broken!', 'Stone smashed!', 'Crate opened!', 'Ice cracked!', "Time's up!"]) {
+    assert.ok(choices.includes(t) || src.includes(`"${t}"`), `game says "${t}"`);
+    assert.ok(v.voiceLineIdsFor(t), `slot for "${t}"`);
+  }
+  assert.deepEqual(v.voiceLineIdsFor('Great! Time bonus!'), ['great', 'time-bonus']);
+  assert.deepEqual(v.voiceLineIdsFor('Boss stage. Good luck.'), ['boss-stage'], 'one line with two sentences is one clip');
+  // Every new line is used somewhere in the game
+  for (const id of ['stage-clear', 'three-stars', 'new-world', 'boss-stage', 'out-of-moves', 'puzzle-solved', 'try-again', 'times-up', 'ten-seconds', 'time-bonus', 'new-best', 'power-full', 'ice-cracked', 'stone-smashed', 'all-obstacles', 'crate-opened', 'bomb-warning', 'vines-growing', 'daily-streak', 'welcome-back', 'take-your-time', 'milestone']) {
+    assert.ok(voiceIds.has(id));
+    const text = v.VOICE_LINES.find((l) => l.id === id)!.text;
+    assert.ok(src.includes(`'${text}'`) || src.includes(`"${text}"`) || src.includes(` ${text}'`), `"${text}" is said by the game`);
+  }
+});
+
+test('Voice: a second line waits for the first instead of cutting it off', () => {
+  const engine = read('AudioEngine.ts');
+  assert.match(engine, /public announceNext\(/);
+  assert.match(engine, /public playGameOver\(line = "Game over\."\)/);
+  assert.match(engine, /public setCalm\(on: boolean\)/);
+  assert.match(engine, /public playClockTick\(/);
+});
+
+test('Blitz: big clears add seconds, the last 10 seconds tick and turn red', async () => {
+  const e = await import('../GameEngine');
+  assert.equal(e.BLITZ_DOUBLE_BONUS, 2);
+  assert.equal(e.BLITZ_CROSS_BONUS, 3);
+  const board = read('GameBoard.tsx');
+  assert.match(board, /isCross \? BLITZ_CROSS_BONUS : linesCleared >= 2 \? BLITZ_DOUBLE_BONUS/);
+  assert.match(board, /audio\.playClockTick\(/);
+  assert.match(read('game/TopHud.tsx'), /sessionTime <= 10/);
+});
+
+test('Zen: a calm wipe, time played instead of the score', () => {
+  const board = read('GameBoard.tsx');
+  assert.match(board, /zenWipe && "nx-zen-wipe"/);
+  assert.doesNotMatch(board, /Zen renewal/);
+  const css = read('index.css');
+  assert.match(css, /@keyframes nx-zen-wipe/);
+  const reduced = css.slice(css.indexOf('prefers-reduced-motion'));
+  assert.ok(css.match(/prefers-reduced-motion[\s\S]*?nx-zen-wipe/), 'the wipe stops when motion is reduced');
+  assert.ok(reduced.length > 0);
+  const hud = read('game/TopHud.tsx');
+  assert.match(hud, /data-zen-time/);
+  assert.match(hud, /Time played/);
+});
+
+test('Classic: a milestone every 5,000 points, never for points from before a save', async () => {
+  const e = await import('../GameEngine');
+  assert.equal(e.CLASSIC_MILESTONE, 5000);
+  const board = read('GameBoard.tsx');
+  assert.match(board, /milestoneRef\.current = Math\.floor\(restored\.score \/ CLASSIC_MILESTONE\)/);
+  assert.match(board, /New best score/);
+});
+
+test('Daily: last 7 days, yesterday to beat, and the streak count', async () => {
+  const econ = await import('../EconomyManager');
+  const s = memStore();
+  const now = Date.UTC(2026, 11, 10, 12); // Thu 10 Dec 2026
+  assert.equal(econ.dailySeedDaysAgo(0, now), 20261210);
+  assert.equal(econ.dailySeedDaysAgo(1, now), 20261209);
+  assert.equal(econ.getDailyPlayStreak(now, s), 0);
+  s.setItem('nx_daily_played_20261209', '8400');
+  s.setItem('nx_daily_played_20261208', '12000');
+  s.setItem('nx_daily_played_20261206', '500');
+  assert.equal(econ.getDailyScore(20261209, s), 8400);
+  assert.equal(econ.getDailyPlayStreak(now, s), 2, 'a missed day ends the streak');
+  const week = econ.getRecentDailyScores(now, s);
+  assert.equal(week.length, 7);
+  assert.equal(week[6].day, 'Today');
+  assert.equal(week[5].day, 'Wed');
+  assert.equal(week[5].score, 8400);
+  assert.equal(week[6].score, null);
+  const modes = read('GameModesSystem.tsx');
+  assert.match(modes, /data-daily-week/);
+  assert.match(modes, /Your last 7 days/);
+  assert.match(read('game/TopHud.tsx'), /data-daily-target/);
+});
+
+test('Welcome back: only after a day away, never on the first open', async () => {
+  const econ = await import('../EconomyManager');
+  const s = memStore();
+  const t = Date.UTC(2026, 11, 10);
+  assert.equal(econ.shouldWelcomeBack(t, s), false, 'first open');
+  assert.equal(econ.shouldWelcomeBack(t + 3_600_000, s), false, 'an hour later');
+  assert.equal(econ.shouldWelcomeBack(t + 3_600_000 + 86_400_000, s), true, 'a day later');
+  assert.equal(econ.shouldWelcomeBack(t + 3_600_000 + 86_400_000 + 60_000, s), false, 'once only');
+});
+
+test('Puzzle lab: free Undo for the last move, also from the Try again screen', () => {
+  const board = read('GameBoard.tsx');
+  assert.match(board, /data-puzzle-undo/);
+  assert.match(board, /const puzzleUndoAllowed = gameMode === 'puzzle' && !!history && puzzleStatus !== 'solved'/);
+  assert.match(board, /aria-label="Undo the last move"/);
+  assert.match(board, /min-h-\[44px\] px-4 rounded-btn/);
+  // The power-up Undo and the puzzle Undo restore the same snapshot
+  assert.equal((board.match(/applyUndoSnapshot\(history\)/g) || []).length, 2);
+  const over = read('game/GameOverlays.tsx');
+  assert.match(over, /gameMode === 'puzzle' && puzzleStatus === 'failed' && onUndoLastMove/);
+  assert.match(over, /Undo last move/);
+});

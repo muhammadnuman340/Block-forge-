@@ -28,6 +28,29 @@ export const VOICE_LINES: VoiceLine[] = [
   { id: 'achievement-unlocked', text: 'Achievement unlocked!', when: 'An achievement unlocks' },
   { id: 'daily-mission-complete', text: 'Daily mission complete.', when: 'A daily mission is finished' },
   { id: 'voice-active', text: 'Voice active.', when: 'Moving the Voice slider in Settings' },
+  // 1.3.0: modes, Campaign, obstacles and returning players
+  { id: 'stage-clear', text: 'Stage clear!', when: 'A Campaign stage is won' },
+  { id: 'three-stars', text: 'Three stars!', when: 'A stage is won with 3 stars (after "Stage clear!")' },
+  { id: 'new-world', text: 'New world!', when: 'The first stage of a new world starts' },
+  { id: 'boss-stage', text: 'Boss stage. Good luck.', when: 'A boss stage starts' },
+  { id: 'out-of-moves', text: 'Out of moves.', when: 'A stage is lost on moves' },
+  { id: 'puzzle-solved', text: 'Puzzle solved!', when: 'A puzzle is solved' },
+  { id: 'try-again', text: 'Try again.', when: 'A puzzle is not solved' },
+  { id: 'times-up', text: "Time's up!", when: 'The Blitz clock reaches 0:00' },
+  { id: 'ten-seconds', text: 'Ten seconds left!', when: 'The Blitz clock reaches 0:10' },
+  { id: 'time-bonus', text: 'Time bonus!', when: 'Blitz adds seconds for a 2-line clear or a cross' },
+  { id: 'new-best', text: 'New best score!', when: 'You pass your best score during a game' },
+  { id: 'power-full', text: 'Power meter full!', when: 'The Power meter fills' },
+  { id: 'ice-cracked', text: 'Ice cracked!', when: 'The first ice of a stage cracks' },
+  { id: 'stone-smashed', text: 'Stone smashed!', when: '3 or more obstacles break with one move' },
+  { id: 'all-obstacles', text: 'All obstacles broken!', when: 'The last obstacle on the board breaks' },
+  { id: 'crate-opened', text: 'Crate opened!', when: 'The first crate of a stage opens' },
+  { id: 'bomb-warning', text: 'Watch the bomb!', when: 'A bomb has 3 moves left' },
+  { id: 'vines-growing', text: 'The vines are growing.', when: 'Vines spread for the first time in a stage' },
+  { id: 'daily-streak', text: 'Daily streak!', when: 'You play the daily challenge on a new day in a row' },
+  { id: 'welcome-back', text: 'Welcome back.', when: 'The game opens after a day or more away' },
+  { id: 'take-your-time', text: 'Take your time.', when: 'A Zen game starts' },
+  { id: 'milestone', text: 'Milestone!', when: 'Every 5,000 points in Classic' },
 ];
 
 let found: Record<string, string> = {};
@@ -54,6 +77,9 @@ const ID_BY_TEXT = new Map(VOICE_LINES.map((line) => [normalise(line.text), line
 
 /** Line ids for a spoken text such as "Great! Nice comeback!", or null if any part has no line. */
 export function voiceLineIdsFor(text: string): string[] | null {
+  // A line with two sentences of its own ("Boss stage. Good luck.") is one clip
+  const whole = ID_BY_TEXT.get(normalise(text));
+  if (whole) return [whole];
   const parts = text.split(/(?<=[.!?])\s+/).map(normalise).filter(Boolean);
   if (parts.length === 0) return null;
   const ids: string[] = [];

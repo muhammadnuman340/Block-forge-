@@ -17,6 +17,7 @@ import {
   Settings,
   Volume2,
   VolumeX,
+  Undo2,
 } from 'lucide-react';
 import { clsx, type ClassValue } from 'clsx';
 import { twMerge } from '../ui/cn';
@@ -63,6 +64,8 @@ export interface GameOverModalProps {
   onNextCampaignStage: () => void;
   onNextPuzzleStage: () => void;
   onRetry: () => void;
+  /** Puzzle lab: undo the move that used up the pieces (shown only when one can be undone). */
+  onUndoLastMove?: () => void;
   onGoBack: () => void;
   gridSize?: number;
   /** Event tokens earned this game (Token hunt only). */
@@ -92,6 +95,7 @@ export const GameOverModal = React.memo((props: GameOverModalProps) => {
     onNextCampaignStage,
     onNextPuzzleStage,
     onRetry,
+    onUndoLastMove,
     onGoBack,
     gridSize = 8,
     eventTokens = 0,
@@ -292,13 +296,24 @@ export const GameOverModal = React.memo((props: GameOverModalProps) => {
                     Next puzzle
                   </button>
                 )}
+                {gameMode === 'puzzle' && puzzleStatus === 'failed' && onUndoLastMove && (
+                  <button
+                    onClick={onUndoLastMove}
+                    type="button"
+                    data-puzzle-undo-last
+                    className="w-full min-h-[52px] rounded-btn bg-ink hover:bg-ink/85 font-display font-bold text-on-ink text-lg transition-colors flex items-center justify-center gap-2"
+                  >
+                    <Undo2 className="w-5 h-5" aria-hidden="true" />
+                    Undo last move
+                  </button>
+                )}
                 {gameMode !== 'daily' ? (
                   <button
                     onClick={onRetry}
                     data-try-again
                     className={
                       // Second choice when the game offers the next stage or puzzle
-                      ((gameMode === 'level' || gameMode === 'campaign') && campaignWon) || (gameMode === 'puzzle' && puzzleStatus === 'solved')
+                      ((gameMode === 'level' || gameMode === 'campaign') && campaignWon) || (gameMode === 'puzzle' && (puzzleStatus === 'solved' || !!onUndoLastMove))
                         ? 'w-full min-h-[52px] rounded-btn font-display font-bold text-ink text-lg bg-surface border-[1.5px] border-ink hover:bg-surface-soft transition-colors flex items-center justify-center gap-2'
                         : 'w-full min-h-[52px] rounded-btn font-display font-bold text-on-ink text-lg bg-ink hover:bg-ink/85 transition-colors flex items-center justify-center gap-2'
                     }

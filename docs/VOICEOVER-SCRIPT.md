@@ -16,7 +16,7 @@ publish and sell. Some free plans do not.
 
 Use the same voice and the same settings for every line, so they sound like one person.
 
-## Part A: the 18 lines the game uses now
+## Part A: the first 18 lines
 
 Make these first. Lines 1 to 9 are heard most.
 
@@ -41,13 +41,12 @@ Make these first. Lines 1 to 9 are heard most.
 | 17 | daily-mission-complete | Daily mission complete. | A daily mission is finished |
 | 18 | voice-active | Voice active. | Moving the Voice slider in Settings |
 
-## Part B: new lines (planned)
+## Part B: 22 more lines (in use from 1.3.0)
 
-These go with the plan in `docs/PLAN-NEXT-ROUND.md`. The game starts using them only once that
-plan is approved and built. Until then they are not played. You can make them now, so they are
-ready. Lines 34 to 36 are needed only if those obstacles are chosen.
+The game says these from version 1.3.0 on. Until a clip is added, each one uses the device voice,
+like Part A.
 
-| # | id (file name) | Text to speak | When the game would say it |
+| # | id (file name) | Text to speak | When the game says it |
 | --- | --- | --- | --- |
 | 19 | stage-clear | Stage clear! | A campaign stage is won |
 | 20 | three-stars | Three stars! | A stage is won with 3 stars |

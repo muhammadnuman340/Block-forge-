@@ -16,6 +16,7 @@ import {
   getModeBestScore,
   hasUsedDailyTry,
   isPuzzleStageCompleted,
+  getRecentDailyScores,
 } from './EconomyManager';
 import { createPuzzleDefinition, PUZZLE_COUNT, PUZZLE_TIERS, getPuzzleTier } from './GameEngine';
 import { getRecentGames } from './lifetimeStats';
@@ -565,6 +566,27 @@ export default function GameModesSystem({ onPlayGame }: { onPlayGame?: (size: nu
                         <p className="text-ink text-[15px] sm:text-base max-w-2xl leading-relaxed mt-4 p-4 bg-surface rounded-btn border border-line">
                             {detailMode.fullDescription}
                         </p>
+
+                        {/* Daily: your scores for the last 7 days, today last */}
+                        {detailMode.id === 'daily' && (
+                            <div className="mt-4" data-daily-week>
+                                <p className="text-[13px] font-bold text-ink-muted mb-1.5">Your last 7 days</p>
+                                <ol className="grid grid-cols-7 gap-1">
+                                    {getRecentDailyScores().map(d => (
+                                        <li
+                                            key={d.seed}
+                                            aria-label={`${d.day}: ${d.score === null ? 'not played' : `${d.score.toLocaleString()} points`}`}
+                                            className={cn("rounded-nx-sm border py-1.5 text-center min-w-0", d.day === 'Today' ? "border-ink" : "border-line", d.score === null ? "bg-surface-soft" : "bg-surface")}
+                                        >
+                                            <span className="block text-[13px] leading-tight text-ink-muted" aria-hidden="true">{d.day === 'Today' ? 'Today' : d.day.slice(0, 2)}</span>
+                                            <span className="block text-[13px] leading-tight font-bold text-ink tabular-nums" aria-hidden="true">
+                                                {d.score === null ? '–' : d.score >= 1000 ? `${(d.score / 1000).toFixed(d.score >= 10000 ? 0 : 1)}k` : d.score}
+                                            </span>
+                                        </li>
+                                    ))}
+                                </ol>
+                            </div>
+                        )}
 
                         {/* Play right away: no scrolling to find the button */}
                         <button

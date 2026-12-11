@@ -1211,3 +1211,43 @@ export function hasUsedDailyTry(seed: number, storage: Storage | null = hasLocal
 export function markDailyTryStarted(seed: number, storage: Storage | null = hasLocalStorage() ? localStorage : null): void {
   if (storage) safeSetItem(storage, `nx_daily_started_${seed}`, '1');
 }
+
+/** The daily seed (YYYYMMDD, UTC) of the day `back` days before `now`. */
+export function dailySeedDaysAgo(back: number, now: number = Date.now()): number {
+  const d = new Date(now - back * 86_400_000);
+  return d.getUTCFullYear() * 10000 + (d.getUTCMonth() + 1) * 100 + d.getUTCDate();
+}
+
+/** The score of a finished daily challenge, or null if that day was not played to the end. */
+export function getDailyScore(seed: number, storage: Storage | null = hasLocalStorage() ? localStorage : null): number | null {
+  const raw = safeGetItem(storage, `nx_daily_played_${seed}`);
+  if (raw === null) return null;
+  const n = Number(raw);
+  return Number.isFinite(n) && n >= 0 ? Math.floor(n) : null;
+}
+
+/** The last 7 days of daily scores, oldest first, today last (null = not played). */
+export function getRecentDailyScores(now: number = Date.now(), storage: Storage | null = hasLocalStorage() ? localStorage : null): { seed: number; day: string; score: number | null }[] {
+  const days = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
+  return Array.from({ length: 7 }, (_, i) => {
+    const back = 6 - i;
+    const seed = dailySeedDaysAgo(back, now);
+    return { seed, day: back === 0 ? 'Today' : days[new Date(now - back * 86_400_000).getUTCDay()], score: getDailyScore(seed, storage) };
+  });
+}
+
+/** Days in a row the daily challenge was played to the end, counting back from yesterday. */
+export function getDailyPlayStreak(now: number = Date.now(), storage: Storage | null = hasLocalStorage() ? localStorage : null): number {
+  let n = 0;
+  while (n < 366 && getDailyScore(dailySeedDaysAgo(n + 1, now), storage) !== null) n++;
+  return n;
+}
+
+/** True once when the game opens a day or more after it was last opened (never on the first
+ *  open); remembers this open. */
+export function shouldWelcomeBack(now: number = Date.now(), storage: Storage | null = hasLocalStorage() ? localStorage : null): boolean {
+  if (!storage) return false;
+  const last = Number(safeGetItem(storage, 'nx_last_open'));
+  safeSetItem(storage, 'nx_last_open', String(now));
+  return Number.isFinite(last) && last > 0 && now - last >= 86_400_000;
+}

@@ -1,7 +1,7 @@
 import { setUsePRNG, getDailySeed, getWeeklySeed } from './PRNG';
 import React, { useState, useEffect, useRef, useCallback } from 'react';
 import { motion, AnimatePresence } from 'motion/react';
-import { Check, Coins, Pause, Settings, Trophy, ShieldAlert, Snowflake, Crosshair, Zap, Flame, Crown, Cloud, Target, Sparkles, Timer, Ghost, Skull, Dna, Lock, Volume2, VolumeX, Lightbulb, Keyboard, Magnet } from 'lucide-react';
+import { Check, Coins, Pause, Settings, Trophy, ShieldAlert, Snowflake, Crosshair, Zap, Flame, Crown, Cloud, Target, Sparkles, Timer, Ghost, Skull, Dna, Lock, Volume2, VolumeX, Lightbulb, Keyboard, Magnet, Undo2 } from 'lucide-react';
 import { clsx, type ClassValue } from 'clsx';
 import { twMerge } from './ui/cn';
 import { 
@@ -13,8 +13,8 @@ import {
   doesModeDrainMomentumFatal, createCampaignStageConfig, isCampaignGoalMet, campaignStars, describeCampaignGoal, campaignGoalProgress, type CampaignProgress, createPuzzleDefinition, PUZZLE_COUNT,
   evaluatePuzzleOutcome, computeSimulatedGhostScore, generateNeonTargetZones,
   executePowerUpAction, STONE_CELL_VALUE, ICE_CELL_VALUE, CRACKED_ICE_CELL_VALUE, findBrokenObstacles,
-  CRATE_CELL_VALUE, VINE_CELL_VALUE, CRATE_COINS, OBSTACLE_POINTS, OBSTACLE_ORDER, CAMPAIGN_DESIGN, CAMPAIGN_TWISTS,
-  isBombCell, bombTimer, obstacleKind, countObstaclesByKind, advanceCampaignObstacles, type BrokenKind,
+  CRATE_CELL_VALUE, VINE_CELL_VALUE, CRATE_COINS, OBSTACLE_POINTS, OBSTACLE_ORDER, CAMPAIGN_DESIGN, CAMPAIGN_TWISTS, BLITZ_DOUBLE_BONUS, BLITZ_CROSS_BONUS, CLASSIC_MILESTONE,
+  isBombCell, bombTimer, obstacleKind, countObstaclesByKind, countObstacles, advanceCampaignObstacles, type BrokenKind,
   getBoardTelemetry, findBestTacticalMove, type TacticalMoveHint,
   findMagneticSnapCell, canUseHoldSlotInMode, executeHoldPieceSwap,
   isOverdriveScoreBoostAllowed, advanceOverdriveState, type OverdriveState,
@@ -29,7 +29,7 @@ import {
   getPowerUpCount, consumePowerUp, spendTickets,
   getEquippedLoadout, getSelectedDnaMutation, DNA_MUTATIONS,
   getCampaignStage, setCampaignStage, completeCampaignStage, recordCampaignStars, CAMPAIGN_LAST_STAGE,
-  getPuzzleStage, setPuzzleStage, completePuzzleStage, markDailyTryStarted, recordCampaignLoss, recordPuzzleFail,
+  getPuzzleStage, setPuzzleStage, completePuzzleStage, markDailyTryStarted, getDailyPlayStreak, recordCampaignLoss, recordPuzzleFail,
   getEventTokens, setEventTokens, addEventTokens, MAX_EVENT_TOKENS_PER_MATCH, subscribeToEconomyUpdates
 } from './EconomyManager';
 import { POWER_UPS } from './PowerUpsSystem';
@@ -320,6 +320,11 @@ export default function GameBoard({ onGoBack, onOpenSettings, gridSize = 8, game
     // leaves of vine or sparks of a defused bomb fly off them, and "+120" rises from each square
     const [obstacleBursts, setObstacleBursts] = useState<{ batch: number; r: number; c: number; kind: BrokenKind }[]>([]);
     const [obstaclePops, setObstaclePops] = useState<{ batch: number; r: number; c: number; points: number; coins: number }[]>([]);
+    // Campaign: obstacle voice lines already said this stage ("Ice cracked!" and the like come once)
+    const obstacleSaidRef = useRef(new Set<string>());
+    useEffect(() => { obstacleSaidRef.current = new Set(); }, [campaignConfig]);
+    // Zen: the board fades out and back when it renews
+    const [zenWipe, setZenWipe] = useState(false);
     // Bombs that just burst: a wide ring over the 3x3 they turn to stone
     const [blasts, setBlasts] = useState<{ batch: number; r: number; c: number }[]>([]);
     // What makes a Campaign stage different, shown over the board for a moment as it starts
@@ -351,6 +356,17 @@ export default function GameBoard({ onGoBack, onOpenSettings, gridSize = 8, game
                 .map(b => ({ batch, r: b.r, c: b.c, points: pointsEach, coins: b.kind === 'crate' ? CRATE_COINS : 0 }))]);
             window.setTimeout(() => setObstaclePops(prev => prev.filter(p => p.batch !== batch)), 900);
         }
+        // One obstacle voice line per move, after the clear's own line; "first" lines once a stage
+        const said = obstacleSaidRef.current;
+        const lastGone = countObstacles(before) > 0 && countObstacles(after) === 0;
+        const voice = lastGone ? 'All obstacles broken!'
+            : scored.length >= 3 ? 'Stone smashed!'
+            : crates > 0 && !said.has('crate') ? 'Crate opened!'
+            : broken.some(b => b.kind === 'ice') && !said.has('ice') ? 'Ice cracked!'
+            : null;
+        if (crates > 0) said.add('crate');
+        if (broken.some(b => b.kind === 'ice')) said.add('ice');
+        if (voice) audio.announceNext(voice);
         const motionOff = settings.reduceMotion || settings.batterySaver;
         // Every break shakes the board, harder the more go at once
         if (scored.length > 0 && !motionOff) {
@@ -413,9 +429,11 @@ export default function GameBoard({ onGoBack, onOpenSettings, gridSize = 8, game
             setSrAnnouncement('A bomb burst. The squares around it turned to stone.');
         } else if (tick.grown) {
             window.setTimeout(() => audio.playVineGrow(), 240);
+            if (!obstacleSaidRef.current.has('vine')) { obstacleSaidRef.current.add('vine'); audio.announceNext('The vines are growing.'); }
             setSrAnnouncement('A vine grew into the square next to it.');
         } else if (tick.bombWarning) {
             window.setTimeout(() => audio.playBombWarning(), 240);
+            audio.announceNext('Watch the bomb!');
             setSrAnnouncement('A bomb has 3 moves left.');
         }
         return tick.grid;
@@ -491,6 +509,8 @@ export default function GameBoard({ onGoBack, onOpenSettings, gridSize = 8, game
             recordCampaignStars(campaignConfig.stage, stars);
             addXp(campaignConfig.isBoss ? 400 : 250);
             audio.playReward();
+            audio.announceNext('Stage clear!');
+            if (stars === 3) audio.announceNext('Three stars!');
             setFloatingTexts(prev => [...prev, {
                 id: Date.now() + 12,
                 text: `${'★'.repeat(stars)}${'☆'.repeat(3 - stars)}\n` + (campaignConfig.isBoss ? `${campaignConfig.worldName} complete\n` : '') + (completion.firstClear
@@ -517,7 +537,7 @@ export default function GameBoard({ onGoBack, onOpenSettings, gridSize = 8, game
             }]);
             scheduleGameplayTimeout(() => {
                 audio.stopMusic();
-                audio.playGameOver();
+                audio.playGameOver('Out of moves.');
                 setIsGameOver(true);
             }, 650);
         }
@@ -792,6 +812,9 @@ export default function GameBoard({ onGoBack, onOpenSettings, gridSize = 8, game
     useEffect(() => {
         clearGameplayTimeouts();
         audio.playMusic(gameMode === 'zen' ? 'zen' : 'game');
+        // Zen: softer clear sounds and a calm welcome
+        audio.setCalm(gameMode === 'zen');
+        if (gameMode === 'zen') audio.announceNext('Take your time.');
         setHistory(null);
         setActiveTargetPowerUp(null);
         setDraggingBlock(null);
@@ -823,6 +846,13 @@ export default function GameBoard({ onGoBack, onOpenSettings, gridSize = 8, game
         if (gameMode === 'daily') {
              setUsePRNG(true, getDailySeed());
              clearIsolatedSession(localStorage, gameMode, gridSize);
+             // Played yesterday too: a daily streak (today makes it one day longer)
+             const dailyStreak = getDailyPlayStreak();
+             if (dailyStreak >= 1) {
+                 audio.announceNext('Daily streak!');
+                 setFloatingTexts(prev => [...prev, { id: Date.now() + 61, text: `Daily streak\n${dailyStreak + 1} days`, x: window.innerWidth / 2, y: window.innerHeight / 2 - 60, color: 'text-ink', poster: true }]);
+                 setSrAnnouncement(`Daily streak: ${dailyStreak + 1} days in a row.`);
+             }
              const freshGrid = createEmptyGrid(gridSize);
              setGrid(freshGrid);
              setScore(0);
@@ -870,6 +900,7 @@ export default function GameBoard({ onGoBack, onOpenSettings, gridSize = 8, game
              if (restored) {
                  setGrid(restored.grid);
                  setScore(restored.score);
+                 milestoneRef.current = Math.floor(restored.score / CLASSIC_MILESTONE); // no Milestone for points from before the save
                  setBlocksInTray(restored.blocksInTray);
                  setComboCount(restored.comboCount);
                  setTurnsPlayed(restored.turnsPlayed);
@@ -895,7 +926,14 @@ export default function GameBoard({ onGoBack, onOpenSettings, gridSize = 8, game
                      // The game picks the stage (no picker): the first one not cleared yet
                      const cfg = campaignConfigToPlay(setCampaignStage(pickNextCampaignStage()), gridSize);
                      setCampaignConfig(cfg);
-                     // Say what makes this stage different, as it starts
+                     // Say what makes this stage different, as it starts: its twist, or a new world
+                     if (cfg.isBoss) audio.announceNext('Boss stage. Good luck.');
+                     else if (cfg.worldStage === 1 && cfg.world > 1) {
+                         audio.announceNext('New world!');
+                         setStageIntro({ title: `New world: ${cfg.worldName}`, text: `Stage ${cfg.stage}. ${describeCampaignGoal(cfg)}.` });
+                         window.setTimeout(() => setStageIntro(null), 2600);
+                         setSrAnnouncement(`New world, ${cfg.worldName}. Stage ${cfg.stage}.`);
+                     }
                      if (cfg.twist !== 'plain') {
                          const tw = CAMPAIGN_TWISTS[cfg.twist];
                          setStageIntro({ title: `Stage ${cfg.stage} · ${tw.label}`, text: tw.text });
@@ -928,21 +966,39 @@ export default function GameBoard({ onGoBack, onOpenSettings, gridSize = 8, game
             clearGameplayTimeouts();
             audio.clearPendingSfx();
             audio.stopMusic();
+            audio.setCalm(false);
         };
     }, [gridSize, gameMode]);
+
+    // Classic: a Milestone moment every 5,000 points
+    const milestoneRef = useRef(0);
+    useEffect(() => {
+        if (gameMode !== 'classic') return;
+        const reached = Math.floor(score / CLASSIC_MILESTONE);
+        if (score === 0) { milestoneRef.current = 0; return; }
+        if (reached > milestoneRef.current) {
+            milestoneRef.current = reached;
+            audio.playReward();
+            audio.announceNext('Milestone!');
+            setSrAnnouncement(`Milestone: ${(reached * CLASSIC_MILESTONE).toLocaleString()} points`);
+            setFloatingTexts(prev => [...prev, { id: Date.now() + 51, text: `Milestone\n${(reached * CLASSIC_MILESTONE).toLocaleString()}`, x: window.innerWidth / 2, y: window.innerHeight / 2 - 60, color: 'text-ink', poster: true }]);
+        }
+    }, [score, gameMode]);
 
     // Sync Best Score using EconomyManager (F-09) with accurate once-per-run celebration
     useEffect(() => {
         if (score > bestScore && score > 0) {
-            if (startingBestRef.current > 0 && !celebratedNewBestRef.current) {
+            // The moment the best is passed (not in Zen, which keeps the score out of sight)
+            if (startingBestRef.current > 0 && !celebratedNewBestRef.current && gameMode !== 'zen') {
                 celebratedNewBestRef.current = true;
                 audio.playReward();
+                audio.announceNext('New best score!');
                 setSrAnnouncement(`New personal best score: ${score.toLocaleString()}`);
                 setFloatingTexts(prev => [
                     ...prev,
                     {
                         id: Date.now() + 1,
-                        text: "New best",
+                        text: "New best score",
                         x: window.innerWidth / 2,
                         y: 110,
                         color: "text-ink font-black text-xl"
@@ -1291,6 +1347,13 @@ export default function GameBoard({ onGoBack, onOpenSettings, gridSize = 8, game
                             if (awardedCoins > 0) {
                                 msg += `\n+${awardedCoins} coins`;
                             }
+                            // Blitz time bonus: +2 seconds for 2 lines or more, +3 for a cross
+                            const timeBonus = gameMode === 'time_attack' ? (isCross ? BLITZ_CROSS_BONUS : linesCleared >= 2 ? BLITZ_DOUBLE_BONUS : 0) : 0;
+                            if (timeBonus > 0) {
+                                setSessionTime(t => t + timeBonus);
+                                msg += `\n+${timeBonus} seconds`;
+                                voiceMsg += ' Time bonus!';
+                            }
 
                             if (voiceMsg) {
                                 audio.announce(voiceMsg); // spoken only; the chip shows the plain result
@@ -1346,6 +1409,7 @@ export default function GameBoard({ onGoBack, onOpenSettings, gridSize = 8, game
 
                     if (odResult.justActivated) {
                         audio.playReward();
+                        if (gameMode !== 'zen') audio.announceNext('Power meter full!');
                         setSrAnnouncement(
                             overdriveBoostAllowed
                                 ? 'Power meter full. Score ×1.5 for the next 3 moves.'
@@ -1433,6 +1497,7 @@ export default function GameBoard({ onGoBack, onOpenSettings, gridSize = 8, game
                             const res = completePuzzleStage(puzzleDef.stage, 120);
                             if (res.firstSolve) addXp(180);
                             audio.playReward();
+                            audio.announceNext('Puzzle solved!');
                             setFloatingTexts(prev => [...prev, {
                                 id: Date.now() + 15,
                                 text: res.firstSolve ? `Puzzle solved +${res.coinsAwarded} coins` : `Puzzle solved`,
@@ -1447,7 +1512,7 @@ export default function GameBoard({ onGoBack, onOpenSettings, gridSize = 8, game
                         } else if (outcome === 'failed') {
                             scheduleGameplayTimeout(() => {
                                 audio.stopMusic();
-                                audio.playGameOver();
+                                audio.playGameOver('Try again.');
                                 setIsGameOver(true);
                             }, 350);
                         }
@@ -1551,12 +1616,17 @@ export default function GameBoard({ onGoBack, onOpenSettings, gridSize = 8, game
 
         if (!canMove && !isGameOver) {
             if (gameMode === 'zen') {
-                // Zen Renewal (Endless reincarnation)
-                audio.playReward();
-                setGrid(createEmptyGrid(gridSize));
-                setBlocksInTray(getRandomBlocks(3, createEmptyGrid(gridSize), true, 0));
-                setFloatingTexts(prev => [...prev, { id: Date.now(), text: "Zen renewal", x: window.innerWidth / 2, y: window.innerHeight / 2, color: "text-ink font-bold text-3xl" }]);
-                setAlmostFullLines({ rows: [], cols: [] });
+                // Zen: a calm wipe (the board fades out and back) instead of a sudden reset
+                if (zenWipe) return;
+                audio.playClear(1);
+                setZenWipe(true);
+                scheduleGameplayTimeout(() => {
+                    setGrid(createEmptyGrid(gridSize));
+                    setBlocksInTray(getRandomBlocks(3, createEmptyGrid(gridSize), true, 0));
+                    setAlmostFullLines({ rows: [], cols: [] });
+                    setSrAnnouncement('A fresh board.');
+                }, 420);
+                scheduleGameplayTimeout(() => setZenWipe(false), 900);
                 audio.setIntensity(0);
                 return;
             }
@@ -1869,12 +1939,19 @@ export default function GameBoard({ onGoBack, onOpenSettings, gridSize = 8, game
         return () => window.removeEventListener('keydown', handleKeyDown);
     }, [showHowTo, obstacleIntro, activeTargetPowerUp, draggingBlock, isGameOver, isPaused, showRestartConfirm, blocksInTray, kbCursor, hoverCell, gridSize, gameMode, grid, heldBlock, holdUsedThisTurn, momentum]);
     
+    // Blitz: the last 10 seconds tick (the clock is red), with "Ten seconds left!" at 0:10
+    useEffect(() => {
+        if (gameMode !== 'time_attack' || isGameOver || isPaused) return;
+        if (sessionTime > 0 && sessionTime <= 10) audio.playClockTick(sessionTime <= 3);
+        if (sessionTime === 10) audio.announce('Ten seconds left!');
+    }, [sessionTime, gameMode, isGameOver, isPaused]);
+
     // Blitz 3:00 ('time_attack') and Weekly Tournament ('weekly') Countdown Expiry
     useEffect(() => {
         if (isCountdownMode(gameMode) && sessionTime === 0 && !isGameOver) {
             setIsGameOver(true);
             audio.stopMusic();
-            audio.playGameOver();
+            audio.playGameOver(gameMode === 'time_attack' ? "Time's up!" : 'Game over.');
             if (gameMode === 'weekly') {
                 localStorage.setItem('nx_weekly_played', score.toString());
             }
@@ -2256,6 +2333,74 @@ export default function GameBoard({ onGoBack, onOpenSettings, gridSize = 8, game
     };
 
     // Shared Power-Up Slot Activation Handler (used by mobile bar & desktop Pro panel)
+    // Puts the board back to the snapshot taken before the last move (Undo power-up, and Puzzle lab's free undo)
+    const applyUndoSnapshot = (history: UndoSnapshot<ReplayAction>) => {
+        clearGameplayTimeouts();
+        setClearingLines({ rows: [], cols: [] });
+        setGrid(history.grid.map(row => [...row]));
+        setBlocksInTray(history.tray.map(b => b ? { ...b, grid: b.grid.map(r => [...r]) } : null));
+        setScore(history.score);
+        setComboCount(history.comboCount);
+        setTurnsPlayed(history.turnsPlayed);
+        setMomentum(history.momentum);
+        setPressure(history.pressure);
+        setMultiplier({ ...history.multiplier });
+        setDailyReplay(history.dailyReplay.map(a => ({ ...a })));
+        setStats({ ...history.stats });
+        if (typeof history.freezeTimeRemaining === 'number') {
+            setFreezeTimeRemaining(history.freezeTimeRemaining);
+        }
+        if (typeof history.puzzleMovesLeft === 'number') {
+            setPuzzleMovesLeft(history.puzzleMovesLeft);
+        }
+        if (typeof history.eventTokensThisMatch === 'number') {
+            setMatchEventTokens(history.eventTokensThisMatch);
+        }
+        if (typeof history.coinsBalance === 'number') {
+            setCoins(history.coinsBalance);
+        }
+        if (typeof history.eventTokensBalance === 'number') {
+            setEventTokens(history.eventTokensBalance);
+        }
+        if (typeof history.neonStep === 'number') {
+            setNeonStep(history.neonStep);
+        }
+        if (Array.isArray(history.neonZones)) {
+            setNeonZones(history.neonZones.map(z => ({ ...z })));
+        }
+        if (typeof history.vineMoves === 'number') {
+            setVineMoves(history.vineMoves);
+        }
+        setHistory(null);
+        setActiveTargetPowerUp(null);
+        audio.playPlace();
+        setFloatingTexts(prev => [...prev, {
+            id: Date.now(),
+            text: "Move undone",
+            x: window.innerWidth / 2,
+            y: window.innerHeight / 2,
+            color: "text-ink font-bold text-sm"
+        }]);
+    };
+
+    // Puzzle lab: undo the last move, free and as often as there is a move to undo (one step back).
+    // It also works from the "Try again" screen when the last move used up the pieces.
+    const puzzleUndoAllowed = gameMode === 'puzzle' && !!history && puzzleStatus !== 'solved' && !isPaused;
+    const handlePuzzleUndo = () => {
+        if (!puzzleUndoAllowed || !history) {
+            audio.playInvalid();
+            return;
+        }
+        if (clearingLines.rows.length > 0 || clearingLines.cols.length > 0) return;
+        if (puzzleStatus === 'failed') setPuzzleStatus('in_progress');
+        if (isGameOver) {
+            setIsGameOver(false);
+            audio.playMusic('game');
+        }
+        applyUndoSnapshot(history);
+        setSrAnnouncement('Move undone.');
+    };
+
     const handleActivatePowerUpSlot = (slotId: string) => {
         if (isPaused || isGameOver) return;
         if (clearingLines.rows.length > 0 || clearingLines.cols.length > 0) return;
@@ -2284,52 +2429,7 @@ export default function GameBoard({ onGoBack, onOpenSettings, gridSize = 8, game
                 audio.playInvalid();
                 return;
             }
-            clearGameplayTimeouts();
-            setClearingLines({ rows: [], cols: [] });
-            setGrid(history.grid.map(row => [...row]));
-            setBlocksInTray(history.tray.map(b => b ? { ...b, grid: b.grid.map(r => [...r]) } : null));
-            setScore(history.score);
-            setComboCount(history.comboCount);
-            setTurnsPlayed(history.turnsPlayed);
-            setMomentum(history.momentum);
-            setPressure(history.pressure);
-            setMultiplier({ ...history.multiplier });
-            setDailyReplay(history.dailyReplay.map(a => ({ ...a })));
-            setStats({ ...history.stats });
-            if (typeof history.freezeTimeRemaining === 'number') {
-                setFreezeTimeRemaining(history.freezeTimeRemaining);
-            }
-            if (typeof history.puzzleMovesLeft === 'number') {
-                setPuzzleMovesLeft(history.puzzleMovesLeft);
-            }
-            if (typeof history.eventTokensThisMatch === 'number') {
-                setMatchEventTokens(history.eventTokensThisMatch);
-            }
-            if (typeof history.coinsBalance === 'number') {
-                setCoins(history.coinsBalance);
-            }
-            if (typeof history.eventTokensBalance === 'number') {
-                setEventTokens(history.eventTokensBalance);
-            }
-            if (typeof history.neonStep === 'number') {
-                setNeonStep(history.neonStep);
-            }
-            if (Array.isArray(history.neonZones)) {
-                setNeonZones(history.neonZones.map(z => ({ ...z })));
-            }
-            if (typeof history.vineMoves === 'number') {
-                setVineMoves(history.vineMoves);
-            }
-            setHistory(null);
-            setActiveTargetPowerUp(null);
-            audio.playPlace();
-            setFloatingTexts(prev => [...prev, {
-                id: Date.now(),
-                text: "Move undone",
-                x: window.innerWidth / 2,
-                y: window.innerHeight / 2,
-                color: "text-ink font-bold text-sm"
-            }]);
+            applyUndoSnapshot(history);
             return;
         }
 
@@ -2431,6 +2531,7 @@ export default function GameBoard({ onGoBack, onOpenSettings, gridSize = 8, game
                 const pRes = completePuzzleStage(puzzleDef.stage, 120);
                 if (pRes.firstSolve) addXp(180);
                 audio.playReward();
+                audio.announceNext('Puzzle solved!');
                 setFloatingTexts(prev => [
                     ...prev,
                     {
@@ -3111,7 +3212,7 @@ export default function GameBoard({ onGoBack, onOpenSettings, gridSize = 8, game
                             <div 
                                 role="grid"
                                 aria-label={`${gridSize} by ${gridSize} Block Forge Board`}
-                                className="w-full h-full grid gap-[3px] sm:gap-[4px]"
+                                className={cn("w-full h-full grid gap-[3px] sm:gap-[4px]", zenWipe && "nx-zen-wipe")}
                                 style={{
                                     gridTemplateColumns: `repeat(${gridSize}, minmax(0, 1fr))`,
                                     gridTemplateRows: `repeat(${gridSize}, minmax(0, 1fr))`
@@ -3280,11 +3381,29 @@ export default function GameBoard({ onGoBack, onOpenSettings, gridSize = 8, game
                          )}
                     </div>
                     ) : (
-                    <div className="lg:hidden w-full max-w-[360px] sm:max-w-[420px] mx-auto flex items-center justify-center px-4 mt-2 mb-1">
-                        <div className="px-3 py-1 rounded-full bg-surface-soft border border-line text-[13px] font-black text-ink-muted flex items-center gap-1.5">
+                    <div className={cn("w-full max-w-[360px] sm:max-w-[420px] mx-auto flex items-center justify-center gap-3 px-4 mt-2 mb-1", gameMode !== 'puzzle' && "lg:hidden")}>
+                        <div className="lg:hidden px-3 py-1 rounded-full bg-surface-soft border border-line text-[13px] font-black text-ink-muted flex items-center gap-1.5">
                             <Lock className="w-3 h-3 text-danger" />
-                            {gameMode === 'hardcore' ? 'Hardcore: no power-ups or preview' : gameMode === 'puzzle' ? 'Puzzle lab: only the 3 pieces' : 'No power-ups in the daily challenge'}
+                            {gameMode === 'hardcore' ? 'Hardcore: no power-ups or preview' : gameMode === 'puzzle' ? 'Only these 3 pieces' : 'No power-ups in the daily challenge'}
                         </div>
+                        {gameMode === 'puzzle' && (
+                            <button
+                                type="button"
+                                data-puzzle-undo
+                                onClick={handlePuzzleUndo}
+                                disabled={!puzzleUndoAllowed || isGameOver}
+                                aria-label="Undo the last move"
+                                className={cn(
+                                    "min-h-[44px] px-4 rounded-btn border-[1.5px] flex items-center gap-2 text-[14px] font-bold transition-colors",
+                                    puzzleUndoAllowed && !isGameOver
+                                        ? "border-ink bg-surface text-ink hover:bg-surface-soft"
+                                        : "border-line bg-surface-soft text-ink-muted cursor-not-allowed"
+                                )}
+                            >
+                                <Undo2 className="w-4 h-4" aria-hidden="true" />
+                                Undo
+                            </button>
+                        )}
                     </div>
                     )}
 
@@ -3620,6 +3739,7 @@ export default function GameBoard({ onGoBack, onOpenSettings, gridSize = 8, game
                     setPuzzleStage(pickNextPuzzle());
                     handleRetry();
                 }}
+                onUndoLastMove={gameMode === 'puzzle' && puzzleUndoAllowed ? handlePuzzleUndo : undefined}
                 onRetry={() => {
                     // "Try again" replays the same stage or puzzle, even after it was cleared
                     settleLevelAttempt();

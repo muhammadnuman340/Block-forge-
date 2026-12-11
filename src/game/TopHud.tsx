@@ -6,7 +6,7 @@ import { twMerge } from '../ui/cn';
 import { audio } from '../AudioEngine';
 import { isCountdownMode, createCampaignStageConfig, campaignStageLabel, createPuzzleDefinition, doesModeDrainMomentumFatal, computeSimulatedGhostScore, PUZZLE_COUNT, type BlockShape, type ObstacleKind, type OverdriveState } from '../GameEngine';
 import { OBSTACLE_NAMES, ObstacleSwatch } from './ObstacleArt';
-import { getSelectedDnaMutation, DNA_MUTATIONS, MAX_EVENT_TOKENS_PER_MATCH } from '../EconomyManager';
+import { getSelectedDnaMutation, DNA_MUTATIONS, MAX_EVENT_TOKENS_PER_MATCH, getDailyScore, dailySeedDaysAgo } from '../EconomyManager';
 import { getRankTier, type GameSettings, type MatchStats } from './GameTypes';
 import { AnimatedCounter, OverdriveMeterBar } from './GameVfx';
 import { POWER_UPS } from '../PowerUpsSystem';
@@ -99,6 +99,7 @@ const HudBar = ({ pct, className, label }: { pct: number; className?: string; la
 export const TopHud = ({ gameMode, gridSize, onOpenSettings, activeTargetPowerUp, setActiveTargetPowerUp, bestScore, campaignConfig, campaignStatus, comboCount, dnaMutation, draggingBlock, formatTime, freezeTimeRemaining, isAudioMuted, setIsAudioMuted, isScoreGlowing, matchEventTokens, momentum, multiplier, pressure, puzzleDef, puzzleMovesLeft, rank, score, sessionTime, setIsPaused, setKbCursor, setSrAnnouncement, settings, showSaveIndicator, stats, turnsPlayed, overdrive, overdriveBoostAllowed = false, powerDimmed = false }: TopHudProps) => {
     const isCampaign = (gameMode === 'level' || gameMode === 'campaign') && !!campaignStatus;
     const showPower = !!overdrive && gameMode !== 'zen' && overdriveBoostAllowed;
+    const yesterdayDaily = React.useMemo(() => (gameMode === 'daily' ? getDailyScore(dailySeedDaysAgo(1)) : null), [gameMode]);
     const power = showPower ? (
         <div className={cn("lg:hidden transition-opacity duration-(--nx-ui)", powerDimmed && "opacity-20 pointer-events-none")}>
             <OverdriveMeterBar overdrive={overdrive!} boostAllowed={overdriveBoostAllowed} compact />
@@ -136,14 +137,14 @@ export const TopHud = ({ gameMode, gridSize, onOpenSettings, activeTargetPowerUp
         </div>
     
         {/* Centre: Best, the score and the rank, as text */}
-        <div data-hud-score className={cn("order-2 flex flex-col items-center text-center min-w-0 transition-opacity duration-(--nx-mask)", gameMode === 'zen' && "opacity-30 hover:opacity-100")}>
+        <div data-hud-score className="order-2 flex flex-col items-center text-center min-w-0">
             {gameMode === 'puzzle' ? null : gameMode !== 'zen' ? (
                 <span className="flex items-center gap-1 text-ink-muted text-[13px] font-bold leading-tight whitespace-nowrap">
                     <Trophy className="w-3 h-3 text-ink" aria-hidden="true" /> Best <AnimatedCounter value={bestScore} />
                 </span>
             ) : (
                 <span className="flex items-center gap-1 text-ink-muted text-[13px] font-bold leading-tight whitespace-nowrap">
-                    <Sparkles className="w-3 h-3 text-ink" aria-hidden="true" /> {Math.floor(sessionTime / 60)}m {(sessionTime % 60).toString().padStart(2, '0')}s
+                    <Sparkles className="w-3 h-3 text-ink" aria-hidden="true" /> Time played
                 </span>
             )}
 
@@ -176,7 +177,7 @@ export const TopHud = ({ gameMode, gridSize, onOpenSettings, activeTargetPowerUp
                     )}
                 </AnimatePresence>
                 <motion.span 
-                    key={score}
+                    key={gameMode === 'zen' ? 'zen' : score}
                     initial={{ scale: 1.1, filter: "brightness(2)" }}
                     animate={isScoreGlowing ? { 
                         scale: [1, 1.3, 0.95, 1], 
@@ -190,7 +191,10 @@ export const TopHud = ({ gameMode, gridSize, onOpenSettings, activeTargetPowerUp
                     transition={{ duration: 0.4, type: "spring", stiffness: 300 }}
                     className="text-4xl max-[380px]:text-[32px] sm:text-5xl leading-none font-display font-black tracking-tighter text-ink tabular-nums block py-0.5"
                 >
-                    <AnimatedCounter value={score} />
+                    {/* Zen keeps no score in sight: only the minutes played */}
+                    {gameMode === 'zen'
+                        ? <span data-zen-time aria-label={`${Math.floor(sessionTime / 60)} minutes ${sessionTime % 60} seconds played`}>{Math.floor(sessionTime / 60)}:{(sessionTime % 60).toString().padStart(2, '0')}</span>
+                        : <AnimatedCounter value={score} />}
                 </motion.span>
             </div>
 
@@ -211,7 +215,15 @@ export const TopHud = ({ gameMode, gridSize, onOpenSettings, activeTargetPowerUp
             {gameMode === 'zen' ? (
                 <span className="flex items-center gap-1 text-[13px] font-black text-ink whitespace-nowrap"><Sparkles className="w-3.5 h-3.5" aria-hidden="true" /> Zen</span>
             ) : gameMode === 'daily' ? (
-                <span className="flex items-center gap-1 text-[13px] font-black text-ink whitespace-nowrap"><Crown className="w-3.5 h-3.5" aria-hidden="true" /> Daily</span>
+                <>
+                    <span className="flex items-center gap-1 text-[13px] font-black text-ink whitespace-nowrap"><Crown className="w-3.5 h-3.5" aria-hidden="true" /> Daily</span>
+                    {/* Yesterday's daily score is today's target (only when yesterday was played) */}
+                    {yesterdayDaily !== null && (
+                        <span className={cn("text-[13px] tabular-nums font-bold whitespace-nowrap", score > yesterdayDaily ? "text-success" : "text-ink-muted")} data-daily-target>
+                            {score > yesterdayDaily ? 'Beat ' : 'To beat '}{yesterdayDaily.toLocaleString()}<span className="sr-only">, your daily score yesterday</span>
+                        </span>
+                    )}
+                </>
             ) : gameMode === 'weekly' ? (
                 <span className="flex items-center gap-1 text-[13px] font-black text-ink whitespace-nowrap"><Trophy className="w-3.5 h-3.5" aria-hidden="true" /> Weekly</span>
             ) : gameMode === 'ghost' ? (
@@ -266,7 +278,7 @@ export const TopHud = ({ gameMode, gridSize, onOpenSettings, activeTargetPowerUp
         <div data-hud-details className="order-4 col-span-3 w-full flex flex-col gap-1 empty:hidden">
             {/* Blitz / Weekly countdown */}
             {isCountdownMode(gameMode) && (
-                <HudLine className={sessionTime <= 15 ? 'text-danger' : undefined}>
+                <HudLine className={sessionTime <= 10 ? 'text-danger' : undefined}>
                     <span className="flex items-center gap-1"><Timer className="w-3.5 h-3.5" aria-hidden="true" /> Time left</span>
                     <span className="tabular-nums">{formatTime(sessionTime)}</span>
                 </HudLine>

@@ -415,6 +415,11 @@ export const VINE_GROW_EVERY = 3;
 /** Points for each obstacle a line clear breaks (the "+120" that rises from the square). */
 export const OBSTACLE_POINTS = 120;
 export const BLITZ_DURATION_SECONDS = 180;
+/** Seconds Blitz adds for a clear of 2 lines or more, and for a cross (a row and a column). */
+export const BLITZ_DOUBLE_BONUS = 2;
+export const BLITZ_CROSS_BONUS = 3;
+/** Classic: a Milestone moment every this many points. */
+export const CLASSIC_MILESTONE = 5000;
 
 export type ObstacleKind = 'stone' | 'ice' | 'crate' | 'bomb' | 'vine';
 

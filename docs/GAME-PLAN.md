@@ -521,6 +521,18 @@ Choices: Plan A (the game picks the levels), Crate + Bomb + Vine, Campaign 400 s
   flash, ring, throw falling chips and sparks, shake the board every time, show "Smash ×N" for 3 or
   more, and hit harder in sound and vibration; a bursting bomb sends a wide red ring. Bombs breathe
   and vines sway.
+- **Step 5c, mode upgrades and 22 new voice lines** (`docs/PLAN-NEXT-ROUND.md` section 5 and 6).
+  Classic: a "Milestone" callout every 5,000 points and "New best score" once you pass your best.
+  Blitz: +2 seconds for a 2-line clear, +3 for a cross, a tick in the last 10 seconds and a red
+  clock from 0:10. Zen: the top bar shows time played instead of the score, a full board fades away
+  calmly instead of a sudden reset, and clears play a softer chime. Daily: the detail screen shows
+  your last 7 days, the top bar shows yesterday's score to beat, and playing on a new day in a row
+  says "Daily streak". Puzzle lab: a free Undo for the last move, also on the "Puzzle not solved"
+  screen. The 22 Part B lines of `docs/VOICEOVER-SCRIPT.md` are now said by the game (stage clear,
+  three stars, new world, boss stage, out of moves, puzzle solved, try again, time's up, ten
+  seconds left, time bonus, new best score, power meter full, ice cracked, stone smashed, all
+  obstacles broken, crate opened, watch the bomb, the vines are growing, daily streak, welcome
+  back, take your time, milestone). A second line waits for the first instead of cutting it off.
 
 ### Later
 
