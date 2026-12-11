@@ -571,13 +571,13 @@ test('Phase 8.1 Gate: Adversarial ReplayValidator scoreDelta anti-tampering & ca
       c: 2,
       blockId: 'hammer',
       timestamp: 300,
-      scoreDelta: 50,
+      scoreDelta: 5,
     },
   ];
   const probe = validateDailyReplayDetailed(20261024, validHammerActions, 0, 8, 'classic');
   assert.ok(
-    probe.computedScore >= 50,
-    'Hammer should contribute +50 to legitimate replay score'
+    probe.computedScore >= 5,
+    'Hammer should contribute +5 to legitimate replay score'
   );
   const verifiedHammer = validateDailyReplayDetailed(
     20261024,
@@ -586,7 +586,7 @@ test('Phase 8.1 Gate: Adversarial ReplayValidator scoreDelta anti-tampering & ca
     8,
     'classic'
   );
-  assert.equal(verifiedHammer.valid, true, 'Legitimate Hammer replay with scoreDelta=50 should validate');
+  assert.equal(verifiedHammer.valid, true, 'Legitimate Hammer replay with scoreDelta=5 should validate');
 
   // 5. Unsafe integer seed or expectedScore is rejected
   const unsafeSeedRes = validateDailyReplayDetailed(Number.MAX_SAFE_INTEGER + 10, [], 0);
@@ -723,13 +723,13 @@ test('Phase 8.2 Gate: Adversarial Replay — all 12 power-ups scoreDelta tamperi
   const b0 = tray0[0]!;
   const legitActions: ReplayAction[] = [
     { type: 'place', r: 0, c: 0, blockId: b0.id, slotIndex: 0, timestamp: 100 },
-    { type: 'hammer', r: 0, c: 0, blockId: 'hammer', timestamp: 200, scoreDelta: 50 },
+    { type: 'hammer', r: 0, c: 0, blockId: 'hammer', timestamp: 200, scoreDelta: 5 },
     { type: 'combo_boost', r: 0, c: 0, blockId: 'combo_boost', timestamp: 300, scoreDelta: 0 },
   ];
   const probeRun1 = validateDailyReplayDetailed(seed, legitActions, 0, 8, 'classic');
   const probeRun2 = validateDailyReplayDetailed(seed, legitActions, 0, 8, 'classic');
   assert.equal(probeRun1.computedScore, probeRun2.computedScore, 'Replay score must be 100% deterministic across runs');
-  assert.ok(probeRun1.computedScore > 50);
+  assert.ok(probeRun1.computedScore > 5);
 
   const validRun = validateDailyReplayDetailed(seed, legitActions, probeRun1.computedScore, 8, 'classic');
   assert.equal(validRun.valid, true, 'Legitimate replay must validate');
@@ -737,7 +737,7 @@ test('Phase 8.2 Gate: Adversarial Replay — all 12 power-ups scoreDelta tamperi
   // 2. Reject non-monotonic timestamps (action 2 timestamp < action 1 timestamp)
   const nonMonotonicActions: ReplayAction[] = [
     { type: 'place', r: 0, c: 0, blockId: b0.id, slotIndex: 0, timestamp: 500 },
-    { type: 'hammer', r: 0, c: 0, blockId: 'hammer', timestamp: 200, scoreDelta: 50 },
+    { type: 'hammer', r: 0, c: 0, blockId: 'hammer', timestamp: 200, scoreDelta: 5 },
   ];
   const nonMonoRes = validateDailyReplayDetailed(seed, nonMonotonicActions, probeRun1.computedScore, 8, 'classic');
   assert.equal(nonMonoRes.valid, false);
@@ -816,7 +816,7 @@ test('Phase 8.2 Gate: Adversarial Replay — all 12 power-ups scoreDelta tamperi
   });
   assert.equal(hitOrdinary.valid, true);
   assert.equal(hitOrdinary.grid[3][3], 0, 'Hammer on ordinary block (1) destroys it (0)');
-  assert.equal(hitOrdinary.scoreDelta, 50);
+  assert.equal(hitOrdinary.scoreDelta, 5);
 
   const hitIce = executePowerUpAction({
     powerUpId: 'hammer',
@@ -834,7 +834,7 @@ test('Phase 8.2 Gate: Adversarial Replay — all 12 power-ups scoreDelta tamperi
   });
   assert.equal(hitIce.valid, true);
   assert.equal(hitIce.grid[3][4], 0, 'Hammer on Ice block (98) smashes it directly to 0 with +50 scoreDelta');
-  assert.equal(hitIce.scoreDelta, 50);
+  assert.equal(hitIce.scoreDelta, 5);
 
   // Verify line clear on Ice block (98) cracks it to 96 on first clear and 0 on second clear
   const rowIceGrid = createEmptyGrid(8);

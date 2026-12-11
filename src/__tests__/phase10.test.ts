@@ -211,7 +211,7 @@ test('Phase 10.2: All 17 power-ups & passives (8 Core, 6 Advanced, 3 Passive; 14
   });
   assert.equal(hammerIce.valid, true);
   assert.equal(hammerIce.grid[4][3], 0, 'Hammer smashes target cell directly to 0');
-  assert.equal(hammerIce.scoreDelta, 50);
+  assert.equal(hammerIce.scoreDelta, 5);
 
   const phoenixRes = executePowerUpAction({
     powerUpId: 'phoenix',
@@ -227,7 +227,7 @@ test('Phase 10.2: All 17 power-ups & passives (8 Core, 6 Advanced, 3 Passive; 14
   });
   assert.equal(phoenixRes.valid, true);
   assert.equal(phoenixRes.grid[4][3], 0, 'Phoenix clears center 5x5 rescue area');
-  assert.equal(phoenixRes.scoreDelta, 200);
+  assert.equal(phoenixRes.scoreDelta, 20);
   assert.equal(phoenixRes.pressure, 10);
   assert.equal(phoenixRes.momentum, 70);
   assert.ok(phoenixRes.tray[0] !== null, 'Phoenix spawns a 1x1 rescue block into an empty tray slot');
@@ -245,7 +245,7 @@ test('Phase 10.2: All 17 power-ups & passives (8 Core, 6 Advanced, 3 Passive; 14
     gameMode: 'survival',
   });
   assert.equal(resetRes.valid, true);
-  assert.equal(resetRes.scoreDelta, 300);
+  assert.equal(resetRes.scoreDelta, 30);
   assert.equal(resetRes.pressure, 0);
   assert.equal(resetRes.momentum, 100);
   assert.equal(resetRes.grid.flat().every(cell => cell === 0), true, 'Reality Reset wipes entire board to 0');
@@ -451,7 +451,7 @@ test('Phase 10.5: Phoenix Save edge-case integrity (empty center, occupied cente
     gameMode: 'survival',
   });
   assert.equal(fullTrayRescue.valid, true, 'Phoenix rescue on full board with 3 full tray slots must succeed');
-  assert.equal(fullTrayRescue.scoreDelta, 200);
+  assert.equal(fullTrayRescue.scoreDelta, 20);
   assert.equal(fullTrayRescue.momentum, 80);
   assert.equal(fullTrayRescue.pressure, 20);
   assert.equal(

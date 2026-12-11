@@ -50,7 +50,7 @@ export const VOICE_LINES: VoiceLine[] = [
   { id: 'daily-streak', text: 'Daily streak!', when: 'You play the daily challenge on a new day in a row' },
   { id: 'welcome-back', text: 'Welcome back.', when: 'The game opens after a day or more away' },
   { id: 'take-your-time', text: 'Take your time.', when: 'A Zen game starts' },
-  { id: 'milestone', text: 'Milestone!', when: 'Every 5,000 points in Classic' },
+  { id: 'milestone', text: 'Milestone!', when: 'Every 500 points in Classic' },
 ];
 
 let found: Record<string, string> = {};

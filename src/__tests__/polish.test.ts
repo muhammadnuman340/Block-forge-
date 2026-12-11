@@ -1,0 +1,73 @@
+// Polish round (1.3.0): docs/PLAN-POLISH.md.
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
+
+const read = (f: string) => readFileSync(join(process.cwd(), 'src', f), 'utf8');
+
+const memStore = () => {
+  const m = new Map<string, string>();
+  return {
+    getItem: (k: string) => (m.has(k) ? m.get(k)! : null),
+    setItem: (k: string, v: string) => void m.set(k, String(v)),
+    removeItem: (k: string) => void m.delete(k),
+    clear: () => m.clear(),
+    key: (i: number) => [...m.keys()][i] ?? null,
+    get length() { return m.size; },
+  } as Storage;
+};
+
+test('Smaller numbers: points are a tenth of before', async () => {
+  const E = await import('../GameEngine');
+  assert.equal(E.POINT_SCALE, 10);
+  assert.equal(E.scalePoints(1000), 100);
+  assert.equal(E.scalePoints(125), 13);
+  assert.equal(E.CLASSIC_MILESTONE, 500);
+  const T = await import('../game/GameTypes');
+  const at = (name: string) => T.RANK_TIERS.find((t) => t.name === name)?.minScore;
+  assert.equal(at('Silver'), 1000);
+  assert.equal(at('Legend'), 50000);
+});
+
+test('Smaller numbers: saved scores are divided by 10 once, and only once', async () => {
+  const econ = await import('../EconomyManager');
+  const s = memStore();
+  s.setItem('bestScore_8', '12345');
+  s.setItem('nx_best_score', '8000');
+  s.setItem('nx_best_blitz_8', '4200');
+  s.setItem('nx_daily_played_20261210', '9990');
+  s.setItem('nx_recent_games', JSON.stringify([{ score: 5000, mode: 'classic' }, { score: 0 }]));
+  s.setItem('savedSession_classic_8', JSON.stringify({ score: 2350, grid: [[0]] }));
+  s.setItem('nx_coins', '700');
+  assert.equal(econ.migratePointScale(s), true);
+  assert.equal(s.getItem('bestScore_8'), '1235');
+  assert.equal(s.getItem('nx_best_score'), '800');
+  assert.equal(s.getItem('nx_best_blitz_8'), '420');
+  assert.equal(s.getItem('nx_daily_played_20261210'), '999');
+  assert.deepEqual(JSON.parse(s.getItem('nx_recent_games')!), [{ score: 500, mode: 'classic' }, { score: 0 }]);
+  assert.deepEqual(JSON.parse(s.getItem('savedSession_classic_8')!), { score: 235, grid: [[0]] });
+  assert.equal(s.getItem('nx_coins'), '700', 'coins are not scores');
+  // A second run changes nothing
+  assert.equal(econ.migratePointScale(s), false);
+  assert.equal(s.getItem('bestScore_8'), '1235');
+  // A new player gets the flag without anything to convert
+  const fresh = memStore();
+  assert.equal(econ.migratePointScale(fresh), true);
+  assert.equal(fresh.getItem(econ.POINT_SCALE_KEY), '10');
+});
+
+test('Smaller numbers: texts match the new values', () => {
+  assert.match(read('game/HowToPlay.tsx'), /One line scores 10, two 25, three 40/);
+  assert.match(read('GameBoard.tsx'), /Needs 100 points/);
+  assert.match(read('GameModesSystem.tsx'), /each one is worth 12 points/);
+});
+
+test('Old best scores show in Classic, not 0', async () => {
+  const econ = await import('../EconomyManager');
+  const s = memStore();
+  s.setItem('bestScore_8', '1234');
+  assert.equal(econ.getModeBestScore('classic', 8, s), 1234);
+  assert.equal(econ.updateModeBestScore('zen', 8, 3000, s), true);
+  assert.equal(econ.getModeBestScore('classic', 8, s), 1234, 'a Zen run does not change the Classic best');
+});

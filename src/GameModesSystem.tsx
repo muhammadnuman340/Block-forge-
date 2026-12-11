@@ -199,7 +199,7 @@ export const ALL_MODES: ModeProps[] = [
         featured: true,
         rules: ["Fill a row or column to clear it", "The game ends when no piece fits", "Clear lines on back-to-back moves for a combo"],
         systems: ["Power meter: fill it by clearing, then score ×1.5 for 3 moves", "Quick moves build momentum; at full momentum points count ×1.5", "Hold one piece, a free hint, and your power-ups"],
-        progression: ["Best score for each board size", "Coins at the end: 1 per 100 points, plus 10", "XP equal to your score, and daily missions"],
+        progression: ["Best score for each board size", "Coins at the end: 1 per 10 points, plus 10", "XP: 10 for each point, and daily missions"],
         entryCost: { type: 'free', amount: 0 },
     },
     {
@@ -216,7 +216,7 @@ export const ALL_MODES: ModeProps[] = [
         featured: true,
         rules: ["Standard pieces only", "The game ends when no piece fits", "Your game is saved if you leave"],
         systems: ["Combos", "Hold one piece, a free hint, and your power-ups"],
-        progression: ["Best score for each board size", "Coins at the end: 1 per 100 points, plus 10", "XP equal to your score"],
+        progression: ["Best score for each board size", "Coins at the end: 1 per 10 points, plus 10", "XP: 10 for each point"],
         entryCost: { type: 'free', amount: 0 }
     },
     {
@@ -252,7 +252,7 @@ export const ALL_MODES: ModeProps[] = [
         featured: true,
         rules: ["3-minute clock", "The game ends at 0:00 or when no piece fits", "Combos score more"],
         systems: ["Power-ups allowed; Freeze stops the clock", "Hold one piece for later"],
-        progression: ["Best score for each board size", "Coins at the end: 1 per 100 points, plus 15", "XP equal to your score"],
+        progression: ["Best score for each board size", "Coins at the end: 1 per 10 points, plus 15", "XP: 10 for each point"],
         entryCost: { type: 'free', amount: 0 },
     },
     {
@@ -268,8 +268,8 @@ export const ALL_MODES: ModeProps[] = [
         tags: ["Pressure", "Virus blocks"],
         featured: true,
         rules: ["Pressure rises 2% every 1.5 seconds; the game ends at 100%", "Clearing lines lowers it; clearing a virus block scores 500", "Above 40% pressure, virus blocks appear and spread; your pieces may swap or turn"],
-        systems: ["Purge button: pressure −50% for 1,000 points", "Above 80% pressure, points count ×1.5"],
-        progression: ["Best score for each board size", "Coins at the end: 1 per 100 points, plus 10", "XP equal to your score"],
+        systems: ["Purge button: pressure −50% for 100 points", "Above 80% pressure, points count ×1.5"],
+        progression: ["Best score for each board size", "Coins at the end: 1 per 10 points, plus 10", "XP: 10 for each point"],
         entryCost: { type: 'free', amount: 0 }
     },
     {
@@ -305,7 +305,7 @@ export const ALL_MODES: ModeProps[] = [
         featured: true,
         rules: ["Beat the rival’s score", "The top bar shows if you are ahead or behind", "The game ends when no piece fits"],
         systems: ["The rival gains points for every second and every move: it is a formula, not a person"],
-        progression: ["Best score for each board size", "Coins at the end: 1 per 100 points, plus 10", "XP equal to your score"],
+        progression: ["Best score for each board size", "Coins at the end: 1 per 10 points, plus 10", "XP: 10 for each point"],
         entryCost: { type: 'free', amount: 0 }
     },
     {
@@ -322,7 +322,7 @@ export const ALL_MODES: ModeProps[] = [
         featured: true,
         rules: ["Marked squares move after you clear them", "5 tokens for each marked square you clear", "Up to 50 tokens a game"],
         systems: ["Spend tokens in the Store, under Token shop"],
-        progression: ["Event tokens", "Coins at the end: 1 per 100 points, plus 10", "XP equal to your score"],
+        progression: ["Event tokens", "Coins at the end: 1 per 10 points, plus 10", "XP: 10 for each point"],
         entryCost: { type: 'free', amount: 0 },
     },
     {
@@ -340,7 +340,7 @@ export const ALL_MODES: ModeProps[] = [
         featured: true,
         rules: ["Costs 1 ticket", "3-minute clock", "Same piece order all week, new on Monday 00:00 UTC"],
         systems: ["Power-ups allowed, no Hold. A shuffle draws the next pieces early", "Your best is saved on this device; there is no online bracket"],
-        progression: ["Best score for each board size", "Coins at the end: 1 per 100 points, plus 15", "XP equal to your score"],
+        progression: ["Best score for each board size", "Coins at the end: 1 per 10 points, plus 15", "XP: 10 for each point"],
     },
 
     // Category 4 — Other Modes (4 Modes: Daily Seed, Puzzle Lab, DNA Lab, Hardcore)
@@ -358,7 +358,7 @@ export const ALL_MODES: ModeProps[] = [
         featured: false,
         rules: ["Same pieces, in the same order, for everyone today", "One try per day: leaving the game uses it", "No power-ups, hold or hints"],
         systems: ["The game ends when no piece fits"],
-        progression: ["Best score for each board size", "Coins at the end: 1 per 100 points, plus 10", "XP equal to your score"],
+        progression: ["Best score for each board size", "Coins at the end: 1 per 10 points, plus 10", "XP: 10 for each point"],
         entryCost: { type: 'free', amount: 0 },
     },
     {
@@ -392,7 +392,7 @@ export const ALL_MODES: ModeProps[] = [
         featured: false,
         rules: ["Choose a rule change below", "The game ends when no piece fits"],
         systems: ["Each rule changes how clears score and what they do to the board"],
-        progression: ["One best score for each board size, whichever rule you pick", "Coins at the end: 1 per 100 points, plus 10", "XP equal to your score"],
+        progression: ["One best score for each board size, whichever rule you pick", "Coins at the end: 1 per 10 points, plus 10", "XP: 10 for each point"],
         entryCost: { type: 'free', amount: 0 }
     },
     {
@@ -408,8 +408,8 @@ export const ALL_MODES: ModeProps[] = [
         tags: ["Double score", "No help"],
         featured: false,
         rules: ["No undo, hold, hints or power-ups", "No placement preview", "Double points"],
-        systems: ["The meter drains once you score, faster every 2,000 points; every move refills it a little, clears refill more", "The game ends when no piece fits or the meter is empty", "A heartbeat warns below 30%"],
-        progression: ["Best score for each board size", "Coins at the end: 1 per 100 points, plus 10", "XP equal to your score"],
+        systems: ["The meter drains once you score, faster every 200 points; every move refills it a little, clears refill more", "The game ends when no piece fits or the meter is empty", "A heartbeat warns below 30%"],
+        progression: ["Best score for each board size", "Coins at the end: 1 per 10 points, plus 10", "XP: 10 for each point"],
         entryCost: { type: 'free', amount: 0 }
     }
 ];
@@ -827,7 +827,7 @@ export default function GameModesSystem({ onPlayGame }: { onPlayGame?: (size: nu
                                 <h4 className="text-[13px] font-bold text-ink mb-1">Tip</h4>
                                 <p className="text-[14px] text-ink leading-snug">
                                     {detailMode.category === 'casual' ? 'Take your time. Focus on building dense clusters before clearing.' : 
-                                     detailMode.id === 'level' ? 'Clear the ice and stone early: each one is worth 120 points.' : detailMode.id === 'survival' ? 'Clear lines often. Save Purge for when pressure is above 80%.' : detailMode.category === 'challenge' ? 'Keep the center open so big pieces still fit when the clock is low.' :
+                                     detailMode.id === 'level' ? 'Clear the ice and stone early: each one is worth 12 points.' : detailMode.id === 'survival' ? 'Clear lines often. Save Purge for when pressure is above 80%.' : detailMode.category === 'challenge' ? 'Keep the center open so big pieces still fit when the clock is low.' :
                                      detailMode.id === 'weekly' ? 'You have 3 minutes. Quick, simple placements beat waiting for the perfect piece.' : detailMode.id === 'event' ? 'Aim your lines through the marked squares: each one pays 5 tokens.' : detailMode.id === 'ghost' ? 'Watch the top bar: it shows whether you are ahead of the rival.' : 
                                      detailMode.id === 'hardcore' ? 'Keep moving: every move refills the meter a little, and clears refill it more.' : 'Plan each placement carefully.'}
                                 </p>

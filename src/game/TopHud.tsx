@@ -348,12 +348,12 @@ export const TopHud = ({ gameMode, gridSize, onOpenSettings, activeTargetPowerUp
                 </>
             )}
 
-            {/* Hardcore: the draining meter and the drain level (it drains faster every 2,000 points) */}
+            {/* Hardcore: the draining meter and the drain level (it drains faster every 200 points) */}
             {doesModeDrainMomentumFatal(gameMode) && (
                 <>
                     <HudLine className={momentum < 30 ? 'text-danger' : undefined}>
                         <span className="flex items-center gap-1 whitespace-nowrap"><Skull className="w-3.5 h-3.5" aria-hidden="true" /> {momentum < 30 ? 'Meter low' : 'Meter'} {Math.ceil(momentum)}%</span>
-                        {gameMode === 'hardcore' && <span className="font-bold text-ink-muted whitespace-nowrap">Drain level {Math.floor(score / 2000) + 1}</span>}
+                        {gameMode === 'hardcore' && <span className="font-bold text-ink-muted whitespace-nowrap">Drain level {Math.floor(score / 200) + 1}</span>}
                     </HudLine>
                     <HudBar label="Meter" pct={momentum} className={momentum < 30 ? 'bg-danger' : 'bg-ink'} />
                 </>

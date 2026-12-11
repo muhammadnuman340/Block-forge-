@@ -52,9 +52,9 @@ type Metric = 'bestScore' | 'bestCombo' | 'lines' | 'games' | 'longestGame' | 'c
 
 const INITIAL_ACHIEVEMENTS: (Achievement & { metric: Metric })[] = [
     // Score (best score in any mode)
-    { id: 'sc1', metric: 'bestScore', title: '1K club', description: 'Score 1,000 in one game.', progress: 0, target: 1000, state: 'locked', category: 'score', tier: 'Bronze', points: 10, reward: { type: 'coins', amount: 50 }, icon: Target, color: 'text-ink' },
-    { id: 'sc2', metric: 'bestScore', title: 'Ten grand', description: 'Score 10,000 in one game.', progress: 0, target: 10000, state: 'locked', category: 'score', tier: 'Silver', points: 50, reward: { type: 'xp', amount: 500 }, icon: Target, color: 'text-ink' },
-    { id: 'sc3', metric: 'bestScore', title: 'Fifty thousand', description: 'Score 50,000 in one game.', progress: 0, target: 50000, state: 'locked', category: 'score', tier: 'Diamond', points: 500, reward: { type: 'shard', amount: 20 }, icon: Crown, color: 'text-ink' },
+    { id: 'sc1', metric: 'bestScore', title: 'First hundred', description: 'Score 100 in one game.', progress: 0, target: 100, state: 'locked', category: 'score', tier: 'Bronze', points: 10, reward: { type: 'coins', amount: 50 }, icon: Target, color: 'text-ink' },
+    { id: 'sc2', metric: 'bestScore', title: '1K club', description: 'Score 1,000 in one game.', progress: 0, target: 1000, state: 'locked', category: 'score', tier: 'Silver', points: 50, reward: { type: 'xp', amount: 500 }, icon: Target, color: 'text-ink' },
+    { id: 'sc3', metric: 'bestScore', title: 'Five thousand', description: 'Score 5,000 in one game.', progress: 0, target: 5000, state: 'locked', category: 'score', tier: 'Diamond', points: 500, reward: { type: 'shard', amount: 20 }, icon: Crown, color: 'text-ink' },
 
     // Combo (best combo in one game)
     { id: 'cb1', metric: 'bestCombo', title: 'Momentum', description: 'Reach a ×5 combo.', progress: 0, target: 5, state: 'locked', category: 'combo', tier: 'Silver', points: 20, reward: { type: 'coins', amount: 250 }, icon: Flame, color: 'text-ink' },

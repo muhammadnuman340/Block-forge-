@@ -269,8 +269,8 @@ puzzle can be replayed from its map or picker (no coins the second time).
   10×10 sometimes. Map shows the first-clear coins; texts say ice needs two clears. "Play again"
   replays the same stage, "Play next stage" goes to stage + 1 (both jumped to your furthest stage).
 - **Mode screens** rewritten from the engine: Hardcore's draining meter (it ends the game) and
-  ×2, Survival's 100% game over, virus blocks above 40%, Purge −50% for 1,000 points, Zen's
-  fade every 15 s, coins at the end (1 per 100 points + 10, Blitz and weekly + 15), Campaign
+  ×2, Survival's 100% game over, virus blocks above 40%, Purge −50% for 100 points, Zen's
+  fade every 15 s, coins at the end (1 per 10 points + 10, Blitz and weekly + 15), Campaign
   coins. Invented play times ("10m" for a 3-minute run) removed. DNA "Explosive combos" now
   removes blocks next to the cleared line (it removed the top-left blocks); "Volatile gravity"
   is called "Falling blocks".
@@ -522,7 +522,7 @@ Choices: Plan A (the game picks the levels), Crate + Bomb + Vine, Campaign 400 s
   more, and hit harder in sound and vibration; a bursting bomb sends a wide red ring. Bombs breathe
   and vines sway.
 - **Step 5c, mode upgrades and 22 new voice lines** (`docs/PLAN-NEXT-ROUND.md` section 5 and 6).
-  Classic: a "Milestone" callout every 5,000 points and "New best score" once you pass your best.
+  Classic: a "Milestone" callout every 500 points and "New best score" once you pass your best.
   Blitz: +2 seconds for a 2-line clear, +3 for a cross, a tick in the last 10 seconds and a red
   clock from 0:10. Zen: the top bar shows time played instead of the score, a full board fades away
   calmly instead of a sudden reset, and clears play a softer chime. Daily: the detail screen shows
@@ -533,6 +533,19 @@ Choices: Plan A (the game picks the levels), Crate + Bomb + Vine, Campaign 400 s
   seconds left, time bonus, new best score, power meter full, ice cracked, stone smashed, all
   obstacles broken, crate opened, watch the bomb, the vines are growing, daily streak, welcome
   back, take your time, milestone). A second line waits for the first instead of cutting it off.
+
+### Polish round (11 Dec 2026, building 1.3.0 from `docs/PLAN-POLISH.md`)
+
+Choices: obstacles as real objects (design A), all points divided by 10, replay cleared stages
+from the map, Game modes as its own full screen. Logo settled later.
+
+- **Polish 1, smaller numbers.** Every point value is a tenth of before (`POINT_SCALE`,
+  `scalePoints` in `src/GameEngine.ts`): 1 a square placed, lines 10/25/40/60/80/100, +5 for each
+  clear in a row, 200 for a clear board, 12 an obstacle, Purge 100. Badges: Silver 1,000, Gold
+  3,000, Platinum 6,000, Diamond 10,000, Master 20,000, Legend 50,000. Classic milestone every 500,
+  campaign score goals 70 to about 650, coins 1 per 10 points + 10, XP 10 for each point (same XP as
+  before). Saved best scores, daily scores, recent games and saved games are divided by 10 once on
+  the first open (`migratePointScale`, flag `nx_point_scale`), so old bests still compare fairly.
 
 ### Later
 

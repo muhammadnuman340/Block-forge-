@@ -280,12 +280,15 @@ and a white floating card (`.nx-float`) with the board size and the single prima
   solve all 100 on all three board sizes and play every winning order through the real rules.
   Undo (free, one move back) sits beside "Only these 3 pieces", and "Undo last move" is the first
   button on the "Puzzle not solved" screen.
-- Mode extras (1.3.0): Classic shows a "Milestone" callout every 5,000 points (`CLASSIC_MILESTONE`).
+- Mode extras (1.3.0): Classic shows a "Milestone" callout every 500 points (`CLASSIC_MILESTONE`).
   Blitz adds 2 seconds for a 2-line clear and 3 for a cross (`BLITZ_DOUBLE_BONUS`,
   `BLITZ_CROSS_BONUS`); the clock turns red and ticks from 0:10. Zen shows "Time played" in place of
   the score, and a full board fades out and back (`.nx-zen-wipe`, off with Reduce motion). Daily:
   the detail screen shows "Your last 7 days" (today outlined), and the top bar shows "To beat" with
   yesterday's score, green once passed.
+- Points (1.3.0): a tenth of the old values (`POINT_SCALE` = 10). One line 10, a clear board 200,
+  badges from Silver 1,000 to Legend 50,000. Saved scores were divided by 10 once
+  (`migratePointScale`).
 - Announcer: 40 lines (`VOICE_LINES` in `src/voiceClips.ts`, list in `docs/VOICE-LINES.md`). A line
   said right after another waits for it (`audio.announceNext`).
 - Level picking (Plan A, 10 Dec 2026, `src/levelPicker.ts`): the game picks the stage and the

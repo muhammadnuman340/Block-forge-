@@ -222,7 +222,7 @@ test('Obstacles: crates, vines and bombs fill their square, break with one clear
     multiplier: { active: false, duration: 0 },
   });
   assert.equal(res.obstaclesCleared, 3);
-  assert.equal(E.OBSTACLE_POINTS, 120, 'the "+120" pop is what each one scores');
+  assert.equal(E.OBSTACLE_POINTS, 12, 'the "+12" pop is what each one scores');
 });
 
 test('Obstacles: a bomb loses a move each move and at 0 turns the 8 squares around it to stone', async () => {
@@ -324,7 +324,7 @@ test('Obstacles: sounds, vibration, pops, shake, art and the one-time cards are 
   const board = read('GameBoard.tsx');
   assert.match(board, /audio\.playObstacleBreak\(broken\.map\(b => b\.kind\)\)/, 'each type has its own sound');
   assert.match(board, /addCoins\(crates \* CRATE_COINS\)/, 'a crate pays its coins');
-  assert.match(board, /burstObstacles\(grid, clearedGrid, draggingBlock\.block\.type === 'bomb' \? 75 : OBSTACLE_POINTS\)/, 'the pop shows what each break scored');
+  assert.match(board, /burstObstacles\(grid, clearedGrid, draggingBlock\.block\.type === 'bomb' \? BOMB_PIECE_OBSTACLE_POINTS : OBSTACLE_POINTS\)/, 'the pop shows what each break scored');
   assert.match(board, /scored\.length > 0 && !motionOff[\s\S]{0,80}setShakeIntensity/, 'every break shakes the board, not with Reduce motion or Battery saver');
   // Bigger breaks: a flash, a ring, falling chips and sparks per square; a wide ring for a bomb burst
   const burstCss = readFileSync(join(process.cwd(), 'src', 'index.css'), 'utf8');
@@ -383,7 +383,7 @@ test('Callouts and score pops are text with no box; the obstacle goal line has n
   assert.match(layer, /nx-callout/);
   const board = read('GameBoard.tsx');
   const pop = board.slice(board.indexOf('data-obstacle-pops'), board.indexOf('data-obstacle-pops') + 900);
-  assert.doesNotMatch(pop, /bg-accent|border border-ink|rounded-pill/, 'the "+120" has no pill');
+  assert.doesNotMatch(pop, /bg-accent|border border-ink|rounded-pill/, 'the "+12" has no pill');
   const hud = read('game/TopHud.tsx');
   assert.match(hud, /<span className="sr-only">\{OBSTACLE_NAMES\[o\.kind\]\}<\/span>/, 'names only for screen readers');
 });
@@ -568,9 +568,9 @@ test('Zen: a calm wipe, time played instead of the score', () => {
   assert.match(hud, /Time played/);
 });
 
-test('Classic: a milestone every 5,000 points, never for points from before a save', async () => {
+test('Classic: a milestone every 500 points, never for points from before a save', async () => {
   const e = await import('../GameEngine');
-  assert.equal(e.CLASSIC_MILESTONE, 5000);
+  assert.equal(e.CLASSIC_MILESTONE, 500);
   const board = read('GameBoard.tsx');
   assert.match(board, /milestoneRef\.current = Math\.floor\(restored\.score \/ CLASSIC_MILESTONE\)/);
   assert.match(board, /New best score/);

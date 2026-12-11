@@ -126,10 +126,37 @@ export function resetEconomyMigrationForTests(): void {
 /**
  * Non-destructively migrates legacy localStorage keys into canonical keys.
  */
+/** 1.3.0 shows points 10× smaller. Saved scores are divided by 10 once, so badges, bests and
+ *  the daily history keep their place. Coins and XP are not scores and stay as they are. */
+export const POINT_SCALE_KEY = 'nx_point_scale';
+export function migratePointScale(storage: Storage | null = getDefaultStorage()): boolean {
+  if (!storage) return false;
+  if (safeGetItem(storage, POINT_SCALE_KEY) === '10') return false;
+  const keys: string[] = [];
+  try { for (let i = 0; i < storage.length; i++) { const k = storage.key(i); if (k) keys.push(k); } } catch { /* storage blocked */ }
+  const down = (n: unknown) => (typeof n === 'number' && Number.isFinite(n) && n > 0 ? Math.round(n / 10) : n);
+  for (const k of keys) {
+    const raw = safeGetItem(storage, k);
+    if (raw === null) continue;
+    if (/^bestScore_\d+$/.test(k) || k === 'nx_best_score' || /^nx_best_[a-z_]+_\d+$/.test(k) || /^nx_daily_played_\d+$/.test(k)) {
+      const n = Number(raw);
+      if (Number.isFinite(n) && n > 0) safeSetItem(storage, k, String(Math.round(n / 10)));
+    } else if (k === 'nx_recent_games' || k.startsWith('savedSession_')) {
+      try {
+        const v = JSON.parse(raw);
+        if (Array.isArray(v)) safeSetItem(storage, k, JSON.stringify(v.map((g) => (g && typeof g === 'object' ? { ...g, score: down(g.score) } : g))));
+        else if (v && typeof v === 'object' && 'score' in v) safeSetItem(storage, k, JSON.stringify({ ...v, score: down(v.score) }));
+      } catch { /* not JSON: leave it */ }
+    }
+  }
+  return safeSetItem(storage, POINT_SCALE_KEY, '10');
+}
+
 export function migrateEconomyStorage(): void {
   const storage = getDefaultStorage();
   if (!storage || migrationCompleted) return;
   migrationCompleted = true;
+  migratePointScale(storage);
 
   try {
     // 1. Migrate legacy power-up aliases (e.g. nx_powerup_reroll -> nx_powerup_shuffle, nx_powerup_comboBooster -> nx_powerup_combo_boost)
@@ -448,8 +475,9 @@ export function getModeBestScore(
   const key = modeBestKey(mode, gridSize);
   const saved = safeGetItem(storage, key);
   if (saved !== null) return parseNonNegativeInt(saved, 0);
-  if (canonicalMode(mode) === 'endless') {
-    // One-time migration: the old shared record most likely came from the default mode
+  const m = canonicalMode(mode);
+  if (m === 'endless' || m === 'classic') {
+    // One-time migration: the old shared record most likely came from the default mode (Classic)
     const legacy = parseNonNegativeInt(safeGetItem(storage, `bestScore_${Math.floor(gridSize)}`), 0);
     safeSetItem(storage, key, String(legacy));
     return legacy;
@@ -465,7 +493,8 @@ export function updateModeBestScore(
   storage: Storage | null = getDefaultStorage()
 ): boolean {
   if (!storage || !Number.isFinite(score) || score <= 0) return false;
-  getModeBestScore('endless', gridSize, storage); // migrate before the shared record changes
+  getModeBestScore('classic', gridSize, storage); // migrate before the shared record changes
+  getModeBestScore('endless', gridSize, storage);
   const clean = Math.floor(score);
   const current = getModeBestScore(mode, gridSize, storage);
   let isNewBest = false;
@@ -720,8 +749,8 @@ export const DNA_MUTATIONS: Record<DnaMutationId, DnaMutationMeta> = {
   double_gold: {
     id: 'double_gold',
     name: 'Double gold',
-    tagline: 'Every clear pays coins (at least 10). +250 points for 2 or more lines at once, +15% points on clears.',
-    description: 'Every clear pays at least 10 coins, double the usual bonus plus 5 per line. Clearing 2 or more lines at once adds 250 points. Clears score 15% more.',
+    tagline: 'Every clear pays coins (at least 10). +25 points for 2 or more lines at once, +15% points on clears.',
+    description: 'Every clear pays at least 10 coins, double the usual bonus plus 5 per line. Clearing 2 or more lines at once adds 25 points. Clears score 15% more.',
     scoreMultiplier: 1.15,
     coinMultiplier: 2.0,
   },

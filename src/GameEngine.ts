@@ -413,13 +413,20 @@ export const BOMB_MAX_TIMER = 9;
 export const CRATE_COINS = 10;
 export const VINE_GROW_EVERY = 3;
 /** Points for each obstacle a line clear breaks (the "+120" that rises from the square). */
-export const OBSTACLE_POINTS = 120;
+/** Points are shown 10× smaller than the raw sums below (1.3.0): a line is 10, not 100. Every
+ *  point total leaves the engine through scalePoints(). Coins and XP do not change. */
+export const POINT_SCALE = 10;
+export const scalePoints = (raw: number): number => Math.round(raw / POINT_SCALE);
+/** Points for each obstacle a clear breaks (shown value). */
+export const OBSTACLE_POINTS = 12;
+/** Points for each obstacle a bomb piece breaks (shown value). */
+export const BOMB_PIECE_OBSTACLE_POINTS = 8;
 export const BLITZ_DURATION_SECONDS = 180;
 /** Seconds Blitz adds for a clear of 2 lines or more, and for a cross (a row and a column). */
 export const BLITZ_DOUBLE_BONUS = 2;
 export const BLITZ_CROSS_BONUS = 3;
 /** Classic: a Milestone moment every this many points. */
-export const CLASSIC_MILESTONE = 5000;
+export const CLASSIC_MILESTONE = 500;
 
 export type ObstacleKind = 'stone' | 'ice' | 'crate' | 'bomb' | 'vine';
 
@@ -641,7 +648,7 @@ export function evaluatePlacementMove(input: MoveEvaluationInput): MoveEvaluatio
       }
     }
     finalGrid = placedGrid;
-    pointsEarned = 100 + obstaclesCleared * 75;
+    pointsEarned = 100 + obstaclesCleared * BOMB_PIECE_OBSTACLE_POINTS * POINT_SCALE;
     if (gameMode === 'hardcore') pointsEarned *= 2;
   } else if (block.type === 'gold') {
     pointsEarned = 500;
@@ -785,7 +792,7 @@ export function evaluatePlacementMove(input: MoveEvaluationInput): MoveEvaluatio
         survivalBonus +
         momentumBonus +
         (gameMode === 'survival' ? virusesCleared * 500 : 0) +
-        obstaclesCleared * OBSTACLE_POINTS;
+        obstaclesCleared * OBSTACLE_POINTS * POINT_SCALE;
 
       if (gameMode === 'survival' && pressure > 80) {
         pointsEarned = Math.floor(pointsEarned * 1.5);
@@ -877,7 +884,7 @@ export function evaluatePlacementMove(input: MoveEvaluationInput): MoveEvaluatio
     clearedNeonZoneCells,
     eventTokensEarned,
     pressureReduction,
-    pointsEarned,
+    pointsEarned: scalePoints(pointsEarned),
     newCombo,
     newMomentum,
     newPressure,
@@ -1295,7 +1302,7 @@ export function createCampaignStageConfig(stage: number, gridSize: number = 8, o
   // Goal
   let target: number;
   switch (kind) {
-    case 'score': target = Math.round((700 + d * 5800) * sizeK / 50) * 50; break;
+    case 'score': target = Math.round((70 + d * 580) * sizeK / 5) * 5; break;
     case 'lines': target = Math.round(5 + d * 17); break;
     case 'combo': target = d < 0.1 ? 2 : 3; break;
     default: target = placed; // break every obstacle
@@ -1353,7 +1360,7 @@ export function campaignStageLabel(config: CampaignStageConfig): string {
 export function estimateCampaignMoves(goal: CampaignGoal, size: number, iceCount: number, edgeCount = 0): number {
   const sizeK = size / 8;
   switch (goal.kind) {
-    case 'score': return Math.max(8, goal.target / 110);
+    case 'score': return Math.max(8, goal.target / 11);
     case 'lines': return Math.max(8, goal.target * 2.3 * sizeK);
     case 'combo': return 8 + goal.target * 6;
     // obstacles on the edge of the board take longer: only one line through them is easy to fill
@@ -2079,7 +2086,7 @@ export function computeSimulatedGhostScore(
     : 0;
   const gridFactor = gridSize === 6 ? 0.85 : gridSize === 10 ? 1.15 : 1.0;
   const raw = cleanTurns * 85 + cleanTime * 14 + Math.floor(cleanTurns / 3) * 160;
-  return Math.floor(raw * gridFactor);
+  return Math.floor(raw * gridFactor / POINT_SCALE);
 }
 
 export function generateNeonTargetZones(gridSize: number, rotationStep: number = 0): NeonZoneCell[] {
@@ -2134,6 +2141,11 @@ export interface PowerUpExecutionResult {
 }
 
 export function executePowerUpAction(input: PowerUpExecutionInput): PowerUpExecutionResult {
+  const res = executePowerUpActionRaw(input);
+  return res.scoreDelta ? { ...res, scoreDelta: scalePoints(res.scoreDelta) } : res;
+}
+
+function executePowerUpActionRaw(input: PowerUpExecutionInput): PowerUpExecutionResult {
   const {
     powerUpId,
     grid,

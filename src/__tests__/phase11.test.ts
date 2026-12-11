@@ -201,12 +201,12 @@ test('Phase 12: achievements show real progress from play, not preset values', a
   assert.equal(fresh.filter(a => a.progress > 0 && a.id !== 'pr2' && a.id !== 'cl1').length, 0);
 
   recordFinishedGame({ linesCleared: 55, maxCombo: 6, seconds: 620 }, store);
-  store.setItem('nx_best_score', '1200');
+  store.setItem('nx_best_score', '120');
   const after = Object.fromEntries(rehydrateAchievements(null, store).map(a => [a.id, a]));
   assert.equal(after.sk2.state, 'unlocked', '50 lines cleared');
   assert.equal(after.cb1.state, 'unlocked', '×5 combo');
   assert.equal(after.sk3.state, 'unlocked', '10-minute game');
-  assert.equal(after.sc1.state, 'unlocked', '1,000 points');
+  assert.equal(after.sc1.state, 'unlocked', '100 points');
   assert.equal(after.sc2.state, 'locked');
-  assert.equal(after.sc2.progress, 1200);
+  assert.equal(after.sc2.progress, 120);
 });

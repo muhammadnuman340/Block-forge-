@@ -764,7 +764,7 @@ test('Phase 2.9 - Power-Up edge cases across 6x6, 8x8, and 10x10 grids & invento
     assert.equal(magClear.valid, true);
     assert.equal(magClear.grid[gridSize - 1].every(v => v === 0), true, `Compacted bottom row on ${gridSize}x${gridSize} should auto-clear`);
     assert.equal(magClear.comboCount, 3, 'Magnet line clear should increment combo');
-    assert.equal(magClear.scoreDelta, 300);
+    assert.equal(magClear.scoreDelta, 30);
     assert.equal(magClear.coinsDelta, 5);
   }
 });
@@ -931,11 +931,11 @@ test('Phase 2.12 - ReplayValidator deterministic power-up + placement parity and
   const wildAndPlaceReplay: ReplayAction[] = [
     { type: 'wild', r: 0, c: 0, blockId: 'wild', timestamp: 100 },
     { type: 'place', r: 3, c: 3, blockId: 'wild-slot-0-0', slotIndex: 0, timestamp: 200 },
-    { type: 'hammer', r: 3, c: 3, blockId: 'hammer', timestamp: 300, scoreDelta: 50 },
+    { type: 'hammer', r: 3, c: 3, blockId: 'hammer', timestamp: 300, scoreDelta: 5 },
   ];
-  // Placing a 1x1 block in classic mode (momentum 100 -> +10 base + 20 momentum = 30 pts) + hammer (+50 pts) = 80
-  const wildReplayResult = validateDailyReplayDetailed(seed, wildAndPlaceReplay, 80, 8, 'classic');
+  // Placing a 1x1 block in classic mode (momentum 100 -> 3 points shown) + hammer (+5) = 8
+  const wildReplayResult = validateDailyReplayDetailed(seed, wildAndPlaceReplay, 8, 8, 'classic');
   assert.equal(wildReplayResult.valid, true, `Replay should succeed, got reason: ${wildReplayResult.reason}`);
-  assert.equal(wildReplayResult.computedScore, 80);
+  assert.equal(wildReplayResult.computedScore, 8);
 });
 

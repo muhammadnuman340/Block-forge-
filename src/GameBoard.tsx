@@ -13,7 +13,7 @@ import {
   doesModeDrainMomentumFatal, createCampaignStageConfig, isCampaignGoalMet, campaignStars, describeCampaignGoal, campaignGoalProgress, type CampaignProgress, createPuzzleDefinition, PUZZLE_COUNT,
   evaluatePuzzleOutcome, computeSimulatedGhostScore, generateNeonTargetZones,
   executePowerUpAction, STONE_CELL_VALUE, ICE_CELL_VALUE, CRACKED_ICE_CELL_VALUE, findBrokenObstacles,
-  CRATE_CELL_VALUE, VINE_CELL_VALUE, CRATE_COINS, OBSTACLE_POINTS, OBSTACLE_ORDER, CAMPAIGN_DESIGN, CAMPAIGN_TWISTS, BLITZ_DOUBLE_BONUS, BLITZ_CROSS_BONUS, CLASSIC_MILESTONE,
+  CRATE_CELL_VALUE, VINE_CELL_VALUE, CRATE_COINS, OBSTACLE_POINTS, BOMB_PIECE_OBSTACLE_POINTS, POINT_SCALE, OBSTACLE_ORDER, CAMPAIGN_DESIGN, CAMPAIGN_TWISTS, BLITZ_DOUBLE_BONUS, BLITZ_CROSS_BONUS, CLASSIC_MILESTONE,
   isBombCell, bombTimer, obstacleKind, countObstaclesByKind, countObstacles, advanceCampaignObstacles, type BrokenKind,
   getBoardTelemetry, findBestTacticalMove, type TacticalMoveHint,
   findMagneticSnapCell, canUseHoldSlotInMode, executeHoldPieceSwap,
@@ -317,7 +317,7 @@ export default function GameBoard({ onGoBack, onOpenSettings, gridSize = 8, game
     // Loaded Settings (modularized via ./game/GameTypes)
     const [settings, setSettings] = useState<GameSettings>(() => loadGameSettings());
     // Campaign obstacles that broke this move: chips of stone, shards of ice, splinters of crate,
-    // leaves of vine or sparks of a defused bomb fly off them, and "+120" rises from each square
+    // leaves of vine or sparks of a defused bomb fly off them, and "+12" rises from each square
     const [obstacleBursts, setObstacleBursts] = useState<{ batch: number; r: number; c: number; kind: BrokenKind }[]>([]);
     const [obstaclePops, setObstaclePops] = useState<{ batch: number; r: number; c: number; points: number; coins: number }[]>([]);
     // Campaign: obstacle voice lines already said this stage ("Ice cracked!" and the like come once)
@@ -599,7 +599,7 @@ export default function GameBoard({ onGoBack, onOpenSettings, gridSize = 8, game
             audio.playReward(); // Huge audio and haptic fanfare
         }
 
-        const milestones = [10000, 25000, 50000, 100000, 200000, 500000];
+        const milestones = [1000, 2500, 5000, 10000, 20000, 50000];
         for (let m of milestones) {
             if (score >= m && lastMilestone.current < m) {
                 lastMilestone.current = m;
@@ -785,7 +785,7 @@ export default function GameBoard({ onGoBack, onOpenSettings, gridSize = 8, game
         if (isPaused || isGameOver || score === 0 || freezeTimeRemaining > 0) return;
         const interval = setInterval(() => {
             if (doesModeDrainMomentumFatal(gameMode)) {
-                const level = Math.floor(score / 2000) + 1;
+                const level = Math.floor(score / 200) + 1;
                 const drainAmount = 1.5 + (level * 0.45);
                 setMomentum(prev => {
                     const next = Math.max(0, prev - drainAmount);
@@ -970,7 +970,7 @@ export default function GameBoard({ onGoBack, onOpenSettings, gridSize = 8, game
         };
     }, [gridSize, gameMode]);
 
-    // Classic: a Milestone moment every 5,000 points
+    // Classic: a Milestone moment every 500 points
     const milestoneRef = useRef(0);
     useEffect(() => {
         if (gameMode !== 'classic') return;
@@ -1453,8 +1453,8 @@ export default function GameBoard({ onGoBack, onOpenSettings, gridSize = 8, game
 
                     // Campaign obstacle clear callout & stage win check
                     if (gameMode === 'level' || gameMode === 'campaign') {
-                        // Breaks compare the board before the bombs tick ("+120" a square; a bomb piece scores 75)
-                        burstObstacles(grid, clearedGrid, draggingBlock.block.type === 'bomb' ? 75 : OBSTACLE_POINTS);
+                        // Breaks compare the board before the bombs tick ("+12" a square; a bomb piece scores 8)
+                        burstObstacles(grid, clearedGrid, draggingBlock.block.type === 'bomb' ? BOMB_PIECE_OBSTACLE_POINTS : OBSTACLE_POINTS);
                         checkCampaignAfterMove({
                             score: updatedTotalScore,
                             lines: stats.linesCleared + linesCleared,
@@ -1755,8 +1755,8 @@ export default function GameBoard({ onGoBack, onOpenSettings, gridSize = 8, game
             // Economy rewards via EconomyManager (Wealth Charm 'pass_coins' adds +5% coin bonus, idempotent per match)
             if (score > 0 && !matchRewardsGrantedRef.current) {
                 matchRewardsGrantedRef.current = true;
-                addXp(score);
-                const baseCoins = Math.floor(score / 100) + 10;
+                addXp(score * POINT_SCALE);
+                const baseCoins = Math.floor(score / 10) + 10;
                 const earnedCoins =
                     (powerUpCounts['pass_coins'] ?? 0) > 0 || getPowerUpCount('pass_coins') > 0
                         ? Math.ceil(baseCoins * 1.05)
@@ -1957,8 +1957,8 @@ export default function GameBoard({ onGoBack, onOpenSettings, gridSize = 8, game
             }
             if (score > 0 && !matchRewardsGrantedRef.current) {
                 matchRewardsGrantedRef.current = true;
-                addXp(score);
-                const baseCoins = Math.floor(score / 100) + 15;
+                addXp(score * POINT_SCALE);
+                const baseCoins = Math.floor(score / 10) + 15;
                 const earnedCoins =
                     (powerUpCounts['pass_coins'] ?? 0) > 0 || getPowerUpCount('pass_coins') > 0
                         ? Math.ceil(baseCoins * 1.05)
@@ -1985,7 +1985,7 @@ export default function GameBoard({ onGoBack, onOpenSettings, gridSize = 8, game
                     // Zen Mode rewards: Every 60 seconds of zen playback gives 50 coins passively
                     if (gameMode === 'zen' && newTime > 0 && newTime % 60 === 0) {
                         addCoins(50);
-                        setScore(s => s + 50);
+                        setScore(s => s + 5);
                         setFloatingTexts(ft => [...ft, { id: Date.now(), text: "+50 coins for a minute of Zen", x: window.innerWidth / 2, y: window.innerHeight / 2 - 50, color: "text-ink font-bold opacity-80" }]);
                     }
                     return newTime;
@@ -2566,7 +2566,7 @@ export default function GameBoard({ onGoBack, onOpenSettings, gridSize = 8, game
     const handleTacticalHintOrPurge = () => {
         if (isGameOver || isPaused) return;
         if (gameMode === 'survival') {
-            if (score >= 1000) {
+            if (score >= 100) {
                 setHistory(
                     createUndoSnapshot({
                         grid,
@@ -2589,13 +2589,13 @@ export default function GameBoard({ onGoBack, onOpenSettings, gridSize = 8, game
                         vineMoves,
                     })
                 );
-                setScore(s => s - 1000);
+                setScore(s => s - 100);
                 setPressure(p => Math.max(0, p - 50));
                 audio.playReward();
-                setFloatingTexts(prev => [...prev, { id: Date.now(), text: "Pressure cleared (−1,000 points)", x: window.innerWidth / 2, y: window.innerHeight / 2, color: "text-ink font-bold" }]);
+                setFloatingTexts(prev => [...prev, { id: Date.now(), text: "Pressure cleared (−100 points)", x: window.innerWidth / 2, y: window.innerHeight / 2, color: "text-ink font-bold" }]);
             } else {
                 audio.playTap();
-                setFloatingTexts(prev => [...prev, { id: Date.now(), text: "Needs 1,000 points", x: window.innerWidth / 2, y: window.innerHeight / 2, color: "text-danger font-bold text-[13px]" }]);
+                setFloatingTexts(prev => [...prev, { id: Date.now(), text: "Needs 100 points", x: window.innerWidth / 2, y: window.innerHeight / 2, color: "text-danger font-bold text-[13px]" }]);
             }
             return;
         }
@@ -3356,8 +3356,8 @@ export default function GameBoard({ onGoBack, onOpenSettings, gridSize = 8, game
                          {gameMode !== 'zen' && (
                          <button 
                              type="button"
-                             aria-label={gameMode === 'survival' ? 'Purge: pressure −50% for 1,000 points' : 'Hint: show a good move'}
-                             title={gameMode === 'survival' ? 'Purge: pressure −50% for 1,000 points' : 'Hint: show a good move'}
+                             aria-label={gameMode === 'survival' ? 'Purge: pressure −50% for 100 points' : 'Hint: show a good move'}
+                             title={gameMode === 'survival' ? 'Purge: pressure −50% for 100 points' : 'Hint: show a good move'}
                              onClick={handleTacticalHintOrPurge}
                              className={cn(
                                  "w-12 h-12 rounded-card flex items-center justify-center transition-all active:scale-95 group relative border",
