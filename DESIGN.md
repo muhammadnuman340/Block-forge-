@@ -392,6 +392,11 @@ and a white floating card (`.nx-float`) with the board size and the single prima
   front; open, it holds more gems. On the map it stands beside the star chest (70px), on the open
   side of the road's end, with the same pill. The card lists both chests as rows (88px picture,
   72px on short screens), each with a star bar and a 44px yellow **Open** button at its end.
+- Map move-on after a boss: a 9px yellow line (the hero colour, for this one moment) draws from
+  the boss to the chests over 1.1 s (`.nx-road-draw`, `pathLength` 1 and `stroke-dashoffset`, in a
+  pixel-space SVG so it isn't stretched); at 2.3 s the new world slides in from 40px right
+  (`.nx-world-enter`, 0.5 s) and the pin drops 140px with two small bounces (`.nx-pin-drop`, 0.9 s).
+  All `transform`, `opacity` or dash offset; none of it with reduced motion or battery saver.
 - Chest opening: a coin pill (Coins icon in tangerine ink, 14px bold, line border) sits by the
   card's close button. On open, 18 confetti bits in the token colours (accent, coral, mint, sky,
   violet, tangerine; `rounded-cell`) fly out of the chest over 1.3 s, and 10 coins (16px, accent

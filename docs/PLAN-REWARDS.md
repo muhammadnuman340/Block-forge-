@@ -52,3 +52,12 @@ more to feel when you get there. Three steps, each checked and pushed on its own
 - The chest card is now "Chests": a row for each, with what it holds, a star bar and its own
   **Open** button. Home's hint says "Chest ready in world N" for either chest; the world-cleared
   screen shows the first chest still shut.
+
+### 6. The map moves on to the new world
+
+- The first time the map opens after a boss win, it starts on the world just cleared, scrolls to
+  its end, and a yellow line draws the road on from the boss to the chests. Then the map slides on
+  to the new world and the "you are here" pin drops onto the next stage with a bounce.
+- It plays once per new world (`nx_map_world_seen` keeps the highest world the map has shown).
+  Not on a first visit, nor when the map opens from Home's chest hint, nor with reduced motion or
+  battery saver: then the map simply opens on the new world. The world arrows or a swipe stop it.

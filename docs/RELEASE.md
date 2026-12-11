@@ -76,8 +76,8 @@ Play Console answers for Data safety are in `store-assets/data-safety.md`.
 Text for Play Console, "Release notes" (under 500 characters):
 
 ```
-A star chest at the end of every Campaign world: get 20 stars in the world to open it for coins and a tool.
-Beat a boss and see the world you just opened, with what is new there.
+Two chests at the end of every Campaign world: 20 stars open the star chest (coins and a tool), 30 open the gold chest (more coins and gems).
+Beat a boss and see the world you just opened; the map then moves on to it.
 Home tells you when a chest is ready, and one tap takes you to it.
 Your saved games and best scores carry over.
 ```

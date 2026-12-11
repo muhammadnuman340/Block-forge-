@@ -157,3 +157,19 @@ test('the map shows both chests and the card lists both', () => {
   assert.match(chest, /CHEST_KINDS\.map\(kind => \(\s*<ChestRow/);
   assert.match(read('game/chestState.ts'), /CHEST_KINDS\.some\(k => stars >= chestStarsFor\(k\) && !isWorldChestOpened\(w, undefined, k\)\)/);
 });
+
+test('after a boss, the map draws the road on, slides to the new world and drops the pin', () => {
+  const map = read('game/CampaignMap.tsx');
+  assert.match(map, /export const MAP_SEEN_KEY = 'nx_map_world_seen'/);
+  // only when the next world is new to the map, and never for reduced motion or a first visit
+  assert.match(map, /if \(seen === null \|\| nextWorld <= seen \|\| nextWorld < 2 \|\| startWorld \|\| prefersLessMotion\(\)\) return;/);
+  assert.match(map, /writeMapSeen\(Math\.max\(seen \?\? 0, nextWorld\)\)/);
+  assert.match(map, /className="nx-road-draw"/);
+  assert.match(map, /reveal === 'enter' \? 'nx-world-enter' : ''/);
+  assert.match(map, /reveal === 'enter' \? 'nx-pin-drop' : ''/);
+  // the world arrows stop it
+  assert.match(map, /const go = \(dir: -1 \| 1\) => \{ stopReveal\(\);/);
+  const css = read('index.css');
+  assert.match(css, /prefers-reduced-motion: reduce\) \{ \.nx-road-draw, \.nx-world-enter, \.nx-pin-drop \{ animation: none; stroke-dashoffset: 0; \}/);
+  assert.match(css, /html\.battery-saver \.nx-pin-drop/);
+});

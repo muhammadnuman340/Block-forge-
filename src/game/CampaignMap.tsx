@@ -15,6 +15,7 @@ import {
 import { requestCampaignReplay } from '../levelPicker';
 import { MapScenery, MapLandmark, MapGroundPatches, MapClouds, landTintIndex, landPictures } from './MapScenery';
 import { preloadImages } from '../ui/preload';
+import { prefersLessMotion } from '../ui/motionPrefs';
 import { ObstacleObject, obstacleLookOf, type ObstacleLook } from './ObstacleArt';
 import { WorldChestStop, ChestCard, CHEST_PICTURES, GOLD_CHEST_PICTURES } from './WorldChest';
 
@@ -29,6 +30,19 @@ type Twist = Exclude<CampaignTwist, 'plain'>;
 export const TWIST_OBJECT: Partial<Record<CampaignTwist, ObstacleLook>> = {
   frozen: 'ice', crates: 'crate', fortress: 'stone', bombs: 'bomb', overgrown: 'vine', balloons: 'balloon', steel: 'steel',
 };
+
+/** The highest world the map has shown as open: a new one plays the move on to it once. */
+export const MAP_SEEN_KEY = 'nx_map_world_seen';
+function readMapSeen(): number | null {
+  try {
+    const v = typeof localStorage !== 'undefined' ? localStorage.getItem(MAP_SEEN_KEY) : null;
+    const n = v === null ? NaN : parseInt(v, 10);
+    return Number.isFinite(n) && n >= 1 ? n : null;
+  } catch { return null; }
+}
+function writeMapSeen(world: number) {
+  try { if (typeof localStorage !== 'undefined') localStorage.setItem(MAP_SEEN_KEY, String(world)); } catch { /* storage full or off: the move just plays again */ }
+}
 
 /** Tiny picture of a stage's starting board, with the obstacles drawn as on the board. */
 const StagePreview = ({ grid }: { grid: number[][] }) => (
@@ -207,6 +221,36 @@ export const CampaignMap = ({
   const [chestOpen, setChestOpen] = React.useState(false);
   // Opened from Home's chest hint: show the end of the road, where the chest stands
   const scrollRef = React.useRef<HTMLDivElement>(null);
+  // After a boss, the first visit to the map shows the way on: the road of the cleared world draws
+  // out to its chests, then the map slides on to the new world and the pin drops onto its first
+  // stage (src/game/CampaignMap.tsx, MAP_SEEN_KEY). Not for reduced motion or battery saver.
+  const [reveal, setReveal] = React.useState<'road' | 'enter' | null>(null);
+  const [mapWidth, setMapWidth] = React.useState(0);
+  const revealTimers = React.useRef<number[]>([]);
+  const stopReveal = () => { revealTimers.current.forEach(t => window.clearTimeout(t)); revealTimers.current = []; setReveal(null); };
+  // a layout effect, so the cleared world shows before the first paint (no flash of the new one)
+  React.useLayoutEffect(() => {
+    const nextWorld = Math.ceil(next / CAMPAIGN_WORLD_SIZE);
+    const seen = readMapSeen();
+    writeMapSeen(Math.max(seen ?? 0, nextWorld));
+    // a first visit (or a game from before this) has nothing to show yet; nor does a replay
+    if (seen === null || nextWorld <= seen || nextWorld < 2 || startWorld || prefersLessMotion()) return;
+    setWorld(nextWorld - 1);
+    setReveal('road');
+    const t = revealTimers.current;
+    t.push(window.setTimeout(() => {
+      const el = scrollRef.current;
+      if (el) el.scrollTo({ top: el.scrollHeight, behavior: 'smooth' });
+    }, 60));
+    t.push(window.setTimeout(() => {
+      setWorld(nextWorld);
+      setReveal('enter');
+      if (scrollRef.current) scrollRef.current.scrollTop = 0;
+    }, 2300));
+    t.push(window.setTimeout(() => setReveal(null), 3600));
+    return () => t.forEach(id => window.clearTimeout(id));
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
   React.useEffect(() => {
     if (startWorld && scrollRef.current) scrollRef.current.scrollTop = scrollRef.current.scrollHeight;
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -227,7 +271,7 @@ export const CampaignMap = ({
   const saved = typeof localStorage !== 'undefined' ? peekIsolatedSession(localStorage, 'level', gridSize) : null;
   const savedStage = saved ? (saved.campaignStage ?? next) : null;
 
-  const go = (dir: -1 | 1) => setWorld(w => Math.min(WORLD_COUNT, Math.max(1, w + dir)));
+  const go = (dir: -1 | 1) => { stopReveal(); setWorld(w => Math.min(WORLD_COUNT, Math.max(1, w + dir))); };
   // Swipe left or right on the path to change world
   const swipe = React.useRef<{ x: number; y: number } | null>(null);
   const onPointerDown = (e: React.PointerEvent) => { swipe.current = { x: e.clientX, y: e.clientY }; };
@@ -248,6 +292,8 @@ export const CampaignMap = ({
   const goldPt = { x: chestPt.x + (chestPt.x < 0.5 ? 0.27 : -0.27), y: chestPt.y + 8 };
   const height = chestPt.y + 84;
   const lastDone = stages.reduce((n, s, i) => (completed[s - 1] ? i : n), -1);
+  const bandRef = React.useRef<HTMLDivElement>(null);
+  React.useLayoutEffect(() => { if (reveal === 'road' && bandRef.current) setMapWidth(bandRef.current.clientWidth); }, [reveal]);
   const replay = (stage: number) => { if (requestCampaignReplay(stage)) onPlay(); };
 
   return (
@@ -297,7 +343,7 @@ export const CampaignMap = ({
 
       {/* The path through the world, on the world's colour with hills; swipe to change world */}
       <div ref={scrollRef} className="flex-1 min-h-0 overflow-y-auto focus:outline-none focus-visible:ring-2 focus-visible:ring-ink" tabIndex={0} role="region" aria-label={`Stages of world ${world}`} data-map-scroll onPointerDown={onPointerDown} onPointerUp={onPointerUp} style={{ touchAction: 'pan-y' }}>
-        <div className="mx-auto w-full max-w-md pb-[calc(10rem+env(safe-area-inset-bottom))]" style={{
+        <div ref={bandRef} key={world} className={`mx-auto w-full max-w-md pb-[calc(10rem+env(safe-area-inset-bottom))] ${reveal === 'enter' ? 'nx-world-enter' : ''}`} data-map-reveal={reveal ?? undefined} style={{
           backgroundColor: worldTint(world),
           // a faint speckle, like grass, sand or snow up close
           backgroundImage: 'radial-gradient(circle, color-mix(in srgb, var(--color-ob-shadow) 10%, transparent) 1.2px, transparent 1.8px), radial-gradient(circle, color-mix(in srgb, var(--color-surface) 35%, transparent) 1.4px, transparent 2px)',
@@ -315,6 +361,20 @@ export const CampaignMap = ({
               <path d={pathD(road)} fill="none" stroke="var(--color-map-road-edge)" strokeWidth="3" strokeLinecap="round" vectorEffect="non-scaling-stroke" strokeDasharray="6 12" />
               {lastDone >= 0 && <path d={pathD(road.slice(0, Math.min(road.length, lastDone + 2)))} fill="none" stroke="var(--color-ink)" strokeWidth="5" strokeLinecap="round" vectorEffect="non-scaling-stroke" />}
             </svg>
+            {reveal === 'road' && mapWidth > 0 && (
+              // the cleared world's road runs on from the boss to its chests (pixel space, so it can draw itself)
+              <svg className="absolute inset-0 w-full h-full pointer-events-none" viewBox={`0 0 ${mapWidth} ${height}`} aria-hidden="true">
+                <path
+                  d={`M${pts[pts.length - 1].x * mapWidth} ${pts[pts.length - 1].y} C${pts[pts.length - 1].x * mapWidth} ${(pts[pts.length - 1].y + chestPt.y) / 2} ${chestPt.x * mapWidth} ${(pts[pts.length - 1].y + chestPt.y) / 2} ${chestPt.x * mapWidth} ${chestPt.y}`}
+                  pathLength={1}
+                  fill="none"
+                  stroke="var(--color-accent)"
+                  strokeWidth="9"
+                  strokeLinecap="round"
+                  className="nx-road-draw"
+                />
+              </svg>
+            )}
             <MapScenery world={world} pts={pts} />
             <MapLandmark world={world} pts={pts} />
             <div className="absolute inset-0 pointer-events-none overflow-hidden" aria-hidden="true"><MapClouds world={world} height={height} /></div>
@@ -360,11 +420,13 @@ export const CampaignMap = ({
                       // You are here: a pin above the next stop
                       // up and to the side, away from the stop before it, tilted towards the stop
                       <span className="absolute -translate-x-1/2 pointer-events-none nx-map-pin z-10" style={{ left: `calc(${p.x * 100}% + ${pinDir * (size / 2 + 2)}px)`, top: p.y - size / 2 - 32, width: 30, height: 38 }} aria-hidden="true" data-map-pin>
+                        <span className={`block w-full h-full ${reveal === 'enter' ? 'nx-pin-drop' : ''}`}>
                         <svg viewBox="0 0 30 38" className="w-full h-full" style={{ transform: `rotate(${pinDir * 22}deg)`, transformOrigin: '50% 90%' }}>
                           <ellipse cx="15" cy="36" rx="6" ry="1.8" fill="var(--color-ob-shadow)" opacity="0.25" />
                           <path d="M15 34 C10 26 3 20 3 13 A12 12 0 0 1 27 13 C27 20 20 26 15 34 Z" fill="var(--color-ink)" />
                           <circle cx="15" cy="13" r="5.5" fill="var(--color-accent)" />
                         </svg>
+                        </span>
                       </span>
                     )}
                     {open ? (

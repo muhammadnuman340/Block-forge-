@@ -638,6 +638,8 @@ from the map, Game modes as its own full screen. Logo settled later.
   counter on its card that counts up; a boss win plays a rising fanfare.
 - **Gold chests.** A second, gold chest in every world opens with all 30 stars: 420 coins plus 40 per
   world, and 5 gems.
+- **The map moves on.** After a boss, the map's next visit draws the road on to the chests, slides to
+  the new world and drops the pin onto the next stage (once per world, not with reduced motion).
 - Daily streak and calendar polish, adventure map, share-your-score card (1200×630, NumanX style).
 
 ## Sources
