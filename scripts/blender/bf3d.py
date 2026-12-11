@@ -95,7 +95,7 @@ def clear():
         bpy.data.objects.remove(o, do_unlink=True)
 
 
-def scene(size, samples=128, shadow_z=0.0, sun_energy=3.2, sun_rot=(40, -25, -35)):
+def scene(size, samples=128, shadow_z=0.0, sun_energy=3.2, sun_rot=(40, -25, -35), sun_angle=12):
     """Cycles on the CPU, transparent background, sky light, a sun from the top left, and a
     shadow catcher at shadow_z (None for no shadow)."""
     sc = bpy.context.scene
@@ -118,7 +118,7 @@ def scene(size, samples=128, shadow_z=0.0, sun_energy=3.2, sun_rot=(40, -25, -35
     bpy.ops.object.light_add(type='SUN', location=(0, 0, 5))
     sun = bpy.context.object
     sun.data.energy = sun_energy
-    sun.data.angle = math.radians(12)
+    sun.data.angle = math.radians(sun_angle)
     sun.rotation_euler = tuple(math.radians(a) for a in sun_rot)
     if shadow_z is not None:
         bpy.ops.mesh.primitive_plane_add(size=12, location=(0, 0, shadow_z))

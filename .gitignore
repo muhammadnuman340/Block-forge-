@@ -28,3 +28,6 @@ android/keystore.properties
 
 # Local phase checkpoints
 .*checkpoint*/
+
+# 3D logo renders (rebuild with scripts/blender/logo3d.py)
+design/logo/3d/
