@@ -565,6 +565,13 @@ from the map, Game modes as its own full screen. Logo settled later.
 - **Polish 4a, Game modes screen.** Game modes is a full screen like Settings: a back arrow and
   "Game modes" at the top, the modes below, and the menu's bottom bar still showing (Play is
   lit). The phone's back button closes it as before. It used to be a floating card.
+- **Polish 4b, Campaign map screen.** The Campaign tile opens a full map: 40 worlds, one per page
+  (arrows or swipe), each with its own colour, name, stars and the twists you will meet, shown as
+  their objects. The 10 stages wind down a road, cleared ones solid with their stars, the next one
+  yellow, the rest locked; every 10th is a boss with a crown. A bar at the bottom says the next
+  goal and plays it. Tap a stage for its card: goal, star moves, your best. A cleared stage can be
+  played again for more stars (it does not move your progress; Next stays the first stage not
+  cleared). A replay starts with "Replay: stage N" instead of the world or twist intro.
 
 ### Later
 

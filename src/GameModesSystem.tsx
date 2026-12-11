@@ -3,7 +3,7 @@ import { CampaignMap } from './game/CampaignMap';
 import { nextCampaignStageToPlay, pickNextPuzzle, PUZZLE_HINT_AFTER_FAILS } from './levelPicker';
 import React, { useState } from 'react';
 import { motion, AnimatePresence } from 'motion/react';
-import { Play, Trophy, Timer, Infinity as InfinityIcon, Zap, Brain, Users, Sparkles, Heart, Shield, Skull, Ghost, Calendar, Flame, ArrowRight, LayoutGrid, Clock, Star, Medal, Cpu, Atom, ChevronLeft, Settings, CheckCircle2, AlertTriangle, TrendingUp, BarChart2, Coins, Ticket, Crosshair, ArrowDownCircle, ArrowUpCircle, Info } from 'lucide-react';
+import { Play, Trophy, Timer, Infinity as InfinityIcon, Zap, Brain, Users, Sparkles, Heart, Shield, Skull, Ghost, Calendar, Flame, ArrowRight, ArrowLeft, LayoutGrid, Clock, Star, Medal, Cpu, Atom, ChevronLeft, Settings, CheckCircle2, AlertTriangle, TrendingUp, BarChart2, Coins, Ticket, Crosshair, ArrowDownCircle, ArrowUpCircle, Info } from 'lucide-react';
 import { audio } from './AudioEngine';
 import { formatTimeLeft, msUntilNextUtcDay, msUntilNextUtcMonday } from './EventsSystem';
 import {
@@ -434,7 +434,7 @@ export function getCategoryTitle(category: ModeCategory): string {
     return MODE_CATEGORY_SECTIONS.find(s => s.id === category)?.title || category;
 }
 
-export default function GameModesSystem({ onPlayGame }: { onPlayGame?: (size: number, mode?: string) => void }) {
+export default function GameModesSystem({ onPlayGame, onClose }: { onPlayGame?: (size: number, mode?: string) => void; onClose?: () => void }) {
     // Board size for a tile tap: shared with the home screen (src/ui/boardSize.ts) and picked with
     // the switch at the top of this screen, so it is never more than a glance away
     const [selectedGridSize] = useBoardSize();
@@ -502,11 +502,26 @@ export default function GameModesSystem({ onPlayGame }: { onPlayGame?: (size: nu
         if (onPlayGame) onPlayGame(selectedGridSize, mode.id);
     };
 
-    /** A tile tap plays; the daily that is already played opens its details instead. */
+    /** A tile tap plays; Campaign opens its map, and a daily already played opens its details. */
     const handleModeClick = (mode: ModeProps) => {
-        if (mode.id === 'daily' && dailyDone()) openDetails(mode);
+        if (mode.id === 'level') openDetails(mode); // the Campaign tile opens the map (the home card plays)
+        else if (mode.id === 'daily' && dailyDone()) openDetails(mode);
         else startMode(mode);
     };
+
+    // Campaign opens its map, a screen of its own (back returns to the modes)
+    if (detailMode?.id === 'level') {
+        const level = detailMode;
+        return (
+            <CampaignMap
+                next={campaignStage}
+                easier={nextCampaign.easier}
+                gridSize={selectedGridSize}
+                onBack={() => { audio.playTap(); setDetailMode(null); }}
+                onPlay={() => startMode(level)}
+            />
+        );
+    }
 
     if (detailMode) {
         return (
@@ -729,14 +744,6 @@ export default function GameModesSystem({ onPlayGame }: { onPlayGame?: (size: nu
                                 </div>
                             )}
 
-                            {detailMode.id === 'level' && (
-                                <CampaignMap
-                                    next={campaignStage}
-                                    easier={nextCampaign.easier}
-                                    gridSize={selectedGridSize}
-                                />
-                            )}
-
                             {detailMode.id === 'puzzle' && (() => {
                                 // Progress view only: the game picks the puzzle (the first unsolved one)
                                 const solved = Array.from({ length: PUZZLE_COUNT }, (_, i) => isPuzzleStageCompleted(i + 1));
@@ -904,6 +911,20 @@ export default function GameModesSystem({ onPlayGame }: { onPlayGame?: (size: nu
 
     return (
         <div className="flex flex-col h-full w-full bg-surface text-ink overflow-hidden">
+            {onClose && (
+                <header className="shrink-0 flex items-center gap-1 px-2 sm:px-4 pt-[max(0.5rem,env(safe-area-inset-top))] pb-1 bg-surface">
+                    <button
+                        type="button"
+                        onClick={onClose}
+                        aria-label="Back"
+                        data-modes-back
+                        className="min-w-[44px] min-h-[44px] flex items-center justify-center rounded-btn hover:bg-surface-soft text-ink transition-colors"
+                    >
+                        <ArrowLeft className="w-5 h-5" aria-hidden="true" />
+                    </button>
+                    <h1 className="font-display font-black text-[22px] text-ink tracking-tight">Game modes</h1>
+                </header>
+            )}
             <div className="px-4 pt-3 pb-3 border-b border-line shrink-0 bg-surface flex flex-col gap-2.5">
                 {/* Board size sits above the modes and never scrolls away */}
                 <BoardSizeSwitch />

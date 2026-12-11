@@ -135,10 +135,48 @@ test('Game modes is a screen of its own, with a back arrow, and the bottom bar s
   const fm = read('FeatureModals.tsx');
   assert.match(fm, /if \(type === 'modes'\) \{/);
   assert.match(fm, /data-modes-screen[\s\S]{0,120}className="absolute inset-0 z-40/, 'below the menu bottom bar (z-50)');
-  assert.match(fm, /aria-label="Back"/);
-  assert.match(fm, /<h1 className="[^"]*">Game modes<\/h1>/);
+  assert.match(fm, /<GameModesSystem onPlayGame=\{onPlayGame\} onClose=\{onClose\} \/>/);
+  const gm = read('GameModesSystem.tsx');
+  assert.match(gm, /aria-label="Back"/);
+  assert.match(gm, /<h1 className="[^"]*">Game modes<\/h1>/);
   assert.match(read('MainMenuUltra.tsx'), /className="fixed left-1\/2 -translate-x-1\/2 z-50/);
   // Android back closes it (history entry from openModal)
   assert.match(read('MainMenuUltra.tsx'), /document\.addEventListener\('backbutton', handleModalBack\)/);
-  assert.match(read('GameModesSystem.tsx'), /pb-\[calc\(6rem\+env\(safe-area-inset-bottom\)\)\]/);
+  assert.match(gm, /pb-\[calc\(6rem\+env\(safe-area-inset-bottom\)\)\]/);
+});
+
+test('Map replay: only a cleared stage can be replayed, once, and it comes before the game\'s pick', async () => {
+  const { requestCampaignReplay, peekCampaignReplay, takeCampaignReplay, nextCampaignStageToPlay, CAMPAIGN_REPLAY_KEY } = await import('../levelPicker.ts');
+  const { completeCampaignStage } = await import('../EconomyManager.ts');
+  const s = memStore();
+  for (let st = 1; st <= 4; st++) completeCampaignStage(st, 0, s);
+  assert.equal(nextCampaignStageToPlay(8, s).stage, 5);
+  assert.equal(requestCampaignReplay(9, s), false, 'a stage not cleared yet cannot be replayed');
+  assert.equal(requestCampaignReplay(0, s), false);
+  assert.equal(s.getItem(CAMPAIGN_REPLAY_KEY), null);
+  assert.equal(requestCampaignReplay(3, s), true);
+  assert.equal(peekCampaignReplay(s), 3);
+  assert.deepEqual(nextCampaignStageToPlay(8, s), { stage: 3, easier: false, resumed: false });
+  assert.equal(takeCampaignReplay(s), 3);
+  assert.equal(takeCampaignReplay(s), null, 'the replay is used once');
+  assert.equal(nextCampaignStageToPlay(8, s).stage, 5, 'then the game picks again');
+  s.setItem(CAMPAIGN_REPLAY_KEY, '200');
+  assert.equal(peekCampaignReplay(s), null, 'a stale or edited value is ignored');
+});
+
+test('Campaign map is a full screen: worlds, a winding path, a play bar and a stage card with replay', () => {
+  const map = read('game/CampaignMap.tsx');
+  for (const hook of ['data-campaign-map', 'data-world-twists', 'data-campaign-play-bar', 'data-replay-stage', 'data-map-scroll', 'aria-label="Previous world"', 'aria-label="Next world"']) {
+    assert.ok(map.includes(hook), `map has ${hook}`);
+  }
+  assert.match(map, /requestCampaignReplay\(stage\)/);
+  assert.doesNotMatch(map, /hover:bg-accent/, 'yellow is not a hover colour');
+  const modes = read('GameModesSystem.tsx');
+  assert.match(modes, /detailMode\?\.id === 'level'[\s\S]{0,80}<CampaignMap/);
+  const board = read('GameBoard.tsx');
+  assert.match(board, /takeCampaignReplay\(\)/);
+  assert.match(board, /Replay: stage/);
+  const css = read('index.css');
+  assert.match(css, /--color-world-1:/);
+  assert.match(css, /html\[data-ui="night"\][^{]*\{[^}]*--color-world-1:/);
 });

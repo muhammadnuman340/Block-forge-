@@ -299,6 +299,15 @@ and a white floating card (`.nx-float`) with the board size and the single prima
   class uses them). The fuse spark flickers and a hot bomb's glow pulses, off with Reduce motion.
 - Game modes screen (1.3.0): full screen (`data-modes-screen`, z-40 under the bottom bar at z-50),
   back arrow and an h1. Content scrolls inside and keeps room at the bottom for the bar.
+- Campaign map (1.3.0, `src/game/CampaignMap.tsx`): its own screen, opened from the Campaign tile.
+  Header: back arrow, "Campaign", star total, ‹ › world arrows (swipe works too), world N of 40 and
+  name, a progress bar, and the world's twists with their object pictures. Below, a winding road on
+  the world's band colour (`--color-world-1..8`, light in `:root`, night in `html[data-ui="night"]`
+  so the night token test still reads its own block). Nodes: cleared ink with stars, next yellow
+  (the one hero), locked surface with a lock; bosses 68 px with a crown. A fixed play bar above the
+  bottom bar says the next goal. Tapping a node opens its card; a cleared stage offers "Play again",
+  which sets `nx_campaign_replay` once and starts that stage with a "Replay: stage N" intro. The
+  world arrows hover in surface-soft, not yellow. The scroll area is focusable for keyboards.
 - Announcer: 40 lines (`VOICE_LINES` in `src/voiceClips.ts`, list in `docs/VOICE-LINES.md`). A line
   said right after another waits for it (`audio.announceNext`).
 - Level picking (Plan A, 10 Dec 2026, `src/levelPicker.ts`): the game picks the stage and the

@@ -1,5 +1,5 @@
 import React from 'react';
-import { Check, Lock, Crown, Star } from 'lucide-react';
+import { ArrowLeft, ChevronLeft, ChevronRight, Lock, Crown, Star, Play, X } from 'lucide-react';
 import { isCampaignStageCompleted, getCampaignStars } from '../EconomyManager';
 import {
   createCampaignStageConfig,
@@ -8,11 +8,23 @@ import {
   CAMPAIGN_WORLD_SIZE,
   CAMPAIGN_WORLDS,
   CAMPAIGN_TWISTS,
+  peekIsolatedSession,
+  type CampaignStageConfig,
+  type CampaignTwist,
 } from '../GameEngine';
-import { ObstacleObject, obstacleLookOf } from './ObstacleArt';
+import { requestCampaignReplay } from '../levelPicker';
+import { ObstacleObject, obstacleLookOf, type ObstacleLook } from './ObstacleArt';
 
-const WORLD_COUNT = CAMPAIGN_STAGE_COUNT / CAMPAIGN_WORLD_SIZE;
+export const WORLD_COUNT = CAMPAIGN_STAGE_COUNT / CAMPAIGN_WORLD_SIZE;
+/** 8 world colours (--color-world-1..8, with night versions) that repeat over the 40 worlds. */
+export const WORLD_TINTS = 8;
+export const worldTint = (world: number) => `var(--color-world-${((world - 1) % WORLD_TINTS) + 1})`;
 const GOAL_TAG: Record<string, string> = { score: 'Score', lines: 'Lines', obstacles: 'Break', combo: 'Streak' };
+type Twist = Exclude<CampaignTwist, 'plain'>;
+/** The obstacle picture that shows a stage's twist. */
+export const TWIST_OBJECT: Partial<Record<CampaignTwist, ObstacleLook>> = {
+  frozen: 'ice', crates: 'crate', fortress: 'stone', bombs: 'bomb', overgrown: 'vine',
+};
 
 /** Tiny picture of a stage's starting board, with the obstacles drawn as on the board. */
 const StagePreview = ({ grid }: { grid: number[][] }) => (
@@ -22,7 +34,7 @@ const StagePreview = ({ grid }: { grid: number[][] }) => (
     aria-hidden="true"
   >
     {grid.flatMap((row, r) =>
-      row.map((v, c) => (
+      row.map((v, c) =>
         obstacleLookOf(v) ? (
           // The same objects as on the board, tiny
           <span key={`${r}-${c}`} className="rounded-cell bg-line relative">
@@ -31,7 +43,7 @@ const StagePreview = ({ grid }: { grid: number[][] }) => (
         ) : (
           <span key={`${r}-${c}`} className={v >= 1 && v <= 9 ? 'rounded-cell bg-ink-muted' /* a plain block (Cluttered stages) */ : 'rounded-cell bg-line'} />
         )
-      ))
+      )
     )}
   </div>
 );
@@ -44,21 +56,116 @@ const Stars = ({ n, className = 'w-3 h-3' }: { n: number; className?: string }) 
   </span>
 );
 
+/** Where the 10 stops of a world sit on the winding path (x as a share of the width, y in px). */
+export function pathPoints(count = CAMPAIGN_WORLD_SIZE, step = 92, top = 56): { x: number; y: number }[] {
+  return Array.from({ length: count }, (_, i) => ({ x: 0.5 + 0.3 * Math.sin(i * 1.05), y: top + i * step }));
+}
+
+/** A smooth line through the stops, in a 100-wide box (the SVG stretches it to the width). */
+function pathD(pts: { x: number; y: number }[]): string {
+  return pts.reduce((d, p, i) => {
+    if (i === 0) return `M${p.x * 100} ${p.y}`;
+    const prev = pts[i - 1];
+    const midY = (prev.y + p.y) / 2;
+    return `${d} C${prev.x * 100} ${midY} ${p.x * 100} ${midY} ${p.x * 100} ${p.y}`;
+  }, '');
+}
+
+/** The card for one stage: what it asks, the stars, and Play or Play again. */
+const StageCard = ({ cfg, done, stars, isNext, savedStage, onPlay, onReplay, onClose }: {
+  cfg: CampaignStageConfig;
+  done: boolean;
+  stars: number;
+  isNext: boolean;
+  /** The stage of a Campaign game saved mid-way, if any (a replay ends it). */
+  savedStage: number | null;
+  onPlay: () => void;
+  onReplay: () => void;
+  onClose: () => void;
+}) => {
+  const ref = React.useRef<HTMLDivElement>(null);
+  React.useEffect(() => {
+    ref.current?.focus();
+    const key = (e: KeyboardEvent) => { if (e.key === 'Escape') { e.stopPropagation(); onClose(); } };
+    window.addEventListener('keydown', key, true);
+    return () => window.removeEventListener('keydown', key, true);
+  }, [onClose]);
+  return (
+    <div className="absolute inset-0 z-30 flex items-end justify-center" data-stage-card={cfg.stage}>
+      <div className="absolute inset-0 bg-scrim/40" onClick={onClose} aria-hidden="true" />
+      <div
+        ref={ref}
+        tabIndex={-1}
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="stage-card-title"
+        className="relative w-full max-w-lg bg-surface border border-line rounded-t-panel p-4 pb-[calc(6.5rem+env(safe-area-inset-bottom))] focus:outline-none"
+      >
+        <div className="flex items-start justify-between gap-2 mb-3">
+          <div className="min-w-0">
+            <p className="text-[13px] text-ink-muted">World {cfg.world} · {cfg.worldName}</p>
+            <h2 id="stage-card-title" className="font-display text-[22px] font-black text-ink leading-tight flex flex-wrap items-center gap-1.5">
+              Stage {cfg.stage}
+              {cfg.isBoss && <span className="px-1.5 rounded-pill bg-coral-soft text-coral-ink text-[13px] font-bold inline-flex items-center gap-0.5"><Crown className="w-3 h-3" aria-hidden="true" />Boss</span>}
+            </h2>
+          </div>
+          <button type="button" onClick={onClose} aria-label="Close" className="min-w-[44px] min-h-[44px] flex items-center justify-center rounded-btn hover:bg-surface-soft text-ink">
+            <X className="w-5 h-5" aria-hidden="true" />
+          </button>
+        </div>
+        <div className="flex gap-3 items-start">
+          <StagePreview grid={cfg.initialGrid} />
+          <div className="min-w-0 flex-1">
+            <p className="text-[15px] text-ink font-semibold leading-snug" data-stage-card-goal>{describeCampaignGoal(cfg)}.</p>
+            {cfg.twist !== 'plain' && !cfg.isBoss && <p className="text-[13px] text-ink-muted leading-snug mt-1">{CAMPAIGN_TWISTS[cfg.twist as Twist].label}: {CAMPAIGN_TWISTS[cfg.twist as Twist].text}</p>}
+            <p className="text-[13px] text-ink-muted leading-snug mt-1">3★ in {cfg.starMoves[0]} moves, 2★ in {cfg.starMoves[1]}.</p>
+            <p className="text-[13px] text-ink leading-snug mt-1 flex items-center gap-1.5">
+              {done
+                ? <>Your best <Stars n={stars} className="w-3.5 h-3.5" /><span className="sr-only">{stars} of 3 stars</span></>
+                : <>First clear: <span className="font-semibold tabular-nums">{cfg.rewardCoins}</span> coins</>}
+            </p>
+          </div>
+        </div>
+        {done && savedStage !== null && (
+          <p className="text-[13px] text-ink-muted mt-3" data-replay-ends-save>Your saved game of stage {savedStage} ends if you play this one.</p>
+        )}
+        {(done || isNext) && (
+          <button
+            type="button"
+            onClick={done ? onReplay : onPlay}
+            data-replay-stage={done ? cfg.stage : undefined}
+            className="mt-4 w-full min-h-[48px] rounded-btn bg-ink text-on-ink font-display font-bold text-[16px] inline-flex items-center justify-center gap-2"
+          >
+            <Play className="w-4 h-4 fill-current" aria-hidden="true" />
+            {done ? `Play again${stars < 3 ? ' for more stars' : ''}` : `Play stage ${cfg.stage}`}
+          </button>
+        )}
+      </div>
+    </div>
+  );
+};
+
 /**
- * Campaign map, a progress view: worlds of 10 stages (the 10th a boss), stars, and where you are.
- * The game picks the stage (src/levelPicker.ts), so nothing here starts a stage; the arrows only
- * page through the worlds. The card on top shows the stage the game plays next.
+ * The Campaign map, a screen of its own (polish round): a winding path through the 10 stages of
+ * a world on that world's colour, the header with the stars and the world's progress and twists,
+ * arrows or a swipe between worlds, and a fixed "Play stage N" bar. The game still picks the next
+ * stage (Plan A); a cleared stage can be played again from its card for more stars.
  */
 export const CampaignMap = ({
   next,
   easier = false,
   gridSize = 8,
+  onBack,
+  onPlay,
 }: {
   /** The stage the game plays next. */
   next: number;
   /** The next stage will be its easier version (after 3 losses in a row). */
   easier?: boolean;
   gridSize?: number;
+  onBack: () => void;
+  /** Starts Campaign: the game's pick, or the replay asked for just before. */
+  onPlay: () => void;
 }) => {
   const [tick, setTick] = React.useState(0);
   React.useEffect(() => {
@@ -77,101 +184,172 @@ export const CampaignMap = ({
     [next, tick]
   );
   const firstOpen = Math.min(CAMPAIGN_STAGE_COUNT, (completed.findIndex(c => !c) + 1) || CAMPAIGN_STAGE_COUNT);
-  const doneCount = completed.filter(Boolean).length;
   const starTotal = stars.reduce((a, b) => a + b, 0);
   const [world, setWorld] = React.useState(() => Math.ceil(next / CAMPAIGN_WORLD_SIZE));
   React.useEffect(() => setWorld(Math.ceil(next / CAMPAIGN_WORLD_SIZE)), [next]);
+  const [cardStage, setCardStage] = React.useState<number | null>(null);
   const start = (world - 1) * CAMPAIGN_WORLD_SIZE + 1;
-  const worldStars = stars.slice(start - 1, start - 1 + CAMPAIGN_WORLD_SIZE).reduce((a, b) => a + b, 0);
+  const stages = Array.from({ length: CAMPAIGN_WORLD_SIZE }, (_, i) => start + i);
+  const configs = React.useMemo(
+    () => stages.map(s => createCampaignStageConfig(s, gridSize, { easier: s === next && easier })),
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [world, gridSize, next, easier]
+  );
+  const worldCleared = stages.filter(s => completed[s - 1]).length;
+  const worldStars = stages.reduce((a, s) => a + stars[s - 1], 0);
   const worldLocked = start > firstOpen;
-  const cfg = createCampaignStageConfig(next, gridSize, { easier });
+  const twists = [...new Set(configs.filter(c => c.stage <= firstOpen && c.twist !== 'plain').map(c => c.twist as Twist))];
+  const nextCfg = createCampaignStageConfig(next, gridSize, { easier });
+  const saved = typeof localStorage !== 'undefined' ? peekIsolatedSession(localStorage, 'level', gridSize) : null;
+  const savedStage = saved ? (saved.campaignStage ?? next) : null;
+
+  const go = (dir: -1 | 1) => setWorld(w => Math.min(WORLD_COUNT, Math.max(1, w + dir)));
+  // Swipe left or right on the path to change world
+  const swipe = React.useRef<{ x: number; y: number } | null>(null);
+  const onPointerDown = (e: React.PointerEvent) => { swipe.current = { x: e.clientX, y: e.clientY }; };
+  const onPointerUp = (e: React.PointerEvent) => {
+    const s = swipe.current;
+    swipe.current = null;
+    if (!s) return;
+    const dx = e.clientX - s.x;
+    const dy = e.clientY - s.y;
+    if (Math.abs(dx) > 60 && Math.abs(dx) > Math.abs(dy) * 1.5) go(dx < 0 ? 1 : -1);
+  };
+
+  const pts = pathPoints();
+  const height = pts[pts.length - 1].y + 72;
+  const lastDone = stages.reduce((n, s, i) => (completed[s - 1] ? i : n), -1);
+  const replay = (stage: number) => { if (requestCampaignReplay(stage)) onPlay(); };
 
   return (
-    <div className="bg-surface border border-line rounded-card p-3.5" data-campaign-map>
-      <div className="flex items-baseline justify-between gap-2 mb-2">
-        <span className="text-[13px] text-ink-muted tabular-nums">{doneCount} of {CAMPAIGN_STAGE_COUNT} cleared</span>
-        <span className="text-[13px] text-ink tabular-nums inline-flex items-center gap-1 font-semibold">
-          <Star className="w-3.5 h-3.5 fill-accent text-ink" aria-hidden="true" /> {starTotal} / {CAMPAIGN_STAGE_COUNT * 3}
-        </span>
-      </div>
+    <div className="relative flex flex-col h-full w-full bg-surface text-ink" data-campaign-map>
+      {/* Header: back, title, stars; the world, its progress and its twists */}
+      <header className="shrink-0 border-b border-line bg-surface">
+        <div className="flex items-center gap-1 px-2 sm:px-4 pt-2">
+          <button type="button" onClick={onBack} aria-label="Back to game modes" className="min-w-[44px] min-h-[44px] flex items-center justify-center rounded-btn hover:bg-surface-soft text-ink">
+            <ArrowLeft className="w-5 h-5" aria-hidden="true" />
+          </button>
+          <h2 className="font-display font-black text-[22px] text-ink tracking-tight flex-1">Campaign</h2>
+          <span className="text-[15px] font-bold tabular-nums inline-flex items-center gap-1 pr-2" data-campaign-stars>
+            <Star className="w-4 h-4 fill-accent text-ink" aria-hidden="true" /> {starTotal}
+            <span className="text-ink-muted font-semibold">/ {CAMPAIGN_STAGE_COUNT * 3}</span>
+            <span className="sr-only">stars</span>
+          </span>
+        </div>
+        <div className="flex items-center gap-2 px-2 sm:px-4 pb-2.5">
+          <button type="button" onClick={() => go(-1)} disabled={world === 1} aria-label="Previous world" className="min-w-[44px] min-h-[44px] flex items-center justify-center rounded-btn border border-line text-ink disabled:text-line-strong disabled:cursor-not-allowed hover:bg-surface-soft">
+            <ChevronLeft className="w-5 h-5" aria-hidden="true" />
+          </button>
+          <div className="flex-1 min-w-0 text-center">
+            <p className="text-[13px] text-ink-muted tabular-nums">World {world} of {WORLD_COUNT}</p>
+            <p className="font-display text-[18px] font-extrabold text-ink truncate leading-tight" data-world-name aria-live="polite">{CAMPAIGN_WORLDS[world - 1]}</p>
+            <div className="flex items-center gap-2 mt-1">
+              <div className="flex-1 h-1.5 rounded-pill bg-line overflow-hidden" role="progressbar" aria-label={`World ${world}: ${worldCleared} of ${CAMPAIGN_WORLD_SIZE} stages cleared`} aria-valuemin={0} aria-valuemax={CAMPAIGN_WORLD_SIZE} aria-valuenow={worldCleared}>
+                <div className="h-full bg-ink rounded-pill" style={{ width: `${(worldCleared / CAMPAIGN_WORLD_SIZE) * 100}%` }} />
+              </div>
+              <span className="text-[13px] text-ink-muted tabular-nums whitespace-nowrap">{worldLocked ? 'Locked' : `${worldStars}/30 ★`}</span>
+            </div>
+          </div>
+          <button type="button" onClick={() => go(1)} disabled={world === WORLD_COUNT} aria-label="Next world" className="min-w-[44px] min-h-[44px] flex items-center justify-center rounded-btn border border-line text-ink disabled:text-line-strong disabled:cursor-not-allowed hover:bg-surface-soft">
+            <ChevronRight className="w-5 h-5" aria-hidden="true" />
+          </button>
+        </div>
+        {twists.length > 0 && (
+          <ul className="flex flex-wrap justify-center gap-x-3 gap-y-1 px-4 pb-2.5" aria-label="Twists in this world" data-world-twists>
+            {twists.map(t => (
+              <li key={t} className="inline-flex items-center gap-1 text-[13px] text-ink font-semibold">
+                {TWIST_OBJECT[t] ? <ObstacleObject kind={TWIST_OBJECT[t]!} className="w-[18px] h-[18px]" /> : t === 'boss' ? <Crown className="w-4 h-4 text-coral-ink" aria-hidden="true" /> : null}
+                {CAMPAIGN_TWISTS[t].label}
+              </li>
+            ))}
+          </ul>
+        )}
+      </header>
 
-      {/* The stage the game plays next: what to do, and how the board starts */}
-      <div className="flex gap-3 items-start mb-3" data-campaign-next>
-        <StagePreview grid={cfg.initialGrid} />
-        <div className="min-w-0 flex-1">
-          <h4 className="font-display text-[17px] font-bold text-ink leading-tight flex flex-wrap items-center gap-1.5">
-            Next: stage {next}
-            {cfg.isBoss && <span className="px-1.5 rounded-full bg-coral-soft text-coral-ink text-[13px] font-bold inline-flex items-center gap-0.5"><Crown className="w-3 h-3" aria-hidden="true" />Boss</span>}
-            {!cfg.isBoss && cfg.twist !== 'plain' && <span className="px-1.5 rounded-full bg-surface-soft border border-line text-ink text-[13px] font-bold" data-campaign-twist>{CAMPAIGN_TWISTS[cfg.twist].label}</span>}
-            {easier && <span className="px-1.5 rounded-full bg-mint-soft text-mint-ink text-[13px] font-bold" data-campaign-easier>Easier version</span>}
-          </h4>
-          <p className="text-[14px] text-ink font-semibold leading-snug mt-0.5" data-campaign-goal>{describeCampaignGoal(cfg)}.</p>
-          {cfg.twist !== 'plain' && <p className="text-[13px] text-ink-muted leading-snug mt-0.5" data-campaign-twist-text>{CAMPAIGN_TWISTS[cfg.twist].text}</p>}
-          <p className="text-[13px] text-ink-muted leading-snug mt-0.5">
-            3★ in {cfg.starMoves[0]} moves, 2★ in {cfg.starMoves[1]}.{' '}
-            {completed[next - 1]
-              ? <>Best <Stars n={stars[next - 1]} /></>
-              : <>First clear: <span className="font-semibold text-ink tabular-nums">{cfg.rewardCoins}</span> coins.</>}
-          </p>
-          {easier && <p className="text-[13px] text-ink-muted leading-snug mt-0.5">After 3 tries: more moves and fewer obstacles.</p>}
+      {/* The path through the world, on the world's colour with hills; swipe to change world */}
+      <div className="flex-1 min-h-0 overflow-y-auto focus:outline-none focus-visible:ring-2 focus-visible:ring-ink" tabIndex={0} role="region" aria-label={`Stages of world ${world}`} data-map-scroll onPointerDown={onPointerDown} onPointerUp={onPointerUp} style={{ touchAction: 'pan-y' }}>
+        <div className="mx-auto w-full max-w-md pb-[calc(10rem+env(safe-area-inset-bottom))]" style={{ background: worldTint(world) }} data-world-band={((world - 1) % WORLD_TINTS) + 1}>
+          <div className="relative" style={{ height }}>
+            <svg className="absolute inset-0 w-full h-full" viewBox={`0 0 100 ${height}`} preserveAspectRatio="none" aria-hidden="true">
+              <ellipse cx="-8" cy={height * 0.3} rx="34" ry="70" fill="var(--color-surface)" opacity="0.45" />
+              <ellipse cx="108" cy={height * 0.62} rx="36" ry="80" fill="var(--color-surface)" opacity="0.45" />
+              <ellipse cx="-4" cy={height * 0.92} rx="30" ry="60" fill="var(--color-surface)" opacity="0.35" />
+              {/* the road: dashed ahead, solid up to the last cleared stop and on to the next */}
+              <path d={pathD(pts)} fill="none" stroke="var(--color-line-strong)" strokeWidth="8" strokeLinecap="round" vectorEffect="non-scaling-stroke" strokeDasharray="2 14" />
+              {lastDone >= 0 && <path d={pathD(pts.slice(0, Math.min(pts.length, lastDone + 2)))} fill="none" stroke="var(--color-ink)" strokeWidth="8" strokeLinecap="round" vectorEffect="non-scaling-stroke" />}
+            </svg>
+            <ol aria-label={`World ${world}, stages ${start} to ${start + CAMPAIGN_WORLD_SIZE - 1}`}>
+              {stages.map((stage, i) => {
+                const cfg = configs[i];
+                const done = completed[stage - 1];
+                const isNext = stage === next;
+                const open = done || stage === firstOpen;
+                const p = pts[i];
+                const size = cfg.isBoss ? 68 : 56;
+                const twistObj = TWIST_OBJECT[cfg.twist];
+                const side = p.x > 0.5 ? -1 : 1;
+                const label = `Stage ${stage}${cfg.isBoss ? ', boss' : ''}, ${describeCampaignGoal(cfg)}${twistObj ? `, ${CAMPAIGN_TWISTS[cfg.twist as Twist].label}` : ''}${isNext ? ', next' : ''}${done ? `, cleared, ${stars[stage - 1]} of 3 stars` : open ? '' : ', locked'}`;
+                const face = (
+                  <>
+                    {cfg.isBoss && <Crown className="absolute -top-3.5 left-1/2 -translate-x-1/2 w-5 h-5 text-coral-ink fill-coral-soft" aria-hidden="true" />}
+                    {open ? <span className="font-display font-black text-[18px] leading-none tabular-nums" aria-hidden="true">{stage}</span> : <Lock className="w-5 h-5" aria-hidden="true" />}
+                    {done && <Stars n={stars[stage - 1]} className="w-2.5 h-2.5" />}
+                    {isNext && !done && <span className="text-[13px] font-bold leading-none" aria-hidden="true">{GOAL_TAG[cfg.goal.kind]}</span>}
+                  </>
+                );
+                const cls = [
+                  'absolute -translate-x-1/2 -translate-y-1/2 rounded-full border-[3px] flex flex-col items-center justify-center gap-0.5',
+                  isNext ? 'bg-accent border-ink text-ink nx-stage-next'
+                    : done ? 'bg-ink border-ink text-on-ink'
+                    : 'bg-surface border-line-strong text-ink-muted',
+                ].join(' ');
+                const style: React.CSSProperties = { left: `${p.x * 100}%`, top: p.y, width: size, height: size };
+                return (
+                  <li key={stage} data-campaign-stage={stage}>
+                    {open ? (
+                      <button type="button" className={cls} style={style} aria-label={label} onClick={() => setCardStage(stage)}>{face}</button>
+                    ) : (
+                      <span className={cls} style={style} aria-label={label} role="img">{face}</span>
+                    )}
+                    {twistObj && (
+                      // The stage's twist, as the obstacle it brings, beside the stop
+                      <span className="absolute pointer-events-none" style={{ left: `calc(${p.x * 100}% + ${side * (size / 2 + 18)}px - 13px)`, top: p.y - 13, width: 26, height: 26 }}>
+                        <ObstacleObject kind={twistObj} />
+                      </span>
+                    )}
+                  </li>
+                );
+              })}
+            </ol>
+          </div>
         </div>
       </div>
 
-      {/* World pager: looks only, it does not change the stage */}
-      <div className="flex items-center justify-between gap-2 mb-2">
-        <button
-          type="button"
-          onClick={() => setWorld(w => Math.max(1, w - 1))}
-          disabled={world === 1}
-          aria-label="Previous world"
-          className="min-h-[44px] min-w-[44px] rounded-btn border border-line text-ink font-bold disabled:text-ink-muted disabled:cursor-not-allowed hover:bg-accent-soft"
-        >
-          ‹
-        </button>
-        <div className="text-center min-w-0">
-          <div className="text-[12px] text-ink-muted tabular-nums">World {world} of {WORLD_COUNT} · {worldLocked ? 'locked' : `${worldStars}/30 ★`}</div>
-          <div className="font-display text-[17px] font-extrabold text-ink truncate">{CAMPAIGN_WORLDS[world - 1]}</div>
+      {/* Fixed bar: the stage the game plays next (above the menu's bottom bar) */}
+      <div className="absolute inset-x-0 bottom-[calc(5.25rem+env(safe-area-inset-bottom))] z-20 px-3 pointer-events-none" data-campaign-play-bar>
+        <div className="mx-auto max-w-md bg-surface border border-ink rounded-card p-2 pl-3 flex items-center gap-3 pointer-events-auto">
+          <div className="min-w-0 flex-1">
+            <p className="text-[13px] text-ink-muted leading-tight">Next{easier ? ', easier version' : ''}</p>
+            <p className="text-[14px] font-semibold text-ink leading-snug truncate" data-campaign-goal>{describeCampaignGoal(nextCfg)}</p>
+          </div>
+          <button type="button" onClick={onPlay} data-campaign-play className="shrink-0 min-h-[48px] px-4 rounded-btn bg-ink text-on-ink font-display font-bold text-[16px] inline-flex items-center gap-2">
+            <Play className="w-4 h-4 fill-current" aria-hidden="true" /> Play stage {next}
+          </button>
         </div>
-        <button
-          type="button"
-          onClick={() => setWorld(w => Math.min(WORLD_COUNT, w + 1))}
-          disabled={world === WORLD_COUNT}
-          aria-label="Next world"
-          className="min-h-[44px] min-w-[44px] rounded-btn border border-line text-ink font-bold disabled:text-ink-muted disabled:cursor-not-allowed hover:bg-accent-soft"
-        >
-          ›
-        </button>
       </div>
 
-      <ol className="grid grid-cols-5 gap-2" aria-label={`World ${world}, stages ${start} to ${start + CAMPAIGN_WORLD_SIZE - 1}`}>
-        {Array.from({ length: CAMPAIGN_WORLD_SIZE }, (_, i) => start + i).map(stage => {
-          const done = completed[stage - 1];
-          const open = done || stage === firstOpen;
-          const isNext = stage === next;
-          const st = createCampaignStageConfig(stage, gridSize);
-          return (
-            <li
-              key={stage}
-              data-campaign-stage={stage}
-              aria-label={`Stage ${stage}${st.isBoss ? ', boss' : ''}, ${describeCampaignGoal(st)}${isNext ? ', next' : ''}${done ? `, cleared, ${stars[stage - 1]} stars` : open ? '' : ', locked'}`}
-              className={[
-                'relative w-full min-h-[58px] rounded-btn border flex flex-col items-center justify-center gap-0.5 font-display font-extrabold text-base tabular-nums',
-                isNext ? 'bg-accent border-ink border-2 text-ink nx-stage-next'
-                  : done ? 'bg-ink border-ink text-on-ink'
-                  : open ? 'bg-surface border-ink border-2 text-ink'
-                  : 'bg-surface-soft border-line text-ink-muted',
-              ].join(' ')}
-            >
-              {st.isBoss && open && <Crown className="absolute -top-1.5 -right-1 w-3.5 h-3.5 text-coral-ink fill-coral-soft" aria-hidden="true" />}
-              {!open ? <Lock className="w-4 h-4" aria-hidden="true" /> : <span className="leading-none" aria-hidden="true">{stage}</span>}
-              {open && (done
-                ? <Stars n={stars[stage - 1]} className="w-2.5 h-2.5" />
-                : <span className="text-[10px] font-bold font-sans leading-none" aria-hidden="true">{GOAL_TAG[st.goal.kind]}</span>)}
-              {done && !isNext && stars[stage - 1] === 0 && <Check className="w-3.5 h-3.5 -mt-0.5" aria-hidden="true" />}
-            </li>
-          );
-        })}
-      </ol>
+      {cardStage !== null && (
+        <StageCard
+          cfg={createCampaignStageConfig(cardStage, gridSize, { easier: cardStage === next && easier })}
+          done={completed[cardStage - 1]}
+          stars={stars[cardStage - 1]}
+          isNext={cardStage === next}
+          savedStage={savedStage}
+          onPlay={onPlay}
+          onReplay={() => replay(cardStage)}
+          onClose={() => setCardStage(null)}
+        />
+      )}
     </div>
   );
 };

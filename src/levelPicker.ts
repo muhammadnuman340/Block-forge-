@@ -73,10 +73,36 @@ export function campaignConfigToPlay(stage: number, gridSize: number, storage: S
 }
 
 /**
+ * Replay from the map (polish round): a cleared stage can be played again for more stars. The map
+ * leaves a one-time request; the next Campaign start plays that stage instead of the game's pick,
+ * and anything after it (Next stage) goes back to the game's pick. Only cleared stages qualify.
+ */
+export const CAMPAIGN_REPLAY_KEY = 'nx_campaign_replay';
+export function requestCampaignReplay(stage: number, storage: Storage | null = ls()): boolean {
+  if (!storage || !Number.isInteger(stage) || stage < 1 || stage > CAMPAIGN_STAGE_COUNT) return false;
+  if (!isCampaignStageCompleted(stage, storage)) return false;
+  try { storage.setItem(CAMPAIGN_REPLAY_KEY, String(stage)); return true; } catch { return false; }
+}
+export function peekCampaignReplay(storage: Storage | null = ls()): number | null {
+  if (!storage) return null;
+  let raw: string | null = null;
+  try { raw = storage.getItem(CAMPAIGN_REPLAY_KEY); } catch { return null; }
+  const stage = Number(raw);
+  return raw !== null && Number.isInteger(stage) && stage >= 1 && stage <= CAMPAIGN_STAGE_COUNT && isCampaignStageCompleted(stage, storage) ? stage : null;
+}
+export function takeCampaignReplay(storage: Storage | null = ls()): number | null {
+  const stage = peekCampaignReplay(storage);
+  try { storage?.removeItem(CAMPAIGN_REPLAY_KEY); } catch { /* storage blocked */ }
+  return stage;
+}
+
+/**
  * What pressing Play in Campaign starts: a saved game resumes its own stage (saves from before
  * 1.3.0 carry none and keep the stored stage); otherwise the game's pick.
  */
 export function nextCampaignStageToPlay(gridSize: number, storage: Storage | null = ls(), gameMode = 'level'): { stage: number; easier: boolean; resumed: boolean } {
+  const replay = peekCampaignReplay(storage);
+  if (replay) return { stage: replay, easier: false, resumed: false };
   const saved = storage ? peekIsolatedSession(storage, gameMode, gridSize) : null;
   if (saved) {
     const stage = saved.campaignStage ?? getCampaignStage(storage);

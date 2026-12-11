@@ -142,6 +142,26 @@
   --color-ob-leaf: #5fd08b;
   --color-ob-berry: #ff5a4e;
   --color-ob-shine: #ffffff;
+  /* Campaign map: 8 world colours that repeat over the 40 worlds (night versions below) */
+  --color-world-1: #e8f0fe;
+  --color-world-2: #e4f5ea;
+  --color-world-3: #fff1dd;
+  --color-world-4: #f1ecfe;
+  --color-world-5: #ffece9;
+  --color-world-6: #fff6d6;
+  --color-world-7: #e1f3f3;
+  --color-world-8: #f0ece4;
+}
+/* Night world colours (kept apart from the night token block, which only swaps UI tokens) */
+html[data-ui="night"] {
+  --color-world-1: #16233a;
+  --color-world-2: #142a1e;
+  --color-world-3: #352411;
+  --color-world-4: #241c3a;
+  --color-world-5: #36191a;
+  --color-world-6: #2f2810;
+  --color-world-7: #12292b;
+  --color-world-8: #26231e;
 }
 
 /* ---------------------------------------------------------------------------------------
@@ -1041,5 +1061,6 @@ html.battery-saver .nx-logo-animate .nx-logo-drop { animation: none; }
   50% { box-shadow: 0 0 0 5px color-mix(in srgb, var(--color-accent) 70%, transparent); }
 }
 .nx-stage-next { animation: nx-stage-next 1.8s ease-in-out infinite; }
+@media (prefers-reduced-motion: reduce) { .nx-stage-next { animation: none; } }
 html.reduce-motion .nx-stage-next,
 html.battery-saver .nx-stage-next { animation: none; }

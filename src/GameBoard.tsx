@@ -28,7 +28,7 @@ import {
   getModeBestScore, updateModeBestScore, getCoins, setCoins, addCoins, addXp,
   getPowerUpCount, consumePowerUp, spendTickets,
   getEquippedLoadout, getSelectedDnaMutation, DNA_MUTATIONS,
-  getCampaignStage, setCampaignStage, completeCampaignStage, recordCampaignStars, CAMPAIGN_LAST_STAGE,
+  getCampaignStage, setCampaignStage, completeCampaignStage, recordCampaignStars, getCampaignStars, CAMPAIGN_LAST_STAGE,
   getPuzzleStage, setPuzzleStage, completePuzzleStage, markDailyTryStarted, getDailyPlayStreak, recordCampaignLoss, recordPuzzleFail,
   getEventTokens, setEventTokens, addEventTokens, MAX_EVENT_TOKENS_PER_MATCH, subscribeToEconomyUpdates
 } from './EconomyManager';
@@ -58,7 +58,7 @@ import {
 import { GameOverModal, PauseOverlayModal } from './game/GameOverlays';
 import { LeftStatusPanel, RightToolsPanel } from './game/GameSidePanels';
 import { TopHud } from './game/TopHud';
-import { pickNextCampaignStage, pickNextPuzzle, campaignConfigToPlay, nextCampaignStageToPlay, shouldShowPuzzleHint, puzzleFirstMove } from './levelPicker';
+import { pickNextCampaignStage, pickNextPuzzle, campaignConfigToPlay, nextCampaignStageToPlay, shouldShowPuzzleHint, puzzleFirstMove, takeCampaignReplay } from './levelPicker';
 import { NX_EASE } from './designTokens';
 import { obstacleTone } from './game/popupTone';
 
@@ -900,7 +900,10 @@ export default function GameBoard({ onGoBack, onOpenSettings, gridSize = 8, game
              setSessionTime(0);
         } else {
              setUsePRNG(false);
-             const restored = loadIsolatedSession(localStorage, gameMode, gridSize);
+             // A replay asked for on the Campaign map starts that stage fresh (a saved stage ends)
+             const replayStage = gameMode === 'level' || gameMode === 'campaign' ? takeCampaignReplay() : null;
+             if (replayStage) clearIsolatedSession(localStorage, gameMode, gridSize);
+             const restored = replayStage ? null : loadIsolatedSession(localStorage, gameMode, gridSize);
              if (restored) {
                  setGrid(restored.grid);
                  setScore(restored.score);
@@ -928,17 +931,22 @@ export default function GameBoard({ onGoBack, onOpenSettings, gridSize = 8, game
                  let freshGrid = createEmptyGrid(gridSize);
                  if (gameMode === 'level' || gameMode === 'campaign') {
                      // The game picks the stage (no picker): the first one not cleared yet
-                     const cfg = campaignConfigToPlay(setCampaignStage(pickNextCampaignStage()), gridSize);
+                     const cfg = campaignConfigToPlay(setCampaignStage(replayStage ?? pickNextCampaignStage()), gridSize);
                      setCampaignConfig(cfg);
                      // Say what makes this stage different, as it starts: its twist, or a new world
-                     if (cfg.isBoss) audio.announceNext('Boss stage. Good luck.');
+                     if (replayStage) {
+                         // A cleared stage picked on the map: no "new world", just say it is a replay
+                         setStageIntro({ title: `Replay: stage ${cfg.stage}`, text: `${describeCampaignGoal(cfg)}.${getCampaignStars(cfg.stage) < 3 ? ' Try for more stars.' : ''}` });
+                         window.setTimeout(() => setStageIntro(null), 2600);
+                         setSrAnnouncement(`Replay, stage ${cfg.stage}. ${describeCampaignGoal(cfg)}.`);
+                     } else if (cfg.isBoss) audio.announceNext('Boss stage. Good luck.');
                      else if (cfg.worldStage === 1 && cfg.world > 1) {
                          audio.announceNext('New world!');
                          setStageIntro({ title: `New world: ${cfg.worldName}`, text: `Stage ${cfg.stage}. ${describeCampaignGoal(cfg)}.` });
                          window.setTimeout(() => setStageIntro(null), 2600);
                          setSrAnnouncement(`New world, ${cfg.worldName}. Stage ${cfg.stage}.`);
                      }
-                     if (cfg.twist !== 'plain') {
+                     if (cfg.twist !== 'plain' && !replayStage) {
                          const tw = CAMPAIGN_TWISTS[cfg.twist];
                          setStageIntro({ title: `Stage ${cfg.stage} · ${tw.label}`, text: tw.text });
                          window.setTimeout(() => setStageIntro(null), 2600);
