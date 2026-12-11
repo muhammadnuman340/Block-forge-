@@ -26,13 +26,23 @@ export function obstacleLookOf(value: number): ObstacleLook | null {
 export const isObstacleSquare = (value: number): boolean => obstacleLookOf(value) !== null;
 
 const V = (name: string) => `var(--color-${name})`;
-const OUT = V('accent-ink'); // dark outline by day and night
+
+const LEAVES: Array<[number, number, number, number]> = [
+  // x, y, angle, size
+  [26, 74, -70, 1],
+  [40, 56, 40, 0.9],
+  [60, 42, -50, 1],
+  [80, 22, 30, 0.85],
+  [48, 84, 110, 0.75],
+];
 
 /**
- * Obstacles as real objects (Polish 3, design A in docs/PLAN-POLISH.md): a boulder, a glassy ice
- * cube, a nailed crate, a round bomb with a lit fuse and its count, a curling vine. They sit on an
- * empty square, so the shape alone says "not a block". Drawn on a 100 x 100 square; used on the
- * board, in the goal line, on the map and on the new-type card. Colours: --color-ob-* tokens.
+ * Obstacles as natural objects (Clean 3, after Polish 3 design A): a mossy boulder, a clear block
+ * of ice, a nailed wooden crate with grain and iron corners, an iron bomb with a rope fuse and its
+ * count, a leafy vine with veins, curls and berries. Each sits on an empty square with a soft
+ * shadow under it, lit from the top left, outlined in a darker shade of itself (not black), so
+ * the shape alone says "not a block". Drawn on a 100 x 100 square; used on the board, in the goal
+ * line, on the map and on the new-type card. Colours: --color-ob-* tokens.
  */
 export const ObstacleObject = ({ kind, timer = 0, mirror = false, className = 'w-full h-full' }: {
   kind: ObstacleLook;
@@ -41,77 +51,149 @@ export const ObstacleObject = ({ kind, timer = 0, mirror = false, className = 'w
   className?: string;
 }) => {
   const gid = useId().replace(/:/g, '');
+  const id = (n: string) => `${n}${gid}`;
+  const url = (n: string) => `url(#${id(n)})`;
   const flip = mirror ? 'translate(100 0) scale(-1 1)' : undefined;
   const hot = kind === 'bomb' && timer > 0 && timer <= 3;
+  const cracked = kind === 'cracked-ice';
+  const shadow = (cy: number, rx: number) => <ellipse cx="52" cy={cy} rx={rx} ry={rx * 0.2} fill={V('ob-shadow')} opacity={0.22} />;
   return (
     <svg viewBox="0 0 100 100" className={className} aria-hidden="true" data-obstacle-object={kind}>
       {kind === 'stone' && (
-        <g transform={flip} strokeLinejoin="round">
-          <polygon points="19,68 23,40 41,24 67,22 89,36 95,64 85,90 55,98 29,92" fill={OUT} />
-          <polygon points="14,62 18,34 36,18 62,16 84,30 90,58 80,84 50,92 24,86" fill={V('ob-stone')} stroke={OUT} strokeWidth={5} />
-          <polygon points="18,34 36,18 62,16 56,40 30,46" fill={V('ob-stone-light')} />
-          <polygon points="56,40 62,16 84,30 90,58 70,56" fill={V('ob-stone-mid')} />
-          <polygon points="24,86 50,92 80,84 90,58 70,56 52,70 28,66 14,62" fill={V('ob-stone-dark')} />
-          <polygon points="14,62 18,34 36,18 62,16 84,30 90,58 80,84 50,92 24,86" fill="none" stroke={OUT} strokeWidth={5} />
-          <polyline points="40,48 48,60 44,72" fill="none" stroke={OUT} strokeWidth={3.5} strokeLinecap="round" />
-          <circle cx="68" cy="72" r="3" fill={OUT} opacity={0.35} />
-          <circle cx="32" cy="30" r="5" fill={V('ob-shine')} opacity={0.7} />
+        <g transform={flip} strokeLinecap="round" strokeLinejoin="round">
+          <defs>
+            <radialGradient id={id('st')} cx="0.34" cy="0.28" r="0.85">
+              <stop offset="0" stopColor={V('ob-stone-light')} />
+              <stop offset="0.55" stopColor={V('ob-stone')} />
+              <stop offset="1" stopColor={V('ob-stone-dark')} />
+            </radialGradient>
+          </defs>
+          {shadow(89, 36)}
+          <path d="M16 70 C10 52 18 30 36 21 C53 12 74 16 85 31 C95 45 93 68 83 80 C71 93 35 95 23 84 C19 80 17 75 16 70 Z" fill={url('st')} stroke={V('ob-stone-dark')} strokeWidth={2.5} />
+          <path d="M24 44 C28 32 38 25 50 23 C44 32 41 40 39 51 C33 51 28 49 24 44 Z" fill={V('ob-stone-light')} opacity={0.55} />
+          <path d="M22 76 C38 86 64 87 80 76 C85 70 87 63 87 57 C79 70 61 78 41 77 C33 77 27 75 22 71 Z" fill={V('ob-stone-dark')} opacity={0.45} />
+          <path d="M58 33 L53 45 L61 53 L55 65" fill="none" stroke={V('ob-stone-dark')} strokeWidth={2.4} />
+          <path d="M61 53 L70 56" fill="none" stroke={V('ob-stone-dark')} strokeWidth={1.8} />
+          {[[34, 62, 1.8], [44, 70, 1.3], [72, 66, 1.6], [68, 40, 1.2]].map(([cx, cy, r]) => <circle key={`${cx}`} cx={cx} cy={cy} r={r} fill={V('ob-stone-dark')} opacity={0.55} />)}
+          <path d="M29 29 C32 21 42 16 52 16 C62 15 71 19 76 26 C77 29 74 31 72 29 C71 34 66 34 65 30 C61 32 58 29 56 32 C55 37 50 37 50 33 C46 34 42 31 40 33 C38 37 33 36 34 32 C31 33 29 31 29 29 Z" fill={V('ob-moss')} />
+          <path d="M80 44 C83 42 86 45 85 49 C83 51 80 49 80 44 Z" fill={V('ob-moss')} />
+          <path d="M38 23 C44 19 52 18 58 19" fill="none" stroke={V('ob-moss-light')} strokeWidth={2.4} />
+          {[[45, 27], [62, 24], [69, 27], [52, 30]].map(([cx, cy]) => <circle key={`m${cx}`} cx={cx} cy={cy} r={1.3} fill={V('ob-stem-dark')} opacity={0.5} />)}
+          <circle cx="66" cy="21" r="1.8" fill={V('ob-moss-light')} />
+          <ellipse cx="35" cy="38" rx="7" ry="3.6" transform="rotate(-32 35 38)" fill={V('ob-shine')} opacity={0.45} />
         </g>
       )}
-      {(kind === 'ice' || kind === 'cracked-ice') && (
-        <g transform={flip}>
+      {(kind === 'ice' || cracked) && (
+        <g transform={flip} strokeLinejoin="round" strokeLinecap="round">
           <defs>
-            <linearGradient id={`ice${gid}`} x1="0" y1="0" x2="1" y2="1">
+            <linearGradient id={id('icf')} x1="0" y1="0" x2="0.6" y2="1">
               <stop offset="0" stopColor={V('ob-ice-hi')} />
               <stop offset="1" stopColor={V('ob-ice-lo')} />
             </linearGradient>
           </defs>
-          <rect x="12" y="12" width="76" height="76" rx="16" fill={`url(#ice${gid})`} fillOpacity={kind === 'cracked-ice' ? 0.55 : 0.92} stroke={V('ob-ice-edge')} strokeWidth={4} />
-          <path d="M16 40 Q16 16 40 16" fill="none" stroke={V('ob-shine')} strokeWidth={7} strokeLinecap="round" opacity={0.95} />
-          <path d="M30 78 L74 34" stroke={V('ob-shine')} strokeWidth={6} strokeLinecap="round" opacity={kind === 'cracked-ice' ? 0.35 : 0.7} />
-          <path d="M46 80 L80 46" stroke={V('ob-shine')} strokeWidth={3} strokeLinecap="round" opacity={0.6} />
-          <circle cx="70" cy="28" r="4" fill={V('ob-shine')} />
-          {kind === 'cracked-ice' && (
-            <g fill="none" stroke={V('ob-ice-crack')} strokeLinecap="round" strokeLinejoin="round">
-              <polyline points="22,30 44,48 38,62 60,70 78,86" strokeWidth={4} />
-              <polyline points="44,48 66,40" strokeWidth={3} />
+          {shadow(90, 36)}
+          <g opacity={cracked ? 0.62 : 0.96}>
+            <polygon points="16,28 30,14 86,14 72,28" fill={V('ob-ice-hi')} />
+            <polygon points="72,28 86,14 86,72 72,86" fill={V('ob-ice-deep')} />
+            <rect x="16" y="28" width="56" height="58" rx="3" fill={url('icf')} />
+          </g>
+          <polygon points="16,28 30,14 86,14 86,72 72,86 16,86" fill="none" stroke={V('ob-ice-edge')} strokeWidth={2.5} />
+          <polyline points="16,28 72,28 86,14 M72,28 72,86" fill="none" stroke={V('ob-ice-edge')} strokeWidth={1.8} opacity={0.8} />
+          <polygon points="22,34 36,34 27,80 22,80" fill={V('ob-shine')} opacity={0.5} />
+          <line x1="42" y1="34" x2="36" y2="62" stroke={V('ob-shine')} strokeWidth={2} opacity={0.55} />
+          <line x1="34" y1="20" x2="78" y2="20" stroke={V('ob-shine')} strokeWidth={2.4} opacity={0.8} />
+          {[[54, 46, 2.4], [60, 66, 1.6], [48, 74, 1.3], [79, 40, 1.4]].map(([cx, cy, r]) => <circle key={`${cx}`} cx={cx} cy={cy} r={r} fill={V('ob-shine')} opacity={0.85} />)}
+          {cracked && (
+            <g fill="none">
+              <polyline points="20,36 40,52 34,64 54,70 70,84" stroke={V('ob-shine')} strokeWidth={4} />
+              <polyline points="20,36 40,52 34,64 54,70 70,84" stroke={V('ob-ice-crack')} strokeWidth={2} />
+              <polyline points="40,52 62,44 72,30" stroke={V('ob-ice-crack')} strokeWidth={1.6} />
+              <polyline points="54,70 62,62" stroke={V('ob-ice-crack')} strokeWidth={1.4} />
             </g>
           )}
         </g>
       )}
       {kind === 'crate' && (
-        <g>
-          <rect x="16" y="18" width="76" height="76" rx="6" fill={OUT} />
-          <rect x="10" y="12" width="76" height="76" rx="6" fill={V('ob-wood')} />
-          {[30, 48, 66].map(y => <line key={y} x1="20" y1={y} x2="76" y2={y} stroke={V('ob-plank')} strokeWidth={2.5} />)}
-          <rect x="10" y="12" width="76" height="76" rx="6" fill="none" stroke={V('ob-frame')} strokeWidth={10} />
-          <line x1="20" y1="78" x2="76" y2="22" stroke={V('ob-frame')} strokeWidth={10} strokeLinecap="round" />
-          <rect x="10" y="12" width="76" height="76" rx="6" fill="none" stroke={OUT} strokeWidth={4} />
-          {[[18, 20], [78, 20], [18, 80], [78, 80]].map(([cx, cy]) => <circle key={`${cx}-${cy}`} cx={cx} cy={cy} r={3} fill={V('ob-nail')} stroke={OUT} strokeWidth={1.5} />)}
+        <g strokeLinecap="round" strokeLinejoin="round">
+          <defs>
+            <linearGradient id={id('wd')} x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0" stopColor={V('ob-wood-light')} />
+              <stop offset="1" stopColor={V('ob-wood')} />
+            </linearGradient>
+          </defs>
+          {shadow(92, 38)}
+          <rect x="12" y="12" width="76" height="76" rx="4" fill={url('wd')} stroke={V('ob-plank')} strokeWidth={2.5} />
+          {[31, 50, 69].map(y => <line key={y} x1="20" y1={y} x2="80" y2={y} stroke={V('ob-plank')} strokeWidth={2} opacity={0.8} />)}
+          {[[24, 25], [26, 42], [22, 60], [28, 78]].map(([x, y]) => (
+            <path key={y} d={`M${x} ${y} C${x + 12} ${y - 3} ${x + 22} ${y + 3} ${x + 34} ${y} S${x + 46} ${y - 2} ${x + 52} ${y + 1}`} fill="none" stroke={V('ob-grain')} strokeWidth={1.3} opacity={0.7} />
+          ))}
+          <rect x="16" y="16" width="68" height="68" rx="2" fill="none" stroke={V('ob-frame')} strokeWidth={8} />
+          <path d="M14 13 L86 13" stroke={V('ob-wood-light')} strokeWidth={1.6} opacity={0.9} />
+          <line x1="22" y1="78" x2="78" y2="22" stroke={V('ob-frame')} strokeWidth={9} />
+          <line x1="22" y1="74" x2="74" y2="22" stroke={V('ob-wood-light')} strokeWidth={1.6} opacity={0.7} />
+          {[[12, 12, 1, 1], [88, 12, -1, 1], [12, 88, 1, -1], [88, 88, -1, -1]].map(([x, y, dx, dy]) => (
+            <g key={`${x}-${y}`}>
+              <path d={`M${x} ${y + dy * 14} L${x} ${y} L${x + dx * 14} ${y}`} fill="none" stroke={V('ob-metal')} strokeWidth={6} />
+              <circle cx={x + dx * 5} cy={y + dy * 5} r={2.2} fill={V('ob-metal-light')} stroke={V('ob-metal')} strokeWidth={1} />
+            </g>
+          ))}
         </g>
       )}
       {kind === 'bomb' && (
-        <g>
-          {hot && <circle cx="50" cy="54" r="45" fill={V('ob-bomb-glow')} opacity={0.3} className="nx-bomb-glow" />}
-          <circle cx="54" cy="58" r="34" fill={OUT} />
-          <circle cx="50" cy="54" r="34" fill={V(hot ? 'ob-bomb-hot' : 'ob-bomb')} stroke={OUT} strokeWidth={4} />
-          <path d="M32 40 Q38 28 50 26" fill="none" stroke={V('ob-shine')} strokeWidth={6} strokeLinecap="round" opacity={0.55} />
-          <rect x="62" y="16" width="14" height="12" rx="3" fill={V('ob-stone-dark')} stroke={OUT} strokeWidth={3} transform="rotate(35 69 22)" />
-          <path d="M72 16 Q80 6 88 12" fill="none" stroke={V('ob-wood')} strokeWidth={4} strokeLinecap="round" />
-          <polygon points="97.0,11.0 91.2,13.4 90.8,19.6 86.8,14.8 80.7,16.3 84.0,11.0 80.7,5.7 86.8,7.2 90.8,2.4 91.2,8.6" fill={V('accent')} stroke={OUT} strokeWidth={2} strokeLinejoin="round" className="nx-fuse-spark" />
+        <g strokeLinecap="round" strokeLinejoin="round">
+          <defs>
+            <radialGradient id={id('bm')} cx="0.34" cy="0.3" r="0.8">
+              <stop offset="0" stopColor={V('ob-bomb-hi')} />
+              <stop offset="0.5" stopColor={V(hot ? 'ob-bomb-hot' : 'ob-bomb')} />
+              <stop offset="1" stopColor={V('ob-shadow')} />
+            </radialGradient>
+            <radialGradient id={id('sp')}>
+              <stop offset="0" stopColor={V('accent')} stopOpacity={0.9} />
+              <stop offset="1" stopColor={V('accent')} stopOpacity={0} />
+            </radialGradient>
+          </defs>
+          {hot && <circle cx="50" cy="58" r="46" fill={V('ob-bomb-glow')} opacity={0.3} className="nx-bomb-glow" />}
+          {shadow(93, 30)}
+          <circle cx="50" cy="58" r="32" fill={url('bm')} stroke={V('ob-shadow')} strokeWidth={2} />
+          <ellipse cx="38" cy="44" rx="10" ry="6" transform="rotate(-35 38 44)" fill={V('ob-shine')} opacity={0.45} />
+          <path d="M70 72 C66 80 58 85 50 86" fill="none" stroke={V('ob-bomb-hi')} strokeWidth={2} opacity={0.6} />
+          <rect x="41" y="20" width="18" height="10" rx="2" fill={V('ob-metal')} stroke={V('ob-shadow')} strokeWidth={1.5} />
+          <line x1="43" y1="23" x2="57" y2="23" stroke={V('ob-metal-light')} strokeWidth={1.5} />
+          <path d="M50 20 C50 12 57 8 63 10 C69 12 71 7 74 6" fill="none" stroke={V('ob-rope')} strokeWidth={3.6} />
+          <path d="M50 20 C50 12 57 8 63 10 C69 12 71 7 74 6" fill="none" stroke={V('ob-plank')} strokeWidth={3.6} strokeDasharray="1.5 3" />
+          <circle cx="76" cy="6" r="9" fill={url('sp')} className="nx-fuse-spark" />
+          <polygon points="84,6 79.2,7.6 79,12.4 76,8.6 71.4,10 74,6 71.4,2 76,3.4 79,-0.4 79.2,4.4" fill={V('accent')} className="nx-fuse-spark" />
           {timer > 0 && (
-            <text x="50" y="67" textAnchor="middle" fontSize="36" fontWeight={900} className="font-display tabular-nums" fill={V(hot ? 'ob-bomb-count-hot' : 'ob-shine')} data-bomb-timer>{timer}</text>
+            <text x="50" y="70" textAnchor="middle" fontSize="34" fontWeight={900} className="font-display tabular-nums" fill={V(hot ? 'ob-bomb-count-hot' : 'ob-shine')} data-bomb-timer>{timer}</text>
           )}
         </g>
       )}
       {kind === 'vine' && (
-        <g transform={flip}>
-          <path d="M4 88 C30 80 24 50 50 50 S70 18 96 12" fill="none" stroke={V('ob-stem-dark')} strokeWidth={9} strokeLinecap="round" />
-          <path d="M4 88 C30 80 24 50 50 50 S70 18 96 12" fill="none" stroke={V('ob-stem')} strokeWidth={4} strokeLinecap="round" />
-          {[[30, 66, -40], [58, 40, 20], [78, 22, -30], [44, 82, 40]].map(([cx, cy, rot]) => (
-            <path key={`${cx}-${cy}`} d={`M${cx} ${cy} c-14 -4 -20 -16 -16 -26 c12 2 18 12 16 26 Z`} fill={V('ob-leaf')} stroke={OUT} strokeWidth={3} strokeLinejoin="round" transform={`rotate(${rot} ${cx} ${cy})`} />
+        <g transform={flip} strokeLinecap="round" strokeLinejoin="round">
+          <defs>
+            <linearGradient id={id('lf')} x1="0" y1="0" x2="1" y2="1">
+              <stop offset="0" stopColor={V('ob-leaf')} />
+              <stop offset="1" stopColor={V('ob-leaf-dark')} />
+            </linearGradient>
+          </defs>
+          <path d="M4 90 C28 82 22 54 48 50 S70 20 96 12" fill="none" stroke={V('ob-stem-dark')} strokeWidth={8} />
+          <path d="M4 90 C28 82 22 54 48 50 S70 20 96 12" fill="none" stroke={V('ob-stem')} strokeWidth={4} />
+          <path d="M6 88 C28 80 21 54 46 49" fill="none" stroke={V('ob-leaf')} strokeWidth={1.4} opacity={0.8} />
+          <path d="M58 40 C66 38 70 44 66 48 C63 51 59 48 61 45" fill="none" stroke={V('ob-stem')} strokeWidth={2} />
+          <path d="M30 68 C22 64 18 70 22 73 C25 75 27 72 25 70" fill="none" stroke={V('ob-stem')} strokeWidth={2} />
+          {LEAVES.map(([x, y, rot, k]) => (
+            <g key={`${x}-${y}`} transform={`translate(${x} ${y}) rotate(${rot}) scale(${k})`}>
+              <path d="M0 0 C-15 -6 -20 -20 -12 -32 C3 -27 8 -12 0 0 Z" fill={url('lf')} stroke={V('ob-leaf-dark')} strokeWidth={1.6} />
+              <path d="M0 0 C-4 -9 -8 -18 -11 -27" fill="none" stroke={V('ob-stem-dark')} strokeWidth={1.3} opacity={0.7} />
+              <path d="M-3 -9 L-8 -11 M-6 -17 L-10 -18" fill="none" stroke={V('ob-stem-dark')} strokeWidth={0.9} opacity={0.6} />
+            </g>
           ))}
-          <circle cx="50" cy="50" r="5" fill={V('ob-berry')} stroke={OUT} strokeWidth={2.5} />
+          {[[50, 52], [56, 56], [51, 59]].map(([cx, cy]) => (
+            <g key={`${cx}-${cy}`}>
+              <circle cx={cx} cy={cy} r={4} fill={V('ob-berry')} stroke={V('ob-berry-dark')} strokeWidth={1.2} />
+              <circle cx={cx - 1.3} cy={cy - 1.3} r={1.1} fill={V('ob-shine')} opacity={0.8} />
+            </g>
+          ))}
         </g>
       )}
     </svg>

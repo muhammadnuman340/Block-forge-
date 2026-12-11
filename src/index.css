@@ -142,6 +142,18 @@
   --color-ob-leaf: #5fd08b;
   --color-ob-berry: #ff5a4e;
   --color-ob-shine: #ffffff;
+  --color-ob-shadow: #1b1f24;
+  --color-ob-moss: #6f9a3a;
+  --color-ob-moss-light: #a6cc63;
+  --color-ob-ice-deep: #5fb2e8;
+  --color-ob-wood-light: #e3ad6c;
+  --color-ob-grain: #9c6633;
+  --color-ob-metal: #4f5864;
+  --color-ob-metal-light: #a7b0ba;
+  --color-ob-bomb-hi: #6b7482;
+  --color-ob-rope: #c69a62;
+  --color-ob-leaf-dark: #2c8f55;
+  --color-ob-berry-dark: #b3261e;
   /* Campaign map: 8 world colours that repeat over the 40 worlds (night versions below) */
   --color-world-1: #e8f0fe;
   --color-world-2: #e4f5ea;
@@ -151,6 +163,8 @@
   --color-world-6: #fff6d6;
   --color-world-7: #e1f3f3;
   --color-world-8: #f0ece4;
+  --color-map-road: #f3e6c8;
+  --color-map-road-edge: #cfb88c;
 }
 /* Night world colours (kept apart from the night token block, which only swaps UI tokens) */
 html[data-ui="night"] {
@@ -162,6 +176,8 @@ html[data-ui="night"] {
   --color-world-6: #2f2810;
   --color-world-7: #12292b;
   --color-world-8: #26231e;
+  --color-map-road: #3b3426;
+  --color-map-road-edge: #5a4a30;
 }
 
 /* ---------------------------------------------------------------------------------------

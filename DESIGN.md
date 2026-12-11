@@ -293,10 +293,12 @@ and a white floating card (`.nx-float`) with the board size and the single prima
   `src/game/popupTone.ts`), no box, page-colour outline (`.nx-callout`). Yellow only for "Board
   clear", with a dark outline (`.nx-callout-hero`). Obstacle points use the obstacle's colour
   (`obstacleTone`). A popup is held for most of its second (`POPUP_SECONDS`).
-- Obstacles (1.3.0): real objects on an empty square (`ObstacleObject`), so the shape alone says
-  "not a block": boulder, ice cube, crate, bomb with count, vine. Dark outline from
-  `--color-accent-ink` by day and night; fills from `--color-ob-*` (a plain `:root` block, as no
-  class uses them). The fuse spark flickers and a hot bomb's glow pulses, off with Reduce motion.
+- Obstacles (1.3.0): natural objects on an empty square (`ObstacleObject`), so the shape alone
+  says "not a block": a mossy boulder, a clear block of ice with a top and side face, a wooden crate
+  with grain and iron corners, an iron bomb with a rope fuse and its count, a leafy vine with veins,
+  curls and berries. Lit from the top left (gradients), a soft shadow under each, outlined in a
+  darker shade of itself, not black. Fills from `--color-ob-*` (a plain `:root` block, as no class
+  uses them). The fuse spark flickers and a hot bomb's glow pulses, off with Reduce motion.
 - Game modes screen (1.3.0): full screen (`data-modes-screen`, z-40 under the bottom bar at z-50),
   back arrow and an h1. Content scrolls inside and keeps room at the bottom for the bar.
 - Campaign map (1.3.0, `src/game/CampaignMap.tsx`): its own screen, opened from the Campaign tile.
@@ -321,6 +323,13 @@ and a white floating card (`.nx-float`) with the board size and the single prima
   then lands back in ink. A "+48" popup counts from 0 in the same colour. Once this game beats the
   best, the Best line reads "New best" in tangerine and counts with the score. The score is no
   longer remounted on each change, and the combo pill over it is gone (the popup says Combo ×N).
+- Map scenery (1.3.0, `src/game/MapScenery.tsx`): each world belongs to a land (grass, water,
+  rock, snow, sand, fire, sky) that picks its ground (`--color-world-N`) and what stands beside the
+  road: trees, bushes and flowers; reeds, waves and lilies; rocks, crystals and bare trees; snowy
+  pines and drifts; cactuses, dunes and palms; lava pools and sparks. Placed from a fixed seed per
+  world, away from the road. The road is a dirt track (`--color-map-road`, edges
+  `--color-map-road-edge`, night values in `html[data-ui="night"]`) with a dashed centre ahead and
+  a solid ink centre up to the next stop. Scenery is hidden from screen readers.
 - Announcer: 40 lines (`VOICE_LINES` in `src/voiceClips.ts`, list in `docs/VOICE-LINES.md`). A line
   said right after another waits for it (`audio.announceNext`).
 - Level picking (Plan A, 10 Dec 2026, `src/levelPicker.ts`): the game picks the stage and the

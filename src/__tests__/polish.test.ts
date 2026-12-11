@@ -202,3 +202,36 @@ test('Score counts up in the colour of the gain, and Best turns tangerine once b
   assert.match(hud, /stats\.isNewBest \? 'New best' : 'Best'/);
   assert.doesNotMatch(hud, /key=\{gameMode === 'zen' \? 'zen' : score\}/, 'the score is not remounted on every change, so it can count');
 });
+
+test('Natural obstacles: shaded from tokens, soft shadow, outlined in their own darker shade', () => {
+  const art = read('game/ObstacleArt.tsx');
+  assert.doesNotMatch(art, /#[0-9a-f]{3,8}\b/i);
+  assert.doesNotMatch(art, /accent-ink/, 'no black sticker outline any more');
+  for (const t of ['ob-moss', 'ob-shadow', 'ob-wood-light', 'ob-grain', 'ob-metal', 'ob-rope', 'ob-leaf-dark', 'ob-bomb-hi']) {
+    assert.match(art, new RegExp(`V\\('${t}'\\)`), `${t} is used`);
+  }
+  assert.match(art, /radialGradient/, 'the boulder and bomb are lit, not flat');
+  const css = read('index.css');
+  const root = css.slice(css.indexOf(':root {'), css.indexOf('}', css.indexOf(':root {')));
+  for (const t of ['ob-moss', 'ob-shadow', 'ob-wood-light', 'ob-metal', 'ob-berry-dark']) assert.match(root, new RegExp(`--color-${t}:`));
+});
+
+test('Natural map: each world has a land with its own ground, road and scenery', async () => {
+  const { landOfWorld, landTintIndex } = await import('../game/MapScenery');
+  assert.equal(landOfWorld(1), 'grass');
+  assert.equal(landOfWorld(6), 'snow');
+  assert.equal(landOfWorld(7), 'sand');
+  assert.equal(landOfWorld(8), 'water');
+  assert.equal(landOfWorld(9), 'fire');
+  assert.equal(landOfWorld(19), 'sky');
+  for (let w = 1; w <= 40; w++) assert.ok(landTintIndex(w) >= 1 && landTintIndex(w) <= 8, `world ${w} has a ground colour`);
+  const scen = read('game/MapScenery.tsx');
+  assert.doesNotMatch(scen, /#[0-9a-f]{3,8}\b/i);
+  assert.match(scen, /aria-hidden="true" data-map-scenery/);
+  const map = read('game/CampaignMap.tsx');
+  assert.match(map, /<MapScenery world=\{world\} pts=\{pts\} \/>/);
+  assert.match(map, /--color-map-road-edge/);
+  const css = read('index.css');
+  assert.match(css, /--color-map-road: #/);
+  assert.match(css, /html\[data-ui="night"\][^{]*\{[^}]*--color-map-road:/);
+});

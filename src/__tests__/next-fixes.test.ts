@@ -215,7 +215,7 @@ test('Campaign obstacles: real objects on an empty square, never a block tile', 
   assert.match(board, /<ObstacleObject kind=\{obstacleLookOf\(value\)!\}/);
   const art = read('game/ObstacleArt.tsx');
   for (const k of ['stone', 'crate', 'bomb', 'vine']) assert.match(art, new RegExp(`kind === '${k}' &&`), `${k} has its own drawing`);
-  assert.match(art, /kind === 'ice' \|\| kind === 'cracked-ice'/);
+  assert.match(art, /kind === 'ice' \|\| cracked/, 'ice and cracked ice share a drawing');
   assert.doesNotMatch(art, /#[0-9a-f]{3,8}\b/i, 'colours come from tokens');
   const css = fs.readFileSync(path.join(process.cwd(), 'src', 'index.css'), 'utf8');
   for (const cls of ['.nx-stone', '.nx-shard-ice']) {

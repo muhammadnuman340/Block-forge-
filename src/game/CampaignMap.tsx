@@ -13,12 +13,14 @@ import {
   type CampaignTwist,
 } from '../GameEngine';
 import { requestCampaignReplay } from '../levelPicker';
+import { MapScenery, landTintIndex } from './MapScenery';
 import { ObstacleObject, obstacleLookOf, type ObstacleLook } from './ObstacleArt';
 
 export const WORLD_COUNT = CAMPAIGN_STAGE_COUNT / CAMPAIGN_WORLD_SIZE;
 /** 8 world colours (--color-world-1..8, with night versions) that repeat over the 40 worlds. */
 export const WORLD_TINTS = 8;
-export const worldTint = (world: number) => `var(--color-world-${((world - 1) % WORLD_TINTS) + 1})`;
+/** Ground colour of a world: from its land (grass, water, rock, snow, sand, fire, sky). */
+export const worldTint = (world: number) => `var(--color-world-${landTintIndex(world)})`;
 const GOAL_TAG: Record<string, string> = { score: 'Score', lines: 'Lines', obstacles: 'Break', combo: 'Streak' };
 type Twist = Exclude<CampaignTwist, 'plain'>;
 /** The obstacle picture that shows a stage's twist. */
@@ -268,16 +270,19 @@ export const CampaignMap = ({
 
       {/* The path through the world, on the world's colour with hills; swipe to change world */}
       <div className="flex-1 min-h-0 overflow-y-auto focus:outline-none focus-visible:ring-2 focus-visible:ring-ink" tabIndex={0} role="region" aria-label={`Stages of world ${world}`} data-map-scroll onPointerDown={onPointerDown} onPointerUp={onPointerUp} style={{ touchAction: 'pan-y' }}>
-        <div className="mx-auto w-full max-w-md pb-[calc(10rem+env(safe-area-inset-bottom))]" style={{ background: worldTint(world) }} data-world-band={((world - 1) % WORLD_TINTS) + 1}>
+        <div className="mx-auto w-full max-w-md pb-[calc(10rem+env(safe-area-inset-bottom))]" style={{ background: worldTint(world) }} data-world-band={landTintIndex(world)}>
           <div className="relative" style={{ height }}>
             <svg className="absolute inset-0 w-full h-full" viewBox={`0 0 100 ${height}`} preserveAspectRatio="none" aria-hidden="true">
-              <ellipse cx="-8" cy={height * 0.3} rx="34" ry="70" fill="var(--color-surface)" opacity="0.45" />
-              <ellipse cx="108" cy={height * 0.62} rx="36" ry="80" fill="var(--color-surface)" opacity="0.45" />
-              <ellipse cx="-4" cy={height * 0.92} rx="30" ry="60" fill="var(--color-surface)" opacity="0.35" />
-              {/* the road: dashed ahead, solid up to the last cleared stop and on to the next */}
-              <path d={pathD(pts)} fill="none" stroke="var(--color-line-strong)" strokeWidth="8" strokeLinecap="round" vectorEffect="non-scaling-stroke" strokeDasharray="2 14" />
-              {lastDone >= 0 && <path d={pathD(pts.slice(0, Math.min(pts.length, lastDone + 2)))} fill="none" stroke="var(--color-ink)" strokeWidth="8" strokeLinecap="round" vectorEffect="non-scaling-stroke" />}
+              <ellipse cx="-8" cy={height * 0.3} rx="34" ry="70" fill="var(--color-surface)" opacity="0.3" />
+              <ellipse cx="108" cy={height * 0.62} rx="36" ry="80" fill="var(--color-surface)" opacity="0.3" />
+              <ellipse cx="-4" cy={height * 0.92} rx="30" ry="60" fill="var(--color-surface)" opacity="0.22" />
+              {/* the road: a dirt track with edges; a dashed centre ahead, a solid one up to the next stop */}
+              <path d={pathD(pts)} fill="none" stroke="var(--color-map-road-edge)" strokeWidth="30" strokeLinecap="round" vectorEffect="non-scaling-stroke" />
+              <path d={pathD(pts)} fill="none" stroke="var(--color-map-road)" strokeWidth="24" strokeLinecap="round" vectorEffect="non-scaling-stroke" />
+              <path d={pathD(pts)} fill="none" stroke="var(--color-map-road-edge)" strokeWidth="3" strokeLinecap="round" vectorEffect="non-scaling-stroke" strokeDasharray="6 12" />
+              {lastDone >= 0 && <path d={pathD(pts.slice(0, Math.min(pts.length, lastDone + 2)))} fill="none" stroke="var(--color-ink)" strokeWidth="5" strokeLinecap="round" vectorEffect="non-scaling-stroke" />}
             </svg>
+            <MapScenery world={world} pts={pts} />
             <ol aria-label={`World ${world}, stages ${start} to ${start + CAMPAIGN_WORLD_SIZE - 1}`}>
               {stages.map((stage, i) => {
                 const cfg = configs[i];

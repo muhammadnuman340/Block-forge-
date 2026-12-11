@@ -582,6 +582,13 @@ from the map, Game modes as its own full screen. Logo settled later.
   When you pass your best, "New best" shows in orange and counts along. The black combo pill that
   covered the score is gone.
 
+- **Clean 3, natural obstacles and map.** The obstacles look like real things: a mossy boulder, a
+  clear ice block, a wooden crate with grain and iron corners, an iron bomb with a rope fuse, a
+  leafy vine with berries, each with a soft shadow and no black outline. On the map, every world is
+  a land of its own (grass, water, rock, snow, sand, fire or sky) with its ground colour and things
+  beside a dirt road: trees and flowers, reeds and waves, rocks and crystals, snowy pines, cactuses
+  and palms, lava and sparks.
+
 ### Later
 
 - Daily streak and calendar polish, adventure map, share-your-score card (1200×630, NumanX style).
