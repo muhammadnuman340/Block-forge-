@@ -573,6 +573,10 @@ from the map, Game modes as its own full screen. Logo settled later.
   played again for more stars (it does not move your progress; Next stays the first stage not
   cleared). A replay starts with "Replay: stage N" instead of the world or twist intro.
 
+- **Clean 1, no boxes.** The tools under the board are icons with names, not boxes; only the one in
+  use is yellow. No tags on pieces (Rare, Epic, No fit), and a special piece shows its mark inside
+  it. The piece count and "% full" line is gone. The tray is open, with a thin line above it.
+
 ### Later
 
 - Daily streak and calendar polish, adventure map, share-your-score card (1200×630, NumanX style).

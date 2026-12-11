@@ -141,16 +141,14 @@ test('Music: even layer levels, tamed square and sawtooth themes, gentle compres
   assert.equal(/snareOsc\.type = 'square'/.test(engine), false, 'the buzzy square snare is gone');
 });
 
-test('Labels: "No fit" sits under the piece, so it never meets the rarity label or a BOMB / GOLD badge', () => {
+test('Labels: pieces carry no labels; a piece that cannot fit is dimmed and named for screen readers', () => {
   const board = read('GameBoard.tsx');
-  const noFit = board.match(/data-testid="tray-no-fit" className="([^"]+)"/);
-  assert.ok(noFit, 'the No fit caption exists');
-  assert.match(noFit![1], /-bottom-2\.5/, 'No fit is anchored to the bottom edge');
-  assert.doesNotMatch(noFit![1], /-top-/, 'and not to the top edge the rarity label uses');
-  assert.match(noFit![1], /whitespace-nowrap/);
-  // The slot itself is no longer dimmed (that faded the labels too); only the piece's cells are
-  assert.doesNotMatch(board, /!isPlayable && "opacity-45 grayscale-\[35%\]",\n\s*\/\/ Rarity backdrop glow/);
+  assert.doesNotMatch(board, /data-testid="tray-no-fit"/, 'no No fit caption on the piece');
+  assert.doesNotMatch(board, /'Rare' : block\.rarity/, 'no rarity label');
+  assert.doesNotMatch(board, /'BOMB' : block\.type/, 'no BOMB / GOLD badge: a mark inside the square instead');
+  assert.match(board, /data-special-mark=\{block\.type\}/);
   assert.match(board, /\/\/ Dim only the piece[^\n]*\n\s*!isPlayable && "opacity-45 grayscale-\[35%\]"/);
+  assert.match(board, /no room for it now/);
 });
 
 test('Labels: the Fast play / High pressure chip stays on one line at 360dp', () => {

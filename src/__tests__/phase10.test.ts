@@ -1108,7 +1108,7 @@ test('Phase 10.6 Polish: Live board telemetry, tactical hint engine, 1-tap mute 
   assert.equal(boardSource.includes('findBestTacticalMove'), true, 'GameBoard must wire findBestTacticalMove for Tactical Hint');
   assert.equal(boardSource.includes('getBoardTelemetry'), true, 'GameBoard must compute real board occupancy and playability');
   assert.equal(boardSource.includes('15% Drop Rate'), false, 'GameBoard must not show hardcoded 15% Drop Rate placeholder');
-  assert.equal(boardSource.includes('No fit'), true, 'GameBoard must clearly badge unplaceable tray pieces');
+  assert.equal(boardSource.includes('no room for it now'), true, 'GameBoard must say when a tray piece cannot fit (dimmed, named for screen readers)');
 
   assert.equal(menuSource.includes('04:12:44'), false, 'MainMenuUltra must not show hardcoded static countdown');
   assert.equal(menuSource.includes('1 Win to Gold Rank'), false, 'MainMenuUltra must compute rank progression dynamically');
@@ -1257,7 +1257,7 @@ test('Phase 10.7 Ultra Pro Max: Magnetic Snap, Tactical Hold/Swap, Forge Overdri
   const hudSource = fs.readFileSync(path.join(ROOT_DIR, 'src', 'game', 'TopHud.tsx'), 'utf8');
   assert.equal(hudSource.includes('<OverdriveMeterBar'), true, 'the top bar must render OverdriveMeterBar');
   assert.equal(boardSource.includes('overdrive={overdrive}'), true, 'GameBoard must pass the Power meter state to the top bar');
-  assert.equal(boardSource.includes('HoldSlotWidget'), true, 'GameBoard must render HoldSlotWidget');
+  assert.equal(boardSource.includes('HoldTool'), true, 'GameBoard must render the Hold tool');
 });
 
 

@@ -614,8 +614,8 @@ test('Puzzle lab: free Undo for the last move, also from the Try again screen', 
   const board = read('GameBoard.tsx');
   assert.match(board, /data-puzzle-undo/);
   assert.match(board, /const puzzleUndoAllowed = gameMode === 'puzzle' && !!history && puzzleStatus !== 'solved'/);
-  assert.match(board, /aria-label="Undo the last move"/);
-  assert.match(board, /min-h-\[44px\] px-4 rounded-btn/);
+  assert.match(board, /ariaLabel="Undo the last move"/);
+  assert.match(read("game/ToolButton.tsx"), /min-w-\[52px\] min-h-\[52px\]/, "a 52px touch target");
   // The power-up Undo and the puzzle Undo restore the same snapshot
   assert.equal((board.match(/applyUndoSnapshot\(history\)/g) || []).length, 2);
   const over = read('game/GameOverlays.tsx');

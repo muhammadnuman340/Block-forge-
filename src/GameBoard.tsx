@@ -1,7 +1,7 @@
 import { setUsePRNG, getDailySeed, getWeeklySeed } from './PRNG';
 import React, { useState, useEffect, useRef, useCallback } from 'react';
 import { motion, AnimatePresence } from 'motion/react';
-import { Check, Coins, Pause, Settings, Trophy, ShieldAlert, Crosshair, Zap, Flame, Crown, Cloud, Target, Sparkles, Timer, Ghost, Skull, Dna, Lock, Volume2, VolumeX, Lightbulb, Keyboard, Magnet, Undo2 } from 'lucide-react';
+import { Check, Coins, Pause, Settings, Trophy, ShieldAlert, Crosshair, Zap, Flame, Crown, Cloud, Target, Sparkles, Timer, Ghost, Skull, Dna, Lock, Volume2, VolumeX, Lightbulb, Keyboard, Magnet, Undo2, Plus, Bomb } from 'lucide-react';
 import { clsx, type ClassValue } from 'clsx';
 import { twMerge } from './ui/cn';
 import { 
@@ -53,8 +53,8 @@ import {
   ClearShine,
   FloatingCalloutsLayer,
   POPUP_SECONDS,
-  HoldSlotWidget,
 } from './game/GameVfx';
+import { ToolButton, HoldTool } from './game/ToolButton';
 import { GameOverModal, PauseOverlayModal } from './game/GameOverlays';
 import { LeftStatusPanel, RightToolsPanel } from './game/GameSidePanels';
 import { TopHud } from './game/TopHud';
@@ -3298,26 +3298,27 @@ export default function GameBoard({ onGoBack, onOpenSettings, gridSize = 8, game
                     {/* MOBILE IN-MATCH LOADOUT + HOLD POCKET BAR (Desktop renders this in Right Panel) */}
                     {arePowerUpsAllowedInMode(gameMode) ? (
                     <div className={cn("lg:hidden w-full max-w-[420px] mx-auto flex items-center justify-between px-1 mt-1.5 mb-0.5 pointer-events-auto z-10 transition-all duration-(--nx-reveal) shrink-0", settings.leftHanded && "flex-row-reverse", (isPaused || isGameOver) && "opacity-20 pointer-events-none blur-sm")}>
-                         <div className={cn("flex items-center gap-2.5 sm:gap-3", gameMode === 'zen' && "w-full justify-center")}>
-                             <HoldSlotWidget
+                         <div className={cn("flex items-center gap-1 sm:gap-2", gameMode === 'zen' && "w-full justify-center")}>
+                             <HoldTool
                                  heldBlock={heldBlock}
                                  allowed={holdAllowed}
                                  usedThisTurn={holdUsedThisTurn}
                                  canSwapNow={canSwapHoldNow}
                                  getBlockColor={getBlockColor}
                                  onSwapClick={handleHoldSwap}
-                                 compact
                              />
                              {equippedLoadout.map((slotId, slotIdx) => {
                                  if (!slotId) {
                                      return (
-                                         <div
+                                         <ToolButton
                                              key={`empty-slot-${slotIdx}`}
-                                             className="w-12 h-12 rounded-card border border-dashed border-line bg-surface-soft flex items-center justify-center text-[13px] font-bold text-ink-muted"
+                                             tool="empty"
+                                             label="Empty"
+                                             icon={<Plus className="w-5 h-5" aria-hidden="true" />}
+                                             disabled
+                                             ariaLabel={`Empty slot ${slotIdx + 1}. Choose power-ups in the Power-ups screen.`}
                                              title="Empty slot. Choose power-ups in the Power-ups screen."
-                                         >
-                                             S{slotIdx + 1}
-                                         </div>
+                                         />
                                      );
                                  }
                                  const pMeta = POWER_UPS.find(p => p.id === slotId);
@@ -3328,79 +3329,52 @@ export default function GameBoard({ onGoBack, onOpenSettings, gridSize = 8, game
                                  const isAvailable = (gameMode === 'zen' || count > 0) && !isUndoDisabled;
 
                                  return (
-                                     <button
+                                     <ToolButton
                                          key={`slot-${slotIdx}-${slotId}`}
+                                         tool={slotId}
+                                         label={pMeta?.title.split(' ')[0] || slotId}
+                                         icon={<IconComp className="w-5 h-5" aria-hidden="true" />}
+                                         count={gameMode === 'zen' ? '∞' : count}
+                                         active={isTargeting}
+                                         disabled={!isAvailable && !isTargeting}
                                          onClick={() => handleActivatePowerUpSlot(slotId)}
-                                         aria-label={`${pMeta?.title || slotId} power-up (${gameMode === 'zen' ? 'unlimited' : `${count} remaining`})`}
-                                         aria-pressed={isTargeting}
-                                         className={cn(
-                                             "relative w-12 h-12 rounded-card transition-all flex items-center justify-center group active:scale-95",
-                                             isTargeting
-                                                 ? "bg-accent border-2 border-ink text-ink"
-                                                 : isAvailable
-                                                     ? "bg-accent-soft border-[1.5px] border-ink hover:bg-accent text-ink"
-                                                     : "bg-surface-soft border border-line text-ink-muted opacity-50 cursor-not-allowed grayscale"
-                                         )}
+                                         ariaLabel={`${pMeta?.title || slotId} power-up (${gameMode === 'zen' ? 'unlimited' : `${count} remaining`})`}
                                          title={`${pMeta?.title || slotId}: ${pMeta?.description || ''}`}
-                                     >
-                                         <div className="absolute -top-1.5 -right-1.5 text-on-ink text-[13px] font-black px-1.5 h-4 flex items-center justify-center rounded-full z-10 shadow bg-ink">
-                                             {gameMode === 'zen' ? '∞' : count}
-                                         </div>
-                                         <IconComp className="w-5 h-5 group-hover:scale-110 transition-transform" />
-                                     </button>
+                                     />
                                  );
                              })}
                          </div>
                          {gameMode !== 'zen' && (
-                         <button 
-                             type="button"
-                             aria-label={gameMode === 'survival' ? 'Purge: pressure −50% for 100 points' : 'Hint: show a good move'}
-                             title={gameMode === 'survival' ? 'Purge: pressure −50% for 100 points' : 'Hint: show a good move'}
-                             onClick={handleTacticalHintOrPurge}
-                             className={cn(
-                                 "w-12 h-12 rounded-card flex items-center justify-center transition-all active:scale-95 group relative border",
-                                 tacticalHint && gameMode !== 'survival'
-                                     ? "bg-accent border-2 border-ink text-ink"
-                                     : "bg-accent-soft border-[1.5px] border-ink hover:bg-accent text-ink"
-                             )}
-                         >
-                             {gameMode === 'survival' ? (
-                                 <Zap className="w-5 h-5 text-danger opacity-90 group-hover:opacity-100 group-hover:scale-110 transition-all" />
-                             ) : (
-                                 <Lightbulb className="w-5 h-5 text-ink opacity-90 group-hover:opacity-100 group-hover:scale-110 transition-all" />
-                             )}
-                             {gameMode === 'survival' ? (
-                                 <div className="absolute -top-1.5 -right-1.5 text-on-ink text-[13px] font-black px-1.5 h-4 flex items-center justify-center rounded-nx-sm z-10 leading-none pt-0.5 bg-danger">-1k</div>
-                             ) : (
-                                 <div className="absolute -top-1.5 -right-1.5 bg-surface border border-ink text-ink text-[13px] font-black px-1 h-4 flex items-center justify-center rounded-nx-sm z-10 tracking-tighter">Hint</div>
-                             )}
-                             <div className="absolute inset-0 rounded-card pointer-events-none" />
-                         </button>
+                             <ToolButton
+                                 tool={gameMode === 'survival' ? 'purge' : 'hint'}
+                                 label={gameMode === 'survival' ? 'Purge' : 'Hint'}
+                                 icon={gameMode === 'survival'
+                                     ? <Zap className="w-5 h-5 text-danger" aria-hidden="true" />
+                                     : <Lightbulb className="w-5 h-5" aria-hidden="true" />}
+                                 active={!!tacticalHint && gameMode !== 'survival'}
+                                 onClick={handleTacticalHintOrPurge}
+                                 ariaLabel={gameMode === 'survival' ? 'Purge: pressure −50% for 100 points' : 'Hint: show a good move'}
+                                 title={gameMode === 'survival' ? 'Purge: pressure −50% for 100 points' : 'Hint: show a good move'}
+                             />
                          )}
                     </div>
                     ) : (
                     <div className={cn("w-full max-w-[360px] sm:max-w-[420px] mx-auto flex items-center justify-center gap-3 px-4 mt-2 mb-1", gameMode !== 'puzzle' && "lg:hidden")}>
-                        <div className="lg:hidden px-3 py-1 rounded-full bg-surface-soft border border-line text-[13px] font-black text-ink-muted flex items-center gap-1.5">
+                        <div className="lg:hidden text-[13px] font-bold text-ink-muted flex items-center gap-1.5">
                             <Lock className="w-3 h-3 text-danger" />
                             {gameMode === 'hardcore' ? 'Hardcore: no power-ups or preview' : gameMode === 'puzzle' ? 'Only these 3 pieces' : 'No power-ups in the daily challenge'}
                         </div>
                         {gameMode === 'puzzle' && (
-                            <button
-                                type="button"
-                                data-puzzle-undo
-                                onClick={handlePuzzleUndo}
-                                disabled={!puzzleUndoAllowed || isGameOver}
-                                aria-label="Undo the last move"
-                                className={cn(
-                                    "min-h-[44px] px-4 rounded-btn border-[1.5px] flex items-center gap-2 text-[14px] font-bold transition-colors",
-                                    puzzleUndoAllowed && !isGameOver
-                                        ? "border-ink bg-surface text-ink hover:bg-surface-soft"
-                                        : "border-line bg-surface-soft text-ink-muted cursor-not-allowed"
-                                )}
-                            >
-                                <Undo2 className="w-4 h-4" aria-hidden="true" />
-                                Undo
-                            </button>
+                            <span data-puzzle-undo className="contents">
+                                <ToolButton
+                                    tool="undo"
+                                    label="Undo"
+                                    icon={<Undo2 className="w-5 h-5" aria-hidden="true" />}
+                                    disabled={!puzzleUndoAllowed || isGameOver}
+                                    onClick={handlePuzzleUndo}
+                                    ariaLabel="Undo the last move"
+                                />
+                            </span>
                         )}
                     </div>
                     )}
@@ -3424,7 +3398,7 @@ export default function GameBoard({ onGoBack, onOpenSettings, gridSize = 8, game
                                                       : 'Line ready to clear'}
                                           </span>
                                           {hoverPreviewPoints !== null && (
-                                              <span className="ml-1 px-1.5 py-0.5 rounded-nx-sm bg-accent-soft border border-ink text-ink tabular-nums text-[13px] tabular-nums">
+                                              <span className="ml-1 text-mint-ink tabular-nums text-[13px]">
                                                   +{hoverPreviewPoints}
                                               </span>
                                           )}
@@ -3451,33 +3425,12 @@ export default function GameBoard({ onGoBack, onOpenSettings, gridSize = 8, game
                                       </div>
                                   );
                               }
-                              return (
-                                  <div className="flex items-center gap-1.5">
-                                      <Sparkles className="w-3 h-3 text-ink" />
-                                      <span className="text-[13px] text-ink-muted font-bold">
-                                          {boardTelemetry.playableCount > 0
-                                              ? `${boardTelemetry.playableCount} playable piece${boardTelemetry.playableCount === 1 ? '' : 's'}`
-                                              : 'No fit'}
-                                      </span>
-                                  </div>
-                              );
+                              // Nothing to say: the line stays empty (no piece count or board fill, 1.3.0)
+                              return null;
                           })()}
-                          <div className={cn(
-                              "flex items-center gap-1.5 px-2 py-0.5 rounded-nx-sm border text-[13px] tabular-nums font-bold whitespace-nowrap",
-                              // The Puzzle lab hint needs the whole line on narrow phones
-                              puzzleHint && shownHint === puzzleHint && "hidden",
-                              boardTelemetry.occupancyPct >= 85
-                                  ? "bg-danger/10 border-line text-danger"
-                                  : boardTelemetry.occupancyPct >= 68
-                                      ? "bg-accent-soft border-line text-ink"
-                                      : "bg-surface-soft border-line text-ink"
-                          )}>
-                              <span>{boardTelemetry.occupancyPct}% full,</span>
-                              <span>{boardTelemetry.emptyCells} open</span>
-                          </div>
                        </div>
                
-               <div className="h-[clamp(84px,13dvh,128px)] flex items-center justify-center gap-4 sm:gap-8 bg-surface rounded-card border border-line-strong p-2 ring-1 ring-line">
+               <div data-tray className="h-[clamp(84px,13dvh,128px)] flex items-center justify-center gap-4 sm:gap-8 p-2 border-t border-line">
                 {blocksInTray.map((block, idx) => {
                     if (!block) return <div key={idx} className="w-20 h-20 sm:w-24 sm:h-24" />;
 
@@ -3487,32 +3440,9 @@ export default function GameBoard({ onGoBack, onOpenSettings, gridSize = 8, game
                     return (
                         <div key={idx} className={cn(
                             "w-20 h-20 sm:w-24 sm:h-24 flex flex-col items-center justify-center relative touch-none group rounded-btn transition-all",
-                            isHintedPiece && "ring-2 ring-ink bg-surface-soft",
-                            // Rarity backdrop glow
-                            block.rarity === 'rare' && "after:absolute after:inset-0 after:bg-surface-soft after:blur-xl after:-z-10",
-                            block.rarity === 'epic' && "after:absolute after:inset-0 after:bg-surface-soft after:blur-2xl after:-z-10",
-                            block.rarity === 'legendary' && "after:absolute after:inset-0 after:bg-accent-soft after:blur-3xl after:-z-10"
+                            isHintedPiece && "ring-2 ring-ink bg-surface-soft"
                         )}>
-                            {/* Unplaceable indicator: a caption under the piece. The top edge belongs to the
-                                rarity label and the BOMB / GOLD / 2× badge, so the two can never overlap
-                                (side by side they need about 90px and the slot is 80px wide). */}
-                            {!isPlayable && (
-                                <span data-testid="tray-no-fit" className="absolute -bottom-2.5 left-1/2 -translate-x-1/2 z-20 px-1.5 leading-[18px] whitespace-nowrap rounded-nx-sm bg-surface border border-danger text-danger text-[13px] font-bold pointer-events-none">
-                                    No fit
-                                </span>
-                            )}
-                            {/* Rarity label, top left (a special piece shows its BOMB / GOLD / 2× badge instead, so they never overlap) */}
-                            {block.rarity !== 'common' && (!block.type || block.type === 'standard') && (
-                                <span className={cn(
-                                    "absolute -top-2.5 left-0 z-20 text-[13px] font-bold px-1.5 leading-[18px] rounded-nx-sm border pointer-events-none",
-                                    block.rarity === 'rare' && "text-ink bg-surface border-line-strong",
-                                    block.rarity === 'epic' && "text-ink bg-accent-soft border-ink",
-                                    block.rarity === 'legendary' && "text-ink bg-accent border-ink"
-                                )}>
-                                    {block.rarity === 'rare' ? 'Rare' : block.rarity === 'epic' ? 'Epic' : 'Legendary'}
-                                </span>
-                            )}
-
+                            {/* No labels on pieces (1.3.0): a piece that can't fit is dimmed, and its name says so to screen readers */}
                             {(draggingBlock?.originalIndex !== idx) && (
                                 <motion.div 
                                     initial={{ scale: 0.75, opacity: 0, y: 18 }}
@@ -3536,7 +3466,7 @@ export default function GameBoard({ onGoBack, onOpenSettings, gridSize = 8, game
                                     className="relative cursor-pointer touch-none rounded-nx-sm"
                                     role="button"
                                     tabIndex={0}
-                                    aria-label={`Tray piece ${idx + 1} (${block.rarity} ${block.type}${!isPlayable ? ', currently blocked' : ''}). Press ${idx + 1} or Enter to select for keyboard placement.`}
+                                    aria-label={`Tray piece ${idx + 1}${block.type !== 'standard' ? ` (${block.type === 'multiplier' ? 'score ×2' : block.type})` : ''}${!isPlayable ? ', no room for it now' : ''}. Press ${idx + 1} or Enter to select for keyboard placement.`}
                                     onKeyDown={(e) => {
                                         if (e.key === 'Enter' || e.key === ' ') {
                                             e.preventDefault();
@@ -3557,19 +3487,16 @@ export default function GameBoard({ onGoBack, onOpenSettings, gridSize = 8, game
                                     }}
                                 >
                                     {block.type !== 'standard' && (
-                                        <span className={cn(
-                                            "absolute -top-3 left-1/2 -translate-x-1/2 z-20 px-1.5 py-0.5 rounded-nx-sm text-[13px] font-black border shadow",
-                                            block.type === 'bomb' ? "bg-danger text-on-ink border-danger" :
-                                            block.type === 'gold' ? "bg-accent text-ink border-line-strong" :
-                                            "bg-ink text-on-ink border-ink"
-                                        )}>
-                                            {block.type === 'bomb' ? 'BOMB' : block.type === 'gold' ? 'GOLD' : '2×'}
+                                        <span data-special-mark={block.type} className="absolute inset-0 z-20 flex items-center justify-center pointer-events-none" aria-hidden="true">
+                                            {block.type === 'bomb' ? <Bomb className="w-5 h-5 text-on-ink" strokeWidth={2.5} />
+                                                : block.type === 'gold' ? <Coins className="w-5 h-5 text-ink" strokeWidth={2.5} />
+                                                : <span className="font-display font-black text-[15px] leading-none text-on-ink">×2</span>}
                                         </span>
                                     )}
                                     <div
                                        className={cn(
                                            "grid gap-[2px] transition-[opacity,filter]",
-                                           // Dim only the piece, so the No fit and rarity labels stay readable
+                                           // Dim only the piece (a piece that cannot fit)
                                            !isPlayable && "opacity-45 grayscale-[35%]"
                                        )}
                                        style={{ 

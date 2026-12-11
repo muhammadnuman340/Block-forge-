@@ -308,6 +308,13 @@ and a white floating card (`.nx-float`) with the board size and the single prima
   bottom bar says the next goal. Tapping a node opens its card; a cleared stage offers "Play again",
   which sets `nx_campaign_replay` once and starts that stage with a "Replay: stage N" intro. The
   world arrows hover in surface-soft, not yellow. The scroll area is focusable for keyboards.
+- In-game tools (1.3.0 clean-up, `src/game/ToolButton.tsx`): no boxes. Hold, power-ups, Hint or
+  Purge and the Puzzle lab Undo are an icon with its name under it (13px) and the count beside the
+  icon; 52px touch targets. Only the tool in use gets the yellow disc; a tool that can't be used is
+  greyed. Pieces carry no labels: no Rare / Epic tags, no "No fit" caption (the piece is dimmed and
+  its name says so to screen readers), and a bomb, gold or ×2 piece shows its mark inside the
+  square. The line above the tray no longer shows the piece count or "% full"; it only speaks
+  while dragging or when a hint is shown. The tray is a hairline above the pieces, not a box.
 - Announcer: 40 lines (`VOICE_LINES` in `src/voiceClips.ts`, list in `docs/VOICE-LINES.md`). A line
   said right after another waits for it (`audio.announceNext`).
 - Level picking (Plan A, 10 Dec 2026, `src/levelPicker.ts`): the game picks the stage and the
