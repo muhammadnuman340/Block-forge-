@@ -71,6 +71,21 @@ Project facts Play will ask about: package `com.numanx.blockforge`, min SDK 24, 
 SDK 36, permissions: INTERNET only (the Capacitor framework adds it; the game sends nothing).
 Play Console answers for Data safety are in `store-assets/data-safety.md`.
 
+## What's new in 1.3.0 (versionCode 5)
+
+Text for Play Console, "Release notes" (under 500 characters):
+
+```
+New Campaign map: 40 worlds of 10 stages, each its own land, and you can replay any cleared stage for more stars.
+New obstacles: crates with coins, bombs that count down and vines that grow, next to stone and ice.
+100 Puzzle lab puzzles with a free undo.
+Scores are smaller and count up in colour, with "New best" when you beat yours.
+Cleaner game screen: no boxes around the tools.
+Your saved games and best scores carry over.
+```
+
+The app icon has not changed in this version (the new logo comes later).
+
 ## 2. Host the privacy policy
 
 Play needs a public URL for `public/privacy.html`. The page is self-contained (no

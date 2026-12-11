@@ -592,6 +592,10 @@ from the map, Game modes as its own full screen. Logo settled later.
 - **Clean 4, wide screens too.** On a computer or tablet, the side panels lose their boxes: plain
   sections with small headings, the same tool buttons as on phones, and no board-space box.
 
+- **Version 1.3.0 (versionCode 5)** set in `package.json`, `android/app/build.gradle` and
+  `src/AndroidReadiness.ts` (Settings shows it). Play Console release notes are in
+  `docs/RELEASE.md`. The app icon stays as it is until the logo is chosen.
+
 ### Later
 
 - Daily streak and calendar polish, adventure map, share-your-score card (1200×630, NumanX style).
