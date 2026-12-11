@@ -14,7 +14,7 @@ import {
   evaluatePuzzleOutcome, computeSimulatedGhostScore, generateNeonTargetZones,
   executePowerUpAction, STONE_CELL_VALUE, ICE_CELL_VALUE, CRACKED_ICE_CELL_VALUE, findBrokenObstacles,
   CRATE_CELL_VALUE, VINE_CELL_VALUE, BALLOON_CELL_VALUE, CRATE_COINS, movesBackFor, OBSTACLE_POINTS, BOMB_PIECE_OBSTACLE_POINTS, POINT_SCALE, OBSTACLE_ORDER, CAMPAIGN_DESIGN, CAMPAIGN_TWISTS, BLITZ_DOUBLE_BONUS, BLITZ_CROSS_BONUS, CLASSIC_MILESTONE,
-  isBombCell, bombTimer, obstacleKind, countObstaclesByKind, countObstacles, advanceCampaignObstacles, type BrokenKind,
+  isBombCell, bombTimer, isCampaignCell, VIRUS_CELL_VALUE, obstacleKind, countObstaclesByKind, countObstacles, advanceCampaignObstacles, type BrokenKind,
   getBoardTelemetry, findBestTacticalMove, type TacticalMoveHint,
   findMagneticSnapCell, canUseHoldSlotInMode, executeHoldPieceSwap,
   isOverdriveScoreBoostAllowed, advanceOverdriveState, type OverdriveState,
@@ -2798,7 +2798,7 @@ export default function GameBoard({ onGoBack, onOpenSettings, gridSize = 8, game
                 }}
                 style={{
                     zIndex: (isHoverFill || isRecent || isPotentialClear || isHintCell) ? 40 : 1,
-                    ...(value !== 0 && value < 90 && activeTheme.blockTextureUrl ? { backgroundImage: `url(${activeTheme.blockTextureUrl})` } : {}),
+                    ...(value !== 0 && !isCampaignCell(value) && value !== VIRUS_CELL_VALUE && activeTheme.blockTextureUrl ? { backgroundImage: `url(${activeTheme.blockTextureUrl})` } : {}),
                 }}
                 transition={{
                     type: isRecent ? "spring" : "tween",
@@ -2968,7 +2968,7 @@ export default function GameBoard({ onGoBack, onOpenSettings, gridSize = 8, game
                 }}
             >
                 {/* Theme-provided overlay texture only; NumanX blocks stay flat */}
-                {value !== 0 && value < 90 && !isClearing && activeTheme.overlayTextureUrl && (
+                {value !== 0 && !isCampaignCell(value) && value !== VIRUS_CELL_VALUE && !isClearing && activeTheme.overlayTextureUrl && (
                     <div 
                         className="absolute inset-0 rounded-cell sm:rounded-nx-sm pointer-events-none"
                         style={{ backgroundImage: `url(${activeTheme.overlayTextureUrl})`, backgroundSize: 'cover' }}

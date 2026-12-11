@@ -3,6 +3,7 @@ import { X, ArrowRight } from 'lucide-react';
 import {
   CRATE_COINS, VINE_GROW_EVERY, STEEL_HITS,
   CRATE_FIRST_WORLD, BOMB_FIRST_WORLD, VINE_FIRST_WORLD, BALLOON_FIRST_WORLD, STEEL_FIRST_WORLD,
+  HOURGLASS_FIRST_WORLD, DYNAMITE_FIRST_WORLD, LOCK_FIRST_WORLD, HOURGLASS_MOVES,
   type ObstacleKind,
 } from '../GameEngine';
 import { ObstacleObject, OBSTACLE_NAMES, type ObstacleLook } from './ObstacleArt';
@@ -20,6 +21,9 @@ export const OBSTACLE_GUIDE: { kind: ObstacleKind; world: number; breaks: string
   { kind: 'vine', world: VINE_FIRST_WORLD, breaks: `One clear removes it. After ${VINE_GROW_EVERY} moves without clearing a vine, one grows.`, steps: ['vine'] },
   { kind: 'balloon', world: BALLOON_FIRST_WORLD, breaks: 'Place a piece next to it, or clear its line, and it pops.', steps: ['balloon'] },
   { kind: 'steel', world: STEEL_FIRST_WORLD, breaks: `Takes ${STEEL_HITS} clears. Each one dents it more.`, steps: ['steel', 'steel-dented', 'steel-cracked'] },
+  { kind: 'hourglass', world: HOURGLASS_FIRST_WORLD, breaks: `One clear breaks it and gives you ${HOURGLASS_MOVES} extra moves.`, steps: ['hourglass'] },
+  { kind: 'dynamite', world: DYNAMITE_FIRST_WORLD, breaks: 'One clear sets it off: it blasts the 8 squares around it.', steps: ['dynamite'] },
+  { kind: 'lock', world: LOCK_FIRST_WORLD, breaks: 'Clears can\u2019t break it. Clear the key and every lock opens.', steps: ['key', 'lock'] },
 ];
 
 /** Every picture the guide shows, to load before it opens. */
@@ -42,7 +46,7 @@ export function ObstacleGuideList({ reached = 0 }: { reached?: number }) {
           </span>
           <span className="min-w-0 flex-1">
             <span className="flex items-baseline justify-between gap-2">
-              <span className="font-display text-[16px] font-extrabold text-ink">{OBSTACLE_NAMES[o.kind]}</span>
+              <span className="font-display text-[16px] font-extrabold text-ink">{o.kind === 'lock' ? 'Lock and key' : OBSTACLE_NAMES[o.kind]}</span>
               <span className="text-[13px] text-ink-muted tabular-nums whitespace-nowrap">
                 {reached > 0 && o.world > reached ? `Opens in world ${o.world}` : `World ${o.world}`}
               </span>
@@ -78,7 +82,7 @@ export function ObstacleGuideSheet({ reached, onClose }: { reached: number; onCl
         <div className="flex items-start justify-between gap-2 mb-1 shrink-0">
           <div className="min-w-0">
             <h2 id="obstacle-guide-title" className="font-display text-[22px] font-black text-ink leading-tight">Obstacles</h2>
-            <p className="text-[13px] text-ink-muted leading-snug mt-0.5">Line clears break them. New ones come in worlds 3, 7, 11, 15 and 19.</p>
+            <p className="text-[13px] text-ink-muted leading-snug mt-0.5">Line clears break them. New ones come every 4 worlds, from world 3 to world 31.</p>
           </div>
           <button type="button" onClick={onClose} aria-label="Close" className="min-w-[44px] min-h-[44px] flex items-center justify-center rounded-btn hover:bg-surface-soft text-ink">
             <X className="w-5 h-5" aria-hidden="true" />

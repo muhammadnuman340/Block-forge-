@@ -125,7 +125,7 @@ test('Balloon and steel: 3D pictures, names, one-time cards, sounds, effects and
   }
   assert.equal(OBSTACLE_NAMES.balloon, 'Balloon');
   assert.equal(OBSTACLE_NAMES.steel, 'Steel');
-  assert.deepEqual(NEW_OBSTACLES, ['crate', 'bomb', 'vine', 'balloon', 'steel']);
+  assert.deepEqual(NEW_OBSTACLES.slice(0, 5), ['crate', 'bomb', 'vine', 'balloon', 'steel']);
   assert.match(NEW_OBSTACLE_INTRO.balloon.body, /next to a balloon/);
   assert.match(NEW_OBSTACLE_INTRO.steel.body, new RegExp(`${E.STEEL_HITS} clears`));
   for (const t of [NEW_OBSTACLE_INTRO.balloon, NEW_OBSTACLE_INTRO.steel]) assert.doesNotMatch(t.title + t.body, /!/);

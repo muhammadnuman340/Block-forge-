@@ -643,8 +643,14 @@ from the map, Game modes as its own full screen. Logo settled later.
 - **Fair stars.** The 3-star bar of every stage on every board size comes from a bot playing it 16
   times (its median winning moves), so about half of good wins earn 3 stars in every world, not
   almost all of them in later worlds. Two stars and move limits are as before.
-- **Obstacle guide.** "Obstacles" on the Campaign map lists all seven obstacles with their 3D
+- **Obstacle guide.** "Obstacles" on the Campaign map lists every obstacle with their 3D
   pictures, how each breaks and the world it starts in; How to play shows them in a Campaign game.
+- **Three more obstacles.** Hourglasses from world 23: clear one for 3 extra moves. Dynamite from
+  world 27: clear it and it blasts the 8 squares around it (blocks go, obstacles take a hit, nearby
+  dynamite goes off too). Locks and keys from world 31: line clears can't break a lock; clear the key
+  and every lock opens. New twists: Blast zone and Locked; bosses from world 31 have a key and two
+  locks. Each has a 3D picture, a first-time card, a guide row and its own sound. Worlds 1 to 22
+  are exactly as before, so games saved mid-stage there still load.
 - Daily streak and calendar polish, adventure map, share-your-score card (1200×630, NumanX style).
 
 ## Sources

@@ -30,6 +30,7 @@ type Twist = Exclude<CampaignTwist, 'plain'>;
 /** The obstacle picture that shows a stage's twist. */
 export const TWIST_OBJECT: Partial<Record<CampaignTwist, ObstacleLook>> = {
   frozen: 'ice', crates: 'crate', fortress: 'stone', bombs: 'bomb', overgrown: 'vine', balloons: 'balloon', steel: 'steel',
+  dynamite: 'dynamite', locked: 'lock',
 };
 
 /** The highest world the map has shown as open: a new one plays the move on to it once. */

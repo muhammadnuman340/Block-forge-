@@ -128,3 +128,31 @@ test('the bot can win stages with each new obstacle', () => {
     assert.ok(wins >= 1, `${twist} stage ${s}: ${wins} of 8`);
   }
 });
+
+test('the new obstacles have 3D pictures, names, first-time cards, guide rows, map icons and sounds', async () => {
+  const { readFileSync, existsSync, statSync } = await import('node:fs');
+  const { join } = await import('node:path');
+  const Art = await import('../game/ObstacleArt');
+  const { OBSTACLE_GUIDE } = await import('../game/ObstacleGuide');
+  for (const look of ['hourglass', 'dynamite', 'lock', 'key'] as const) {
+    const file = join(process.cwd(), 'public', Art.obstacleImage(look));
+    assert.ok(existsSync(file) && statSync(file).size < 20 * 1024, `${look} has a small 3D picture`);
+    assert.ok(Art.OBSTACLE_NAMES[look]);
+  }
+  assert.deepEqual(Art.NEW_OBSTACLES.slice(5), ['hourglass', 'dynamite', 'lock']);
+  assert.match(Art.NEW_OBSTACLE_INTRO.hourglass.body, /3 extra moves/);
+  assert.match(Art.NEW_OBSTACLE_INTRO.lock.body, /Clear the key and every lock/);
+  for (const intro of Object.values(Art.NEW_OBSTACLE_INTRO)) assert.doesNotMatch(intro.title + intro.body, /!/);
+  // a key on the board brings the lock card (they come together)
+  const store = memStore();
+  assert.equal(Art.nextObstacleIntro([[E.KEY_CELL_VALUE]], E.obstacleKind, store), 'lock');
+  assert.deepEqual(OBSTACLE_GUIDE.find(o => o.kind === 'lock')!.steps, ['key', 'lock']);
+  const src = (f: string) => readFileSync(join(process.cwd(), 'src', f), 'utf8');
+  assert.match(src('game/CampaignMap.tsx'), /dynamite: 'dynamite', locked: 'lock'/);
+  const audio = src('AudioEngine.ts');
+  for (const k of ['hourglass', 'dynamite', 'key', 'lock']) assert.match(audio, new RegExp(`has\\('${k}'\\)`));
+  assert.match(src('game/WorldCleared.tsx'), /\[LOCK_FIRST_WORLD\]: 'lock'/);
+  // themed textures stay off obstacles whatever their number
+  assert.doesNotMatch(src('GameBoard.tsx'), /value < 90 &&/);
+  assert.match(src('GameBoard.tsx'), /\+\$\{back\} moves/);
+});

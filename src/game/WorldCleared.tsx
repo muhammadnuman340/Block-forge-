@@ -9,6 +9,9 @@ import {
   VINE_FIRST_WORLD,
   BALLOON_FIRST_WORLD,
   STEEL_FIRST_WORLD,
+  HOURGLASS_FIRST_WORLD,
+  DYNAMITE_FIRST_WORLD,
+  LOCK_FIRST_WORLD,
 } from '../GameEngine';
 import { chestStarsFor, getCampaignStarTotal, isWorldChestOpened } from '../EconomyManager';
 import { landOfWorld, landmarkImage } from './MapScenery';
@@ -27,10 +30,13 @@ export const NEW_IN_WORLD: Record<number, NewObstacle> = {
   [VINE_FIRST_WORLD]: 'vine',
   [BALLOON_FIRST_WORLD]: 'balloon',
   [STEEL_FIRST_WORLD]: 'steel',
+  [HOURGLASS_FIRST_WORLD]: 'hourglass',
+  [DYNAMITE_FIRST_WORLD]: 'dynamite',
+  [LOCK_FIRST_WORLD]: 'lock',
 };
 
 /** How the card names what is new in the next world. */
-const NEW_THING_WORDS: Record<NewObstacle, string> = { crate: 'crates', bomb: 'bombs', vine: 'vines', balloon: 'balloons', steel: 'steel' };
+const NEW_THING_WORDS: Record<NewObstacle, string> = { crate: 'crates', bomb: 'bombs', vine: 'vines', balloon: 'balloons', steel: 'steel', hourglass: 'hourglasses', dynamite: 'dynamite', lock: 'locks and keys' };
 
 /** The pictures the world-cleared card shows for a boss stage (loaded ahead with the stage). */
 export function worldClearedPictures(stage: number): string[] {

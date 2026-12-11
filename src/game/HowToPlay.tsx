@@ -101,11 +101,14 @@ const BadgeArt = () => (
 
 /** The seven Campaign obstacles, in the order they come, each with the world it starts in. */
 const ObstaclesArt = () => (
-  <div className="w-full h-full grid grid-cols-4 grid-rows-2 place-items-center" aria-hidden="true" data-howto-obstacles>
+  <div className="w-full h-full grid grid-cols-5 grid-rows-2 place-items-center" aria-hidden="true" data-howto-obstacles>
     {OBSTACLE_GUIDE.map(o => (
       <span key={o.kind} className="flex flex-col items-center">
-        <ObstacleObject kind={o.kind} timer={o.timer ?? 0} className="w-11 h-11 sm:w-12 sm:h-12" />
-        <span className="text-[13px] font-semibold text-ink-muted tabular-nums leading-none">World {o.world}</span>
+        <ObstacleObject kind={o.kind} timer={o.timer ?? 0} className="w-10 h-10 sm:w-12 sm:h-12" />
+        <span className="flex flex-col items-center text-[13px] font-semibold text-ink-muted tabular-nums leading-tight">
+          <span>World</span>
+          <span>{o.world}</span>
+        </span>
       </span>
     ))}
   </div>

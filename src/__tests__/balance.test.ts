@@ -4,7 +4,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { createCampaignStageConfig, CAMPAIGN_STAGE_COUNT, CRATE_FIRST_WORLD, BOMB_FIRST_WORLD, VINE_FIRST_WORLD, BALLOON_FIRST_WORLD, STEEL_FIRST_WORLD } from '../GameEngine';
+import { createCampaignStageConfig, CAMPAIGN_STAGE_COUNT, CRATE_FIRST_WORLD, BOMB_FIRST_WORLD, VINE_FIRST_WORLD, BALLOON_FIRST_WORLD, STEEL_FIRST_WORLD, HOURGLASS_FIRST_WORLD, DYNAMITE_FIRST_WORLD, LOCK_FIRST_WORLD } from '../GameEngine';
 import { CAMPAIGN_STAR_BARS, CAMPAIGN_EXTRA_MOVES } from '../campaignStarTable';
 import { OBSTACLE_GUIDE } from '../game/ObstacleGuide';
 import { playStage } from './campaignBot';
@@ -60,16 +60,16 @@ test('the stages the bot found hardest are now won at least 1 time in 4 (same ga
   }
 });
 
-test('obstacle guide: all seven, in the order they come, with the world each starts in', () => {
-  assert.deepEqual(OBSTACLE_GUIDE.map(o => o.kind), ['stone', 'ice', 'crate', 'bomb', 'vine', 'balloon', 'steel']);
-  assert.deepEqual(OBSTACLE_GUIDE.map(o => o.world), [1, 1, CRATE_FIRST_WORLD, BOMB_FIRST_WORLD, VINE_FIRST_WORLD, BALLOON_FIRST_WORLD, STEEL_FIRST_WORLD]);
+test('obstacle guide: all ten, in the order they come, with the world each starts in', () => {
+  assert.deepEqual(OBSTACLE_GUIDE.map(o => o.kind), ['stone', 'ice', 'crate', 'bomb', 'vine', 'balloon', 'steel', 'hourglass', 'dynamite', 'lock']);
+  assert.deepEqual(OBSTACLE_GUIDE.map(o => o.world), [1, 1, CRATE_FIRST_WORLD, BOMB_FIRST_WORLD, VINE_FIRST_WORLD, BALLOON_FIRST_WORLD, STEEL_FIRST_WORLD, HOURGLASS_FIRST_WORLD, DYNAMITE_FIRST_WORLD, LOCK_FIRST_WORLD]);
   for (const o of OBSTACLE_GUIDE) assert.doesNotMatch(o.breaks, /!/);
   // what it says is what the engine does
   const steel = OBSTACLE_GUIDE.find(o => o.kind === 'steel')!;
   assert.match(steel.breaks, /^Takes 3 clears/);
   assert.deepEqual(steel.steps, ['steel', 'steel-dented', 'steel-cracked']);
   const guide = read('game/ObstacleGuide.tsx');
-  assert.match(guide, /New ones come in worlds 3, 7, 11, 15 and 19\./);
+  assert.match(guide, /New ones come every 4 worlds, from world 3 to world 31\./);
   assert.match(guide, /Opens in world \$\{o\.world\}/);
 });
 

@@ -1,5 +1,5 @@
 import React, { useId, useState } from 'react';
-import { CRATE_COINS, VINE_GROW_EVERY, STEEL_HITS, CRACKED_ICE_CELL_VALUE, obstacleKind, steelHitsLeft, type ObstacleKind } from '../GameEngine';
+import { CRATE_COINS, VINE_GROW_EVERY, STEEL_HITS, HOURGLASS_MOVES, CRACKED_ICE_CELL_VALUE, obstacleKind, steelHitsLeft, type ObstacleKind } from '../GameEngine';
 
 /**
  * Campaign obstacles, drawn the same way everywhere: on the board, in the top bar goal line,
@@ -136,6 +136,40 @@ export const ObstacleObject = ({ kind, timer = 0, mirror = false, className = 'w
           ))}
           {kind !== 'steel' && <ellipse cx="56" cy="32" rx="9" ry="4" fill={V('ob-metal')} opacity={0.5} />}
           {kind === 'steel-cracked' && <path d="M24 24 L36 40 L32 54" fill="none" stroke={V('ob-shadow')} strokeWidth={2} strokeLinecap="round" />}
+        </g>
+      )}
+      {!pic && kind === 'hourglass' && (
+        <g strokeLinejoin="round">
+          {shadow(91, 30)}
+          <rect x="24" y="10" width="52" height="9" rx="3" fill={V('ob-wood')} stroke={V('ob-frame')} strokeWidth={2} />
+          <rect x="24" y="80" width="52" height="9" rx="3" fill={V('ob-wood')} stroke={V('ob-frame')} strokeWidth={2} />
+          <path d="M33 19 L67 19 L52 50 L67 80 L33 80 L48 50 Z" fill={V('ob-ice-hi')} stroke={V('ob-ice-edge')} strokeWidth={2} />
+          <path d="M38 80 L62 80 L50 64 Z" fill={V('ob-rope')} />
+        </g>
+      )}
+      {!pic && kind === 'dynamite' && (
+        <g strokeLinejoin="round">
+          {shadow(91, 32)}
+          {[26, 42, 58].map(x => <rect key={x} x={x} y="34" width="16" height="54" rx="5" fill={V('ob-balloon')} stroke={V('ob-balloon-dark')} strokeWidth={2} />)}
+          <rect x="22" y="48" width="56" height="7" rx="2" fill={V('ob-frame')} />
+          <rect x="22" y="72" width="56" height="7" rx="2" fill={V('ob-frame')} />
+          <path d="M50 34 C50 22 58 18 62 12" fill="none" stroke={V('ob-rope')} strokeWidth={3} strokeLinecap="round" />
+        </g>
+      )}
+      {!pic && kind === 'lock' && (
+        <g strokeLinejoin="round">
+          {shadow(91, 32)}
+          <path d="M34 48 L34 34 C34 18 66 18 66 34 L66 48" fill="none" stroke={V('ob-metal')} strokeWidth={7} strokeLinecap="round" />
+          <rect x="22" y="44" width="56" height="42" rx="9" fill={V('ob-rope')} stroke={V('ob-wood')} strokeWidth={2.5} />
+          <circle cx="50" cy="61" r="6" fill={V('ob-frame')} />
+          <rect x="47.5" y="62" width="5" height="12" rx="2" fill={V('ob-frame')} />
+        </g>
+      )}
+      {!pic && kind === 'key' && (
+        <g strokeLinejoin="round" strokeLinecap="round">
+          {shadow(91, 26)}
+          <circle cx="50" cy="28" r="14" fill="none" stroke={V('ob-rope')} strokeWidth={7} />
+          <path d="M50 42 L50 84 M50 66 L62 66 M50 76 L59 76" fill="none" stroke={V('ob-rope')} strokeWidth={7} />
         </g>
       )}
       {!pic && (<>
@@ -296,8 +330,8 @@ export const ObstacleSwatch = ({ kind, size = 'sm', timer }: { kind: ObstacleKin
 
 /** The obstacles that get a one-time card the first time they show up (stone and ice come first,
  *  in world 1, and are taught by How to play). */
-export type NewObstacle = 'crate' | 'bomb' | 'vine' | 'balloon' | 'steel';
-export const NEW_OBSTACLES: NewObstacle[] = ['crate', 'bomb', 'vine', 'balloon', 'steel'];
+export type NewObstacle = 'crate' | 'bomb' | 'vine' | 'balloon' | 'steel' | 'hourglass' | 'dynamite' | 'lock';
+export const NEW_OBSTACLES: NewObstacle[] = ['crate', 'bomb', 'vine', 'balloon', 'steel', 'hourglass', 'dynamite', 'lock'];
 
 /** What each new obstacle does, for the one-time card the first time it shows up. */
 export const NEW_OBSTACLE_INTRO: Record<NewObstacle, { title: string; body: string }> = {
@@ -320,6 +354,18 @@ export const NEW_OBSTACLE_INTRO: Record<NewObstacle, { title: string; body: stri
   steel: {
     title: 'New: steel',
     body: `Steel takes ${STEEL_HITS} clears. Each clear through it dents it and turns off one of its lights.`,
+  },
+  hourglass: {
+    title: 'New: hourglasses',
+    body: `Clear an hourglass for ${HOURGLASS_MOVES} extra moves. They also count towards three stars.`,
+  },
+  dynamite: {
+    title: 'New: dynamite',
+    body: 'Clear it and it blasts the 8 squares around it: blocks go and obstacles take a hit. Dynamite next to it goes off too.',
+  },
+  lock: {
+    title: 'New: locks and keys',
+    body: 'Line clears can\u2019t break a lock. Clear the key and every lock on the board opens.',
   },
 };
 
@@ -344,7 +390,7 @@ export function markObstacleSeen(kind: NewObstacle, storage: Storage | undefined
 /** The first new obstacle on this board the player has not had the card for, or null. */
 export function nextObstacleIntro(grid: number[][], kindOf: (v: number) => ObstacleKind | null, storage?: Storage): NewObstacle | null {
   const present = new Set<ObstacleKind>();
-  for (const row of grid) for (const v of row) { const k = kindOf(v); if (k) present.add(k); }
+  for (const row of grid) for (const v of row) { const k = kindOf(v); if (k) present.add(k === 'key' ? 'lock' : k); }
   for (const kind of NEW_OBSTACLES) {
     if (present.has(kind) && !hasSeenObstacle(kind, storage)) return kind;
   }

@@ -1,6 +1,6 @@
 """
 Block Forge: 3D obstacles for the board (stone, ice, cracked ice, crate, bomb, hot bomb, vine,
-balloon, and steel whole, dented and cracked).
+balloon, steel whole, dented and cracked, and from 1.6.0 hourglass, dynamite, lock and key).
 
     blender -b -P scripts/blender/obstacles.py -- [name ...]
     python3 scripts/blender/to-webp.py
@@ -19,7 +19,8 @@ import sys
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import bf3d as b  # noqa: E402
 
-NAMES = ['stone', 'ice', 'cracked-ice', 'crate', 'bomb', 'bomb-hot', 'vine', 'balloon', 'steel', 'steel-dented', 'steel-cracked']
+NAMES = ['stone', 'ice', 'cracked-ice', 'crate', 'bomb', 'bomb-hot', 'vine', 'balloon', 'steel', 'steel-dented', 'steel-cracked',
+         'hourglass', 'dynamite', 'lock', 'key']
 OUT = os.path.normpath(os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', '..', 'public', '3d'))
 SIZE = 288  # rendered; to-webp.py makes 192 (sharp at 3x for a 64px square)
 
@@ -182,6 +183,74 @@ def steel(hits=3):
     return 0.4
 
 
+def torus(major, minor, loc, colour, rot=(0, 0, 0), **kw):
+    bpy.ops.mesh.primitive_torus_add(major_radius=major, minor_radius=minor, major_segments=48, minor_segments=16,
+                                     location=loc, rotation=rot)
+    return b.finish(bpy.context.object, colour, **kw)
+
+
+def hourglass():
+    # a wooden frame with two glass bulbs; most of the sand has run into the bottom one
+    wood = '#9b6a3c'
+    for z in (0.04, 0.9):
+        b.cyl(0.36, 0.08, (0, 0, z), wood, bevel=0.02, rough=0.6)
+    for a in (90, 210, 330):
+        x, y = 0.29 * math.cos(math.radians(a)), 0.29 * math.sin(math.radians(a))
+        b.cyl(0.035, 0.82, (x, y, 0.47), '#7a5230', verts=16, rough=0.6)
+    glass = dict(rough=0.05, coat=1.0)
+    b.ball(0.24, (0, 0, 0.27), '#cfeaf8', scale=(1, 1, 0.95), **glass)
+    b.ball(0.24, (0, 0, 0.67), '#cfeaf8', scale=(1, 1, 0.95), **glass)
+    b.cyl(0.05, 0.1, (0, 0, 0.47), '#cfeaf8', verts=24, **glass)
+    sand = '#e2a845'
+    # sand filling the lower half of the bottom bulb, a little left in the top one, a thread between
+    b.ball(0.243, (0, 0, 0.215), sand, scale=(1, 1, 0.62), rough=0.9)
+    b.ball(0.2, (0, 0, 0.6), sand, scale=(1, 1, 0.42), rough=0.9)
+    b.cyl(0.014, 0.2, (0, -0.06, 0.45), sand, verts=12, rough=0.9)
+    return 0.47
+
+
+def dynamite():
+    # three red sticks bound with a dark band, the middle one with a fuse
+    red = '#d0392b'
+    for x, y in [(-0.17, 0.04), (0.17, 0.04), (0, -0.1)]:
+        b.cyl(0.15, 0.7, (x, y, 0.35), red, rough=0.45, bevel=0.02)
+        b.cyl(0.155, 0.04, (x, y, 0.69), '#f0e2c4', rough=0.7, bevel=0.01)
+    for z in (0.2, 0.52):
+        bpy.ops.mesh.primitive_cylinder_add(vertices=48, radius=0.345, depth=0.07, location=(0, -0.01, z))
+        band = bpy.context.object
+        band.scale = (1.02, 0.72, 1)
+        b.finish(band, '#3a3f47', bevel=0.01, rough=0.5)
+    tip = (0.12, -0.14, 1.02)
+    b.tube([(0, -0.1, 0.7), (0.0, -0.12, 0.84), (0.08, -0.14, 0.94), tip], 0.022, '#c9a46a', rough=0.8)
+    b.ball(0.035, tip, '#ffd24a', emit=3.0)
+    return 0.5
+
+
+def lock():
+    # a brass padlock: a steel shackle over a rounded body with a keyhole
+    body = b.box((0.62, 0.3, 0.48), (0, 0, 0.26), '#d9a53a', bevel=0.08, rough=0.3, metal=0.85)
+    body.modifiers['bevel'].segments = 4
+    torus(0.2, 0.05, (0, 0, 0.5), '#a3adb6', rot=(math.pi / 2, 0, 0), metal=0.9, rough=0.25)
+    b.ball(0.055, (0, -0.152, 0.31), '#2a2420', scale=(1, 0.3, 1), rough=0.6)
+    b.box((0.05, 0.02, 0.12), (0, -0.152, 0.22), '#2a2420', bevel=0.0, rough=0.6)
+    # a darker plate around the keyhole
+    b.cyl(0.11, 0.02, (0, -0.148, 0.28), '#b8862a', rot=(math.pi / 2, 0, 0), rough=0.35, metal=0.85, bevel=0.005)
+    return 0.42
+
+
+def key():
+    # a gold key standing on a small stone: bow (ring) at the top, blade with teeth going down
+    b.cyl(0.26, 0.12, (0, 0.02, 0.06), '#8a9199', rough=0.85, bevel=0.03)
+    gold = dict(metal=0.9, rough=0.22)
+    tilt = math.radians(18)
+    torus(0.17, 0.055, (0, 0, 0.74), '#e8b83a', rot=(math.pi / 2, tilt, 0), **gold)
+    b.cyl(0.045, 0.5, (-0.04, 0, 0.36), '#e8b83a', verts=24, rot=(0, tilt, 0), **gold)
+    for i, w in enumerate((0.13, 0.09)):
+        z = 0.2 + i * 0.1
+        b.box((w, 0.05, 0.05), (-0.04 - math.sin(tilt) * (z - 0.36) + w / 2, 0, z), '#e8b83a', rot=(0, tilt, 0), bevel=0.01, **gold)
+    return 0.45
+
+
 def main():
     argv = sys.argv[sys.argv.index('--') + 1:] if '--' in sys.argv else []
     names = [a for a in argv if a in NAMES] or NAMES
@@ -202,6 +271,14 @@ def main():
             look = balloon()
         elif name.startswith('steel'):
             look = steel({'steel': 3, 'steel-dented': 2, 'steel-cracked': 1}[name])
+        elif name == 'hourglass':
+            look = hourglass()
+        elif name == 'dynamite':
+            look = dynamite()
+        elif name == 'lock':
+            look = lock()
+        elif name == 'key':
+            look = key()
         else:
             look = vine()
         b.camera((0, 0, look + 0.03), ortho_scale=1.32, elev_deg=24, azim_deg=-16)

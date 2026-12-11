@@ -389,6 +389,14 @@ and a white floating card (`.nx-float`) with the board size and the single prima
   (`.nx-world-next`, 0.5 s after 0.35 s, still with reduced motion), "Now open, world 7" in muted
   13px, the world name in 18px display, and "New there: bombs" with the obstacle. A second row with
   the chest picture says how the world's star chest stands; it hides on screens under 700px tall.
+- Hourglass, dynamite, lock and key (`scripts/blender/obstacles.py`): a wooden hourglass with glass
+  bulbs and sand; a bundle of red dynamite sticks tied with grey bands and a lit fuse; a gold padlock;
+  a gold key standing on a small grey base. Popups: hourglass "+3 moves" in sky ink, dynamite in
+  coral ink (with bombs), lock and key in tangerine ink. Their flat fallbacks use only `ob-*` tokens.
+  On the board they are campaign cells like the others, so theme textures never cover them. The
+  goal line under the score wraps with a gap between kinds and no dot separators, so a wrapped line
+  never starts with a dot. How to play shows all ten obstacles in a 5 by 2 grid, each labelled
+  "World" over its number in 13px.
 - Gold chest (`prop-chest-gold`): the same chest in polished gold with dark bands and a red gem in
   front; open, it holds more gems. On the map it stands beside the star chest (70px), on the open
   side of the road's end, with the same pill. The card lists both chests as rows (88px picture,
