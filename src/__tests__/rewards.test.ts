@@ -173,3 +173,12 @@ test('after a boss, the map draws the road on, slides to the new world and drops
   assert.match(css, /prefers-reduced-motion: reduce\) \{ \.nx-road-draw, \.nx-world-enter, \.nx-pin-drop \{ animation: none; stroke-dashoffset: 0; \}/);
   assert.match(css, /html\.battery-saver \.nx-pin-drop/);
 });
+
+test('looping map animations move only transform and opacity (no repaint every frame)', () => {
+  const css = read('index.css');
+  const kf = css.slice(css.indexOf('@keyframes nx-stage-next'), css.indexOf('}', css.indexOf('50%', css.indexOf('@keyframes nx-stage-next'))) + 1);
+  assert.doesNotMatch(kf, /box-shadow/);
+  assert.match(css, /\.nx-stage-next::after \{[\s\S]*?animation: nx-stage-next 1\.8s/);
+  assert.match(css, /html\.battery-saver \.nx-stage-next::after \{ animation: none; \}/);
+  assert.match(read('game/WorldChest.tsx'), /decoding="async"/);
+});

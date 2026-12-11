@@ -190,7 +190,7 @@ export const MapLandmark = ({ world, pts, width = 100 }: { world: number; pts: {
   if (!failed) {
     // A 3D diorama; the flat drawing below stands in if the picture can't load
     return (
-      <img src={landmarkImage(land)} alt="" draggable={false} aria-hidden="true" data-map-landmark={land} data-map-landmark-3d
+      <img src={landmarkImage(land)} alt="" draggable={false} decoding="async" aria-hidden="true" data-map-landmark={land} data-map-landmark-3d
         className="absolute -translate-x-1/2 -translate-y-1/2 pointer-events-none select-none"
         style={{ ...style, width: 136, height: 136 }} onError={() => setFailed(true)} />
     );

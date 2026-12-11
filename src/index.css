@@ -1120,8 +1120,8 @@ html.battery-saver .nx-logo-animate .nx-logo-drop { animation: none; }
 
 /* Campaign map: the next stage to play breathes gently so it's easy to find */
 @keyframes nx-stage-next {
-  0%, 100% { box-shadow: 0 5px 0 var(--color-ink), 0 0 0 0 color-mix(in srgb, var(--color-accent) 0%, transparent); }
-  50% { box-shadow: 0 5px 0 var(--color-ink), 0 0 0 6px color-mix(in srgb, var(--color-accent) 70%, transparent); }
+  0%, 100% { opacity: 0; transform: scale(0.92); }
+  50% { opacity: 1; transform: scale(1); }
 }
 /* Campaign map: the "you are here" pin bobs above the next stop */
 @keyframes nx-map-pin {
@@ -1132,10 +1132,20 @@ html.battery-saver .nx-logo-animate .nx-logo-drop { animation: none; }
 @media (prefers-reduced-motion: reduce) { .nx-map-pin { animation: none; } }
 html.reduce-motion .nx-map-pin,
 html.battery-saver .nx-map-pin { animation: none; }
-.nx-stage-next { animation: nx-stage-next 1.8s ease-in-out infinite; }
-@media (prefers-reduced-motion: reduce) { .nx-stage-next { animation: none; } }
-html.reduce-motion .nx-stage-next,
-html.battery-saver .nx-stage-next { animation: none; }
+.nx-stage-next::after {
+  /* a yellow ring that breathes around the stop: opacity and transform only, so no repaint per frame */
+  content: '';
+  position: absolute;
+  inset: -9px;
+  border-radius: 9999px;
+  border: 6px solid color-mix(in srgb, var(--color-accent) 70%, transparent);
+  pointer-events: none;
+  opacity: 0;
+  animation: nx-stage-next 1.8s ease-in-out infinite;
+}
+@media (prefers-reduced-motion: reduce) { .nx-stage-next::after { animation: none; } }
+html.reduce-motion .nx-stage-next::after,
+html.battery-saver .nx-stage-next::after { animation: none; }
 
 /* Campaign map after a boss: the road draws on to the chests, the next world slides in, the pin drops */
 @keyframes nx-road-draw { from { stroke-dashoffset: 1; } to { stroke-dashoffset: 0; } }

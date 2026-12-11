@@ -397,6 +397,8 @@ and a white floating card (`.nx-float`) with the board size and the single prima
   pixel-space SVG so it isn't stretched); at 2.3 s the new world slides in from 40px right
   (`.nx-world-enter`, 0.5 s) and the pin drops 140px with two small bounces (`.nx-pin-drop`, 0.9 s).
   All `transform`, `opacity` or dash offset; none of it with reduced motion or battery saver.
+- The next stage's pulse is a 6px yellow ring (`.nx-stage-next::after`) that breathes with
+  opacity and scale only; looping animations never animate `box-shadow`, filters or layout.
 - Chest opening: a coin pill (Coins icon in tangerine ink, 14px bold, line border) sits by the
   card's close button. On open, 18 confetti bits in the token colours (accent, coral, mint, sky,
   violet, tangerine; `rounded-cell`) fly out of the chest over 1.3 s, and 10 coins (16px, accent

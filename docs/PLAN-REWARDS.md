@@ -61,3 +61,22 @@ more to feel when you get there. Three steps, each checked and pushed on its own
 - It plays once per new world (`nx_map_world_seen` keeps the highest world the map has shown).
   Not on a first visit, nor when the map opens from Home's chest hint, nor with reduced motion or
   battery saver: then the map simply opens on the new world. The world arrows or a swipe stop it.
+
+## Towards 10 (asked: "upgrade all to 10")
+
+### 7. Speed on slow phones
+
+Measured in Chromium with the CPU slowed 6 times (like a budget phone), 390x844 at 2.75x, motion
+on, frame times from `requestAnimationFrame`. Most of the cost is the browser drawing, not game code.
+
+| Moment | fps | frames over 50 ms |
+|---|---|---|
+| Board idle, Home idle | 60 | 0 |
+| Dragging a piece over the board | 55 to 57 | 0 |
+| Map open / scroll | 47 / 55 | 4 to 5 / 1 to 2 (first paint of the screen) |
+| Chest opening | 51 to 54 | 2 |
+| Boss win (line clear, burst, win screen) | 50 | 4 to 5 (the win screen appearing) |
+
+Fixes: the next stage's yellow pulse is a ring that changes only opacity and scale (it animated
+`box-shadow`, which repaints every frame); map landmarks and chests decode their pictures off the
+main thread (`decoding="async"`). The drag already re-renders only when the hovered square changes.

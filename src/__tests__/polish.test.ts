@@ -313,7 +313,7 @@ test('3D landmarks: one small Blender render per land, with the flat drawing as 
   assert.ok(!landmarkImage('grass').startsWith('/'), 'a relative path, so it loads inside the Android app');
   const scen = read('game/MapScenery.tsx');
   assert.match(scen, /onError=\{\(\) => setFailed\(true\)\}/, 'falls back to the drawing');
-  assert.match(scen, /alt="" draggable=\{false\} aria-hidden="true"/, 'decoration only');
+  assert.match(scen, /alt="" draggable=\{false\} decoding="async" aria-hidden="true"/, 'decoration only, decoded off the main thread');
   assert.ok(existsSync(join(process.cwd(), 'scripts', 'blender', 'landmarks.py')), 'the Blender scene script is kept');
 });
 

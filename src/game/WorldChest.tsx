@@ -49,7 +49,7 @@ export const WorldChestStop = ({ world, worldStars, kind = 'star', x, y, onOpenC
         className={`relative rounded-card focus-visible:outline focus-visible:outline-2 focus-visible:outline-ink ${state === 'ready' ? 'nx-chest-ready' : ''}`}
         style={{ width: size, height: size }}
       >
-        <img src={chestPictures(kind)[state === 'opened' ? 1 : 0]} alt="" width={size} height={size} draggable={false} className="w-full h-full object-contain select-none" />
+        <img src={chestPictures(kind)[state === 'opened' ? 1 : 0]} alt="" width={size} height={size} draggable={false} decoding="async" className="w-full h-full object-contain select-none" />
       </button>
       <span
         className={`-mt-1 px-2 rounded-pill text-[13px] font-bold leading-[20px] tabular-nums inline-flex items-center gap-0.5 border ${state === 'ready' ? 'bg-accent text-ink border-ink' : 'bg-surface text-ink border-line'}`}
@@ -118,7 +118,7 @@ const ChestRow = ({ world, worldStars, kind, state, justOpened, pictureRef, onOp
     <div className="flex gap-3 items-center" data-chest-row={kind}>
       <div ref={pictureRef} className="relative shrink-0 w-[88px] h-[88px] [@media(max-height:700px)]:w-[72px] [@media(max-height:700px)]:h-[72px]">
         {justOpened && <span className="absolute inset-0 rounded-full nx-chest-burst pointer-events-none" aria-hidden="true" />}
-        <img src={chestPictures(kind)[state === 'opened' ? 1 : 0]} alt="" width={88} height={88} className={`relative w-full h-full object-contain ${justOpened ? 'nx-chest-pop' : ''}`} />
+        <img src={chestPictures(kind)[state === 'opened' ? 1 : 0]} alt="" width={88} height={88} decoding="async" className={`relative w-full h-full object-contain ${justOpened ? 'nx-chest-pop' : ''}`} />
       </div>
       <div className="min-w-0 flex-1">
         <p className="font-display text-[16px] font-extrabold text-ink leading-tight">{chestName(kind)}</p>
