@@ -67,11 +67,15 @@ function cn(...inputs: ClassValue[]) {
   return twMerge(clsx(inputs));
 }
 
-// Tray piece cell size: the old fixed sizes, capped so the tallest piece fits the tray height.
+// Tray piece cell size (bigger pieces, after 1.3.0): capped so the piece fits the tray height and
+// its third of the tray width.
+const TRAY_H = 'clamp(92px, 15dvh, 150px)';
+const TRAY_SLOT_W = '((min(100vw, 448px) - 56px) / 3)';
 const trayCellSize = (grid: number[][]) => {
-    const n = Math.max(grid.length, grid[0].length);
-    const base = n > 5 ? 14 : n > 4 ? 18 : 26;
-    return `min(${base}px, calc((clamp(84px, 13dvh, 128px) - 14px) / ${n}))`;
+    const rows = grid.length, cols = grid[0].length;
+    const n = Math.max(rows, cols);
+    const base = n > 5 ? 18 : n > 4 ? 24 : 32;
+    return `min(${base}px, calc((${TRAY_H} - 14px) / ${rows}), calc((${TRAY_SLOT_W} - 8px) / ${cols}))`;
 };
 
 /** How far above the finger the dragged piece floats, in px. Drag sensitivity (0-100) moves it. */
@@ -3384,7 +3388,7 @@ export default function GameBoard({ onGoBack, onOpenSettings, gridSize = 8, game
                     )}
 
                     {/* TRAY */}
-                    <div className={cn("w-full max-w-[420px] lg:max-w-[464px] mx-auto mt-1 mb-4 relative z-20 pointer-events-auto transition-all duration-(--nx-reveal) shrink-0", (isPaused || isGameOver) && "opacity-20 pointer-events-none blur-sm")}>
+                    <div className={cn("w-full max-w-[420px] lg:max-w-[464px] mx-auto mt-1 mb-7 relative z-20 pointer-events-auto transition-all duration-(--nx-reveal) shrink-0", (isPaused || isGameOver) && "opacity-20 pointer-events-none blur-sm")}>
                     
                        {/* Live Tactical Telemetry, Clear Preview & Projected Points Bar */}
                        <div className="flex justify-between items-center px-2 mb-1 min-h-[22px] gap-2">
@@ -3434,16 +3438,16 @@ export default function GameBoard({ onGoBack, onOpenSettings, gridSize = 8, game
                           })()}
                        </div>
                
-               <div data-tray className="h-[clamp(84px,13dvh,128px)] flex items-center justify-center gap-4 sm:gap-8 p-2 border-t border-line">
+               <div data-tray className="h-[clamp(92px,15dvh,150px)] flex items-center justify-center gap-4 sm:gap-8 p-2 border-t border-line">
                 {blocksInTray.map((block, idx) => {
-                    if (!block) return <div key={idx} className="w-20 h-20 sm:w-24 sm:h-24" />;
+                    if (!block) return <div key={idx} className="w-24 h-24 sm:w-28 sm:h-28" />;
 
                     const isPlayable = boardTelemetry.playableTrayIndices[idx] !== false;
                     const isHintedPiece = shownHint?.trayIndex === idx;
 
                     return (
                         <div key={idx} className={cn(
-                            "w-20 h-20 sm:w-24 sm:h-24 flex flex-col items-center justify-center relative touch-none group rounded-btn transition-all",
+                            "w-24 h-24 sm:w-28 sm:h-28 flex flex-col items-center justify-center relative touch-none group rounded-btn transition-all",
                             isHintedPiece && "ring-2 ring-ink bg-surface-soft"
                         )}>
                             {/* No labels on pieces (1.3.0): a piece that can't fit is dimmed, and its name says so to screen readers */}

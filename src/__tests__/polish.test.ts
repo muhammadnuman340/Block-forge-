@@ -271,3 +271,12 @@ test('Board sits near the tools and pieces on phones; one-hand mode moves it all
   assert.ok(gb.indexOf('ref={gridRef}') < gb.indexOf('data-board-space="bottom"'), 'bottom space comes after the board');
   assert.doesNotMatch(gb, /justify-end pb-6/, 'old one-hand rule replaced');
 });
+
+test('Bigger tray pieces that sit higher, still fitting their slot', () => {
+  const gb = read('GameBoard.tsx');
+  assert.match(gb, /const base = n > 5 \? 18 : n > 4 \? 24 : 32;/, 'bigger squares than before (14/18/26)');
+  assert.match(gb, /TRAY_H = 'clamp\(92px, 15dvh, 150px\)'/);
+  assert.match(gb, /data-tray className="h-\[clamp\(92px,15dvh,150px\)\]/, 'tray height matches the size cap');
+  assert.match(gb, /\(\$\{TRAY_SLOT_W\} - 8px\) \/ \$\{cols\}/, 'a wide piece stays inside its third of the tray');
+  assert.match(gb, /mx-auto mt-1 mb-7 relative z-20/, 'tray lifted off the bottom edge');
+});

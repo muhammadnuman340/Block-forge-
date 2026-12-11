@@ -329,6 +329,9 @@ and a white floating card (`.nx-float`) with the board size and the single prima
 - Board position (phones): spare height goes mostly above the board (4 parts above, 1 below),
   so the board sits just above the tools and pieces and drags are shorter. One-hand mode puts all
   of it above. Wide screens keep the board centred.
+- Tray pieces: squares up to 32px (24px for 5-long pieces, 18px for bigger), capped by the tray
+  height (`clamp(92px, 15dvh, 150px)`) and by a third of the tray width. The tray sits 28px above
+  the bottom edge.
 - Score count-up (1.3.0, `AnimatedCounter`): the score counts up to its new value with ease-out
   cubic, like the design system's `.count`, over 450 ms to 1.1 s (longer for a bigger gain), in
   the colour of the gain (`gainTone`: under 10 sky, under 30 mint, under 80 violet, then coral),

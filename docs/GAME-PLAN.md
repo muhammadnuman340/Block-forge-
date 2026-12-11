@@ -601,6 +601,8 @@ from the map, Game modes as its own full screen. Logo settled later.
   the goal-line icons and the power meter icon are coloured too. The tool in use is still yellow.
 - **Board closer to the pieces.** On phones the board sits low, just above the tools and pieces,
   with the spare space above it, so every drag is shorter. One-hand mode moves it all the way down.
+- **Bigger pieces, higher up.** The three pieces under the board are bigger (32px squares instead of
+  26px) and the tray sits higher off the bottom edge.
 
 ### Later
 
