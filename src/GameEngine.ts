@@ -108,7 +108,7 @@ export const SPECIAL_BLOCKS: Omit<BlockShape, 'id'>[] = [
   { grid: [[1]], color: 9, rarity: 'epic', type: 'multiplier' }, // Multiplier
 ];
 
-import { gameRandom, getPRNGState, createSideRandom, DEAL_VERSION_LEGACY } from './PRNG';
+import { gameRandom, getPRNGState, DEAL_VERSION_LEGACY } from './PRNG';
 import { isTrayPlayable, toFairnessPiece, piecesThatFitNow } from './game/trayFairness';
 import { GENERATED_PUZZLES, type GeneratedPuzzle } from './puzzleData';
 import { CAMPAIGN_STAR_BARS, CAMPAIGN_EXTRA_MOVES } from './campaignStarTable';
@@ -169,9 +169,11 @@ export function trayVerdict(grid: number[][], tray: ReadonlyArray<BlockShape | n
  * order and lets lines clear between pieces, and each piece is checked against the board as it is
  * now. A tray that fails is dealt again. After FAIR_REDEALS tries the dealer settles for a tray
  * that works once lines clear, or, when none turned up, swaps pieces for smaller ones that work.
- * Crowded boards can still get a piece that has to wait for a clear, which keeps some tension. Seeded runs (Daily,
- * Weekly) deal the first tray from the shared stream, so players on the same board get the same
- * pieces; only a tray that fails the check is re-dealt, from a side stream that leaves the shared one in place.
+ * Crowded boards can still get a piece that has to wait for a clear, which keeps some tension.
+ *
+ * Seeded runs (Daily, Weekly) never look at the board: every tray comes straight from the shared
+ * stream, so every player gets the same pieces in the same order however they play. They still get
+ * version 2's limit of two of one shape per tray.
  *
  * Deal version 1 (Daily replays saved by 1.6.0 and earlier) deals exactly as before.
  */
@@ -183,9 +185,9 @@ export function getRandomBlocks(count: number, grid?: number[][], isEndless: boo
   }
   const gentle = !seeded && gentleTraysLeft > 0 && count >= 3;
   if (gentle) gentleTraysLeft--;
-  // Seeded first deal ignores the board so the shared stream stays in step for every player.
   let dealt = dealRandomBlocks(count, grid, isEndless, momentum, gentle, { legacy: false, rng: gameRandom, boardAware: !seeded });
-  if (!isValidSquareGrid(grid)) return dealt;
+  // Seeded trays are the same for every player, so the board never changes them.
+  if (seeded || !isValidSquareGrid(grid)) return dealt;
 
   // Best: every piece fits right now and all three can go down in some order. Next best: all
   // three can go down in some order once lines clear. Re-deal until the best is found, keep the
@@ -193,19 +195,18 @@ export function getRandomBlocks(count: number, grid?: number[][], isEndless: boo
   let verdict = trayVerdict(grid, dealt);
   let fallback: BlockShape[] | null = verdict === 'playable' ? dealt : null;
   for (let attempt = 0; attempt < FAIR_REDEALS && verdict !== 'ideal' && dealt.length > 0; attempt++) {
-    const rng = seeded ? createSideRandom(attempt) : gameRandom;
-    dealt = dealRandomBlocks(count, grid, isEndless, momentum, gentle, { legacy: false, rng, boardAware: true });
+    dealt = dealRandomBlocks(count, grid, isEndless, momentum, gentle, { legacy: false, rng: gameRandom, boardAware: true });
     verdict = trayVerdict(grid, dealt);
     if (verdict === 'playable' && !fallback) fallback = dealt;
   }
   if (verdict !== 'ideal' && dealt.length > 0) {
-    dealt = fallback ?? repairTray(grid, dealt, seeded ? createSideRandom(FAIR_REDEALS) : gameRandom, seeded);
+    dealt = fallback ?? repairTray(grid, dealt, gameRandom);
   }
 
   // Campaign boards hold obstacles that stay until a line clears them, so a big piece can fit
   // nowhere for many moves (a 4x4 on a striped 10x10). Swap any piece that fits nowhere now for
   // one that does. Boards without obstacles (every other mode) deal as before.
-  if (!seeded && grid.some(row => row.some(isObstacleCell))) {
+  if (grid.some(row => row.some(isObstacleCell))) {
     const fitsSomewhere = (b: BlockShape) => {
       for (let r = 0; r < grid.length; r++) for (let c = 0; c < grid.length; c++) if (canPlaceBlock(grid, b, r, c)) return true;
       return false;
@@ -240,9 +241,9 @@ function tooManyOfOneShape(tray: ReadonlyArray<BlockShape>): boolean {
  * largest small shape (up to 4 squares) that makes the tray playable. If the board is so full that
  * nothing works, at least the first piece fits now, as in 1.6.0.
  */
-function repairTray(grid: number[][], tray: BlockShape[], rng: () => number, seeded: boolean): BlockShape[] {
+function repairTray(grid: number[][], tray: BlockShape[], rng: () => number): BlockShape[] {
   const size = grid.length;
-  const pool = (seeded ? BASE_SHAPES : [...BASE_SHAPES, ...EXTRA_SHAPES])
+  const pool = [...BASE_SHAPES, ...EXTRA_SHAPES]
     .filter(s => shapeArea(s) <= 4 && (!s.minGridSize || size >= s.minGridSize) && (!s.maxGridSize || size <= s.maxGridSize))
     .sort((a, b) => shapeArea(b) - shapeArea(a));
   const out = tray.map(b => ({ ...b, grid: b.grid.map(r => [...r]) }));
@@ -320,7 +321,7 @@ interface DealOptions {
   /** Deal version 1: the original rules, kept so old Daily replays deal the same pieces. */
   legacy: boolean;
   rng: () => number;
-  /** Weigh shapes by the board (unseeded deals and seeded re-deals). */
+  /** Weigh shapes by the board (unseeded deals only). */
   boardAware: boolean;
 }
 

@@ -15,14 +15,6 @@ export function normalizeDealVersion(v: unknown): DealVersion {
     return v === DEAL_VERSION_LEGACY ? DEAL_VERSION_LEGACY : DEAL_VERSION;
 }
 
-/** Spreads nearby seeds (20261214, 20261215) across the whole 32-bit range. */
-export function mixSeed32(n: number): number {
-    let h = ((Math.floor(Math.abs(n)) % 4294967296) >>> 0) ^ 0x9e3779b9;
-    h = Math.imul(h ^ (h >>> 16), 0x85ebca6b);
-    h = Math.imul(h ^ (h >>> 13), 0xc2b2ae35);
-    return (h ^ (h >>> 16)) >>> 0;
-}
-
 /** One mulberry32 step: returns the next state and a number in [0, 1). */
 function mulberry32Step(state: number): { state: number; value: number } {
     const s = (state + 0x6d2b79f5) >>> 0;
@@ -102,20 +94,6 @@ export function gameRandom() {
         return globalPRNG.next();
     }
     return Math.random();
-}
-
-/**
- * A second stream for a seeded run's re-deals. It starts from the main stream's state, so every
- * player who needs the same re-deal gets the same pieces, and the main stream (the pieces every
- * player shares) does not move.
- */
-export function createSideRandom(salt: number): () => number {
-    let state = mixSeed32((globalPRNG.getSeed() ^ Math.imul(salt + 1, 0x27d4eb2d)) >>> 0);
-    return () => {
-        const step = mulberry32Step(state);
-        state = step.state;
-        return step.value;
-    };
 }
 
 export function getDailySeed() {

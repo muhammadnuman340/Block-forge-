@@ -10,7 +10,6 @@ import {
   setUsePRNG,
   getPRNGState,
   gameRandom,
-  createSideRandom,
   PRNG,
   DEAL_VERSION,
   DEAL_VERSION_LEGACY,
@@ -93,18 +92,6 @@ test('PRNG version 2: repeatable, gives the seed back, nearby dates give unrelat
     bins[Math.floor(v * 10)]++;
   }
   for (const n of bins) assert.ok(n > 850 && n < 1150, `bin ${n}`);
-});
-
-test('A side stream does not move the shared stream', () => {
-  setUsePRNG(true, 777);
-  const before = getPRNGState().seed;
-  const side = createSideRandom(3);
-  for (let i = 0; i < 100; i++) side();
-  assert.equal(getPRNGState().seed, before);
-  const next = gameRandom();
-  setUsePRNG(true, 777);
-  assert.equal(gameRandom(), next);
-  setUsePRNG(false);
 });
 
 // ---------- Daily replays across the version change ----------
@@ -236,16 +223,24 @@ function crowdedBoard(seed: number, size = 8): number[][] {
   return g;
 }
 
-test('Trays on crowded boards can always be played in some order (normal and Daily)', () => {
-  for (const seeded of [false, true]) {
-    for (let i = 0; i < 150; i++) {
-      const g = crowdedBoard(1000 + i);
-      if (seeded) setUsePRNG(true, 20261214 + i);
-      const tray = getRandomBlocks(3, g, false, 0);
-      if (seeded) setUsePRNG(false);
-      assert.notEqual(trayVerdict(g, tray), 'dead', `board ${i}, ${seeded ? 'Daily' : 'normal'}`);
-    }
+test('Trays on crowded boards can always be played in some order (unseeded modes)', () => {
+  for (let i = 0; i < 150; i++) {
+    const g = crowdedBoard(1000 + i);
+    const tray = getRandomBlocks(3, g, false, 0);
+    assert.notEqual(trayVerdict(g, tray), 'dead', `board ${i}`);
   }
+});
+
+test('Daily trays are the same for every player, whatever their board', () => {
+  const deal = (board: (i: number) => number[][]) => {
+    setUsePRNG(true, 20261214);
+    const out = [0, 1, 2, 3, 4, 5].map(i => getRandomBlocks(3, board(i), false, 0).map(shapeKey).join('|'));
+    setUsePRNG(false);
+    return out;
+  };
+  const empty = deal(() => createEmptyGrid(8));
+  assert.deepEqual(deal(i => crowdedBoard(50 + i)), empty);
+  assert.deepEqual(deal(i => crowdedBoard(900 + i)), empty);
 });
 
 test(`No tray holds more than ${MAX_SAME_SHAPE_PER_TRAY} of one shape`, () => {
@@ -266,7 +261,7 @@ test(`No tray holds more than ${MAX_SAME_SHAPE_PER_TRAY} of one shape`, () => {
   setUsePRNG(false);
 });
 
-test('Seeded trays are repeatable on the same board', () => {
+test('Seeded trays are repeatable', () => {
   const deal = () => {
     setUsePRNG(true, 20261214);
     const out = [0, 1, 2, 3, 4].map(i => getRandomBlocks(3, crowdedBoard(50 + i), false, 0).map(shapeKey).join('|'));
