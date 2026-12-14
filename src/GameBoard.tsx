@@ -1,4 +1,6 @@
-import { setUsePRNG, getDailySeed, getWeeklySeed } from './PRNG';
+import { setUsePRNG, getDailySeed, getWeeklySeed, DEAL_VERSION, type DealVersion } from './PRNG';
+import { safeGetItem, safeSetItem, safeGetJson } from './safeStorage';
+import { canStartPointerDrag, isDragPointer, shouldCancelOnLostCapture } from './game/pointerGate';
 import React, { useState, useEffect, useRef, useCallback } from 'react';
 import { motion, AnimatePresence } from 'motion/react';
 import { Check, Coins, Pause, Settings, Trophy, ShieldAlert, Crosshair, Zap, Flame, Crown, Cloud, Target, Sparkles, Timer, Ghost, Skull, Dna, Lock, Volume2, VolumeX, Lightbulb, Keyboard, Magnet, Undo2, Plus, Bomb } from 'lucide-react';
@@ -21,7 +23,7 @@ import {
   startGentleDeals, stopGentleDeals
 } from './GameEngine';
 import { audio } from './AudioEngine';
-import { validateDailyReplayDetailed, ReplayAction } from './ReplayValidator';
+import { validateDailyReplayDetailed, ReplayAction, packDailyReplay } from './ReplayValidator';
 import { ALL_THEMES, themeForUi, type ThemeProps } from './ThemesSystem';
 import { useNightUi } from './ui/appearance';
 import {
@@ -166,6 +168,14 @@ export default function GameBoard({ onGoBack, onOpenSettings, gridSize = 8, game
     const [lastPlaced, setLastPlaced] = useState<{r: number, c: number}[]>([]);
     const [multiplier, setMultiplier] = useState<{ active: boolean, duration: number }>({ active: false, duration: 0 });
     const [dailyReplay, setDailyReplay] = useState<ReplayAction[]>([]);
+    // The Daily seed and deal version are fixed when the run starts. Reading the date again at
+    // game over gave the next day's seed for a run that crossed 05:00 PKT (00:00 UTC).
+    const dailyRunRef = useRef<{ seed: number; dealVersion: DealVersion }>({ seed: getDailySeed(), dealVersion: DEAL_VERSION });
+    const startDailyRun = () => {
+        const run: { seed: number; dealVersion: DealVersion } = { seed: getDailySeed(), dealVersion: DEAL_VERSION };
+        dailyRunRef.current = run;
+        setUsePRNG(true, run.seed, run.dealVersion);
+    };
     const [activeTargetPowerUp, setActiveTargetPowerUp] = useState<string | null>(null);
     const hammerTargetMode = activeTargetPowerUp === 'hammer';
     const [equippedLoadout, setEquippedLoadoutState] = useState<(string | null)[]>(() => getEquippedLoadout());
@@ -286,7 +296,7 @@ export default function GameBoard({ onGoBack, onOpenSettings, gridSize = 8, game
 
     useEffect(() => {
         const loadTheme = () => {
-            const saved = localStorage.getItem('nx_active_theme');
+            const saved = safeGetItem('nx_active_theme');
             if (saved) {
                 const theme = ALL_THEMES.find(t => t.id === saved);
                 if (theme) setActiveTheme(theme);
@@ -884,7 +894,7 @@ export default function GameBoard({ onGoBack, onOpenSettings, gridSize = 8, game
         setDnaMutation(getSelectedDnaMutation());
 
         if (gameMode === 'daily') {
-             setUsePRNG(true, getDailySeed());
+             startDailyRun();
              clearIsolatedSession(localStorage, gameMode, gridSize);
              // Played yesterday too: a daily streak (today makes it one day longer)
              const dailyStreak = getDailyPlayStreak();
@@ -1082,12 +1092,32 @@ export default function GameBoard({ onGoBack, onOpenSettings, gridSize = 8, game
         }
     }, [score, bestScore, gridSize, gameMode]);
 
+    // The finger or mouse that picked the piece up; null for a keyboard pick-up or no drag (see pointerGate)
+    const activePointerIdRef = useRef<number | null>(null);
+    const captureElRef = useRef<HTMLElement | null>(null);
+    useEffect(() => {
+        if (!draggingBlock) activePointerIdRef.current = null;
+    }, [draggingBlock]);
+    // Pausing (app sent to the background, Back, Esc) or game over drops the drag listeners, so the
+    // finger's lift is never seen. Put a touch or mouse drag back in the tray, as losing focus does,
+    // so the next touch on the tray is not ignored as a second finger.
+    useEffect(() => {
+        if ((isPaused || isGameOver) && activePointerIdRef.current !== null) {
+            activePointerIdRef.current = null;
+            setDraggingBlock(null);
+            setHoverCell(null);
+            setHoverPreviewPoints(null);
+            setPotentialClears({ rows: [], cols: [] });
+        }
+    }, [isPaused, isGameOver]);
+
     useEffect(() => {
         if (!draggingBlock || isPaused || isGameOver) return;
 
         let rafId = 0;
 
         const handlePointerMove = (e: PointerEvent) => {
+            if (!isDragPointer(e, activePointerIdRef.current)) return;
             dragPosRef.current = { x: e.clientX, y: e.clientY };
             if (!rafId) {
                 rafId = requestAnimationFrame(() => {
@@ -1160,7 +1190,8 @@ export default function GameBoard({ onGoBack, onOpenSettings, gridSize = 8, game
             }
         };
 
-        const handlePointerCancel = () => {
+        const endPointerDrag = () => {
+            activePointerIdRef.current = null;
             setDraggingBlock(null);
             setHoverCell(null);
             setHoverPreviewPoints(null);
@@ -1168,7 +1199,18 @@ export default function GameBoard({ onGoBack, onOpenSettings, gridSize = 8, game
             setPotentialClears({ rows: [], cols: [] });
         };
 
-        const handlePointerUp = () => {
+        const handlePointerCancel = (e?: Event) => {
+            if (e && e.type === 'pointercancel' && !isDragPointer(e as PointerEvent, activePointerIdRef.current)) return;
+            endPointerDrag();
+        };
+
+        const handleLostCapture = (e: PointerEvent) => {
+            if (shouldCancelOnLostCapture(e, activePointerIdRef.current, e.target === captureElRef.current)) endPointerDrag();
+        };
+
+        const handlePointerUp = (e: PointerEvent) => {
+            if (!isDragPointer(e, activePointerIdRef.current)) return; // another finger lifted
+            activePointerIdRef.current = null;
             const isClearingNow = clearingLines.rows.length > 0 || clearingLines.cols.length > 0;
             if (isGameOver || isPaused || isClearingNow || campaignWon || (gameMode === 'puzzle' && puzzleStatus !== 'in_progress') || (isCountdownMode(gameMode) && sessionTime <= 0)) {
                 setDraggingBlock(null);
@@ -1260,7 +1302,7 @@ export default function GameBoard({ onGoBack, onOpenSettings, gridSize = 8, game
 
                     // Record for daily mode
                     if (gameMode === 'daily') {
-                        markDailyTryStarted(getDailySeed());
+                        markDailyTryStarted(dailyRunRef.current.seed);
                         setDailyReplay(prev => [...prev, {
                             type: 'place',
                             r: hoverCell.row, 
@@ -1627,6 +1669,7 @@ export default function GameBoard({ onGoBack, onOpenSettings, gridSize = 8, game
         window.addEventListener('pointerup', handlePointerUp);
         window.addEventListener('pointercancel', handlePointerCancel);
         window.addEventListener('blur', handlePointerCancel);
+        window.addEventListener('lostpointercapture', handleLostCapture);
 
         return () => {
             if (rafId) cancelAnimationFrame(rafId);
@@ -1634,6 +1677,7 @@ export default function GameBoard({ onGoBack, onOpenSettings, gridSize = 8, game
             window.removeEventListener('pointerup', handlePointerUp);
             window.removeEventListener('pointercancel', handlePointerCancel);
             window.removeEventListener('blur', handlePointerCancel);
+            window.removeEventListener('lostpointercapture', handleLostCapture);
         };
     }, [draggingBlock, grid, hoverCell, momentum, comboCount, turnsPlayed, multiplier, gameMode, sessionTime, dnaMutation, neonZones, neonStep, matchEventTokens, campaignConfig, campaignWon, puzzleDef, puzzleMovesLeft, stats, score, blocksInTray, dailyReplay, overdrive, overdriveBoostAllowed]);
 
@@ -1780,36 +1824,26 @@ export default function GameBoard({ onGoBack, onOpenSettings, gridSize = 8, game
             setIsGameOver(true);
             
             if (gameMode === 'daily') {
-                const seed = getDailySeed();
-                const outcome = validateDailyReplayDetailed(seed, dailyReplay, score, gridSize, 'daily');
+                const { seed, dealVersion } = dailyRunRef.current;
+                const outcome = validateDailyReplayDetailed(seed, dailyReplay, score, gridSize, 'daily', undefined, dealVersion);
+                // Every write is guarded: a full or blocked store must not stop the game-over screen
+                safeSetItem('nx_daily_played_' + seed, score.toString());
 
                 if (outcome.valid) {
-                    localStorage.setItem('nx_daily_played_' + seed, score.toString());
-                    localStorage.setItem('nx_daily_replay_' + seed, JSON.stringify(dailyReplay));
-                    
-                    let currentLB: any[] = [];
-                    try {
-                        const parsedLB = JSON.parse(localStorage.getItem('nx_daily_leaderboard_' + seed) || '[]');
-                        if (Array.isArray(parsedLB)) currentLB = parsedLB;
-                    } catch {
-                        currentLB = [];
-                    }
+                    safeSetItem('nx_daily_replay_' + seed, JSON.stringify(packDailyReplay(dailyReplay, dealVersion)));
+                    let currentLB: any[] = safeGetJson<unknown>('nx_daily_leaderboard_' + seed, []) as any[];
+                    if (!Array.isArray(currentLB)) currentLB = [];
                     currentLB = currentLB.filter((p: any) => p && p.id !== 'me');
                     currentLB.push({
                         id: 'me',
-                        name: localStorage.getItem('nx_opt_username') || 'You',
+                        name: safeGetItem('nx_opt_username') || 'You',
                         score: score,
                         isMe: true
                     });
-                    try {
-                        localStorage.setItem('nx_daily_leaderboard_' + seed, JSON.stringify(currentLB));
-                    } catch {
-                        // Ignore storage quota errors
-                    }
+                    safeSetItem('nx_daily_leaderboard_' + seed, JSON.stringify(currentLB));
                 } else {
                     console.warn("Daily replay verification mismatch:", outcome.reason);
-                    // Preserve legitimate player's score on screen and record daily completion safely
-                    localStorage.setItem('nx_daily_played_' + seed, score.toString());
+                    // Preserve legitimate player's score on screen; completion is recorded above
                     setFloatingTexts(prev => [...prev, {
                         id: Date.now(),
                         text: "Replay sync notice",
@@ -1940,6 +1974,7 @@ export default function GameBoard({ onGoBack, onOpenSettings, gridSize = 8, game
                     col: Math.max(0, Math.min(gridSize - 1, startCol)),
                 };
                 audio.playPickup();
+                activePointerIdRef.current = null; // keyboard drag: no finger owns it
                 setKbCursor(clampedCursor);
                 setDraggingBlock({ block, originalIndex: idx });
                 setHoverCell(clampedCursor);
@@ -2020,7 +2055,7 @@ export default function GameBoard({ onGoBack, onOpenSettings, gridSize = 8, game
             audio.stopMusic();
             audio.playGameOver(gameMode === 'time_attack' ? "Time's up!" : 'Game over.');
             if (gameMode === 'weekly') {
-                localStorage.setItem('nx_weekly_played', score.toString());
+                safeSetItem('nx_weekly_played', score.toString());
             }
             // Paid as a top-up, so score made after a revive is paid when the run ends again
             const reward = matchRewardTopUp(score, matchRewardsPaidRef.current, {
@@ -2228,7 +2263,7 @@ export default function GameBoard({ onGoBack, onOpenSettings, gridSize = 8, game
         setPuzzleStatus('in_progress');
         
         if (gameMode === 'daily') {
-             setUsePRNG(true, getDailySeed());
+             startDailyRun();
              setDailyReplay([]);
              setSessionTime(0);
         } else if (gameMode === 'weekly') {
@@ -3551,7 +3586,15 @@ export default function GameBoard({ onGoBack, onOpenSettings, gridSize = 8, game
                                     }}
                                     onPointerDown={(e) => {
                                         if (isGameOver || isPaused || campaignWon || (gameMode === 'puzzle' && puzzleStatus !== 'in_progress') || clearingLines.rows.length > 0 || clearingLines.cols.length > 0) return; // Prevent interaction
+                                        // One finger per drag: ignore a second finger, a second tray touch mid-drag and non-left mouse buttons
+                                        if (!canStartPointerDrag(e, activePointerIdRef.current)) return;
                                         e.preventDefault();
+                                        activePointerIdRef.current = e.pointerId;
+                                        // Capture on the tray, which stays mounted (the piece itself unmounts while it is dragged),
+                                        // so the drag keeps its pointer even if the finger leaves the window edge
+                                        const trayEl = (e.currentTarget as HTMLElement).closest('[data-tray]') as HTMLElement | null;
+                                        captureElRef.current = trayEl;
+                                        try { trayEl?.setPointerCapture(e.pointerId); } catch { /* pointer already gone */ }
                                         clearTacticalHint();
                                         audio.playPickup();
                                         cachedGridRectRef.current = gridRef.current?.getBoundingClientRect() || null;

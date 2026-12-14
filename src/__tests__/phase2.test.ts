@@ -929,7 +929,8 @@ test('Phase 2.12 - ReplayValidator deterministic power-up + placement parity and
 
   // 2. Deterministic Wild power-up spawns a 1x1 block with deterministic ID that can be placed in subsequent step
   const wildAndPlaceReplay: ReplayAction[] = [
-    { type: 'wild', r: 0, c: 0, blockId: 'wild', timestamp: 100 },
+    // slotIndex picks the slot, so the test does not depend on which piece the seed deals largest
+    { type: 'wild', r: 0, c: 0, blockId: 'wild', slotIndex: 0, timestamp: 100 },
     { type: 'place', r: 3, c: 3, blockId: 'wild-slot-0-0', slotIndex: 0, timestamp: 200 },
     { type: 'hammer', r: 3, c: 3, blockId: 'hammer', timestamp: 300, scoreDelta: 5 },
   ];

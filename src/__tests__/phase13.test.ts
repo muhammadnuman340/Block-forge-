@@ -82,18 +82,29 @@ test('Power-ups are off in Daily, Hardcore and Puzzle lab', async () => {
   for (const m of ['classic', 'endless', 'zen', 'time_attack', 'survival', 'level', 'ghost', 'event', 'weekly', 'dna']) assert.equal(arePowerUpsAllowedInMode(m), true, m);
 });
 
-test('Seeded deals do not depend on the board or momentum', async () => {
+// Phase 2 (audit P1-7): a Daily tray that would leave no good move is now replaced, so a seeded
+// tray can depend on the board. What stays fixed for everyone: momentum never changes a seeded
+// deal, the same board and seed always give the same tray, and the shared piece stream moves on
+// the same way whatever the board, so the next tray on an ordinary board is the same for all.
+test('Seeded deals do not depend on momentum, and a replaced tray does not shift later trays', async () => {
   const E = await import('../GameEngine');
   const { setUsePRNG } = await import('../PRNG');
-  const seq = (crowded: boolean) => {
+  const crowded = () => {
+    const g = E.createEmptyGrid(8);
+    for (let r = 0; r < 7; r++) for (let c = 0; c < 8; c++) g[r][c] = 1;
+    return g;
+  };
+  const key = (tray: any[]) => tray.map(b => JSON.stringify(b.grid) + b.type).join('|');
+  const seq = (firstOnCrowded: boolean, momentum: number) => {
     setUsePRNG(true, 20261129);
-    const grid = E.createEmptyGrid(8);
-    if (crowded) for (let r = 0; r < 7; r++) for (let c = 0; c < 8; c++) grid[r][c] = 1;
-    const out = [0, 1, 2, 3].map(() => E.getRandomBlocks(3, grid, false, crowded ? 100 : 0).map(b => JSON.stringify(b.grid) + b.type).join('|'));
+    const out = [0, 1, 2, 3].map(i =>
+      key(E.getRandomBlocks(3, i === 0 && firstOnCrowded ? crowded() : E.createEmptyGrid(8), false, momentum)));
     setUsePRNG(false);
     return out;
   };
-  assert.deepEqual(seq(true), seq(false));
+  assert.deepEqual(seq(false, 100), seq(false, 0));
+  assert.deepEqual(seq(true, 0), seq(true, 0));
+  assert.deepEqual(seq(true, 0).slice(1), seq(false, 0).slice(1));
 });
 
 test('Scoring matches How to play: 10 / 25 / 40 per clear, 1 per square, +5 per combo step, +200 board clear', async () => {
