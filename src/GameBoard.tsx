@@ -8,7 +8,7 @@ import {
   createEmptyGrid, getRandomBlocks, canPlaceBlock, placeBlock, checkLines, 
   getPotentialClears, GRID_SIZE, COLORS, BlockShape,
   evaluatePlacementMove, loadIsolatedSession, saveIsolatedSession, clearIsolatedSession,
-  createUndoSnapshot, UndoSnapshot,
+  createUndoSnapshot, UndoSnapshot, buildSessionSnapshot, countObstaclesCleared,
   isCountdownMode, getInitialSessionTime, canShowGhostPreview, arePowerUpsAllowedInMode,
   doesModeDrainMomentumFatal, createCampaignStageConfig, isCampaignGoalMet, campaignStars, describeCampaignGoal, campaignGoalProgress, type CampaignProgress, createPuzzleDefinition, PUZZLE_COUNT,
   evaluatePuzzleOutcome, computeSimulatedGhostScore, generateNeonTargetZones,
@@ -58,6 +58,10 @@ import {
 import { ToolButton, HoldTool } from './game/ToolButton';
 import { TOOL_TONE } from './game/toolTone';
 import { GameOverModal, PauseOverlayModal, WIN_PICTURES } from './game/GameOverlays';
+import {
+    isBoardActionLocked, hasAnyMoveLeft, isReviveAllowedInMode, reviveClearGrid, pressureAfterRevive,
+    matchRewardTopUp, campaignPowerUpMoveCost, campaignMovesUsed, type MatchRewardsPaid,
+} from './game/gameFlow';
 import { worldClearedPictures } from './game/WorldCleared';
 import { LeftStatusPanel, RightToolsPanel } from './game/GameSidePanels';
 import { TopHud } from './game/TopHud';
@@ -346,6 +350,10 @@ export default function GameBoard({ onGoBack, onOpenSettings, gridSize = 8, game
     const [vineMoves, setVineMoves] = useState(0);
     // Campaign: moves won back from hourglasses (moves used = pieces placed minus these)
     const [movesBack, setMovesBack] = useState(0);
+    // Campaign: moves used by power-ups that broke obstacles (they count like a placed piece)
+    const [powerUpMoves, setPowerUpMoves] = useState(0);
+    // Campaign: obstacles broken this stage (the obstacle goal counts up from these)
+    const [obstaclesBroken, setObstaclesBroken] = useState(0);
     const isCampaignGame = gameMode === 'level' || gameMode === 'campaign';
     /**
      * Everything that happens when obstacles break (a drop, a bomb piece or a power-up): their own
@@ -357,6 +365,8 @@ export default function GameBoard({ onGoBack, onOpenSettings, gridSize = 8, game
         if (gameMode !== 'level' && gameMode !== 'campaign') return [];
         const broken = findBrokenObstacles(before, after);
         if (broken.length === 0) return broken;
+        const cleared = countObstaclesCleared(before, after);
+        if (cleared > 0) setObstaclesBroken(n => n + cleared);
         const scored = broken.filter(b => b.kind !== 'cracked-ice');
         const crates = broken.filter(b => b.kind === 'crate').length;
         const back = movesBackFor(broken);
@@ -489,7 +499,8 @@ export default function GameBoard({ onGoBack, onOpenSettings, gridSize = 8, game
     const gridRef = useRef<HTMLDivElement>(null);
     const pauseDialogRef = useRef<HTMLDivElement>(null);
     const gameOverDialogRef = useRef<HTMLDivElement>(null);
-    const matchRewardsGrantedRef = useRef<boolean>(false);
+    // End-of-run XP and coins already paid this run (a revived run is topped up when it ends again)
+    const matchRewardsPaidRef = useRef<MatchRewardsPaid>({ score: 0, coins: 0 });
     const gameplayTimeoutsRef = useRef<Set<ReturnType<typeof setTimeout>>>(new Set());
 
     const scheduleGameplayTimeout = (fn: () => void, delayMs: number) => {
@@ -578,16 +589,17 @@ export default function GameBoard({ onGoBack, onOpenSettings, gridSize = 8, game
             lines: stats.linesCleared,
             bestCombo: Math.max(stats.maxCombo, comboCount),
             grid,
+            obstaclesBroken,
         });
         const g = campaignConfig.goal;
         const label = g.kind === 'score' ? 'Score' : g.kind === 'lines' ? 'Lines' : g.kind === 'combo' ? 'Lines in a row' : 'Obstacles broken';
-        const movesLeft = campaignConfig.moveLimit > 0 ? Math.max(0, campaignConfig.moveLimit - (stats.blocksPlaced - movesBack)) : null;
+        const movesLeft = campaignConfig.moveLimit > 0 ? Math.max(0, campaignConfig.moveLimit - campaignMovesUsed(stats.blocksPlaced, movesBack, powerUpMoves)) : null;
         const counts = countObstaclesByKind(grid);
         // Obstacle goals list what is left by type (swatch and number); bursts and vines can add more
         const left = g.kind === 'obstacles' ? OBSTACLE_ORDER.filter(k => counts[k] > 0).map(k => ({ kind: k, count: counts[k] })) : undefined;
         const vineGrowIn = counts.vine > 0 ? campaignConfig.vineEvery - vineMoves : null;
         return { current: p.current, target: p.target, movesLeft, label, left, vineGrowIn };
-    }, [gameMode, campaignConfig, score, stats.linesCleared, stats.maxCombo, stats.blocksPlaced, comboCount, grid, vineMoves, movesBack]);
+    }, [gameMode, campaignConfig, score, stats.linesCleared, stats.maxCombo, stats.blocksPlaced, comboCount, grid, vineMoves, movesBack, powerUpMoves, obstaclesBroken]);
 
     const clearGameplayTimeouts = () => {
         for (const id of gameplayTimeoutsRef.current) {
@@ -863,7 +875,7 @@ export default function GameBoard({ onGoBack, onOpenSettings, gridSize = 8, game
         setIsPaused(false);
         setShowRestartConfirm(false);
         setContinuesUsed(0);
-        matchRewardsGrantedRef.current = false;
+        matchRewardsPaidRef.current = { score: 0, coins: 0 };
         setDailyReplay([]);
         setMatchEventTokens(0);
         setNeonStep(0);
@@ -943,10 +955,20 @@ export default function GameBoard({ onGoBack, onOpenSettings, gridSize = 8, game
                  if (gameMode === 'level' || gameMode === 'campaign') {
                      // A saved game resumes the stage it belongs to (older saves carry none)
                      const stage = setCampaignStage(restored.campaignStage ?? getCampaignStage());
-                     setCampaignConfig(createCampaignStageConfig(stage, gridSize, { easier: restored.campaignEasier === true }));
+                     const restoredCfg = createCampaignStageConfig(stage, gridSize, { easier: restored.campaignEasier === true });
+                     setCampaignConfig(restoredCfg);
                      setVineMoves(restored.vineMoves ?? 0);
                      setMovesBack(restored.movesBack ?? 0);
+                     setPowerUpMoves(restored.powerUpMoves ?? 0);
+                     // Older saves have no count: start from what the board shows as broken
+                     setObstaclesBroken(restored.obstaclesBroken
+                         ?? (restoredCfg.goal.kind === 'obstacles' ? Math.max(0, restoredCfg.goal.target - countObstacles(restored.grid)) : 0));
                  }
+                 setHeldBlock(restored.heldBlock ?? null);
+                 setHoldUsedThisTurn(restored.holdUsedThisTurn === true);
+                 if (restored.overdrive) setOverdrive(restored.overdrive);
+                 setFreezeTimeRemaining(restored.freezeTimeRemaining ?? 0);
+                 setContinuesUsed(restored.continuesUsed ?? 0);
                  if (gameMode === 'event') {
                      const step = typeof restored.neonStep === 'number' ? restored.neonStep : 0;
                      setNeonStep(step);
@@ -977,7 +999,7 @@ export default function GameBoard({ onGoBack, onOpenSettings, gridSize = 8, game
                          window.setTimeout(() => setStageIntro(null), 2600);
                          setSrAnnouncement(`Stage ${cfg.stage}, ${tw.label}. ${tw.text}`);
                      }
-                     setVineMoves(0); setMovesBack(0);
+                     setVineMoves(0); setMovesBack(0); setPowerUpMoves(0); setObstaclesBroken(0);
                      freshGrid = cfg.initialGrid.map(r => [...r]);
                  }
                  if (gameMode === 'event') {
@@ -1179,6 +1201,10 @@ export default function GameBoard({ onGoBack, onOpenSettings, gridSize = 8, game
                             neonZones,
                             vineMoves,
                             movesBack,
+                            powerUpMoves,
+                            obstaclesBroken,
+                            heldBlock,
+                            holdUsedThisTurn,
                         })
                     );
 
@@ -1511,7 +1537,8 @@ export default function GameBoard({ onGoBack, onOpenSettings, gridSize = 8, game
                             lines: stats.linesCleared + linesCleared,
                             bestCombo: Math.max(stats.maxCombo, newCombo),
                             grid: finalGrid,
-                        }, stats.blocksPlaced + 1 - movesBack - movesBackFor(broken));
+                            obstaclesBroken: obstaclesBroken + countObstaclesCleared(grid, clearedGrid),
+                        }, campaignMovesUsed(stats.blocksPlaced + 1, movesBack + movesBackFor(broken), powerUpMoves));
                     }
 
                     // Add floating text
@@ -1644,26 +1671,11 @@ export default function GameBoard({ onGoBack, onOpenSettings, gridSize = 8, game
         const validBlocks = blocksInTray.filter(b => b !== null);
         if (validBlocks.length === 0) return;
 
-        let canMove = false;
-        for (let b of validBlocks) {
-            // Check bomb logic
-            if (b.type === 'bomb' || b.type === 'multiplier' || b.type === 'gold') {
-                 // Spells can always be played as long as there is any cell
-                 canMove = true;
-                 break;
-            }
-
-            for (let r = 0; r < gridSize; r++) {
-                for (let c = 0; c < gridSize; c++) {
-                    if (canPlaceBlock(grid, b, r, c)) {
-                        canMove = true;
-                        break;
-                    }
-                }
-                if (canMove) break;
-            }
-            if (canMove) break;
-        }
+        // A held piece that fits counts as a move while this turn's swap is still free
+        const canMove = hasAnyMoveLeft(grid, blocksInTray, {
+            heldBlock,
+            canSwap: holdAllowed && !holdUsedThisTurn,
+        });
 
         if (!canMove && !isGameOver) {
             if (gameMode === 'zen') {
@@ -1722,6 +1734,10 @@ export default function GameBoard({ onGoBack, onOpenSettings, gridSize = 8, game
                             neonZones,
                             vineMoves,
                             movesBack,
+                            powerUpMoves,
+                            obstaclesBroken,
+                            heldBlock,
+                            holdUsedThisTurn,
                         })
                     );
                     if (gameMode === 'daily') {
@@ -1805,18 +1821,17 @@ export default function GameBoard({ onGoBack, onOpenSettings, gridSize = 8, game
             }
             
             // Economy rewards via EconomyManager (Wealth Charm 'pass_coins' adds +5% coin bonus, idempotent per match)
-            if (score > 0 && !matchRewardsGrantedRef.current) {
-                matchRewardsGrantedRef.current = true;
-                addXp(score * POINT_SCALE);
-                const baseCoins = Math.floor(score / 10) + 10;
-                const earnedCoins =
-                    (powerUpCounts['pass_coins'] ?? 0) > 0 || getPowerUpCount('pass_coins') > 0
-                        ? Math.ceil(baseCoins * 1.05)
-                        : baseCoins;
-                addCoins(earnedCoins);
-            }
+            // Paid as a top-up, so score made after a revive is paid when the run ends again
+            const reward = matchRewardTopUp(score, matchRewardsPaidRef.current, {
+                baseBonus: 10,
+                coinBoost: (powerUpCounts['pass_coins'] ?? 0) > 0 || getPowerUpCount('pass_coins') > 0,
+                pointScale: POINT_SCALE,
+            });
+            matchRewardsPaidRef.current = reward.paid;
+            if (reward.xp > 0) addXp(reward.xp);
+            if (reward.coins > 0) addCoins(reward.coins);
         }
-    }, [grid, blocksInTray, draggingBlock, gridSize, isGameOver, score, dailyReplay, gameMode, clearingLines, campaignWon, powerUpCounts, comboCount, momentum, pressure, multiplier, freezeTimeRemaining]);
+    }, [grid, blocksInTray, draggingBlock, gridSize, isGameOver, score, dailyReplay, gameMode, clearingLines, campaignWon, powerUpCounts, comboCount, momentum, pressure, multiplier, freezeTimeRemaining, heldBlock, holdUsedThisTurn, holdAllowed]);
 
     useEffect(() => {
         const handleVisibilityChange = () => {
@@ -2007,16 +2022,15 @@ export default function GameBoard({ onGoBack, onOpenSettings, gridSize = 8, game
             if (gameMode === 'weekly') {
                 localStorage.setItem('nx_weekly_played', score.toString());
             }
-            if (score > 0 && !matchRewardsGrantedRef.current) {
-                matchRewardsGrantedRef.current = true;
-                addXp(score * POINT_SCALE);
-                const baseCoins = Math.floor(score / 10) + 15;
-                const earnedCoins =
-                    (powerUpCounts['pass_coins'] ?? 0) > 0 || getPowerUpCount('pass_coins') > 0
-                        ? Math.ceil(baseCoins * 1.05)
-                        : baseCoins;
-                addCoins(earnedCoins);
-            }
+            // Paid as a top-up, so score made after a revive is paid when the run ends again
+            const reward = matchRewardTopUp(score, matchRewardsPaidRef.current, {
+                baseBonus: 15,
+                coinBoost: (powerUpCounts['pass_coins'] ?? 0) > 0 || getPowerUpCount('pass_coins') > 0,
+                pointScale: POINT_SCALE,
+            });
+            matchRewardsPaidRef.current = reward.paid;
+            if (reward.xp > 0) addXp(reward.xp);
+            if (reward.coins > 0) addCoins(reward.coins);
         }
     }, [sessionTime, gameMode, isGameOver, score, powerUpCounts]);
 
@@ -2048,26 +2062,43 @@ export default function GameBoard({ onGoBack, onOpenSettings, gridSize = 8, game
         return () => clearInterval(interval);
     }, [isPaused, isGameOver, gameMode]);
 
+    // Every save (autosave, Save and Exit, the background save) is built here, so none leaves out
+    // the Campaign stage, the Hold slot, the Power meter, Freeze or revives used.
+    const currentSessionSnapshot = () => buildSessionSnapshot({
+        gameMode,
+        gridSize,
+        grid,
+        score,
+        blocksInTray,
+        comboCount,
+        turnsPlayed,
+        momentum,
+        pressure,
+        multiplier,
+        stats,
+        sessionTime,
+        neonStep,
+        campaignStage: campaignConfig.stage,
+        campaignEasier: campaignConfig.easier === true,
+        vineMoves,
+        movesBack,
+        powerUpMoves,
+        obstaclesBroken,
+        heldBlock,
+        holdUsedThisTurn,
+        overdrive,
+        freezeTimeRemaining,
+        continuesUsed,
+    });
+    // The background handler is bound once per change of a few values; it reads the latest save here
+    const sessionSnapshotRef = useRef(currentSessionSnapshot);
+    sessionSnapshotRef.current = currentSessionSnapshot;
+
     // Continuous Auto-Save (Isolated by Mode + Grid Size - F-07)
     useEffect(() => {
         if (clearingLines.rows.length > 0 || clearingLines.cols.length > 0) return;
         if (!isGameOver && turnsPlayed > 0 && gameMode !== 'daily' && gameMode !== 'weekly' && gameMode !== 'puzzle') {
-            saveIsolatedSession(localStorage, {
-                gameMode,
-                gridSize,
-                grid,
-                score,
-                blocksInTray,
-                comboCount,
-                turnsPlayed,
-                momentum,
-                pressure,
-                multiplier,
-                stats,
-                sessionTime,
-                neonStep: gameMode === 'event' ? neonStep : undefined,
-                ...(gameMode === 'level' || gameMode === 'campaign' ? { campaignStage: campaignConfig.stage, campaignEasier: campaignConfig.easier === true, vineMoves, movesBack, campaignDesign: CAMPAIGN_DESIGN } : {}),
-            });
+            saveIsolatedSession(localStorage, currentSessionSnapshot());
             
             setShowSaveIndicator(true);
             const t = setTimeout(() => setShowSaveIndicator(false), 2000);
@@ -2075,7 +2106,7 @@ export default function GameBoard({ onGoBack, onOpenSettings, gridSize = 8, game
         } else if (isGameOver) {
             clearIsolatedSession(localStorage, gameMode, gridSize);
         }
-    }, [grid, score, blocksInTray, comboCount, turnsPlayed, momentum, pressure, multiplier, stats, sessionTime, isGameOver, gridSize, gameMode, clearingLines, neonStep, campaignConfig, vineMoves, movesBack]);
+    }, [grid, score, blocksInTray, comboCount, turnsPlayed, momentum, pressure, multiplier, stats, sessionTime, isGameOver, gridSize, gameMode, clearingLines, neonStep, campaignConfig, vineMoves, movesBack, powerUpMoves, obstaclesBroken, heldBlock, holdUsedThisTurn, overdrive, continuesUsed]);
 
     // Handle Restart Intent
     const handleRestartIntent = () => {
@@ -2090,22 +2121,7 @@ export default function GameBoard({ onGoBack, onOpenSettings, gridSize = 8, game
     // Save and Exit
     const handleSaveAndExit = () => {
         if (!isGameOver && turnsPlayed > 0 && gameMode !== 'daily' && gameMode !== 'weekly' && gameMode !== 'puzzle') {
-            saveIsolatedSession(localStorage, {
-                gameMode,
-                gridSize,
-                grid,
-                score,
-                blocksInTray,
-                comboCount,
-                turnsPlayed,
-                momentum,
-                pressure,
-                multiplier,
-                stats,
-                sessionTime,
-                neonStep: gameMode === 'event' ? neonStep : undefined,
-                ...(gameMode === 'level' || gameMode === 'campaign' ? { campaignStage: campaignConfig.stage, campaignEasier: campaignConfig.easier === true, vineMoves, movesBack, campaignDesign: CAMPAIGN_DESIGN } : {}),
-            });
+            saveIsolatedSession(localStorage, currentSessionSnapshot());
         }
         onGoBack();
     };
@@ -2152,20 +2168,8 @@ export default function GameBoard({ onGoBack, onOpenSettings, gridSize = 8, game
         const handleLifecycleBackground = () => {
             if (document.visibilityState === 'hidden') {
                 if (!isGameOver && turnsPlayed > 0 && gameMode !== 'daily' && gameMode !== 'weekly' && gameMode !== 'puzzle') {
-                    saveIsolatedSession(localStorage, {
-                        gameMode,
-                        gridSize,
-                        grid,
-                        score,
-                        blocksInTray,
-                        comboCount,
-                        turnsPlayed,
-                        momentum,
-                        pressure,
-                        multiplier,
-                        stats,
-                        sessionTime
-                    });
+                    // The same full save as autosave (it used to drop the Campaign stage and moves)
+                    saveIsolatedSession(localStorage, sessionSnapshotRef.current());
                 }
                 if (!isGameOver && !isPaused) {
                     setIsPaused(true);
@@ -2245,7 +2249,7 @@ export default function GameBoard({ onGoBack, onOpenSettings, gridSize = 8, game
             // Try again keeps the stage; Next stage set the game's pick before this runs
             const cfg = campaignConfigToPlay(getCampaignStage(), gridSize);
             setCampaignConfig(cfg);
-            setVineMoves(0); setMovesBack(0);
+            setVineMoves(0); setMovesBack(0); setPowerUpMoves(0); setObstaclesBroken(0);
             const initGrid = cfg.initialGrid.map(r => [...r]);
             setGrid(initGrid);
             setBlocksInTray(getRandomBlocks(3, initGrid, false, 0));
@@ -2279,7 +2283,7 @@ export default function GameBoard({ onGoBack, onOpenSettings, gridSize = 8, game
         clearTacticalHint();
         startingBestRef.current = getModeBestScore(gameMode, gridSize);
         celebratedNewBestRef.current = false;
-        matchRewardsGrantedRef.current = false;
+        matchRewardsPaidRef.current = { score: 0, coins: 0 };
         setIsGameOver(false);
         audio.playMusic(gameMode === 'zen' ? 'zen' : 'game');
     };
@@ -2287,26 +2291,18 @@ export default function GameBoard({ onGoBack, onOpenSettings, gridSize = 8, game
     // Handle Second Wind Revive (ad-free 5x5 center clear; 'pass_revive' grants an extra revive)
     const maxContinuesAllowed = (powerUpCounts['pass_revive'] ?? 0) > 0 ? 2 : 1;
     const handleRevive = () => {
+        if (!isReviveAllowedInMode(gameMode)) return;
         if (continuesUsed >= maxContinuesAllowed) return;
         if (continuesUsed >= 1 && (powerUpCounts['pass_revive'] ?? 0) > 0) {
             consumePowerUpCounted('pass_revive', 1);
         }
         setContinuesUsed(prev => prev + 1);
 
-        // Clear a 5x5 center zone to give breathing room
-        const newGrid = grid.map(r => [...r]);
-        const centerStartR = Math.max(0, Math.floor(gridSize / 2) - 2);
-        const centerStartC = Math.max(0, Math.floor(gridSize / 2) - 2);
-        const centerEndR = Math.min(gridSize - 1, centerStartR + 4);
-        const centerEndC = Math.min(gridSize - 1, centerStartC + 4);
-
+        // Clear a 5x5 center zone to give breathing room (Campaign obstacles stay)
+        const newGrid = reviveClearGrid(grid, gameMode);
         const clears = { rows: [] as number[], cols: [] as number[] };
-
-        for (let r = centerStartR; r <= centerEndR; r++) {
-            for (let c = centerStartC; c <= centerEndC; c++) {
-                newGrid[r][c] = 0;
-            }
-        }
+        // Survival: the pressure starts again from zero, or the run ends again within seconds
+        setPressure(p => pressureAfterRevive(gameMode, p));
 
         setClearingLines(clears);
         audio.playClear(4);
@@ -2317,19 +2313,24 @@ export default function GameBoard({ onGoBack, onOpenSettings, gridSize = 8, game
         }, 500);
     };
 
+    // Undo, power-ups and Hold wait while lines clear or a stage's end screen is on its way
+    const boardActionLocked = isBoardActionLocked({
+        isPaused,
+        isGameOver,
+        campaignWon,
+        campaignOutOfMoves: (gameMode === 'level' || gameMode === 'campaign') && campaignResult.outOfMoves,
+        clearingLines,
+    });
+
     // Tactical Hold / Swap Pocket Handler (1 swap per placement turn; disabled in competitive/hardcore)
     const canSwapHoldNow =
         holdAllowed &&
         !holdUsedThisTurn &&
-        !isPaused &&
-        !isGameOver &&
-        !campaignWon &&
-        clearingLines.rows.length === 0 &&
-        clearingLines.cols.length === 0 &&
+        !boardActionLocked &&
         blocksInTray.some(b => b !== null);
 
     const handleHoldSwap = () => {
-        if (isPaused || isGameOver || campaignWon || clearingLines.rows.length > 0 || clearingLines.cols.length > 0) return;
+        if (boardActionLocked) return;
         const targetIdx = draggingBlock
             ? draggingBlock.originalIndex
             : blocksInTray.findIndex(b => b !== null);
@@ -2424,6 +2425,11 @@ export default function GameBoard({ onGoBack, onOpenSettings, gridSize = 8, game
             setVineMoves(history.vineMoves);
         }
         setMovesBack(typeof history.movesBack === 'number' ? history.movesBack : 0);
+        setPowerUpMoves(typeof history.powerUpMoves === 'number' ? history.powerUpMoves : 0);
+        if (typeof history.obstaclesBroken === 'number') setObstaclesBroken(history.obstaclesBroken);
+        // The Hold slot goes back too, or a piece held after the move would be in two places
+        if (history.heldBlock !== undefined) setHeldBlock(history.heldBlock);
+        if (typeof history.holdUsedThisTurn === 'boolean') setHoldUsedThisTurn(history.holdUsedThisTurn);
         setHistory(null);
         setActiveTargetPowerUp(null);
         audio.playPlace();
@@ -2455,8 +2461,8 @@ export default function GameBoard({ onGoBack, onOpenSettings, gridSize = 8, game
     };
 
     const handleActivatePowerUpSlot = (slotId: string) => {
-        if (isPaused || isGameOver) return;
-        if (clearingLines.rows.length > 0 || clearingLines.cols.length > 0) return;
+        // Also blocks Undo in the moment between a winning move and the stage-clear screen
+        if (boardActionLocked) return;
         const pMeta = POWER_UPS.find(p => p.id === slotId);
         const count = powerUpCounts[slotId] ?? 0;
 
@@ -2539,6 +2545,10 @@ export default function GameBoard({ onGoBack, onOpenSettings, gridSize = 8, game
                 neonZones,
                 vineMoves,
                 movesBack,
+                powerUpMoves,
+                obstaclesBroken,
+                heldBlock,
+                holdUsedThisTurn,
             })
         );
         const updatedScore = score + res.scoreDelta;
@@ -2567,12 +2577,16 @@ export default function GameBoard({ onGoBack, onOpenSettings, gridSize = 8, game
         }
         const broken = burstObstacles(grid, res.grid);
         if (broken.some(b => b.kind === 'vine')) setVineMoves(0);
+        // Campaign: breaking obstacles with a power-up uses a move
+        const powerUpMoveCost = campaignPowerUpMoveCost(gameMode, grid, res.grid);
+        if (powerUpMoveCost > 0) setPowerUpMoves(m => m + powerUpMoveCost);
         checkCampaignAfterMove({
             score: updatedScore,
             lines: stats.linesCleared,
             bestCombo: stats.maxCombo,
             grid: res.grid,
-        }, stats.blocksPlaced - movesBack - movesBackFor(broken));
+            obstaclesBroken: obstaclesBroken + countObstaclesCleared(grid, res.grid),
+        }, campaignMovesUsed(stats.blocksPlaced, movesBack + movesBackFor(broken), powerUpMoves + powerUpMoveCost));
         if (gameMode === 'puzzle') {
             const outcome = evaluatePuzzleOutcome(
                 res.grid,
@@ -2643,6 +2657,10 @@ export default function GameBoard({ onGoBack, onOpenSettings, gridSize = 8, game
                         neonZones,
                         vineMoves,
                         movesBack,
+                        powerUpMoves,
+                        obstaclesBroken,
+                        heldBlock,
+                        holdUsedThisTurn,
                     })
                 );
                 setScore(s => s - 100);
@@ -2840,7 +2858,7 @@ export default function GameBoard({ onGoBack, onOpenSettings, gridSize = 8, game
                     isKbCursorCell && "ring-2 ring-ink z-30"
                 )}
                 onClick={() => {
-                    if (!activeTargetPowerUp || isPaused || isGameOver) return;
+                    if (!activeTargetPowerUp || boardActionLocked) return;
                     const powerId = activeTargetPowerUp;
                     const res = executePowerUpAction({
                         powerUpId: powerId,
@@ -2894,6 +2912,10 @@ export default function GameBoard({ onGoBack, onOpenSettings, gridSize = 8, game
                             neonZones,
                             vineMoves,
                             movesBack,
+                            powerUpMoves,
+                            obstaclesBroken,
+                            heldBlock,
+                            holdUsedThisTurn,
                         })
                     );
                     const updatedScore = score + res.scoreDelta;
@@ -2919,12 +2941,16 @@ export default function GameBoard({ onGoBack, onOpenSettings, gridSize = 8, game
                     }
                     const broken = burstObstacles(grid, res.grid);
                     if (broken.some(b => b.kind === 'vine')) setVineMoves(0);
+                    // Campaign: breaking obstacles with a power-up uses a move
+                    const powerUpMoveCost = campaignPowerUpMoveCost(gameMode, grid, res.grid);
+                    if (powerUpMoveCost > 0) setPowerUpMoves(m => m + powerUpMoveCost);
                     checkCampaignAfterMove({
                         score: updatedScore,
                         lines: stats.linesCleared,
                         bestCombo: stats.maxCombo,
                         grid: res.grid,
-                    }, stats.blocksPlaced - movesBack - movesBackFor(broken));
+                        obstaclesBroken: obstaclesBroken + countObstaclesCleared(grid, res.grid),
+                    }, campaignMovesUsed(stats.blocksPlaced, movesBack + movesBackFor(broken), powerUpMoves + powerUpMoveCost));
                     if (gameMode === 'puzzle') {
                         const outcome = evaluatePuzzleOutcome(
                             res.grid,
