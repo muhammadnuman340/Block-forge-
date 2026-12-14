@@ -4,7 +4,7 @@
 import {
   advanceCampaignObstacles, bombTimer, canPlaceBlock, checkLines, evaluatePlacementMove, getRandomBlocks,
   isCampaignGoalMet, isObstacleCell, VINE_CELL_VALUE, KEY_CELL_VALUE, HOURGLASS_CELL_VALUE,
-  findBrokenObstacles, movesBackFor, type BlockShape, type CampaignStageConfig,
+  findBrokenObstacles, movesBackFor, countObstaclesCleared, type BlockShape, type CampaignStageConfig,
 } from '../GameEngine';
 import { setUsePRNG } from '../PRNG';
 
@@ -130,7 +130,7 @@ export function playStage(cfg: CampaignStageConfig, seed: number, cap = 600): { 
     let grid = cfg.initialGrid.map(r => r.slice());
     let score = 0, lines = 0, combo = 0, bestCombo = 0, turns = 0, moves = 0, placedCount = 0;
     let tray: BlockShape[] = [];
-    let vineMoves = 0;
+    let vineMoves = 0, obstaclesBroken = 0;
     const aim = cfg.goal.kind === 'obstacles';
     while (placedCount < cap) {
       if (tray.length === 0) tray = getRandomBlocks(3, grid, false);
@@ -142,13 +142,15 @@ export function playStage(cfg: CampaignStageConfig, seed: number, cap = 600): { 
         multiplier: { active: false, duration: 0 },
       });
       const back = movesBackFor(findBrokenObstacles(grid, res.finalGrid)); // hourglasses
+      // the game counts breaks before bombs tick and vines grow, so new obstacles never undo progress
+      obstaclesBroken += countObstaclesCleared(grid, res.finalGrid);
       const tick = advanceCampaignObstacles(grid, res.finalGrid, vineMoves, cfg.stage * 977 + placedCount + 1, cfg.vineEvery);
       grid = tick.grid; vineMoves = tick.vineMoves; score += res.pointsEarned; lines += res.linesCleared;
       combo = res.newCombo; bestCombo = Math.max(bestCombo, combo); turns = res.newTurnsPlayed;
       tray.splice(best.i, 1);
       moves += 1 - back;
       placedCount++;
-      if (isCampaignGoalMet(cfg, { score, lines, bestCombo, grid })) return { won: true, moves };
+      if (isCampaignGoalMet(cfg, { score, lines, bestCombo, grid, obstaclesBroken })) return { won: true, moves };
     }
     return { won: false, moves };
   });

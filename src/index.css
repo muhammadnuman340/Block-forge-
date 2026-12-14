@@ -434,6 +434,13 @@ html.high-contrast [role="gridcell"] {
    border-color: var(--color-ink) !important;
 }
 
+/* Grid contrast (Settings > Grid contrast): darker empty squares and sharper grid lines, so the
+   board's squares stand out from the panel on every theme, light or dark. */
+.nx-grid-contrast .nx-empty-well {
+   background-image: linear-gradient(rgb(0 0 0 / 0.22), rgb(0 0 0 / 0.22)) !important;
+   border-color: color-mix(in srgb, var(--color-ink) 45%, transparent) !important;
+}
+
 /* Block patterns (Settings > Block patterns): every block colour gets its own pattern, on top
    of whatever colour the theme uses, so pieces can be told apart without colour. */
 html[data-colorblind] .nx-cb-1 { background-image: none !important; }

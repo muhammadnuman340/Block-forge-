@@ -3,7 +3,7 @@
 // A wins file may also be several runs over parts of the stages, joined with commas: a.json,b.json
 import { readFileSync } from 'node:fs';
 
-const FAIR = 0.25;     // a stage the bot wins less often than this inside its limit gets extra moves...
+const FAIR = 0.5;      // a stage the bot wins less often than this inside its limit gets extra moves...
 const MAX_EXTRA = 0.4; // ...up to 40% of the limit
 const MIN_WINS = 3;    // fewer wins than this and the three-star bar stays on the estimate
 
@@ -23,7 +23,7 @@ sizes.forEach((size, i) => {
     const before = wins.filter(m => m <= limit).length;
     if (limit && before < need) {
       if (wins.length >= need) {
-        // the bot runs out of moves, not space: raise the limit to where it wins 1 time in 4
+        // the bot runs out of moves, not space: raise the limit to where it wins half the time
         const add = Math.min(wins[need - 1] - limit, Math.ceil(limit * MAX_EXTRA));
         lim = limit + add;
         extra[size][s] = add;
@@ -53,8 +53,8 @@ export const CAMPAIGN_STAR_BARS: Record<6 | 8 | 10, readonly number[]> = {
   10: ${line(bars[10])},
 };
 
-/** Extra moves for the few stages the bot won less than 1 time in 4 inside their limit: enough
- *  to reach 1 in 4, at most 40% more. Keyed by stage. */
+/** Extra moves for the few stages the bot won less than half the time inside their limit: enough
+ *  to reach half, at most 40% more. Keyed by stage. */
 export const CAMPAIGN_EXTRA_MOVES: Record<6 | 8 | 10, Readonly<Record<number, number>>> = {
   6: ${obj(extra[6])},
   8: ${obj(extra[8])},

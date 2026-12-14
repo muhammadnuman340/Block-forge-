@@ -233,7 +233,7 @@ export const ALL_MODES: ModeProps[] = [
         featured: true,
         rules: ["No game over: when no piece fits, the board empties", "Every 15 seconds, if the board is over half full, 3 blocks fade away", "Unlimited power-ups and undo"],
         systems: ["Calmer music", "Standard pieces only"],
-        progression: ["Best score for each board size", "50 coins and 50 points for every minute played"],
+        progression: ["Best score for each board size", "50 coins for each minute you keep placing pieces, up to 500 a game"],
         entryCost: { type: 'free', amount: 0 }
     },
 
