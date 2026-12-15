@@ -301,8 +301,11 @@ test('GameBoard wires the pointer gate into the drag', () => {
   const src = fs.readFileSync(path.join(process.cwd(), 'src', 'GameBoard.tsx'), 'utf8');
   assert.ok(src.includes('canStartPointerDrag(e, activePointerIdRef.current)'));
   assert.ok(src.includes('setPointerCapture(e.pointerId)'));
-  assert.ok(src.includes("window.addEventListener('lostpointercapture', handleLostCapture)"));
-  assert.ok(src.includes("window.removeEventListener('lostpointercapture', handleLostCapture)"));
+  // Phase 4: the window listeners live in game/useDragPointer.ts and call the drag's handlers
+  const hook = fs.readFileSync(path.join(process.cwd(), 'src', 'game', 'useDragPointer.ts'), 'utf8');
+  assert.ok(src.includes('lostCapture: handleLostCapture'));
+  assert.ok(hook.includes("window.addEventListener('lostpointercapture', lost)"));
+  assert.ok(hook.includes("window.removeEventListener('lostpointercapture', lost)"));
   const moveStart = src.indexOf('const handlePointerMove = (e: PointerEvent) => {');
   assert.ok(src.slice(moveStart, moveStart + 200).includes('isDragPointer(e, activePointerIdRef.current)'));
   // Pausing mid-drag puts the piece back, so a stale finger cannot block the next touch

@@ -145,7 +145,8 @@ test('Game modes is a screen of its own, with a back arrow, and the bottom bar s
   assert.match(gm, /<h1 className="[^"]*">Game modes<\/h1>/);
   assert.match(read('MainMenuUltra.tsx'), /className="fixed left-1\/2 -translate-x-1\/2 z-50/);
   // Android back closes it (history entry from openModal)
-  assert.match(read('MainMenuUltra.tsx'), /document\.addEventListener\('backbutton', handleModalBack\)/);
+  // Android back arrives as 'popstate' (nativeBack.ts); the Cordova 'backbutton' listener never fired
+  assert.match(read('MainMenuUltra.tsx'), /window\.addEventListener\('popstate', handleModalBack\)/);
   assert.match(gm, /pb-\[calc\(6rem\+env\(safe-area-inset-bottom\)\)\]/);
 });
 
