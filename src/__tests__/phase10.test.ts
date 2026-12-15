@@ -570,17 +570,20 @@ test('Phase 10.6: Economy, passive perks (pass_coins, pass_revive, pass_combo), 
     true,
     'Line-clear coin bonus must apply single 1.05x multiplier when pass_coins is owned'
   );
+  // The end-of-match payout moved to game/gameFlow.ts (matchRewardTopUp)
+  const flowSource = fs.readFileSync(path.join(process.cwd(), 'src', 'game', 'gameFlow.ts'), 'utf8');
   assert.equal(
-    boardSource.includes('Math.ceil(baseCoins * 1.05)'),
+    flowSource.includes('Math.ceil(baseCoins * 1.05)'),
     true,
     'End-of-match coin reward must apply single 1.05x multiplier to score-derived baseCoins when pass_coins is owned'
   );
 
-  // 2. End-of-match reward idempotency guard (matchRewardsGrantedRef)
+  // 2. End-of-match reward idempotency: paid as a top-up against what this run was already paid,
+  //    so a re-render pays nothing twice and score made after a revive is still paid
   assert.equal(
-    boardSource.includes('if (score > 0 && !matchRewardsGrantedRef.current)'),
+    boardSource.includes('matchRewardTopUp(score, matchRewardsPaidRef.current'),
     true,
-    'End-of-match rewards must be guarded by matchRewardsGrantedRef to prevent duplicate payouts on revive or re-render'
+    'End-of-match rewards must be paid as a top-up against matchRewardsPaidRef'
   );
 
   // 3. pass_revive: grants 1 extra continuation (maxContinuesAllowed = 2) and consumes 1 charge only when continuesUsed >= 1
@@ -905,7 +908,10 @@ test('Phase 10.10: Final Release Gate — Behavioral Verification of F-AUDIT-01 
       'pass_combo must extend idle momentum decay grace window from 3000ms to 5000ms in non-daily modes'
     );
     assert.equal(
-      gameBoardSource.includes('Math.ceil(awardedCoins * 1.05)') && gameBoardSource.includes('Math.ceil(baseCoins * 1.05)'),
+      gameBoardSource.includes('Math.ceil(awardedCoins * 1.05)') &&
+        // the end-of-match payout lives in game/gameFlow.ts (matchRewardTopUp) since the Phase 1 fixes
+        fs.readFileSync(path.join(ROOT_DIR, 'src', 'game', 'gameFlow.ts'), 'utf8').includes('Math.ceil(baseCoins * 1.05)') &&
+        gameBoardSource.includes("coinBoost: (powerUpCounts['pass_coins'] ?? 0) > 0 || getPowerUpCount('pass_coins') > 0"),
       true,
       'pass_coins must apply +5% coin bonus to line-clear and end-of-match base coin rewards'
     );

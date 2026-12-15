@@ -1,6 +1,7 @@
 import React from 'react';
 import { renderScoreCard } from './scoreCard';
 import { shareOrDownload } from '../shareFile';
+import { isReviveAllowedInMode } from './gameFlow';
 import { motion, AnimatePresence } from 'motion/react';
 import {
   Flame,
@@ -162,7 +163,7 @@ export const GameOverModal = React.memo((props: GameOverModalProps) => {
     (gameMode === 'puzzle' && puzzleStatus === 'solved') ||
     gameMode === 'daily';
   const playedSeconds = isCountdownMode(gameMode) ? Math.max(0, BLITZ_DURATION_SECONDS - sessionTime) : sessionTime;
-  const canContinue = continuesUsed < maxContinuesAllowed && !['daily', 'puzzle', 'hardcore'].includes(gameMode) && !timeUp && !campaignWon && !campaignOutOfMoves;
+  const canContinue = continuesUsed < maxContinuesAllowed && isReviveAllowedInMode(gameMode) && !timeUp && !campaignWon && !campaignOutOfMoves;
 
   const rankTier = getRankTier(score);
   const rankName = rankTier.name.charAt(0) + rankTier.name.slice(1).toLowerCase();

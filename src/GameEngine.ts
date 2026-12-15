@@ -1532,6 +1532,10 @@ export interface CampaignProgress {
   lines: number;
   bestCombo: number;
   grid: number[][];
+  /** Obstacles broken so far this stage. Bursting bombs and growing vines add obstacles, so the
+   *  goal counts what was broken rather than what is left; without it (old saves, the test bot)
+   *  progress falls back to target minus what is left on the board. */
+  obstaclesBroken?: number;
 }
 
 /** What broke in a square: an obstacle, or cracked ice going (already broken, so not scored). */
@@ -1562,6 +1566,18 @@ export function findBrokenObstacles(before: number[][], after: number[][]): Brok
     }
   }
   return out;
+}
+
+/** Obstacle squares that stopped being obstacles between two boards (fully broken: steel on its
+ *  last hit, ice once it cracks). Compare before the bombs tick, so new stone and vines don't count. */
+export function countObstaclesCleared(before: number[][], after: number[][]): number {
+  let n = 0;
+  for (let r = 0; r < before.length; r++) {
+    for (let c = 0; c < (before[r]?.length ?? 0); c++) {
+      if (isObstacleCell(before[r][c]) && !isObstacleCell(after[r]?.[c] ?? 0)) n++;
+    }
+  }
+  return n;
 }
 
 /** Obstacles still to break (steel until its last hit). Cracked ice is broken. */
@@ -1687,7 +1703,14 @@ export function campaignGoalProgress(config: CampaignStageConfig, p: CampaignPro
   if (g.kind === 'score') current = p.score;
   else if (g.kind === 'lines') current = p.lines;
   else if (g.kind === 'combo') current = p.bestCombo;
-  else current = Math.max(0, g.target - countObstacles(p.grid));
+  else {
+    const left = countObstacles(p.grid);
+    const broken = typeof p.obstaclesBroken === 'number' && Number.isFinite(p.obstaclesBroken)
+      ? Math.max(0, Math.floor(p.obstaclesBroken))
+      : 0;
+    // Broken obstacles count up and never go back; a clear board is always a win.
+    current = left === 0 ? g.target : Math.max(broken, g.target - left);
+  }
   return { current: Math.min(current, g.target), target: g.target, met: current >= g.target };
 }
 
@@ -2771,6 +2794,10 @@ function executePowerUpActionRaw(input: PowerUpExecutionInput): PowerUpExecution
     }
 
     case 'reality_reset': {
+      // Campaign: a wipe would finish an obstacle goal in one tap
+      if (isCampaignMode(gameMode)) {
+        return fail('Board wipe is off in Campaign');
+      }
       const hasAnyBlock = nextGrid.some(row => row.some(cell => cell !== 0));
       if (!hasAnyBlock && pressure === 0) {
         return fail('Board is already completely clear');
@@ -2819,8 +2846,11 @@ function executePowerUpActionRaw(input: PowerUpExecutionInput): PowerUpExecution
       const centerEndC = Math.min(size - 1, centerStartC + 4);
       let clearedCount = 0;
 
+      // Campaign obstacles stay, like a revive: Phoenix is a rescue, not a way through an obstacle goal
+      const keepObstacles = isCampaignMode(gameMode);
       for (let r = centerStartR; r <= centerEndR; r++) {
         for (let c = centerStartC; c <= centerEndC; c++) {
+          if (keepObstacles && isCampaignCell(nextGrid[r][c])) continue;
           if (nextGrid[r][c] !== 0) {
             nextGrid[r][c] = 0;
             clearedCount++;
@@ -2831,6 +2861,7 @@ function executePowerUpActionRaw(input: PowerUpExecutionInput): PowerUpExecution
       if (clearedCount === 0) {
         for (let r = 0; r < size && clearedCount < 9; r++) {
           for (let c = 0; c < size && clearedCount < 9; c++) {
+            if (keepObstacles && isCampaignCell(nextGrid[r][c])) continue;
             if (nextGrid[r][c] !== 0) {
               nextGrid[r][c] = 0;
               clearedCount++;
@@ -2941,6 +2972,83 @@ export interface SavedGameSession {
   movesBack?: number;
   /** Campaign: the stage design the board was made with (CAMPAIGN_DESIGN; none before 1.3.0). */
   campaignDesign?: number;
+  /** Campaign: moves spent by power-ups that broke obstacles. */
+  powerUpMoves?: number;
+  /** Campaign: obstacles broken so far this stage (the obstacle goal counts these). */
+  obstaclesBroken?: number;
+  /** The piece in the Hold slot, and whether this turn's swap is used. */
+  heldBlock?: BlockShape | null;
+  holdUsedThisTurn?: boolean;
+  /** The Power meter. */
+  overdrive?: OverdriveState;
+  /** Seconds of Freeze left. */
+  freezeTimeRemaining?: number;
+  /** Revives used this run. */
+  continuesUsed?: number;
+}
+
+/** Everything a save needs, in one place, so autosave, Save and Exit and the background save
+ *  write the same thing. */
+export interface SessionSnapshotInput {
+  gameMode: string;
+  gridSize: number;
+  grid: number[][];
+  score: number;
+  blocksInTray: (BlockShape | null)[];
+  comboCount: number;
+  turnsPlayed: number;
+  momentum: number;
+  pressure: number;
+  multiplier: { active: boolean; duration: number };
+  stats: SavedGameSession['stats'];
+  sessionTime: number;
+  neonStep: number;
+  campaignStage: number;
+  campaignEasier: boolean;
+  vineMoves: number;
+  movesBack: number;
+  powerUpMoves: number;
+  obstaclesBroken: number;
+  heldBlock: BlockShape | null;
+  holdUsedThisTurn: boolean;
+  overdrive: OverdriveState;
+  freezeTimeRemaining: number;
+  continuesUsed: number;
+}
+
+export function buildSessionSnapshot(s: SessionSnapshotInput): SavedGameSession {
+  const campaign = isCampaignMode(s.gameMode);
+  return {
+    gameMode: s.gameMode,
+    gridSize: s.gridSize,
+    grid: s.grid.map(r => [...r]),
+    score: s.score,
+    blocksInTray: s.blocksInTray.map(b => (b ? { ...b, grid: b.grid.map(r => [...r]) } : null)),
+    comboCount: s.comboCount,
+    turnsPlayed: s.turnsPlayed,
+    momentum: s.momentum,
+    pressure: s.pressure,
+    multiplier: { ...s.multiplier },
+    stats: { ...s.stats },
+    sessionTime: s.sessionTime,
+    neonStep: s.gameMode === 'event' ? s.neonStep : undefined,
+    ...(campaign
+      ? {
+          campaignStage: s.campaignStage,
+          campaignEasier: s.campaignEasier === true,
+          vineMoves: s.vineMoves,
+          movesBack: s.movesBack,
+          powerUpMoves: s.powerUpMoves,
+          obstaclesBroken: s.obstaclesBroken,
+          campaignDesign: CAMPAIGN_DESIGN,
+        }
+      : {}),
+    heldBlock: s.heldBlock ? { ...s.heldBlock, grid: s.heldBlock.grid.map(r => [...r]) } : null,
+    holdUsedThisTurn: s.holdUsedThisTurn,
+    overdrive: { ...s.overdrive },
+    freezeTimeRemaining: s.freezeTimeRemaining,
+    continuesUsed: s.continuesUsed,
+  };
 }
 
 export function getSessionStorageKey(gameMode: string, gridSize: number): string {
@@ -3223,9 +3331,27 @@ export function loadIsolatedSession(
             campaignEasier: parsed.campaignEasier === true,
             vineMoves: Number.isInteger(parsed.vineMoves) && parsed.vineMoves >= 0 && parsed.vineMoves < VINE_GROW_EVERY ? parsed.vineMoves : 0,
             movesBack: Number.isInteger(parsed.movesBack) && parsed.movesBack >= 0 && parsed.movesBack <= 300 ? parsed.movesBack : 0,
+            powerUpMoves: Number.isInteger(parsed.powerUpMoves) && parsed.powerUpMoves >= 0 && parsed.powerUpMoves <= 300 ? parsed.powerUpMoves : 0,
+            // Saves from before 1.6.1 have no count: the board then says how far along the goal is
+            ...(Number.isInteger(parsed.obstaclesBroken) && parsed.obstaclesBroken >= 0 && parsed.obstaclesBroken <= 1000
+              ? { obstaclesBroken: parsed.obstaclesBroken }
+              : {}),
             campaignDesign: CAMPAIGN_DESIGN,
           }
         : {}),
+      heldBlock: canUseHoldSlotInMode(gameMode) && isValidBlockShape(parsed.heldBlock)
+        ? { ...parsed.heldBlock, grid: parsed.heldBlock.grid.map((r: number[]) => [...r]) }
+        : null,
+      holdUsedThisTurn: canUseHoldSlotInMode(gameMode) && parsed.holdUsedThisTurn === true,
+      overdrive: parsed.overdrive && typeof parsed.overdrive === 'object'
+        ? {
+            charge: Math.min(100, safeNonNeg(parsed.overdrive.charge, 0)),
+            activeMovesLeft: Math.min(20, safeNonNeg(parsed.overdrive.activeMovesLeft, 0)),
+            activations: Math.min(1000, safeNonNeg(parsed.overdrive.activations, 0)),
+          }
+        : { charge: 0, activeMovesLeft: 0, activations: 0 },
+      freezeTimeRemaining: Math.min(600, safeNonNeg(parsed.freezeTimeRemaining, 0)),
+      continuesUsed: Math.min(5, safeNonNeg(parsed.continuesUsed, 0)),
     };
   } catch {
     safeRemove(key);
@@ -3263,6 +3389,13 @@ export interface UndoSnapshot<TReplay = any> {
   vineMoves?: number;
   /** Campaign: moves won back from hourglasses this stage. */
   movesBack?: number;
+  /** Campaign: moves spent by power-ups that broke obstacles. */
+  powerUpMoves?: number;
+  /** Campaign: obstacles broken so far this stage. */
+  obstaclesBroken?: number;
+  /** The Hold slot, so Undo after a hold can't duplicate a piece. */
+  heldBlock?: BlockShape | null;
+  holdUsedThisTurn?: boolean;
 }
 
 export function createUndoSnapshot<TReplay = any>(
@@ -3290,6 +3423,10 @@ export function createUndoSnapshot<TReplay = any>(
     neonZones: state.neonZones ? state.neonZones.map(z => ({ ...z })) : undefined,
     vineMoves: state.vineMoves,
     movesBack: state.movesBack,
+    powerUpMoves: state.powerUpMoves,
+    obstaclesBroken: state.obstaclesBroken,
+    heldBlock: state.heldBlock ? { ...state.heldBlock, grid: state.heldBlock.grid.map(r => [...r]) } : state.heldBlock,
+    holdUsedThisTurn: state.holdUsedThisTurn,
   };
 }
 
