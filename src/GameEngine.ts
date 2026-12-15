@@ -1455,7 +1455,38 @@ function campaignWorldShapes(world: number, size: number): string[] {
   return out;
 }
 
-export function createCampaignStageConfig(stage: number, gridSize: number = 8, opts: { easier?: boolean; raw?: boolean } = {}): CampaignStageConfig {
+/** Stages up to this one may have no move limit (teaching stages and early combo goals). */
+export const CAMPAIGN_UNLIMITED_UNTIL = 100;
+
+// Each stage's board is turned or mirrored by a seeded pick. Two stages could land on the very same
+// board with the very same goal, which plays as a repeat under a new number, so a later stage that
+// would repeat an earlier one turns its shape on (one of 8 ways) until it is new. Worked out once per
+// board size, in stage order, from the normal (not easier) boards.
+const campaignTurnShiftCache = new Map<number, { shifts: number[]; seen: Set<string> }>();
+const campaignBoardKey = (c: CampaignStageConfig) => `${c.goal.kind}:${c.goal.target}|${c.initialGrid.map(r => r.join(',')).join(';')}`;
+
+/** 8 turns or mirrors, then the same 8 with half the shape slid one square down, left, up or right. */
+const CAMPAIGN_TURN_SHIFTS = 40;
+const CAMPAIGN_SLIDES: [number, number][] = [[0, 0], [-1, 0], [0, 1], [1, 0], [0, -1]];
+
+/** How many extra turns stage n's shape takes to avoid repeating an earlier stage (0 almost always). */
+export function campaignTurnShift(stage: number, size: number): number {
+  let entry = campaignTurnShiftCache.get(size);
+  if (!entry) { entry = { shifts: [], seen: new Set() }; campaignTurnShiftCache.set(size, entry); }
+  for (let m = entry.shifts.length + 1; m <= stage; m++) {
+    let pick = 0, key = '';
+    for (let k = 0; k < CAMPAIGN_TURN_SHIFTS; k++) {
+      const candidate = campaignBoardKey(createCampaignStageConfig(m, size, { raw: true, turnShift: k }));
+      if (k === 0) key = candidate;
+      if (!entry.seen.has(candidate)) { pick = k; key = candidate; break; }
+    }
+    entry.shifts.push(pick);
+    entry.seen.add(key);
+  }
+  return entry.shifts[stage - 1] ?? 0;
+}
+
+export function createCampaignStageConfig(stage: number, gridSize: number = 8, opts: { easier?: boolean; raw?: boolean; turnShift?: number } = {}): CampaignStageConfig {
   const n = Number.isFinite(stage) ? Math.max(1, Math.min(CAMPAIGN_STAGE_COUNT, Math.floor(stage))) : 1;
   const size = gridSize === 6 || gridSize === 8 || gridSize === 10 ? gridSize : 8;
   const world = Math.ceil(n / CAMPAIGN_WORLD_SIZE);
@@ -1471,7 +1502,9 @@ export function createCampaignStageConfig(stage: number, gridSize: number = 8, o
 
   // The shape, turned or mirrored, and its squares from the inside out
   const layout = campaignWorldShapes(world, size)[worldStage - 1];
-  const turn = Math.floor(rand() * 8);
+  const turnShift = Math.max(0, Math.floor(opts.turnShift ?? campaignTurnShift(n, size))) % CAMPAIGN_TURN_SHIFTS;
+  const turn = (Math.floor(rand() * 8) + turnShift) % 8;
+  const [slideR, slideC] = CAMPAIGN_SLIDES[Math.floor(turnShift / 8)];
   const m = size / 2;
   const isCentre = (r: number, c: number) => r >= m - 1 && r <= m && c >= m - 1 && c <= m;
   let shape: [number, number][];
@@ -1479,8 +1512,26 @@ export function createCampaignStageConfig(stage: number, gridSize: number = 8, o
     const free: [number, number][] = [];
     for (let r = 0; r < size; r++) for (let c = 0; c < size; c++) if (!isCentre(r, c)) free.push([r, c]);
     shape = seededShuffle(free, rand).slice(0, campaignObstacleTarget(n, size));
+    if (turnShift > 0) shape = shape.map(([r, c]) => transformCell(r, c, size, turnShift % 8));
   } else {
     shape = patternCells(layout, size).map(([r, c]) => transformCell(r, c, size, turn));
+  }
+  // A slide (only to break a repeat): the squares on the far half of the board step one square
+  // toward the middle, the leading square first; a square whose step is taken (or is the middle) stays
+  if (slideR || slideC) {
+    const half = size / 2;
+    const moves = (r: number, c: number) =>
+      (slideC > 0 && c < half) || (slideC < 0 && c >= half) || (slideR > 0 && r < half) || (slideR < 0 && r >= half);
+    const taken = new Set(shape.filter(([r, c]) => !moves(r, c)).map(([r, c]) => r * size + c));
+    const lead = (x: [number, number]) => x[0] * slideR + x[1] * slideC;
+    const slid: [number, number][] = shape.filter(([r, c]) => !moves(r, c));
+    for (const [r, c] of shape.filter(([r, c]) => moves(r, c)).sort((a, b) => lead(b) - lead(a) || a[0] - b[0] || a[1] - b[1])) {
+      const R = r + slideR, C = c + slideC;
+      const to: [number, number] = !isCentre(R, C) && !taken.has(R * size + C) ? [R, C] : [r, c];
+      taken.add(to[0] * size + to[1]);
+      slid.push(to);
+    }
+    shape = slid;
   }
   const fromCentre = (x: [number, number]) => Math.abs(x[0] - (size - 1) / 2) + Math.abs(x[1] - (size - 1) / 2);
   shape.sort((a, b) => fromCentre(a) - fromCentre(b) || a[0] - b[0] || a[1] - b[1]);
@@ -1607,9 +1658,10 @@ export function createCampaignStageConfig(stage: number, gridSize: number = 8, o
   // each steel plate needs two clears more than stone, ice one more
   const expected = estimateCampaignMoves(normalGoal, size, normalMix.ice + normalMix.steel * (STEEL_HITS - 1), edgeCount)
     + (normalMix.bombs * 2 + normalMix.vines * (vineEvery === 2 ? 4 : 3)) * sizeK * sizeK;
-  // World 1 follows its teaching plan; after that every goal but lines in a row has a move limit.
+  // World 1 follows its teaching plan; after that every goal but lines in a row has a move limit,
+  // and from stage 101 on every stage has one.
   // The limit tightens over the 400 stages (less on 10x10) and always stays above the two-star bar.
-  const limited = isBoss || (world === 1 ? plannedLimit : kind !== 'combo' || d > 0.5);
+  const limited = isBoss || (world === 1 ? plannedLimit : kind !== 'combo' || n > CAMPAIGN_UNLIMITED_UNTIL);
   const factor = 1.75 - d * (size === 10 ? 0.15 : 0.3) + (kind === 'combo' ? 0.3 : 0);
   // A few stages the bot found far harder than the rest get some extra moves (measured, see below).
   const extraMoves = opts.raw ? 0 : CAMPAIGN_EXTRA_MOVES[size as 6 | 8 | 10]?.[n] ?? 0;

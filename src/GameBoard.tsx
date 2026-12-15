@@ -70,6 +70,7 @@ import { TopHud } from './game/TopHud';
 import { pickNextCampaignStage, pickNextPuzzle, campaignConfigToPlay, nextCampaignStageToPlay, shouldShowPuzzleHint, puzzleFirstMove, takeCampaignReplay } from './levelPicker';
 import { NX_EASE } from './designTokens';
 import { obstacleTone } from './game/popupTone';
+import { zenMinuteCoins } from './game/zenRewards';
 
 function cn(...inputs: ClassValue[]) {
   return twMerge(clsx(inputs));
@@ -2069,6 +2070,15 @@ export default function GameBoard({ onGoBack, onOpenSettings, gridSize = 8, game
         }
     }, [sessionTime, gameMode, isGameOver, score, powerUpCounts]);
 
+    // Zen pays a minute's coins only when a piece was placed in it, up to a cap per game
+    const zenPlacedRef = useRef(0);
+    zenPlacedRef.current = stats.blocksPlaced;
+    const zenMarkRef = useRef(0);
+    const zenPaidRef = useRef(0);
+    useEffect(() => {
+        if (sessionTime === 0) { zenMarkRef.current = 0; zenPaidRef.current = 0; }
+    }, [sessionTime]);
+
     // Update active session time & Freeze countdown while playing
     useEffect(() => {
         if (isPaused || isGameOver) return;
@@ -2083,11 +2093,16 @@ export default function GameBoard({ onGoBack, onOpenSettings, gridSize = 8, game
                         return prev > 0 ? prev - 1 : 0;
                     }
                     const newTime = prev + 1;
-                    // Zen Mode rewards: Every 60 seconds of zen playback gives 50 coins passively
+                    // Zen rewards: a minute of play (at least one piece placed) pays coins, up to a cap per game
                     if (gameMode === 'zen' && newTime > 0 && newTime % 60 === 0) {
-                        addCoins(50);
-                        setScore(s => s + 5);
-                        setFloatingTexts(ft => [...ft, { id: Date.now(), text: "+50 coins for a minute of Zen", x: window.innerWidth / 2, y: window.innerHeight / 2 - 50, color: "text-ink font-bold opacity-80" }]);
+                        const coins = zenMinuteCoins(zenPlacedRef.current - zenMarkRef.current, zenPaidRef.current);
+                        zenMarkRef.current = zenPlacedRef.current;
+                        if (coins > 0) {
+                            zenPaidRef.current += coins;
+                            addCoins(coins);
+                            setScore(s => s + 5);
+                            setFloatingTexts(ft => [...ft, { id: Date.now(), text: `+${coins} coins for a minute of Zen`, x: window.innerWidth / 2, y: window.innerHeight / 2 - 50, color: "text-ink font-bold opacity-80" }]);
+                        }
                     }
                     return newTime;
                 });
@@ -2867,7 +2882,7 @@ export default function GameBoard({ onGoBack, onOpenSettings, gridSize = 8, game
                           ? "bg-surface-soft border-ink"
                           : isAlmostFull 
                               ? "bg-surface-soft border-line-strong" 
-                              : (activeTheme.cellWell ?? "cell-well border-line")) 
+                              : cn(activeTheme.cellWell ?? "cell-well border-line", "nx-empty-well")) 
                       : value === 99 
                           ? "bg-danger border-danger" 
                           // Obstacles are objects on an empty square (ObstacleObject below), never a block tile
@@ -3317,7 +3332,7 @@ export default function GameBoard({ onGoBack, onOpenSettings, gridSize = 8, game
                             <div 
                                 role="grid"
                                 aria-label={`${gridSize} by ${gridSize} Block Forge Board`}
-                                className={cn("w-full h-full grid gap-[3px] sm:gap-[4px]", zenWipe && "nx-zen-wipe")}
+                                className={cn("w-full h-full grid gap-[3px] sm:gap-[4px]", zenWipe && "nx-zen-wipe", settings.gridContrast && "nx-grid-contrast")}
                                 style={{
                                     gridTemplateColumns: `repeat(${gridSize}, minmax(0, 1fr))`,
                                     gridTemplateRows: `repeat(${gridSize}, minmax(0, 1fr))`
