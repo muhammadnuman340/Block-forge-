@@ -370,7 +370,8 @@ test('Phase 8.5: Corrupt save recovery, future schemaVersion rejection, malforme
   assert.equal(loadIsolatedSession(mockStorage, 'classic', 8), null);
   assert.equal(mockStorage.getItem('savedSession_classic_8'), null);
 
-  // 2. Unknown future schemaVersion is safely rejected and cleaned up
+  // 2. A save from a newer version of the game is not loaded, but it is kept (Phase 2 of the
+  //    audit: deleting it lost the game after a downgrade or a staged rollout)
   mockStorage.setItem(
     'savedSession_classic_8',
     JSON.stringify({
@@ -383,7 +384,8 @@ test('Phase 8.5: Corrupt save recovery, future schemaVersion rejection, malforme
     })
   );
   assert.equal(loadIsolatedSession(mockStorage, 'classic', 8), null);
-  assert.equal(mockStorage.getItem('savedSession_classic_8'), null);
+  assert.notEqual(mockStorage.getItem('savedSession_classic_8'), null);
+  mockStorage.removeItem('savedSession_classic_8');
 
   // 3. Session with malformed/corrupt tray piece objects regenerates valid playable blocks instead of crashing
   mockStorage.setItem(
@@ -721,9 +723,11 @@ test('Phase 8.2 Gate: Adversarial Replay — all 12 power-ups scoreDelta tamperi
   setUsePRNG(false);
 
   const b0 = tray0[0]!;
+  // Hammer a square the first piece really covers (its top row), whatever shape the seed deals
+  const hc = b0.grid[0].findIndex(v => v !== 0);
   const legitActions: ReplayAction[] = [
     { type: 'place', r: 0, c: 0, blockId: b0.id, slotIndex: 0, timestamp: 100 },
-    { type: 'hammer', r: 0, c: 0, blockId: 'hammer', timestamp: 200, scoreDelta: 5 },
+    { type: 'hammer', r: 0, c: hc, blockId: 'hammer', timestamp: 200, scoreDelta: 5 },
     { type: 'combo_boost', r: 0, c: 0, blockId: 'combo_boost', timestamp: 300, scoreDelta: 0 },
   ];
   const probeRun1 = validateDailyReplayDetailed(seed, legitActions, 0, 8, 'classic');
@@ -737,7 +741,7 @@ test('Phase 8.2 Gate: Adversarial Replay — all 12 power-ups scoreDelta tamperi
   // 2. Reject non-monotonic timestamps (action 2 timestamp < action 1 timestamp)
   const nonMonotonicActions: ReplayAction[] = [
     { type: 'place', r: 0, c: 0, blockId: b0.id, slotIndex: 0, timestamp: 500 },
-    { type: 'hammer', r: 0, c: 0, blockId: 'hammer', timestamp: 200, scoreDelta: 5 },
+    { type: 'hammer', r: 0, c: hc, blockId: 'hammer', timestamp: 200, scoreDelta: 5 },
   ];
   const nonMonoRes = validateDailyReplayDetailed(seed, nonMonotonicActions, probeRun1.computedScore, 8, 'classic');
   assert.equal(nonMonoRes.valid, false);
@@ -758,7 +762,7 @@ test('Phase 8.2 Gate: Adversarial Replay — all 12 power-ups scoreDelta tamperi
 
   // 4. Test tampered scoreDelta across all 11 replayable power-up actions (and verify undo is rejected in replay)
   const powerUpSetup: ReplayAction[] = [
-    { type: 'wild', r: 0, c: 0, blockId: 'wild', timestamp: 100 },
+    { type: 'wild', r: 0, c: 0, blockId: 'wild', slotIndex: 0, timestamp: 100 },
     { type: 'place', r: 2, c: 2, blockId: 'wild-slot-0-0', slotIndex: 0, timestamp: 200 },
   ];
   const replayablePowerUps: ReplayAction['type'][] = [

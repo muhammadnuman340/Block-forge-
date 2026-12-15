@@ -108,7 +108,8 @@ export const SPECIAL_BLOCKS: Omit<BlockShape, 'id'>[] = [
   { grid: [[1]], color: 9, rarity: 'epic', type: 'multiplier' }, // Multiplier
 ];
 
-import { gameRandom, getPRNGState } from './PRNG';
+import { gameRandom, getPRNGState, DEAL_VERSION_LEGACY } from './PRNG';
+import { isTrayPlayable, toFairnessPiece, piecesThatFitNow } from './game/trayFairness';
 import { GENERATED_PUZZLES, type GeneratedPuzzle } from './puzzleData';
 import { CAMPAIGN_STAR_BARS, CAMPAIGN_EXTRA_MOVES } from './campaignStarTable';
 
@@ -137,33 +138,79 @@ export function getGentleTraysLeft(): number {
 const isGentleShape = (s: Omit<BlockShape, 'id'>) =>
   s.grid.flat().filter(Boolean).length <= 4 && s.grid.length <= 3 && s.grid[0].length <= 3;
 
+/** How many times a dead tray is dealt again before the dealer repairs it piece by piece. */
+export const FAIR_REDEALS = 12;
+/** No tray holds the same shape more than this many times (deal version 2). */
+export const MAX_SAME_SHAPE_PER_TRAY = 2;
+
+const isAnywhereBlock = (b: { type?: BlockType }) => b.type === 'bomb' || b.type === 'gold' || b.type === 'multiplier';
+const blockToFairness = (b: { grid: number[][]; type?: BlockType }) => toFairnessPiece(b.grid, isAnywhereBlock(b));
+const shapeArea = (s: { grid: number[][] }) => s.grid.flat().filter(Boolean).length;
+
+/** True when the pieces can all be placed, in some order, on this board (lines clear between them). */
+export function isTrayFair(grid: number[][], tray: ReadonlyArray<BlockShape | null>): boolean {
+  if (!isValidSquareGrid(grid)) return true;
+  return isTrayPlayable(grid, tray.map(b => (b ? blockToFairness(b) : null)), { isSticky: isObstacleCell }).playable;
+}
+
+/** 'ideal': every piece fits now and the tray can be played out; 'playable': it can be played
+ *  out, but a piece only fits after a line clears; 'dead': no order works. */
+export function trayVerdict(grid: number[][], tray: ReadonlyArray<BlockShape | null>): 'ideal' | 'playable' | 'dead' {
+  if (!isValidSquareGrid(grid)) return 'ideal';
+  const pieces = tray.map(b => (b ? blockToFairness(b) : null));
+  if (!isTrayPlayable(grid, pieces, { isSticky: isObstacleCell }).playable) return 'dead';
+  return piecesThatFitNow(grid, pieces).every(Boolean) ? 'ideal' : 'playable';
+}
+
 /**
- * Deals pieces for the tray. In normal play it never deals a set where nothing fits while the board
- * still has room: it re-deals a few times, then swaps in the smallest piece that fits. Seeded runs
- * (Daily, weekly, replays) skip this so a seed always produces the same pieces.
+ * Deals pieces for the tray.
+ *
+ * Deal version 2 (after 1.6.0, every mode): the tray is checked with a 3-piece search that tries every
+ * order and lets lines clear between pieces, and each piece is checked against the board as it is
+ * now. A tray that fails is dealt again. After FAIR_REDEALS tries the dealer settles for a tray
+ * that works once lines clear, or, when none turned up, swaps pieces for smaller ones that work.
+ * Crowded boards can still get a piece that has to wait for a clear, which keeps some tension.
+ *
+ * Seeded runs (Daily, Weekly) never look at the board: every tray comes straight from the shared
+ * stream, so every player gets the same pieces in the same order however they play. They still get
+ * version 2's limit of two of one shape per tray.
+ *
+ * Deal version 1 (Daily replays saved by 1.6.0 and earlier) deals exactly as before.
  */
 export function getRandomBlocks(count: number, grid?: number[][], isEndless: boolean = false, momentum: number = 0): BlockShape[] {
-  const gentle = !getPRNGState().usePRNG && gentleTraysLeft > 0 && count >= 3;
+  const prng = getPRNGState();
+  const seeded = prng.usePRNG;
+  if (seeded && prng.dealVersion === DEAL_VERSION_LEGACY) {
+    return dealRandomBlocks(count, grid, isEndless, momentum, false, { legacy: true, rng: gameRandom, boardAware: false });
+  }
+  const gentle = !seeded && gentleTraysLeft > 0 && count >= 3;
   if (gentle) gentleTraysLeft--;
-  let dealt = dealRandomBlocks(count, grid, isEndless, momentum, gentle);
-  if (getPRNGState().usePRNG || !isValidSquareGrid(grid)) return dealt;
-  const fitsSomewhere = (b: BlockShape) => {
-    for (let r = 0; r < grid.length; r++) for (let c = 0; c < grid.length; c++) if (canPlaceBlock(grid, b, r, c)) return true;
-    return false;
-  };
-  for (let attempt = 0; attempt < 6 && dealt.length > 0 && !dealt.some(fitsSomewhere); attempt++) {
-    dealt = dealRandomBlocks(count, grid, isEndless, momentum, gentle);
+  let dealt = dealRandomBlocks(count, grid, isEndless, momentum, gentle, { legacy: false, rng: gameRandom, boardAware: !seeded });
+  // Seeded trays are the same for every player, so the board never changes them.
+  if (seeded || !isValidSquareGrid(grid)) return dealt;
+
+  // Best: every piece fits right now and all three can go down in some order. Next best: all
+  // three can go down in some order once lines clear. Re-deal until the best is found, keep the
+  // first next-best as a fallback, and repair the tray only when neither turns up.
+  let verdict = trayVerdict(grid, dealt);
+  let fallback: BlockShape[] | null = verdict === 'playable' ? dealt : null;
+  for (let attempt = 0; attempt < FAIR_REDEALS && verdict !== 'ideal' && dealt.length > 0; attempt++) {
+    dealt = dealRandomBlocks(count, grid, isEndless, momentum, gentle, { legacy: false, rng: gameRandom, boardAware: true });
+    verdict = trayVerdict(grid, dealt);
+    if (verdict === 'playable' && !fallback) fallback = dealt;
   }
-  if (dealt.length > 0 && !dealt.some(fitsSomewhere)) {
-    const smallest = [...BASE_SHAPES]
-      .sort((a, b) => a.grid.flat().filter(Boolean).length - b.grid.flat().filter(Boolean).length)
-      .find(s => fitsSomewhere({ ...s, id: 'probe' } as BlockShape));
-    if (smallest) dealt[0] = { ...smallest, id: `fair-${Math.floor(Math.random() * 1e9).toString(36)}`, grid: smallest.grid.map(r => [...r]) } as BlockShape;
+  if (verdict !== 'ideal' && dealt.length > 0) {
+    dealt = fallback ?? repairTray(grid, dealt, gameRandom);
   }
+
   // Campaign boards hold obstacles that stay until a line clears them, so a big piece can fit
   // nowhere for many moves (a 4x4 on a striped 10x10). Swap any piece that fits nowhere now for
   // one that does. Boards without obstacles (every other mode) deal as before.
   if (grid.some(row => row.some(isObstacleCell))) {
+    const fitsSomewhere = (b: BlockShape) => {
+      for (let r = 0; r < grid.length; r++) for (let c = 0; c < grid.length; c++) if (canPlaceBlock(grid, b, r, c)) return true;
+      return false;
+    };
     const fitting = [...BASE_SHAPES, ...EXTRA_SHAPES]
       .filter(s => (!s.minGridSize || grid.length >= s.minGridSize) && fitsSomewhere({ ...s, id: 'probe' } as BlockShape));
     if (fitting.length > 0) {
@@ -175,6 +222,54 @@ export function getRandomBlocks(count: number, grid?: number[][], isEndless: boo
     }
   }
   return dealt;
+}
+
+/** True when one shape fills more than MAX_SAME_SHAPE_PER_TRAY slots. */
+function tooManyOfOneShape(tray: ReadonlyArray<BlockShape>): boolean {
+  const seen = new Map<string, number>();
+  for (const b of tray) {
+    const k = `${b.type ?? 'standard'}:${JSON.stringify(b.grid)}`;
+    const c = (seen.get(k) ?? 0) + 1;
+    if (c > MAX_SAME_SHAPE_PER_TRAY) return true;
+    seen.set(k, c);
+  }
+  return false;
+}
+
+/**
+ * Last resort when FAIR_REDEALS re-deals found no tray that works: swap pieces, last slot first, for the
+ * largest small shape (up to 4 squares) that makes the tray playable. If the board is so full that
+ * nothing works, at least the first piece fits now, as in 1.6.0.
+ */
+function repairTray(grid: number[][], tray: BlockShape[], rng: () => number): BlockShape[] {
+  const size = grid.length;
+  const pool = [...BASE_SHAPES, ...EXTRA_SHAPES]
+    .filter(s => shapeArea(s) <= 4 && (!s.minGridSize || size >= s.minGridSize) && (!s.maxGridSize || size <= s.maxGridSize))
+    .sort((a, b) => shapeArea(b) - shapeArea(a));
+  const out = tray.map(b => ({ ...b, grid: b.grid.map(r => [...r]) }));
+  const make = (s: Omit<BlockShape, 'id'>, i: number): BlockShape =>
+    ({ ...s, id: `fair-${i}-${Math.floor(rng() * 1e9).toString(36)}`, grid: s.grid.map(r => [...r]) } as BlockShape);
+  for (let i = out.length - 1; i >= 0; i--) {
+    if (trayVerdict(grid, out) === 'ideal') return out;
+    if (isAnywhereBlock(out[i])) continue;
+    // Start the scan at a random point among shapes of the same size, so repairs are not always the same piece
+    const offset = Math.floor(rng() * pool.length);
+    const ordered = [...pool].sort((a, b) => shapeArea(b) - shapeArea(a) || ((pool.indexOf(a) - offset + pool.length) % pool.length) - ((pool.indexOf(b) - offset + pool.length) % pool.length));
+    for (const s of ordered) {
+      const trial = out.slice();
+      trial[i] = make(s, i);
+      if (tooManyOfOneShape(trial)) continue;
+      if (trayVerdict(grid, trial) === 'ideal') return trial;
+    }
+    // Nothing works for this slot alone: make it the smallest piece and try the next slot too
+    const smallestFitting = [...pool].reverse().find(s => piecesThatFitNow(grid, [toFairnessPiece(s.grid)])[0]);
+    if (smallestFitting) out[i] = make(smallestFitting, i);
+  }
+  if (out.length > 0 && !piecesThatFitNow(grid, out.map(blockToFairness)).some(Boolean)) {
+    const smallest = [...pool].reverse().find(s => piecesThatFitNow(grid, [toFairnessPiece(s.grid)])[0]);
+    if (smallest) out[0] = make(smallest, 0);
+  }
+  return out;
 }
 
 export function createEmptyGrid(size: number = 10): number[][] {
@@ -222,10 +317,29 @@ export function isValidSquareGrid(rawGrid: unknown, maxSize: number = 20): rawGr
   return true;
 }
 
-function dealRandomBlocks(count: number, grid?: number[][], isEndless: boolean = false, momentum: number = 0, gentle: boolean = false): BlockShape[] {
+interface DealOptions {
+  /** Deal version 1: the original rules, kept so old Daily replays deal the same pieces. */
+  legacy: boolean;
+  rng: () => number;
+  /** Weigh shapes by the board (unseeded deals only). */
+  boardAware: boolean;
+}
+
+/** How likely a shape is on a crowded board (less than 35% empty). Small shapes come most, long
+ *  bars rarely, and a shape with nowhere to go now is cut to a quarter. */
+function crowdedWeight(s: Omit<BlockShape, 'id'>, fitsNow: boolean): number {
+  const area = shapeArea(s);
+  const longest = Math.max(s.grid.length, s.grid[0].length);
+  let w = longest >= 4 ? 0.25 : area <= 3 ? 3 : area === 4 ? 2 : 1;
+  if (!fitsNow) w *= 0.25;
+  return w;
+}
+
+function dealRandomBlocks(count: number, grid: number[][] | undefined, isEndless: boolean, momentum: number, gentle: boolean, opts: DealOptions): BlockShape[] {
   const safeCount = Number.isFinite(count) && count > 0 ? Math.min(10, Math.floor(count)) : 3;
   const safeMomentum = Number.isFinite(momentum) ? Math.max(0, Math.min(100, momentum)) : 0;
   const result: BlockShape[] = [];
+  const rng = opts.rng;
   
   let emptyCount = 100;
   let totalCells = 100;
@@ -251,9 +365,18 @@ function dealRandomBlocks(count: number, grid?: number[][], isEndless: boolean =
       return true;
   });
 
+  const crowded = isValidSquareGrid(grid) && emptyCount < (totalCells * 0.35);
+  // Version 2: shape weights on a crowded board (board-aware deals only)
+  let crowdedWeights: number[] | null = null;
+  if (!opts.legacy && opts.boardAware && crowded && isValidSquareGrid(grid)) {
+    const fitNow = piecesThatFitNow(grid, sizeFilteredShapes.map(s => toFairnessPiece(s.grid)));
+    crowdedWeights = sizeFilteredShapes.map((s, i) => crowdedWeight(s, fitNow[i]));
+  }
+  const usedCount = new Map<Omit<BlockShape, 'id'>, number>();
+
   for (let i = 0; i < safeCount; i++) {
     let shapeTemplate;
-    const rand = gameRandom();
+    const rand = rng();
     
     // Calculate rare chance based on momentum (up to 15% with high momentum), disabled if endless.
     // Seeded runs (Daily, weekly) use a fixed chance and ignore the board, so every player gets the
@@ -261,23 +384,42 @@ function dealRandomBlocks(count: number, grid?: number[][], isEndless: boolean =
     const rareChance = isEndless ? 0 : seeded ? 0.02 : 0.02 + (safeMomentum / 100) * 0.13;
     
     if (rand < rareChance && !isEndless) {
-       shapeTemplate = SPECIAL_BLOCKS[Math.floor(gameRandom() * SPECIAL_BLOCKS.length)];
-    } else {
-       // Filter previously size-filtered shapes based on crowdedness
+       shapeTemplate = SPECIAL_BLOCKS[Math.floor(rng() * SPECIAL_BLOCKS.length)];
+    } else if (opts.legacy) {
+       // Deal version 1, unchanged: crowded unseeded boards favour small shapes but still allow every long bar
        let availableShapes = sizeFilteredShapes;
-       if (!seeded && isValidSquareGrid(grid) && emptyCount < (totalCells * 0.35)) {
-          // Crowded board -> strictly spawn small recovery shapes (<= 3 blocks) plus a slight chance for lines
+       if (!seeded && crowded) {
           availableShapes = sizeFilteredShapes.filter(s => {
               const area = s.grid.flat().filter(v => v!==0).length;
-              return area <= 3 || s.grid.length >= 4 || s.grid[0].length >= 4; // allow longs
+              return area <= 3 || s.grid.length >= 4 || s.grid[0].length >= 4;
           });
-          // Fallback if somehow empty
           if (availableShapes.length === 0) availableShapes = sizeFilteredShapes;
        }
-       shapeTemplate = availableShapes[Math.floor(gameRandom() * availableShapes.length)];
+       shapeTemplate = availableShapes[Math.floor(rng() * availableShapes.length)];
+    } else {
+       // Version 2: no shape more than MAX_SAME_SHAPE_PER_TRAY times in one tray, and board weights
+       // when crowded. One draw per piece either way, so seeded streams stay in step.
+       const weights = sizeFilteredShapes.map((s, k) =>
+         (usedCount.get(s) ?? 0) >= MAX_SAME_SHAPE_PER_TRAY ? 0 : crowdedWeights ? crowdedWeights[k] : 1);
+       let total = 0;
+       for (const w of weights) total += w;
+       const r = rng();
+       if (total <= 0) {
+         shapeTemplate = sizeFilteredShapes[Math.floor(r * sizeFilteredShapes.length)];
+       } else {
+         let t = r * total;
+         let k = 0;
+         for (; k < weights.length - 1; k++) {
+           if (t < weights[k]) break;
+           t -= weights[k];
+         }
+         if (weights[k] === 0) { k = weights.length - 1; while (k > 0 && weights[k] === 0) k--; }
+         shapeTemplate = sizeFilteredShapes[k];
+       }
+       usedCount.set(shapeTemplate, (usedCount.get(shapeTemplate) ?? 0) + 1);
     }
 
-    const idToken = Math.floor(gameRandom() * 1e9).toString(36);
+    const idToken = Math.floor(rng() * 1e9).toString(36);
     result.push({ ...shapeTemplate, id: `block-${i}-${idToken}` });
   }
   return result;
@@ -2940,6 +3082,47 @@ function executePowerUpActionRaw(input: PowerUpExecutionInput): PowerUpExecution
 
 export const SESSION_SCHEMA_VERSION = 1;
 
+/**
+ * Upgrades for saved games, keyed by the version they upgrade from. Each step returns the save
+ * with a higher schemaVersion. Version 0 means a save written before schemaVersion existed.
+ *
+ * To change the save format: raise SESSION_SCHEMA_VERSION and add the step from the old version
+ * here, so saves from the last release load instead of being thrown away.
+ */
+export type SessionMigration = (save: Record<string, unknown>) => Record<string, unknown>;
+export const SESSION_MIGRATIONS: Readonly<Record<number, SessionMigration>> = {
+  // The loader fills every field that a pre-version save lacks, so only the number changes
+  0: save => ({ ...save, schemaVersion: 1 }),
+};
+
+export type SessionMigrationResult =
+  | { status: 'ok'; save: Record<string, unknown> }
+  /** Written by a newer version of the game: keep it, a later update can read it. */
+  | { status: 'future' }
+  /** Not a save this game can read: safe to remove. */
+  | { status: 'invalid' };
+
+export function migrateSessionSave(
+  parsed: Record<string, unknown>,
+  migrations: Readonly<Record<number, SessionMigration>> = SESSION_MIGRATIONS,
+  current: number = SESSION_SCHEMA_VERSION,
+): SessionMigrationResult {
+  const raw = parsed.schemaVersion === undefined ? 0 : parsed.schemaVersion;
+  if (typeof raw !== 'number' || !Number.isInteger(raw) || raw < 0) return { status: 'invalid' };
+  let version: number = raw;
+  if (version > current) return { status: 'future' };
+  let save = parsed;
+  while (version < current) {
+    const step = migrations[version];
+    if (!step) return { status: 'invalid' };
+    save = step(save);
+    const next = save.schemaVersion;
+    if (typeof next !== 'number' || !Number.isInteger(next) || next <= version) return { status: 'invalid' };
+    version = next;
+  }
+  return version === current ? { status: 'ok', save } : { status: 'invalid' };
+}
+
 export interface SavedGameSession {
   schemaVersion?: number;
   gameMode: string;
@@ -3180,21 +3363,23 @@ export function loadIsolatedSession(
   if (!raw) return null;
 
   try {
-    const parsed = JSON.parse(raw);
-    if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) {
+    const json = JSON.parse(raw);
+    if (!json || typeof json !== 'object' || Array.isArray(json)) {
       if (isLegacy) safeRemove(`savedSession_${gridSize}`);
       safeRemove(key);
       return null;
     }
 
-    // Reject unknown future schema versions safely
-    if (
-      parsed.schemaVersion !== undefined &&
-      parsed.schemaVersion !== SESSION_SCHEMA_VERSION
-    ) {
+    // Older saves are upgraded. A save from a newer version of the game is kept for that version
+    // (after a downgrade or a staged rollout) instead of being deleted; only unreadable ones go.
+    const migrated = migrateSessionSave(json);
+    if (migrated.status === 'future') return null;
+    if (migrated.status === 'invalid') {
+      if (isLegacy) safeRemove(`savedSession_${gridSize}`);
       safeRemove(key);
       return null;
     }
+    const parsed: any = migrated.save;
 
     // If session explicitly belongs to a different mode or grid size, do not load it
     if (parsed.gameMode && parsed.gameMode !== gameMode) {

@@ -18,6 +18,7 @@ import { NX_DURATION, NX_EASE } from './designTokens';
 import { ANDROID_APP_CONFIG } from './AndroidReadiness';
 import { revealInStrip } from './ui/revealInStrip';
 import { APPEARANCE_LABELS, getAppearance, setAppearance, type Appearance } from './ui/appearance';
+import { safeGetItem, safeSetItem } from './safeStorage';
 
 const APPEARANCE_OPTIONS: Appearance[] = ['light', 'night', 'system'];
 
@@ -203,11 +204,11 @@ export default function SettingsSystem({ onClose }: { onClose?: () => void }) {
   const [showSaving, setShowSaving] = useState(false);
   
   const getStoredNum = (key: string, def: number) => {
-      const v = localStorage.getItem(key);
+      const v = safeGetItem(key);
       return v ? Number(v) : def;
   };
   const getStoredStr = (key: string, def: string) => {
-      const v = localStorage.getItem(key);
+      const v = safeGetItem(key);
       return v || def;
   };
 
@@ -221,23 +222,23 @@ export default function SettingsSystem({ onClose }: { onClose?: () => void }) {
   
   const [musicTheme, setMusicTheme] = useState(() => getStoredStr('nx_opt_theme', 'Block Forge Anthem'));
   const [hapticIntensity, setHapticIntensity] = useState(() => getStoredNum('nx_opt_haptics', 80));
-  const [muteAll, setMuteAll] = useState(() => localStorage.getItem('nx_opt_muteAll') === 'true');
-  const [nightMode, setNightMode] = useState(() => localStorage.getItem('nx_opt_nightMode') === 'true');
-  const [bassBoost, setBassBoost] = useState(() => localStorage.getItem('nx_opt_bassBoost') === 'true');
-  const [spatialMode, setSpatialMode] = useState(() => localStorage.getItem('nx_opt_spatialMode') === 'true');
-  const [streamerSafe, setStreamerSafe] = useState(() => localStorage.getItem('nx_opt_streamerSafe') === 'true');
-  const [lowDistraction, setLowDistraction] = useState(() => localStorage.getItem('nx_opt_lowDistraction') === 'true');
+  const [muteAll, setMuteAll] = useState(() => safeGetItem('nx_opt_muteAll') === 'true');
+  const [nightMode, setNightMode] = useState(() => safeGetItem('nx_opt_nightMode') === 'true');
+  const [bassBoost, setBassBoost] = useState(() => safeGetItem('nx_opt_bassBoost') === 'true');
+  const [spatialMode, setSpatialMode] = useState(() => safeGetItem('nx_opt_spatialMode') === 'true');
+  const [streamerSafe, setStreamerSafe] = useState(() => safeGetItem('nx_opt_streamerSafe') === 'true');
+  const [lowDistraction, setLowDistraction] = useState(() => safeGetItem('nx_opt_lowDistraction') === 'true');
 
   // New Music/Audio Settings
-  const [dynamicMusic, setDynamicMusic] = useState(() => localStorage.getItem('nx_opt_dynamicMusic') !== 'false');
-  const [calmOnlyMode, setCalmOnlyMode] = useState(() => localStorage.getItem('nx_opt_calmOnlyMode') === 'true');
-  const [highEnergyMode, setHighEnergyMode] = useState(() => localStorage.getItem('nx_opt_highEnergyMode') === 'true');
-  const [softSensory, setSoftSensory] = useState(() => localStorage.getItem('nx_opt_softSensory') === 'true');
-  const [lowerBass, setLowerBass] = useState(() => localStorage.getItem('nx_opt_lowerBass') === 'true');
+  const [dynamicMusic, setDynamicMusic] = useState(() => safeGetItem('nx_opt_dynamicMusic') !== 'false');
+  const [calmOnlyMode, setCalmOnlyMode] = useState(() => safeGetItem('nx_opt_calmOnlyMode') === 'true');
+  const [highEnergyMode, setHighEnergyMode] = useState(() => safeGetItem('nx_opt_highEnergyMode') === 'true');
+  const [softSensory, setSoftSensory] = useState(() => safeGetItem('nx_opt_softSensory') === 'true');
+  const [lowerBass, setLowerBass] = useState(() => safeGetItem('nx_opt_lowerBass') === 'true');
 
   // State: Visual Display
-  const [reduceMotion, setReduceMotion] = useState(() => localStorage.getItem('nx_opt_reduceMotion') === 'true');
-  const [batterySaver, setBatterySaver] = useState(() => localStorage.getItem('nx_opt_batterySaver') === 'true');
+  const [reduceMotion, setReduceMotion] = useState(() => safeGetItem('nx_opt_reduceMotion') === 'true');
+  const [batterySaver, setBatterySaver] = useState(() => safeGetItem('nx_opt_batterySaver') === 'true');
   // Only suggest battery saver when the device really reports a low, unplugged battery.
   const [batteryLow, setBatteryLow] = useState(false);
   useEffect(() => {
@@ -255,7 +256,7 @@ export default function SettingsSystem({ onClose }: { onClose?: () => void }) {
       battery?.removeEventListener('chargingchange', check);
     };
   }, []);
-  const [gridContrast, setGridContrast] = useState(() => localStorage.getItem('nx_opt_gridContrast') === 'true');
+  const [gridContrast, setGridContrast] = useState(() => safeGetItem('nx_opt_gridContrast') === 'true');
   const [fullScreen, setFullScreen] = useState(() => !!document.fullscreenElement);
   // Native apps already run full screen; only offer this where the browser supports it.
   const fullScreenSupported = typeof document !== 'undefined' && !!document.documentElement.requestFullscreen && !(window as any).Capacitor?.isNativePlatform?.();
@@ -266,29 +267,29 @@ export default function SettingsSystem({ onClose }: { onClose?: () => void }) {
   }, []);
 
   // State: Gameplay
-  const [confirmRestart, setConfirmRestart] = useState(() => localStorage.getItem('nx_opt_confirmRestart') !== 'false');
-  const [autoContinue, setAutoContinue] = useState(() => localStorage.getItem('nx_opt_autoContinue') === 'true');
-  const [hints, setHints] = useState(() => localStorage.getItem('nx_opt_idleHint') === 'true');
-  const [comboPopups, setComboPopups] = useState(() => localStorage.getItem('nx_opt_comboPopups') !== 'false');
-  const [leftHanded, setLeftHanded] = useState(() => localStorage.getItem('nx_opt_leftHanded') === 'true');
+  const [confirmRestart, setConfirmRestart] = useState(() => safeGetItem('nx_opt_confirmRestart') !== 'false');
+  const [autoContinue, setAutoContinue] = useState(() => safeGetItem('nx_opt_autoContinue') === 'true');
+  const [hints, setHints] = useState(() => safeGetItem('nx_opt_idleHint') === 'true');
+  const [comboPopups, setComboPopups] = useState(() => safeGetItem('nx_opt_comboPopups') !== 'false');
+  const [leftHanded, setLeftHanded] = useState(() => safeGetItem('nx_opt_leftHanded') === 'true');
 
   // State: Controls
   const [dragSens, setDragSens] = useState(() => getStoredNum('nx_opt_dragSens', 50));
   const [inputResponsive, setInputResponsive] = useState(() => ({ Standard: 'Smooth', Relaxed: 'Smooth', High: 'Fast', Ultra: 'Instant' } as Record<string, string>)[getStoredStr('nx_opt_inputResponsive', 'Fast')] ?? getStoredStr('nx_opt_inputResponsive', 'Fast'));
-  const [oneHandMode, setOneHandMode] = useState(() => localStorage.getItem('nx_opt_oneHandMode') === 'true');
+  const [oneHandMode, setOneHandMode] = useState(() => safeGetItem('nx_opt_oneHandMode') === 'true');
 
   // State: Accessibility
-  const [largeText, setLargeText] = useState(() => localStorage.getItem('nx_opt_largeText') === 'true');
+  const [largeText, setLargeText] = useState(() => safeGetItem('nx_opt_largeText') === 'true');
   const [colorblind, setColorblind] = useState(() => getStoredStr('nx_opt_colorblind', 'Off'));
-  const [voiceCues, setVoiceCues] = useState(() => localStorage.getItem('nx_opt_voiceCues') === 'true');
-  const [reducedFlashing, setReducedFlashing] = useState(() => localStorage.getItem('nx_opt_reducedFlashing') === 'true');
-  const [simpleUI, setSimpleUI] = useState(() => localStorage.getItem('nx_opt_simpleUI') === 'true');
+  const [voiceCues, setVoiceCues] = useState(() => safeGetItem('nx_opt_voiceCues') === 'true');
+  const [reducedFlashing, setReducedFlashing] = useState(() => safeGetItem('nx_opt_reducedFlashing') === 'true');
+  const [simpleUI, setSimpleUI] = useState(() => safeGetItem('nx_opt_simpleUI') === 'true');
   const [confirmReset, setConfirmReset] = useState(false);
   const [adConsent, setAdConsentState] = useState<AdConsent>(() => getAdConsent());
   const [pendingRestore, setPendingRestore] = useState<BackupFile | null>(null);
   const [restoreError, setRestoreError] = useState<string | null>(null);
-  const [highContrast, setHighContrast] = useState(() => localStorage.getItem('nx_opt_highContrast') === 'true');
-  const [extraLargeBtns, setExtraLargeBtns] = useState(() => localStorage.getItem('nx_opt_extraLargeBtns') === 'true');
+  const [highContrast, setHighContrast] = useState(() => safeGetItem('nx_opt_highContrast') === 'true');
+  const [extraLargeBtns, setExtraLargeBtns] = useState(() => safeGetItem('nx_opt_extraLargeBtns') === 'true');
 
   // State: Account/Cloud
   const [username, setUsername] = useState(() => getPlayerName());
@@ -306,7 +307,7 @@ export default function SettingsSystem({ onClose }: { onClose?: () => void }) {
   };
 
   // State: Privacy
-  const [touchVibration, setTouchVibration] = useState(() => localStorage.getItem('nx_opt_touchVibration') !== 'false');
+  const [touchVibration, setTouchVibration] = useState(() => safeGetItem('nx_opt_touchVibration') !== 'false');
 
   const dialogRef = React.useRef<HTMLDivElement>(null);
   const tabStripRef = React.useRef<HTMLDivElement>(null);
@@ -345,49 +346,49 @@ export default function SettingsSystem({ onClose }: { onClose?: () => void }) {
   // Save effect
   useEffect(() => {
     setShowSaving(true);
-    localStorage.setItem('nx_opt_master', masterVol.toString());
-    localStorage.setItem('nx_opt_sfx', sfx.toString());
-    localStorage.setItem('nx_opt_music', music.toString());
-    localStorage.setItem('nx_opt_voice', voiceVol.toString());
-    localStorage.setItem('nx_opt_ambience', ambienceVol.toString());
-    localStorage.setItem('nx_opt_theme', musicTheme);
-    localStorage.setItem('nx_opt_haptics', hapticIntensity.toString());
-    localStorage.setItem('nx_opt_muteAll', muteAll ? 'true' : 'false');
-    localStorage.setItem('nx_opt_nightMode', nightMode ? 'true' : 'false');
-    localStorage.setItem('nx_opt_bassBoost', bassBoost ? 'true' : 'false');
-    localStorage.setItem('nx_opt_spatialMode', spatialMode ? 'true' : 'false');
-    localStorage.setItem('nx_opt_streamerSafe', streamerSafe ? 'true' : 'false');
-    localStorage.setItem('nx_opt_lowDistraction', lowDistraction ? 'true' : 'false');
+    safeSetItem('nx_opt_master', masterVol.toString());
+    safeSetItem('nx_opt_sfx', sfx.toString());
+    safeSetItem('nx_opt_music', music.toString());
+    safeSetItem('nx_opt_voice', voiceVol.toString());
+    safeSetItem('nx_opt_ambience', ambienceVol.toString());
+    safeSetItem('nx_opt_theme', musicTheme);
+    safeSetItem('nx_opt_haptics', hapticIntensity.toString());
+    safeSetItem('nx_opt_muteAll', muteAll ? 'true' : 'false');
+    safeSetItem('nx_opt_nightMode', nightMode ? 'true' : 'false');
+    safeSetItem('nx_opt_bassBoost', bassBoost ? 'true' : 'false');
+    safeSetItem('nx_opt_spatialMode', spatialMode ? 'true' : 'false');
+    safeSetItem('nx_opt_streamerSafe', streamerSafe ? 'true' : 'false');
+    safeSetItem('nx_opt_lowDistraction', lowDistraction ? 'true' : 'false');
     
     // Audio Settings
-    localStorage.setItem('nx_opt_dynamicMusic', dynamicMusic ? 'true' : 'false');
-    localStorage.setItem('nx_opt_calmOnlyMode', calmOnlyMode ? 'true' : 'false');
-    localStorage.setItem('nx_opt_highEnergyMode', highEnergyMode ? 'true' : 'false');
-    localStorage.setItem('nx_opt_softSensory', softSensory ? 'true' : 'false');
-    localStorage.setItem('nx_opt_lowerBass', lowerBass ? 'true' : 'false');
+    safeSetItem('nx_opt_dynamicMusic', dynamicMusic ? 'true' : 'false');
+    safeSetItem('nx_opt_calmOnlyMode', calmOnlyMode ? 'true' : 'false');
+    safeSetItem('nx_opt_highEnergyMode', highEnergyMode ? 'true' : 'false');
+    safeSetItem('nx_opt_softSensory', softSensory ? 'true' : 'false');
+    safeSetItem('nx_opt_lowerBass', lowerBass ? 'true' : 'false');
 
     // Visual & Gameplay
-    localStorage.setItem('nx_opt_reduceMotion', reduceMotion ? 'true' : 'false');
-    localStorage.setItem('nx_opt_batterySaver', batterySaver ? 'true' : 'false');
-    localStorage.setItem('nx_opt_gridContrast', gridContrast ? 'true' : 'false');
-        localStorage.setItem('nx_opt_leftHanded', leftHanded ? 'true' : 'false');
-    localStorage.setItem('nx_opt_oneHandMode', oneHandMode ? 'true' : 'false');
-    localStorage.setItem('nx_opt_touchVibration', touchVibration ? 'true' : 'false');
-    localStorage.setItem('nx_opt_colorblind', colorblind);
-    localStorage.setItem('nx_opt_simpleUI', simpleUI ? 'true' : 'false');
-    localStorage.setItem('nx_opt_highContrast', highContrast ? 'true' : 'false');
-    localStorage.setItem('nx_opt_largeText', largeText ? 'true' : 'false');
-    localStorage.setItem('nx_opt_voiceCues', voiceCues ? 'true' : 'false');
-    localStorage.setItem('nx_opt_reducedFlashing', reducedFlashing ? 'true' : 'false');
-    localStorage.setItem('nx_opt_extraLargeBtns', extraLargeBtns ? 'true' : 'false');
+    safeSetItem('nx_opt_reduceMotion', reduceMotion ? 'true' : 'false');
+    safeSetItem('nx_opt_batterySaver', batterySaver ? 'true' : 'false');
+    safeSetItem('nx_opt_gridContrast', gridContrast ? 'true' : 'false');
+        safeSetItem('nx_opt_leftHanded', leftHanded ? 'true' : 'false');
+    safeSetItem('nx_opt_oneHandMode', oneHandMode ? 'true' : 'false');
+    safeSetItem('nx_opt_touchVibration', touchVibration ? 'true' : 'false');
+    safeSetItem('nx_opt_colorblind', colorblind);
+    safeSetItem('nx_opt_simpleUI', simpleUI ? 'true' : 'false');
+    safeSetItem('nx_opt_highContrast', highContrast ? 'true' : 'false');
+    safeSetItem('nx_opt_largeText', largeText ? 'true' : 'false');
+    safeSetItem('nx_opt_voiceCues', voiceCues ? 'true' : 'false');
+    safeSetItem('nx_opt_reducedFlashing', reducedFlashing ? 'true' : 'false');
+    safeSetItem('nx_opt_extraLargeBtns', extraLargeBtns ? 'true' : 'false');
 
-    localStorage.setItem('nx_opt_confirmRestart', confirmRestart ? 'true' : 'false');
-    localStorage.setItem('nx_opt_autoContinue', autoContinue ? 'true' : 'false');
-    localStorage.setItem('nx_opt_idleHint', hints ? 'true' : 'false');
-    localStorage.setItem('nx_opt_comboPopups', comboPopups ? 'true' : 'false');
+    safeSetItem('nx_opt_confirmRestart', confirmRestart ? 'true' : 'false');
+    safeSetItem('nx_opt_autoContinue', autoContinue ? 'true' : 'false');
+    safeSetItem('nx_opt_idleHint', hints ? 'true' : 'false');
+    safeSetItem('nx_opt_comboPopups', comboPopups ? 'true' : 'false');
 
-    localStorage.setItem('nx_opt_dragSens', dragSens.toString());
-    localStorage.setItem('nx_opt_inputResponsive', inputResponsive);
+    safeSetItem('nx_opt_dragSens', dragSens.toString());
+    safeSetItem('nx_opt_inputResponsive', inputResponsive);
 
     setPlayerName(username);
 

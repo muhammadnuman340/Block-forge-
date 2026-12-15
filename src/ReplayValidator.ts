@@ -1,4 +1,4 @@
-import { setUsePRNG, getPRNGState, restorePRNGState } from './PRNG';
+import { setUsePRNG, getPRNGState, restorePRNGState, DEAL_VERSION, DEAL_VERSION_LEGACY, normalizeDealVersion, type DealVersion } from './PRNG';
 import {
   createEmptyGrid,
   getRandomBlocks,
@@ -71,7 +71,8 @@ export function validateDailyReplayDetailed(
   expectedScore: number,
   gridSize: number = 8,
   gameMode: string = 'daily',
-  dnaMutation?: DnaMutationType
+  dnaMutation?: DnaMutationType,
+  dealVersion: DealVersion = DEAL_VERSION
 ): ReplayValidationOutcome {
   if (!Number.isSafeInteger(seed) || seed < 0) {
     return { valid: false, computedScore: 0, reason: 'Invalid seed' };
@@ -89,8 +90,8 @@ export function validateDailyReplayDetailed(
   const prevPRNG = getPRNGState();
 
   try {
-    // 1. Reset PRNG to the exact seed
-    setUsePRNG(true, seed);
+    // 1. Reset PRNG to the exact seed, with the dealer the run was played with
+    setUsePRNG(true, seed, dealVersion);
 
     // 2. Initial state matching GameBoard
     let grid = createEmptyGrid(gridSize);
@@ -337,3 +338,41 @@ export function validateDailyReplay(
   return outcome.valid;
 }
 
+
+/** A Daily replay as saved: deal version 2 saves { dealVersion, actions }; older saves are a bare
+ *  list of actions dealt with version 1. */
+export interface StoredDailyReplay {
+  dealVersion: DealVersion;
+  actions: ReplayAction[];
+}
+
+export function packDailyReplay(actions: ReplayAction[], dealVersion: DealVersion = DEAL_VERSION): StoredDailyReplay {
+  return { dealVersion, actions };
+}
+
+export function unpackDailyReplay(raw: unknown): StoredDailyReplay | null {
+  if (Array.isArray(raw)) return { dealVersion: DEAL_VERSION_LEGACY, actions: raw as ReplayAction[] };
+  if (raw && typeof raw === 'object' && Array.isArray((raw as { actions?: unknown }).actions)) {
+    const r = raw as { dealVersion?: unknown; actions: ReplayAction[] };
+    return { dealVersion: normalizeDealVersion(r.dealVersion), actions: r.actions };
+  }
+  return null;
+}
+
+/** Checks a saved Daily replay (either format) against its score. */
+export function validateStoredDailyReplay(
+  seed: number,
+  rawJson: string | null,
+  expectedScore: number,
+  gridSize: number = 8
+): ReplayValidationOutcome {
+  let parsed: unknown = null;
+  try {
+    parsed = rawJson === null ? null : JSON.parse(rawJson);
+  } catch {
+    parsed = null;
+  }
+  const stored = unpackDailyReplay(parsed);
+  if (!stored) return { valid: false, computedScore: 0, reason: 'No readable replay' };
+  return validateDailyReplayDetailed(seed, stored.actions, expectedScore, gridSize, 'daily', undefined, stored.dealVersion);
+}

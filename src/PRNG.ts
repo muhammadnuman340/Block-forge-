@@ -1,41 +1,92 @@
-export class PRNG {
-    private seed: number;
+/**
+ * Seeded random numbers for Daily and Weekly runs.
+ *
+ * Deal version 1 is the original LCG (period 233,280) with the original dealing rules. Deal
+ * version 2 (the release after 1.6.0) uses mulberry32 (period 2^32) and the fair dealer in GameEngine. Daily
+ * replays saved by 1.6.0 and earlier carry no version, so they are checked with version 1 and still pass.
+ */
+export const DEAL_VERSION_LEGACY = 1;
+export const DEAL_VERSION = 2;
+export type DealVersion = typeof DEAL_VERSION_LEGACY | typeof DEAL_VERSION;
 
-    constructor(seed: number = 0) {
-        this.seed = Number.isFinite(seed) ? Math.abs(Math.floor(seed)) % 233280 : 0;
+const LCG_MOD = 233280;
+
+export function normalizeDealVersion(v: unknown): DealVersion {
+    return v === DEAL_VERSION_LEGACY ? DEAL_VERSION_LEGACY : DEAL_VERSION;
+}
+
+/** One mulberry32 step: returns the next state and a number in [0, 1). */
+function mulberry32Step(state: number): { state: number; value: number } {
+    const s = (state + 0x6d2b79f5) >>> 0;
+    let t = s;
+    t = Math.imul(t ^ (t >>> 15), t | 1);
+    t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
+    return { state: s, value: ((t ^ (t >>> 14)) >>> 0) / 4294967296 };
+}
+
+export class PRNG {
+    private state: number;
+    private version: DealVersion;
+
+    constructor(seed: number = 0, version: DealVersion = DEAL_VERSION) {
+        this.version = version;
+        this.state = 0;
+        this.setSeed(seed, version);
     }
 
     next() {
-        this.seed = (this.seed * 9301 + 49297) % 233280;
-        return this.seed / 233280;
+        if (this.version === DEAL_VERSION_LEGACY) {
+            this.state = (this.state * 9301 + 49297) % LCG_MOD;
+            return this.state / LCG_MOD;
+        }
+        const step = mulberry32Step(this.state);
+        this.state = step.state;
+        return step.value;
     }
 
-    setSeed(seed: number) {
-        this.seed = Number.isFinite(seed) ? Math.abs(Math.floor(seed)) % 233280 : 0;
+    /** Starts the stream for a seed (a date number). */
+    setSeed(seed: number, version: DealVersion = this.version) {
+        this.version = version;
+        const safe = Number.isFinite(seed) ? Math.abs(Math.floor(seed)) : 0;
+        // Version 2 keeps the seed as the state: mulberry32 mixes on every draw, so nearby dates
+        // still give unrelated streams, and getSeed() right after setSeed() gives the seed back.
+        this.state = version === DEAL_VERSION_LEGACY ? safe % LCG_MOD : (safe % 4294967296) >>> 0;
     }
 
+    /** Puts back a state read with getSeed(), without mixing it again. */
+    setState(state: number, version: DealVersion = this.version) {
+        this.version = version;
+        const safe = Number.isFinite(state) ? Math.abs(Math.floor(state)) : 0;
+        this.state = version === DEAL_VERSION_LEGACY ? safe % LCG_MOD : (safe % 4294967296) >>> 0;
+    }
+
+    /** The current internal state (not the starting seed). */
     getSeed(): number {
-        return this.seed;
+        return this.state;
+    }
+
+    getVersion(): DealVersion {
+        return this.version;
     }
 }
 
 export const globalPRNG = new PRNG();
 export let usePRNG = false;
 
-export function setUsePRNG(val: boolean, seed?: number) {
+export function setUsePRNG(val: boolean, seed?: number, version: DealVersion = DEAL_VERSION) {
     usePRNG = Boolean(val);
     if (seed !== undefined && Number.isFinite(seed)) {
-        globalPRNG.setSeed(seed);
+        globalPRNG.setSeed(seed, version);
     }
 }
 
-export function getPRNGState(): { usePRNG: boolean; seed: number } {
-    return { usePRNG, seed: globalPRNG.getSeed() };
+export function getPRNGState(): { usePRNG: boolean; seed: number; dealVersion: DealVersion } {
+    return { usePRNG, seed: globalPRNG.getSeed(), dealVersion: globalPRNG.getVersion() };
 }
 
-export function restorePRNGState(state: { usePRNG: boolean; seed: number }): void {
+export function restorePRNGState(state: { usePRNG: boolean; seed: number; dealVersion?: DealVersion }): void {
     usePRNG = Boolean(state.usePRNG);
-    globalPRNG.setSeed(state.seed);
+    globalPRNG.setState(state.seed, normalizeDealVersion(state.dealVersion ?? globalPRNG.getVersion()));
 }
 
 export function gameRandom() {
