@@ -2,8 +2,9 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
+import { readGameScreen } from './gameScreenSource';
 
-const read = (f: string) => fs.readFileSync(path.join(process.cwd(), 'src', f), 'utf8');
+const read = (f: string) => f === 'GameBoard.tsx' ? readGameScreen() : fs.readFileSync(path.join(process.cwd(), 'src', f), 'utf8');
 
 // --- A tiny stand-in for the Web Audio API, enough for the engine to build its graph ---
 class FakeParam {
@@ -116,7 +117,7 @@ test('Music: Home starts its music at once after a game; the game does not cance
   const menu = read('MainMenuUltra.tsx');
   assert.match(menu, /if \(audio\.isUnlocked\(\)\) \{[\s\S]{0,200}audio\.playMusic\('menu'\);/, 'Home plays at once when sound is allowed');
   const board = read('GameBoard.tsx');
-  const lifecycle = board.slice(board.indexOf('const handleLifecycleBackground'), board.indexOf("window.addEventListener('popstate', handleAndroidBack)"));
+  const lifecycle = board.slice(board.indexOf('const handleLifecycleBackground'), board.indexOf('useBackPress(handleAndroidBack)'));
   assert.ok(lifecycle.length > 0);
   assert.equal(lifecycle.includes('audio.stopMusic()'), false, 'going to the background must not forget the track');
   const app = read('App.tsx');

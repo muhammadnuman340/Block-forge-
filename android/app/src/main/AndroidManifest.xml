@@ -1,6 +1,9 @@
 <?xml version="1.0" encoding="utf-8"?>
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
 
+    <!-- allowBackup stays on (decided in the Dec 2026 audit, Phase 4): Android's own backup keeps
+         the player's progress, coins and settings when they move to a new phone. The app stores
+         no passwords, tokens or other secrets, so nothing private is backed up. -->
     <application
         android:allowBackup="true"
         android:icon="@mipmap/ic_launcher"

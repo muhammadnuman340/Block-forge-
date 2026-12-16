@@ -210,10 +210,8 @@ export default function MainMenuUltra({ onOpenSettings, onPlayGame }: MainMenuPr
       setActiveTab('home');
     };
     window.addEventListener('popstate', handleModalBack);
-    document.addEventListener('backbutton', handleModalBack);
     return () => {
       window.removeEventListener('popstate', handleModalBack);
-      document.removeEventListener('backbutton', handleModalBack);
     };
   }, [activeModal]);
 

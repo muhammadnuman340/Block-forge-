@@ -3,8 +3,9 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
+import { readGameScreen } from './gameScreenSource';
 
-const read = (f: string) => readFileSync(join(process.cwd(), 'src', f), 'utf8');
+const read = (f: string) => f === 'GameBoard.tsx' ? readGameScreen() : readFileSync(join(process.cwd(), 'src', f), 'utf8');
 
 test('Top bar: Settings shows on phones, Pause and Mute on one side, Settings on the other', () => {
   const hud = read('game/TopHud.tsx');

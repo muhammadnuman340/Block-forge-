@@ -1,4 +1,7 @@
-const CACHE_NAME = 'block-forge-v1.1.0';
+// The cache is named from the app version, which main.tsx passes as ?v= when it registers this
+// worker. A new release gets a new cache, and activate below deletes the old one.
+const APP_VERSION = new URL(self.location.href).searchParams.get('v') || 'dev';
+const CACHE_NAME = `block-forge-v${APP_VERSION}`;
 const CORE_ASSETS = [
   './',
   './index.html',

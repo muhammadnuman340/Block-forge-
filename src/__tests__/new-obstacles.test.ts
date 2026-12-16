@@ -5,6 +5,7 @@ import * as E from '../GameEngine';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { playStage } from './campaignBot';
+import { readGameScreen } from './gameScreenSource';
 
 const memStore = () => {
   const m = new Map<string, string>();
@@ -149,7 +150,7 @@ test('the new obstacles have 3D pictures, names, first-time cards, guide rows, m
   const store = memStore();
   assert.equal(Art.nextObstacleIntro([[E.KEY_CELL_VALUE]], E.obstacleKind, store), 'lock');
   assert.deepEqual(OBSTACLE_GUIDE.find(o => o.kind === 'lock')!.steps, ['key', 'lock']);
-  const src = (f: string) => readFileSync(join(process.cwd(), 'src', f), 'utf8');
+  const src = (f: string) => f === 'GameBoard.tsx' ? readGameScreen() : readFileSync(join(process.cwd(), 'src', f), 'utf8');
   assert.match(src('game/CampaignMap.tsx'), /dynamite: 'dynamite', locked: 'lock'/);
   const audio = src('AudioEngine.ts');
   for (const k of ['hourglass', 'dynamite', 'key', 'lock']) assert.match(audio, new RegExp(`has\\('${k}'\\)`));
