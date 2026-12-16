@@ -4,6 +4,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
+import { readGameScreen } from './gameScreenSource';
 import {
   buildSessionSnapshot,
   saveIsolatedSession,
@@ -32,7 +33,7 @@ import {
   campaignMovesUsed,
 } from '../game/gameFlow';
 
-const read = (f: string) => fs.readFileSync(path.join(process.cwd(), 'src', f), 'utf8');
+const read = (f: string) => f === 'GameBoard.tsx' ? readGameScreen() : fs.readFileSync(path.join(process.cwd(), 'src', f), 'utf8');
 
 const piece = (id: string, grid: number[][]): BlockShape => ({ id, grid, color: 2, rarity: 'common', type: 'standard' } as BlockShape);
 const single = piece('one', [[1]]);

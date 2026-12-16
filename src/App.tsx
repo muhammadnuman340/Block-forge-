@@ -193,10 +193,8 @@ export default function App() {
       }
     };
     window.addEventListener("popstate", handleBackNavigation);
-    document.addEventListener("backbutton", handleBackNavigation);
     return () => {
       window.removeEventListener("popstate", handleBackNavigation);
-      document.removeEventListener("backbutton", handleBackNavigation);
     };
   }, [view, prevView]);
 

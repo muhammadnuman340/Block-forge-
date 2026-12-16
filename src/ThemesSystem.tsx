@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from 'react';
+import { safeSetItem } from './safeStorage';
 import { 
     Palette, CheckCircle2, Gem, Crown, Flame, Coins, ChevronLeft,
     Zap, Leaf, Grid, Layers, Sparkles
@@ -520,7 +521,7 @@ export default function ThemesSystem() {
 
     const handleEquip = (theme: ThemeProps) => {
         audio.playTap();
-        localStorage.setItem('nx_active_theme', theme.id);
+        safeSetItem('nx_active_theme', theme.id);
         window.dispatchEvent(new Event('theme_changed'));
         ALL_THEMES.forEach(t => (t.isEquipped = t.id === theme.id));
         setActiveId(theme.id);
