@@ -71,6 +71,19 @@ Project facts Play will ask about: package `com.numanx.blockforge`, min SDK 24, 
 SDK 36, permissions: INTERNET only (the Capacitor framework adds it; the game sends nothing).
 Play Console answers for Data safety are in `store-assets/data-safety.md`.
 
+## What's new in 1.7.0 (versionCode 9)
+
+Text for Play Console, "Release notes" (under 500 characters):
+
+```
+Fairer pieces: crowded boards get pieces that can still fit (Daily and Weekly stay the same for everyone).
+Saved games now keep your Campaign stage and moves, and game over counts your Hold piece.
+Fixed: undo right after a Campaign win, and two-finger drags.
+Campaign stages rebalanced; Zen coins capped at 500 a game.
+The back button on the main menu now leaves the game, like other apps.
+Your saved games and best scores carry over.
+```
+
 ## What's new in 1.6.0 (versionCode 8)
 
 Text for Play Console, "Release notes" (under 500 characters):

@@ -22,3 +22,13 @@ so it is not "collected" under Google's definition.
 Content rating questionnaire: no violence, no user-generated content, no chat, no gambling with
 real money (coins and gems are earned in play and cannot be bought while
 `REAL_MONEY_STORE_ENABLED` is `false`).
+
+Android backup: the manifest keeps `allowBackup="true"`, so Android's own backup can copy the
+game's storage to the player's Google account. The app never sends or reads that copy; Google
+runs it. Play's Data safety help does not mention Android backup, so this is treated as not
+"collected" by the app (an inference, not a Google statement). The privacy policy says so plainly.
+
+Other App content answers for 1.7.0: Ads: **No**. Advertising ID: **No** (no ad SDK in this
+build). App access: **All functionality is available without special access**. Government apps,
+financial features, health, news: **No**. Target audience: **13 and over** is the safer pick
+while ads are planned (an under-13 audience brings Play's Families policy, which limits ad SDKs).
