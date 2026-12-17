@@ -37,14 +37,13 @@ jobs:
           node-version: 22
           cache: npm
 
-      - uses: actions/setup-java@v4
+      - uses: actions/setup-java@v5
         with:
           distribution: temurin
           java-version: 21
           cache: gradle
 
-      - uses: android-actions/setup-android@v3
-
+      # ubuntu-latest already has the Android SDK (ANDROID_HOME); Gradle fetches anything missing.
       # Keep one debug key across runs, so a newer test build installs over the last one
       # without uninstalling (and without losing local progress on the phone).
       - name: Restore the shared debug key
