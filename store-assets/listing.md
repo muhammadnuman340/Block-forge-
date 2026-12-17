@@ -5,6 +5,8 @@ When ads come in, drop "No ads" from the full description (see docs/RELEASE.md, 
 
 **App name:** Block Forge
 
+**Contact email (Store settings → Store listing contact details):** numanxstudio@gmail.com
+
 **Short description (74 characters):**
 
 ```
