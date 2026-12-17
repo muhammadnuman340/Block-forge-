@@ -142,7 +142,7 @@ Options (nothing is deployed until you choose one):
 
 | Option | URL you would get | Notes |
 | --- | --- | --- |
-| GitHub Pages from this repo | `https://muhammadnuman340.github.io/Block-forge-/privacy.html` | Free, the repo is already public. Needs Pages turned on in the repo settings and a small workflow that publishes `public/privacy.html` and `public/icon.svg`. |
+| GitHub Pages from this repo | `https://muhammadnuman340.github.io/Block-forge-/privacy.html` | Free, the repo is already public. In use: `.github/workflows/privacy-pages.yml` publishes only the policy, its icon and fonts on every change to them in main. Turn on once: Settings → Pages → Source: GitHub Actions. |
 | Netlify | `https://<site-name>.netlify.app/privacy.html` | Free. Drag the two files into a new site, or connect the repo. |
 | numanxstudio.com | `https://numanxstudio.com/block-forge/privacy` | Best long-term address, matches the contact link in the policy. |
 

@@ -1,0 +1,48 @@
+# Publishes only the Block Forge privacy policy (with its icon and fonts) to
+# GitHub Pages, at https://muhammadnuman340.github.io/Block-forge-/privacy.html
+# Needs: repo Settings -> Pages -> Build and deployment -> Source: GitHub Actions.
+name: Publish privacy policy
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - public/privacy.html
+      - public/icon.svg
+      - public/fonts/**
+      - .github/workflows/privacy-pages.yml
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}privacy.html
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Stage the policy page only
+        run: |
+          mkdir -p _site/fonts
+          cp public/privacy.html public/icon.svg _site/
+          cp public/fonts/*.woff2 public/fonts/LICENSE.txt _site/fonts/
+          # The page's "Back to the game" link points at ./, so send that to the policy itself.
+          printf '%s\n' '<!doctype html><meta charset="utf-8"><title>Block Forge</title><meta http-equiv="refresh" content="0; url=privacy.html"><link rel="canonical" href="privacy.html"><a href="privacy.html">Block Forge privacy policy</a>' > _site/index.html
+          touch _site/.nojekyll
+
+      - uses: actions/configure-pages@v5
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: _site
+      - id: deployment
+        uses: actions/deploy-pages@v4
