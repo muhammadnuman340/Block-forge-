@@ -96,7 +96,7 @@ test('Seeded deals do not depend on the board or momentum', async () => {
   assert.deepEqual(seq(true), seq(false));
 });
 
-test('Scoring matches How to play: 10 / 25 / 40 per clear, 1 per square, +5 per combo step, +200 board clear', async () => {
+test('Scoring matches How to play: 10 / 25 / 40 per clear, 1 per square, combo bonus 10/20/40/80 up to 100, +200 board clear', async () => {
   const E = await import('../GameEngine');
   const score = (lines: number, combo = 0, stray = true) => {
     const g = E.createEmptyGrid(8);
@@ -108,7 +108,8 @@ test('Scoring matches How to play: 10 / 25 / 40 per clear, 1 per square, +5 per 
   assert.equal(score(1), 10 + 1);
   assert.equal(score(2), 25 + 2);
   assert.equal(score(3), 40 + 3);
-  assert.equal(score(1, 1), 10 + 5 + 1);
+  assert.equal(score(1, 1), 10 + 10 + 1);
+  assert.equal(score(1, 2), 10 + 20 + 1);
   assert.equal(score(1, 0, false), 10 + 1 + 200);
 });
 

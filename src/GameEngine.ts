@@ -646,6 +646,19 @@ export const scalePoints = (raw: number): number => Math.round(raw / POINT_SCALE
 export const OBSTACLE_POINTS = 12;
 /** Points for each obstacle a bomb piece breaks (shown value). */
 export const BOMB_PIECE_OBSTACLE_POINTS = 8;
+/** Shown bonus for the 2nd, 3rd, 4th and 5th clear in a row; it doubles each step. */
+export const COMBO_BONUS_STEPS = [10, 20, 40, 80] as const;
+/** Highest shown combo bonus for one clear, reached on the 6th clear in a row and kept after. */
+export const COMBO_BONUS_CAP = 100;
+/** Raw combo bonus for a clear that makes the streak `combo` long (1 = first clear, no bonus).
+ *  Deterministic and capped, so Daily and Weekly scores stay comparable and long streaks
+ *  cannot run away. Shown values: 0, 10, 20, 40, 80, then 100 per clear. */
+export function comboBonusPoints(combo: number): number {
+  if (!Number.isFinite(combo) || combo < 2) return 0;
+  const step = Math.floor(combo) - 2;
+  const shown = step < COMBO_BONUS_STEPS.length ? COMBO_BONUS_STEPS[step] : COMBO_BONUS_CAP;
+  return shown * POINT_SCALE;
+}
 export const BLITZ_DURATION_SECONDS = 180;
 /** Seconds Blitz adds for a clear of 2 lines or more, and for a cross (a row and a column). */
 export const BLITZ_DOUBLE_BONUS = 2;
@@ -988,7 +1001,7 @@ export function evaluatePlacementMove(input: MoveEvaluationInput): MoveEvaluatio
           (newCombo >= 3 ? Math.floor(newCombo / 2) : 0);
       }
 
-      clearPoints += (newCombo - 1) * 50;
+      clearPoints += comboBonusPoints(newCombo);
       if (multiplier.active) clearPoints *= 2;
 
       const placementPoints = placedSize * 10;

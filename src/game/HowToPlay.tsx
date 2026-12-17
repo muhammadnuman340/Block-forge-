@@ -156,7 +156,7 @@ const STEPS: { title: string; body: string; mark?: string; Art: React.ComponentT
   },
   {
     title: 'Points and badges',
-    body: 'One line scores 10, two 25, three 40, plus 1 for each square you place. Each clear in a row adds 5 more. Clearing the whole board adds 200. Your score earns a badge: Silver at 1,000, Gold at 3,000, up to Legend at 50,000.',
+    body: 'One line scores 10, two 25, three 40, plus 1 for each square you place. Clearing again on the next move adds 10, then 20, 40 and 80, up to 100 for each clear while the streak lasts. Clearing the whole board adds 200. Your score earns a badge: Silver at 1,000, Gold at 3,000, up to Legend at 50,000.',
     Art: BadgeArt,
   },
 ];
