@@ -31,7 +31,7 @@ export const MISSION_DEFS: MissionDef[] = [
   { id: 'm1', title: 'Line clearer', description: 'Clear 20 lines in any mode.', metric: 'lines', target: 20, tier: 'standard', rewardType: 'coins', rewardAmount: 200 },
   { id: 'm2', title: 'Warm up', description: 'Finish 3 games.', metric: 'games', target: 3, tier: 'standard', rewardType: 'xp', rewardAmount: 150 },
   { id: 'm3', title: 'Power user', description: 'Use 2 power-ups.', metric: 'powerUps', target: 2, tier: 'standard', rewardType: 'powerup', rewardAmount: 1 },
-  { id: 'm4', title: 'Combo run', description: 'Reach a ×5 combo in one game.', metric: 'bestCombo', target: 5, tier: 'bonus', rewardType: 'shards', rewardAmount: 5 },
+  { id: 'm4', title: 'Combo run', description: 'Reach a combo of 5 in one game.', metric: 'bestCombo', target: 5, tier: 'bonus', rewardType: 'shards', rewardAmount: 5 },
   { id: 'm5', title: 'Full set', description: 'Claim all 3 daily missions. Needs the Forge pass.', metric: 'dailyDone', target: 3, tier: 'premium', rewardType: 'chest', rewardAmount: 10, needsPass: true },
 ];
 

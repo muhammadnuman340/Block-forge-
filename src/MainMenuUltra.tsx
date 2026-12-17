@@ -659,7 +659,7 @@ export default function MainMenuUltra({ onOpenSettings, onPlayGame }: MainMenuPr
                               aria-label={`Featured card ${idx + 1} of ${CAROUSEL_CARDS.length}`}
                               onClick={() => setCarouselIndex(idx)}
                               aria-current={idx === carouselIndex ? 'true' : undefined}
-                              className="h-6 min-w-6 px-1 flex items-center justify-center cursor-pointer group"
+                              className="h-11 min-w-11 -my-2.5 px-1 flex items-center justify-center cursor-pointer group"
                            >
                               <span className={`block h-1 rounded-cell transition-all ${idx === carouselIndex ? 'bg-ink w-5' : 'bg-line-strong w-3.5 group-hover:bg-ink'}`} />
                            </button>

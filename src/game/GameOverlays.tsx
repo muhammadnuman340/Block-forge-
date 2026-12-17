@@ -280,7 +280,7 @@ export const GameOverModal = React.memo((props: GameOverModalProps) => {
                 </div>
                 <div>
                   <dt className="text-[13px] text-ink-muted">Best combo</dt>
-                  <dd className="font-display text-xl font-extrabold tabular-nums">{stats.maxCombo > 1 ? `×${stats.maxCombo}` : '—'}</dd>
+                  <dd className="font-display text-xl font-extrabold tabular-nums">{stats.maxCombo > 1 ? `${stats.maxCombo}` : '—'}</dd>
                 </div>
                 <div>
                   <dt className="text-[13px] text-ink-muted">Time</dt>
@@ -308,7 +308,7 @@ export const GameOverModal = React.memo((props: GameOverModalProps) => {
                       className="w-full min-h-[52px] rounded-btn font-display font-bold text-ink bg-accent-soft border-[1.5px] border-ink hover:bg-accent transition-colors flex items-center justify-center gap-2"
                     >
                       <Zap className="w-4 h-4" aria-hidden="true" />
-                      Continue (clears the middle)
+                      {`Free continue, clears the middle (${maxContinuesAllowed - continuesUsed} left)`}
                     </button>
                   )}
                 {/* The game picks what comes next (src/levelPicker.ts): Next stage, or Try again */}
@@ -568,7 +568,7 @@ export const PauseOverlayModal = React.memo((props: PauseOverlayModalProps) => {
                   className="w-full min-h-[48px] rounded-btn bg-surface hover:bg-surface-soft font-bold text-ink transition-colors flex items-center justify-center gap-2 border-[1.5px] border-ink"
                 >
                   <Home className="w-4 h-4 text-ink" aria-hidden="true" />
-                  {gameMode === 'daily' ? "Quit (today's try is used)" : gameMode === 'weekly' || gameMode === 'puzzle' ? 'Quit (not saved)' : 'Save and quit'}
+                  {gameMode === 'weekly' || gameMode === 'puzzle' ? 'Quit (not saved)' : 'Save and quit'}
                 </button>
                 {onOpenHowToPlay && (
                   <button

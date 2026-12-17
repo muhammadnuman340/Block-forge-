@@ -114,7 +114,19 @@ const ObstaclesArt = () => (
   </div>
 );
 
-/** Shown after the four basics in a Campaign game. */
+/** The buttons under the board: Hold, Hint and a power-up. */
+const ToolsArt = () => (
+  <svg viewBox="0 0 210 200" className="w-full h-full" aria-hidden="true">
+    {[['Hold', 18], ['Hint', 80], ['Power', 142]].map(([name, x]) => (
+      <g key={name as string}>
+        <rect x={x as number} y={70} width={52} height={52} rx={14} fill={name === 'Power' ? YELLOW : WHITE} stroke={INK} strokeWidth={3} />
+        <text x={(x as number) + 26} y={150} textAnchor="middle" fontFamily="Archivo, sans-serif" fontWeight={900} fontSize={15} fill={INK}>{name}</text>
+      </g>
+    ))}
+  </svg>
+);
+
+/** Shown after the basics in a Campaign game. */
 const CAMPAIGN_STEP = {
   title: 'Obstacles in Campaign',
   body: 'Line clears break them: stone in 1 clear, ice in 2, steel in 3. A new kind comes every few worlds. Tap Obstacles on the Campaign map to see how each one breaks.',
@@ -158,6 +170,12 @@ const STEPS: { title: string; body: string; mark?: string; Art: React.ComponentT
     title: 'Points and badges',
     body: 'One line scores 10, two 25, three 40, plus 1 for each square you place. Clearing again on the next move adds 10, then 20, 40 and 80, up to 100 for each clear while the streak lasts. Clearing the whole board adds 200. Your score earns a badge: Silver at 1,000, Gold at 3,000, up to Legend at 50,000.',
     Art: BadgeArt,
+  },
+  {
+    title: 'Bonuses and tools',
+    body: 'Quick moves fill the Speed meter: clears score more as it fills, and it drains after a few idle seconds. Clearing lines fills the Power meter for ×1.5 on your next 3 moves in most modes. Hold keeps a piece for later, Hint shows a good move, and power-ups show how many you have left.',
+    mark: 'Quick moves fill the Speed meter',
+    Art: ToolsArt,
   },
 ];
 

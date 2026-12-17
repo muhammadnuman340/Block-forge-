@@ -229,7 +229,7 @@ export default function PlayerProfileSystem() {
                     <div className="grid grid-cols-2 sm:grid-cols-3 gap-3">
                         <StatCard icon={Award} title="Best score" value={<CountUp value={highestScore} />} tile="bg-accent text-ink" />
                         <StatCard icon={Hexagon} title="Games played" value={<CountUp value={lifetime.gamesPlayed} />} tile="bg-sky-soft text-sky-ink" />
-                        <StatCard icon={Zap} title="Best combo" value={lifetime.bestCombo > 0 ? `×${lifetime.bestCombo}` : '—'} tile="bg-coral-soft text-coral-ink" />
+                        <StatCard icon={Zap} title="Best combo" value={lifetime.bestCombo > 0 ? `${lifetime.bestCombo}` : '—'} tile="bg-coral-soft text-coral-ink" />
                         <StatCard icon={LayoutGrid} title="Lines cleared" value={<CountUp value={lifetime.linesCleared} />} tile="bg-mint-soft text-mint-ink" />
                         <StatCard icon={Star} title="Level" value={String(getLevel())} tile="bg-violet-soft text-violet-ink" />
                         <StatCard icon={Clock} title="Time played" value={formatPlayTime(lifetime.secondsPlayed)} tile="bg-tangerine-soft text-tangerine-ink" />
@@ -275,7 +275,7 @@ export default function PlayerProfileSystem() {
                                             {g.isNewBest && <span className="text-[13px] font-bold bg-accent text-ink px-1.5 rounded-nx-sm border border-ink">Best</span>}
                                         </div>
                                         <div className="text-[13px] text-ink-muted">
-                                            {formatWhen(g.at)}, {g.linesCleared} {g.linesCleared === 1 ? 'line' : 'lines'}{g.maxCombo > 1 ? `, combo ×${g.maxCombo}` : ''}, {formatPlayTime(g.seconds)}
+                                            {formatWhen(g.at)}, {g.linesCleared} {g.linesCleared === 1 ? 'line' : 'lines'}{g.maxCombo > 1 ? `, combo ${g.maxCombo}` : ''}, {formatPlayTime(g.seconds)}
                                         </div>
                                     </div>
                                     <div className="font-display text-lg font-extrabold tabular-nums text-ink shrink-0">{g.score.toLocaleString()}</div>

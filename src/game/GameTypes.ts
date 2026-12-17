@@ -113,8 +113,8 @@ export function getTacticalCoachFeedback(stats: MatchStats, overdriveActivations
   }
   if (stats.maxCombo >= 4) {
     return holdAllowed
-      ? `A ×${stats.maxCombo} combo. Use Hold to keep an awkward piece back until a line is ready.`
-      : `A ×${stats.maxCombo} combo. Keep a row or column nearly full so the next piece can finish it.`;
+      ? `A combo of ${stats.maxCombo}. Use Hold to keep an awkward piece back until a line is ready.`
+      : `A combo of ${stats.maxCombo}. Keep a row or column nearly full so the next piece can finish it.`;
   }
   if (overdriveActivations >= 1 && gameMode !== 'hardcore') {
     return `You filled the power meter ${overdriveActivations}×. Its ×1.5 score lasts 3 moves, so clear lines straight after.`;

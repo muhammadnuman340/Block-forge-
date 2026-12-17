@@ -1,5 +1,6 @@
 import { getDailySeed } from './PRNG';
 import { CampaignMap } from './game/CampaignMap';
+import { dailyInProgressSize } from './game/dailyResume';
 import { nextCampaignStageToPlay, pickNextPuzzle, PUZZLE_HINT_AFTER_FAILS } from './levelPicker';
 import React, { useState } from 'react';
 import { motion, AnimatePresence } from 'motion/react';
@@ -18,7 +19,7 @@ import {
   isPuzzleStageCompleted,
   getRecentDailyScores,
 } from './EconomyManager';
-import { createPuzzleDefinition, PUZZLE_COUNT, PUZZLE_TIERS, getPuzzleTier } from './GameEngine';
+import { createPuzzleDefinition, PUZZLE_COUNT, PUZZLE_TIERS, getPuzzleTier, CAMPAIGN_STAGE_COUNT } from './GameEngine';
 import { getRecentGames } from './lifetimeStats';
 import { clsx, type ClassValue } from 'clsx';
 import { twMerge } from './ui/cn';
@@ -128,7 +129,7 @@ export const MODE_CATEGORY_SECTIONS: readonly ModeCategorySection[] = [
     {
         id: 'challenge',
         title: 'Challenge',
-        subtitle: 'A clock, rising pressure, or 200 campaign stages.',
+        subtitle: `A clock, rising pressure, or ${CAMPAIGN_STAGE_COUNT} campaign stages.`,
         badge: '3 modes',
         isFeaturedSection: true,
         accentColor: 'text-ink',
@@ -198,7 +199,7 @@ export const ALL_MODES: ModeProps[] = [
         tags: ["No timer", "Power-ups"],
         featured: true,
         rules: ["Fill a row or column to clear it", "The game ends when no piece fits", "Clear lines on back-to-back moves for a combo"],
-        systems: ["Power meter: fill it by clearing, then score ×1.5 for 3 moves", "Quick moves build momentum; at full momentum points count ×1.5", "Hold one piece, a free hint, and your power-ups"],
+        systems: ["Power meter: fill it by clearing, then score ×1.5 for 3 moves", "Quick moves fill the Speed meter; it drains when you pause, and from 90% points count ×1.5", "Hold one piece, a free hint, and your power-ups"],
         progression: ["Best score for each board size", "Coins at the end: 1 per 10 points, plus 10", "XP: 10 for each point, and daily missions"],
         entryCost: { type: 'free', amount: 0 },
     },
@@ -485,7 +486,15 @@ export default function GameModesSystem({ onPlayGame, onClose, mapWorld }: {
 
     const [ticketError, setTicketError] = useState<string | null>(null);
 
-    const dailyDone = () => hasUsedDailyTry(getDailySeed());
+    /** Board size of today's Daily when a run was left part-way (it can be carried on), else null. */
+    const dailyResumeSize = (): number | null => {
+        try {
+            return dailyInProgressSize(typeof localStorage !== 'undefined' ? localStorage : null, getDailySeed());
+        } catch {
+            return null;
+        }
+    };
+    const dailyDone = () => hasUsedDailyTry(getDailySeed()) && dailyResumeSize() === null;
 
     /** Opens a mode's detail screen (rules, board size, stage). */
     const openDetails = (mode: ModeProps) => {
@@ -504,7 +513,8 @@ export default function GameModesSystem({ onPlayGame, onClose, mapWorld }: {
             return;
         }
         audio.playTap();
-        if (onPlayGame) onPlayGame(selectedGridSize, mode.id);
+        // A Daily left part-way carries on at the board size it was started on
+        if (onPlayGame) onPlayGame(mode.id === 'daily' ? (dailyResumeSize() ?? selectedGridSize) : selectedGridSize, mode.id);
     };
 
     /** A tile tap plays; Campaign opens its map, and a daily already played opens its details. */
@@ -620,6 +630,8 @@ export default function GameModesSystem({ onPlayGame, onClose, mapWorld }: {
                             <Play className="w-5 h-5 fill-current" aria-hidden="true" />
                             {detailMode.id === 'daily' && dailyDone()
                                 ? 'Played today'
+                                : detailMode.id === 'daily' && dailyResumeSize() !== null
+                                    ? "Resume today's Daily"
                                 : detailMode.id === 'weekly'
                                     ? 'Enter (1 ticket)'
                                     : detailMode.id === 'level'
@@ -853,13 +865,15 @@ export default function GameModesSystem({ onPlayGame, onClose, mapWorld }: {
                             )}
 
                             <button 
-                                disabled={detailMode.id === 'daily' && hasUsedDailyTry(getDailySeed())}
+                                disabled={detailMode.id === 'daily' && dailyDone()}
                                 onClick={() => startMode(detailMode)}
                                 className="w-full min-h-[56px] rounded-btn flex items-center justify-center gap-2 bg-ink text-on-ink font-display hover:bg-ink/85 active:scale-[0.98] transition-[background-color,transform] disabled:bg-surface-soft disabled:text-ink-muted disabled:border disabled:border-line focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ink focus-visible:ring-offset-2"
                             >
                                 <Play className="w-5 h-5 fill-current" aria-hidden="true" />
-                                {detailMode.id === 'daily' && hasUsedDailyTry(getDailySeed()) ? (
+                                {detailMode.id === 'daily' && dailyDone() ? (
                                      <span className="text-[17px] font-bold">Played today</span>
+                                ) : detailMode.id === 'daily' && dailyResumeSize() !== null ? (
+                                     <span className="text-[17px] font-bold">Resume today's Daily</span>
                                 ) : detailMode.id === 'weekly' ? (
                                      <span className="text-[17px] font-bold">Enter (1 ticket)</span>
                                 ) : (
@@ -877,7 +891,7 @@ export default function GameModesSystem({ onPlayGame, onClose, mapWorld }: {
 
     const renderModeTile = (mode: ModeProps, tagline: string, group: MenuGroupId, idx: number) => {
         const played = mode.id === 'daily' && dailyDone();
-        const line = played ? 'Played today. See you tomorrow.' : tagline;
+        const line = played ? 'Played today. See you tomorrow.' : mode.id === 'daily' && dailyResumeSize() !== null ? 'Your run is saved. Tap to carry on.' : tagline;
         return (
             <motion.div
                 key={mode.id}

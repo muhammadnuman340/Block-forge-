@@ -1,4 +1,5 @@
-import { setUsePRNG, getDailySeed, getWeeklySeed, DEAL_VERSION, type DealVersion } from './PRNG';
+import { setUsePRNG, getDailySeed, getWeeklySeed, DEAL_VERSION, type DealVersion, getPRNGState, restorePRNGState } from './PRNG';
+import { saveDailyInProgress, loadDailyInProgress, clearDailyInProgress } from './game/dailyResume';
 import { safeGetItem, safeSetItem, safeGetJson } from './safeStorage';
 import { canStartPointerDrag, isDragPointer, shouldCancelOnLostCapture } from './game/pointerGate';
 import { useDragPointer, useDragClonePosition, cloneTransform, NO_DRAG_HANDLERS, type DragPointerHandlers } from './game/useDragPointer';
@@ -90,6 +91,9 @@ const trayCellSize = (grid: number[][]) => {
     const base = n > 5 ? 18 : n > 4 ? 24 : 32;
     return `min(${base}px, calc((${TRAY_H} - 14px) / ${rows}), calc((${TRAY_SLOT_W} - 8px) / ${cols}))`;
 };
+
+/** Stands in for the move's points until the Power meter boost is known. */
+const POPUP_POINTS_TOKEN = '\u0000pts\u0000';
 
 /** How far above the finger the dragged piece floats, in px. Drag sensitivity (0-100) moves it. */
 export function dragLift(dragSens: number) {
@@ -773,9 +777,35 @@ export default function GameBoard({ onGoBack, onOpenSettings, gridSize = 8, game
         setEquippedLoadoutState(getEquippedLoadout());
         setDnaMutation(getSelectedDnaMutation());
 
-        if (gameMode === 'daily') {
+        const dailyResume = gameMode === 'daily' ? loadDailyInProgress(localStorage, getDailySeed(), gridSize) : null;
+        if (dailyResume) {
+             // Today's Daily, left part-way: carry on with the same board, replay and piece stream
+             dailyRunRef.current = { seed: dailyResume.seed, dealVersion: dailyResume.dealVersion };
+             restorePRNGState({ usePRNG: true, seed: dailyResume.prngState, dealVersion: dailyResume.dealVersion });
+             clearIsolatedSession(localStorage, gameMode, gridSize);
+             const restored = dailyResume.session;
+             setGrid(restored.grid);
+             setScore(restored.score);
+             milestoneRef.current = Math.floor(restored.score / CLASSIC_MILESTONE);
+             setBlocksInTray(restored.blocksInTray);
+             setComboCount(restored.comboCount);
+             setTurnsPlayed(restored.turnsPlayed);
+             setMomentum(restored.momentum);
+             setPressure(restored.pressure);
+             setMultiplier(restored.multiplier);
+             setStats(restored.stats);
+             setSessionTime(restored.sessionTime);
+             setHeldBlock(restored.heldBlock ?? null);
+             setHoldUsedThisTurn(restored.holdUsedThisTurn === true);
+             if (restored.overdrive) setOverdrive(restored.overdrive);
+             setFreezeTimeRemaining(restored.freezeTimeRemaining ?? 0);
+             setContinuesUsed(restored.continuesUsed ?? 0);
+             setDailyReplay(dailyResume.replay.map(a => ({ ...a })));
+             setSrAnnouncement("Today's Daily carries on where you left it.");
+        } else if (gameMode === 'daily') {
              startDailyRun();
              clearIsolatedSession(localStorage, gameMode, gridSize);
+             clearDailyInProgress(localStorage);
              // Played yesterday too: a daily streak (today makes it one day longer)
              const dailyStreak = getDailyPlayStreak();
              if (dailyStreak >= 1) {
@@ -1297,54 +1327,50 @@ export default function GameBoard({ onGoBack, onOpenSettings, gridSize = 8, game
                                 audio.setIntensity(0);
                             }
 
-                            let msg = "Clear";
-                            let clr = "text-ink";
+                            // One short popup: what happened, the points, and at most one reason.
+                            // "Combo N" counts clears in a row; "×" is kept for real multipliers.
+                            let headline = "Clear";
+                            const clr = isPerfect ? "text-ink font-extrabold" : "text-ink";
                             let voiceMsg = "";
 
                             if (linesCleared === 1) { voiceMsg = "Good move!"; }
-                            if (linesCleared === 2) { msg = "Double clear"; clr = "text-ink"; voiceMsg = "Great!"; }
-                            else if (linesCleared === 3) { msg = "Triple clear"; clr = "text-ink"; voiceMsg = "Excellent!"; }
-                            else if (linesCleared >= 4) { msg = "Mega clear"; clr = "text-ink"; voiceMsg = "Brilliant!"; }
-                            
-                            if (isCross) { 
-                                msg = "Cross " + msg.toLowerCase();
+                            if (linesCleared === 2) { headline = "Double clear"; voiceMsg = "Great!"; }
+                            else if (linesCleared === 3) { headline = "Triple clear"; voiceMsg = "Excellent!"; }
+                            else if (linesCleared >= 4) { headline = "Mega clear"; voiceMsg = "Brilliant!"; }
+
+                            if (isCross) {
+                                headline = "Cross " + headline.toLowerCase();
                                 voiceMsg = "Awesome cross!";
                             }
-                            if (newCombo > 1) { 
-                                msg = `Combo ×${newCombo}\n` + msg;
-                                clr = "text-ink";
+                            if (newCombo > 1) {
+                                headline = `Combo ${newCombo}, ${headline.toLowerCase()}`;
                                 if (newCombo > 3) voiceMsg = "Unbelievable combo!";
                                 else voiceMsg = "Nice combo!";
                             }
-                            msg += `\n+${pointsEarned}`;
-                            if (multiplier.active) msg += "\nScore ×2";
                             if (isPerfect) {
-                                msg = "Board clear\n" + msg;
-                                clr = "text-ink font-extrabold";
+                                headline = "Board clear";
                                 voiceMsg = "Perfect!";
                             }
                             if (isRisk) {
-                                msg += "\nComeback bonus";
-                                clr = "text-ink";
                                 voiceMsg += " Nice comeback!";
-                            }
-                            if (precisionBonus > 0 && !isPerfect) {
-                                msg += "\nBig piece bonus";
-                            }
-                            if (momentum >= 80) {
-                                msg += "\nMomentum bonus";
-                                clr = "text-ink";
-                            }
-                            if (awardedCoins > 0) {
-                                msg += `\n+${awardedCoins} coins`;
                             }
                             // Blitz time bonus: +2 seconds for 2 lines or more, +3 for a cross
                             const timeBonus = gameMode === 'time_attack' ? (isCross ? BLITZ_CROSS_BONUS : linesCleared >= 2 ? BLITZ_DOUBLE_BONUS : 0) : 0;
                             if (timeBonus > 0) {
                                 setSessionTime(t => t + timeBonus);
-                                msg += `\n+${timeBonus} seconds`;
                                 voiceMsg += ' Time bonus!';
                             }
+
+                            // The single most useful reason, in order of importance
+                            const reason =
+                                timeBonus > 0 ? `+${timeBonus} seconds`
+                                : multiplier.active ? "Score ×2"
+                                : momentum >= 80 ? "Speed bonus"
+                                : isRisk ? "Comeback bonus"
+                                : precisionBonus > 0 && !isPerfect ? "Big piece bonus"
+                                : awardedCoins > 0 ? `+${awardedCoins} coins`
+                                : "";
+                            const msg = `${headline}\n${POPUP_POINTS_TOKEN}${reason ? `\n${reason}` : ""}`;
 
                             if (voiceMsg) {
                                 audio.announce(voiceMsg); // spoken only; the chip shows the plain result
@@ -1367,14 +1393,10 @@ export default function GameBoard({ onGoBack, onOpenSettings, gridSize = 8, game
                             setStats(prev => ({ ...prev, blocksPlaced: prev.blocksPlaced + 1 }));
                             
                             if (gameMode !== 'zen') {
-                                popText = "+" + pointsEarned;
-                                if (precisionBonus > 0) popText += "\nBig piece";
-                                if (momentum >= 80) {
-                                    popText += "\nPower meter";
-                                    popColor = "text-ink";
-                                } else {
-                                    popColor = "text-ink";
-                                }
+                                popText = POPUP_POINTS_TOKEN;
+                                if (momentum >= 80) popText += "\nSpeed bonus";
+                                else if (precisionBonus > 0) popText += "\nBig piece bonus";
+                                popColor = "text-ink";
                             } else {
                                 popText = "";
                             }
@@ -1456,6 +1478,8 @@ export default function GameBoard({ onGoBack, onOpenSettings, gridSize = 8, game
                     }
 
                     // Add floating text
+                    // The popup shows what the move really added, Power meter boost included
+                    popText = popText.replace(POPUP_POINTS_TOKEN, `+${totalMovePoints}`);
                     if (settings.comboPopups && popText) {
                         const dropX = dragPosRef.current.x || dragPos.x;
                         const dropY = dragPosRef.current.y || dragPos.y;
@@ -2003,10 +2027,35 @@ export default function GameBoard({ onGoBack, onOpenSettings, gridSize = 8, game
     const sessionSnapshotRef = useRef(currentSessionSnapshot);
     sessionSnapshotRef.current = currentSessionSnapshot;
 
+    /** Keeps a Daily run in progress (board, replay and where the seeded pieces had got to), so
+     *  leaving the game or the app doesn't throw away the day's only try. */
+    const saveDailyRun = () => {
+        if (gameMode !== 'daily' || isGameOver || turnsPlayed <= 0) return;
+        const prng = getPRNGState();
+        if (!prng.usePRNG) return;
+        saveDailyInProgress(localStorage, {
+            seed: dailyRunRef.current.seed,
+            dealVersion: dailyRunRef.current.dealVersion,
+            prngState: prng.seed,
+            gridSize,
+            session: currentSessionSnapshot(),
+            replay: dailyReplay,
+        });
+    };
+    const saveDailyRunRef = useRef(saveDailyRun);
+    saveDailyRunRef.current = saveDailyRun;
+
     // Continuous Auto-Save (Isolated by Mode + Grid Size - F-07)
+    // Saves after each move, not on every clock tick: the timer, the Speed meter and Survival
+    // pressure change every second and are left out, so the Saved chip shows for 2 seconds after
+    // a move instead of staying on. Leaving the game or the app saves the latest values in full
+    // (handleSaveAndExit and handleLifecycleBackground).
     useEffect(() => {
         if (clearingLines.rows.length > 0 || clearingLines.cols.length > 0) return;
-        if (!isGameOver && turnsPlayed > 0 && gameMode !== 'daily' && gameMode !== 'weekly' && gameMode !== 'puzzle') {
+        if (!isGameOver && turnsPlayed > 0 && gameMode === 'daily') {
+            // No Saved chip here: the Daily keeps its own save, shown when you come back to it
+            saveDailyRun();
+        } else if (!isGameOver && turnsPlayed > 0 && gameMode !== 'weekly' && gameMode !== 'puzzle') {
             saveIsolatedSession(localStorage, currentSessionSnapshot());
             
             setShowSaveIndicator(true);
@@ -2014,8 +2063,9 @@ export default function GameBoard({ onGoBack, onOpenSettings, gridSize = 8, game
             return () => clearTimeout(t);
         } else if (isGameOver) {
             clearIsolatedSession(localStorage, gameMode, gridSize);
+            if (gameMode === 'daily') clearDailyInProgress(localStorage);
         }
-    }, [grid, score, blocksInTray, comboCount, turnsPlayed, momentum, pressure, multiplier, stats, sessionTime, isGameOver, gridSize, gameMode, clearingLines, neonStep, campaignConfig, vineMoves, movesBack, powerUpMoves, obstaclesBroken, heldBlock, holdUsedThisTurn, overdrive, continuesUsed]);
+    }, [grid, score, blocksInTray, comboCount, turnsPlayed, multiplier, stats, isGameOver, gridSize, gameMode, clearingLines, neonStep, campaignConfig, vineMoves, movesBack, powerUpMoves, obstaclesBroken, heldBlock, holdUsedThisTurn, overdrive, continuesUsed, dailyReplay]);
 
     // Handle Restart Intent
     const handleRestartIntent = () => {
@@ -2029,7 +2079,9 @@ export default function GameBoard({ onGoBack, onOpenSettings, gridSize = 8, game
 
     // Save and Exit
     const handleSaveAndExit = () => {
-        if (!isGameOver && turnsPlayed > 0 && gameMode !== 'daily' && gameMode !== 'weekly' && gameMode !== 'puzzle') {
+        if (gameMode === 'daily') {
+            saveDailyRun();
+        } else if (!isGameOver && turnsPlayed > 0 && gameMode !== 'weekly' && gameMode !== 'puzzle') {
             saveIsolatedSession(localStorage, currentSessionSnapshot());
         }
         onGoBack();
@@ -2075,7 +2127,9 @@ export default function GameBoard({ onGoBack, onOpenSettings, gridSize = 8, game
 
     const handleLifecycleBackground = () => {
         if (document.visibilityState === 'hidden') {
-            if (!isGameOver && turnsPlayed > 0 && gameMode !== 'daily' && gameMode !== 'weekly' && gameMode !== 'puzzle') {
+            if (gameMode === 'daily') {
+                saveDailyRunRef.current();
+            } else if (!isGameOver && turnsPlayed > 0 && gameMode !== 'weekly' && gameMode !== 'puzzle') {
                 // The same full save as autosave (it used to drop the Campaign stage and moves)
                 saveIsolatedSession(localStorage, sessionSnapshotRef.current());
             }

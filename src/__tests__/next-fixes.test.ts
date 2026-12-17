@@ -152,11 +152,11 @@ test('Labels: pieces carry no labels; a piece that cannot fit is dimmed and name
   assert.match(board, /no room for it now/);
 });
 
-test('Labels: the Fast play / High pressure chip stays on one line at 360dp', () => {
+test('Labels: the Speed / High pressure chip stays on one line at 360dp', () => {
   const hud = read('game/TopHud.tsx');
   const chip = hud.slice(hud.indexOf('data-testid="hud-bonus-chip"'), hud.indexOf('</AnimatePresence>', hud.indexOf('data-testid="hud-bonus-chip"')));
   assert.match(chip, /whitespace-nowrap/, 'never wraps');
-  assert.match(chip, /max-\[400px\]:sr-only">\{gameMode === 'survival' \? 'High pressure ' : 'Fast play '\}<\/span>×1\.5/, 'the words stay for screen readers on narrow phones');
+  assert.match(chip, /max-\[400px\]:sr-only">\{gameMode === 'survival' \? 'High pressure ' : 'Speed '\}<\/span>×1\.5/, 'the words stay for screen readers on narrow phones');
 });
 
 test('Puzzle lab: 100 puzzles in five tiers, and saved progress goes past puzzle 10', async () => {
