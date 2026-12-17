@@ -1,0 +1,80 @@
+# Builds a Block Forge debug APK for testing on a phone, and keeps it on the run page
+# (Actions -> "Build debug APK" -> the run -> Artifacts -> block-forge-debug-apk).
+# It never uses the release key: debug builds are signed with a debug key only.
+# Run it by hand from the Actions tab (Run workflow), or it runs on its own after a push to main.
+name: Build debug APK
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths-ignore:
+      - '**.md'
+      - docs/**
+      - store-assets/**
+      - public/privacy.html
+
+permissions:
+  contents: read
+
+concurrency:
+  group: debug-apk-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 21
+          cache: gradle
+
+      - uses: android-actions/setup-android@v3
+
+      # Keep one debug key across runs, so a newer test build installs over the last one
+      # without uninstalling (and without losing local progress on the phone).
+      - name: Restore the shared debug key
+        uses: actions/cache@v4
+        with:
+          path: ~/.android/debug.keystore
+          key: block-forge-debug-keystore-v1
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Run tests
+        run: npm test
+
+      - name: Build the web app and copy it into Android
+        run: npm run android:sync
+
+      - name: Build the debug APK
+        working-directory: android
+        run: |
+          chmod +x gradlew
+          ./gradlew assembleDebug --no-daemon
+
+      - name: Name the APK by version
+        id: apk
+        run: |
+          version=$(node -p "require('./package.json').version")
+          name="block-forge-${version}-debug-${GITHUB_SHA::7}.apk"
+          cp android/app/build/outputs/apk/debug/app-debug.apk "$name"
+          echo "name=$name" >> "$GITHUB_OUTPUT"
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: block-forge-debug-apk
+          path: ${{ steps.apk.outputs.name }}
+          if-no-files-found: error
+          retention-days: 14
