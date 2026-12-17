@@ -57,8 +57,8 @@ const INITIAL_ACHIEVEMENTS: (Achievement & { metric: Metric })[] = [
     { id: 'sc3', metric: 'bestScore', title: 'Five thousand', description: 'Score 5,000 in one game.', progress: 0, target: 5000, state: 'locked', category: 'score', tier: 'Diamond', points: 500, reward: { type: 'shard', amount: 20 }, icon: Crown, color: 'text-ink' },
 
     // Combo (best combo in one game)
-    { id: 'cb1', metric: 'bestCombo', title: 'Momentum', description: 'Reach a ×5 combo.', progress: 0, target: 5, state: 'locked', category: 'combo', tier: 'Silver', points: 20, reward: { type: 'coins', amount: 250 }, icon: Flame, color: 'text-ink' },
-    { id: 'cb2', metric: 'bestCombo', title: 'Combo king', description: 'Reach a ×12 combo.', progress: 0, target: 12, state: 'locked', category: 'combo', tier: 'Gold', points: 100, reward: { type: 'shard', amount: 10 }, icon: Flame, color: 'text-ink' },
+    { id: 'cb1', metric: 'bestCombo', title: 'Momentum', description: 'Reach a combo of 5.', progress: 0, target: 5, state: 'locked', category: 'combo', tier: 'Silver', points: 20, reward: { type: 'coins', amount: 250 }, icon: Flame, color: 'text-ink' },
+    { id: 'cb2', metric: 'bestCombo', title: 'Combo king', description: 'Reach a combo of 12.', progress: 0, target: 12, state: 'locked', category: 'combo', tier: 'Gold', points: 100, reward: { type: 'shard', amount: 10 }, icon: Flame, color: 'text-ink' },
 
     // Skill
     { id: 'sk1', metric: 'lines', title: 'Line legend', description: 'Clear 1,000 lines in total.', progress: 0, target: 1000, state: 'locked', category: 'skill', tier: 'Gold', points: 150, reward: { type: 'coins', amount: 1500 }, icon: Medal, color: 'text-ink' },

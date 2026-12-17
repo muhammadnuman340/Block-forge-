@@ -3,6 +3,7 @@ import { CalendarDays, Play, Sparkles, Ticket, Trophy } from 'lucide-react';
 import { audio } from './AudioEngine';
 import { getDailySeed } from './PRNG';
 import { getEventTokens, getTickets, hasUsedDailyTry, spendTickets, subscribeToEconomyUpdates } from './EconomyManager';
+import { dailyInProgressSize } from './game/dailyResume';
 
 // Events are the game's real time-based modes: everything here is driven by the
 // clock (UTC) and by what the player has actually done on this device.
@@ -100,15 +101,18 @@ export default function EventsSystem({ onPlayGame }: { onPlayGame?: (size: numbe
   }, []);
 
   let dailyPlayed = false;
+  /** Board size of today's Daily when it was left part-way and can be carried on. */
+  let dailyResume: number | null = null;
   try {
-    dailyPlayed = hasUsedDailyTry(getDailySeed());
+    dailyResume = dailyInProgressSize(localStorage, getDailySeed());
+    dailyPlayed = hasUsedDailyTry(getDailySeed()) && dailyResume === null;
   } catch {
     /* storage blocked */
   }
 
   const play = (mode: string) => {
     audio.playTap();
-    onPlayGame?.(8, mode);
+    onPlayGame?.(mode === 'daily' && dailyResume !== null ? dailyResume : 8, mode);
   };
 
   const enterWeekly = () => {
@@ -135,10 +139,10 @@ export default function EventsSystem({ onPlayGame }: { onPlayGame?: (size: numbe
         Icon={CalendarDays}
         tag="Daily"
         title="Daily challenge"
-        body="Same pieces for everyone today. One try: it starts with your first move."
+        body="Same pieces for everyone today. One try: it starts with your first move, and you can leave and carry on later the same day."
         timeLeft={formatTimeLeft(msUntilNextUtcDay(now))}
-        status={dailyPlayed ? <span className="font-semibold">Played today</span> : <span className="font-semibold">Ready</span>}
-        action={dailyPlayed ? 'Played' : 'Play'}
+        status={dailyPlayed ? <span className="font-semibold">Played today</span> : dailyResume !== null ? <span className="font-semibold">Saved, not finished</span> : <span className="font-semibold">Ready</span>}
+        action={dailyPlayed ? 'Played' : dailyResume !== null ? 'Resume' : 'Play'}
         disabled={dailyPlayed}
         onPlay={() => play('daily')}
       />

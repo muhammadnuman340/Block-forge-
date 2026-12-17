@@ -156,7 +156,7 @@ export const TopHud = ({ gameMode, gridSize, onOpenSettings, activeTargetPowerUp
             )}
 
             <div className="relative">
-                {/* No combo pill over the score (1.3.0): the move's popup already says Combo ×N */}
+                {/* No combo pill over the score (1.3.0): the move's popup already says Combo N */}
                 <motion.span 
                     key={gameMode === 'zen' ? 'zen' : 'score'}
                     animate={isScoreGlowing ? { 
@@ -234,7 +234,7 @@ export const TopHud = ({ gameMode, gridSize, onOpenSettings, activeTargetPowerUp
                 {/* One line always. On narrow phones the words stay for screen readers and the line
                     shows the flame and ×1.5, like the Hardcore ×2 note. */}
                 <span className="text-[13px] font-black whitespace-nowrap">
-                    <span className="max-[400px]:sr-only">{gameMode === 'survival' ? 'High pressure ' : 'Fast play '}</span>×1.5
+                    <span className="max-[400px]:sr-only">{gameMode === 'survival' ? 'High pressure ' : 'Speed '}</span>×1.5
                 </span>
             </span>
             ) : null}
@@ -335,6 +335,18 @@ export const TopHud = ({ gameMode, gridSize, onOpenSettings, activeTargetPowerUp
                         {gameMode === 'hardcore' && <span className="font-bold text-ink-muted whitespace-nowrap">Drain level {Math.floor(score / 200) + 1}</span>}
                     </HudLine>
                     <HudBar label="Meter" pct={momentum} className={momentum < 30 ? 'bg-danger' : 'bg-ink'} />
+                </>
+            )}
+
+            {/* Classic: the Speed meter. Quick moves fill it and it drains after a few idle seconds;
+                every clear scores more as it fills, and from 90% points count ×1.5. */}
+            {gameMode === 'classic' && (
+                <>
+                    <HudLine>
+                        <span className="flex items-center gap-1 whitespace-nowrap"><Flame className="text-coral-ink w-3.5 h-3.5" aria-hidden="true" /> Speed {Math.round(momentum)}%</span>
+                        <span className="font-bold text-ink-muted whitespace-nowrap">{momentum >= 90 ? 'Points ×1.5' : 'Play fast to fill'}</span>
+                    </HudLine>
+                    <HudBar label="Speed" pct={momentum} className="bg-ink" />
                 </>
             )}
 

@@ -11,7 +11,7 @@ export function popupLineTone(line: string, base = ''): string {
   if (/\btext-danger\b/.test(base)) return 'text-danger';
   const t = line.trim();
   if (/^Board clear/.test(t)) return HERO_TONE;
-  if (/^Combo ×/.test(t)) return 'text-violet-ink';
+  if (/^Combo \d/.test(t)) return 'text-violet-ink';
   if (/^Cross /.test(t)) return 'text-tangerine-ink';
   if (/^Mega clear/.test(t)) return 'text-coral-ink';
   if (/^Triple clear/.test(t)) return 'text-violet-ink';

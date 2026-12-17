@@ -79,7 +79,8 @@ test('Coloured popups: each kind of popup has its own colour', async () => {
   assert.equal(popupLineTone('Triple clear'), 'text-violet-ink');
   assert.equal(popupLineTone('Mega clear'), 'text-coral-ink');
   assert.equal(popupLineTone('Cross double clear'), 'text-tangerine-ink');
-  assert.equal(popupLineTone('Combo ×3'), 'text-violet-ink');
+  assert.equal(popupLineTone('Combo 3'), 'text-violet-ink');
+  assert.equal(popupLineTone('Combo 3, double clear'), 'text-violet-ink');
   assert.equal(popupLineTone('Board clear'), HERO_TONE, 'yellow only for the hero moment');
   assert.equal(popupLineTone('+15 coins'), 'text-tangerine-ink');
   assert.equal(popupLineTone('+2 seconds'), 'text-sky-ink');
@@ -106,7 +107,8 @@ test('Coloured popups: wired into the popup layer, obstacle points and clear pop
   assert.match(vfx, /popupLineTone\(line, t\.color\)/);
   const board = read('GameBoard.tsx');
   assert.match(board, /obstacleTone\(p\.kind\)/);
-  assert.match(board, /msg \+= `\\n\+\$\{pointsEarned\}`;/, 'a clear shows its points too');
+  assert.match(board, /const msg = `\$\{headline\}\\n\$\{POPUP_POINTS_TOKEN\}/, 'a clear shows its points too');
+  assert.match(board, /popText\.replace\(POPUP_POINTS_TOKEN, `\+\$\{totalMovePoints\}`\)/, 'the points shown include the Power meter boost');
   assert.match(read('index.css'), /\.nx-callout-hero \{/);
 });
 

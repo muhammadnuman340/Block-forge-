@@ -170,9 +170,11 @@ test('The Daily seed is fixed when the run starts, not read again at game over (
   assert.ok(gameOver.includes('dailyRunRef.current'), 'game over uses the seed stored at start');
   assert.ok(!gameOver.includes('getDailySeed()'), 'game over must not read the date again');
   assert.ok(gameOver.includes('packDailyReplay('), 'the replay is saved with its deal version');
-  // The only places that read the date are the run start and the ref's first value
+  // The only places that read the date are the run start, the ref's first value and the
+  // check for a saved run of today's Daily when the game opens
   const reads = src.split('getDailySeed()').length - 1;
-  assert.equal(reads, 2);
+  assert.equal(reads, 3);
+  assert.ok(src.includes("loadDailyInProgress(localStorage, getDailySeed(), gridSize)"));
 });
 
 // ---------- Fair trays ----------
