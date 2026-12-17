@@ -4,15 +4,21 @@
  * Deal version 1 is the original LCG (period 233,280) with the original dealing rules. Deal
  * version 2 (the release after 1.6.0) uses mulberry32 (period 2^32) and the fair dealer in GameEngine. Daily
  * replays saved by 1.6.0 and earlier carry no version, so they are checked with version 1 and still pass.
+ * Deal version 3 (1.7.0 and later) keeps mulberry32 and adds the seeded tray limits in GameEngine
+ * (one piece of 5+ squares per tray, solid squares half as often). Runs and replays saved with
+ * version 2 keep dealing with version 2, so they still match.
  */
 export const DEAL_VERSION_LEGACY = 1;
-export const DEAL_VERSION = 2;
-export type DealVersion = typeof DEAL_VERSION_LEGACY | typeof DEAL_VERSION;
+export const DEAL_VERSION_V2 = 2;
+export const DEAL_VERSION = 3;
+export type DealVersion = typeof DEAL_VERSION_LEGACY | typeof DEAL_VERSION_V2 | typeof DEAL_VERSION;
 
 const LCG_MOD = 233280;
 
 export function normalizeDealVersion(v: unknown): DealVersion {
-    return v === DEAL_VERSION_LEGACY ? DEAL_VERSION_LEGACY : DEAL_VERSION;
+    if (v === DEAL_VERSION_LEGACY) return DEAL_VERSION_LEGACY;
+    if (v === DEAL_VERSION_V2) return DEAL_VERSION_V2;
+    return DEAL_VERSION;
 }
 
 /** One mulberry32 step: returns the next state and a number in [0, 1). */

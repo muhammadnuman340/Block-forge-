@@ -108,7 +108,7 @@ export const SPECIAL_BLOCKS: Omit<BlockShape, 'id'>[] = [
   { grid: [[1]], color: 9, rarity: 'epic', type: 'multiplier' }, // Multiplier
 ];
 
-import { gameRandom, getPRNGState, DEAL_VERSION_LEGACY } from './PRNG';
+import { gameRandom, getPRNGState, DEAL_VERSION_LEGACY, DEAL_VERSION_V2 } from './PRNG';
 import { isTrayPlayable, toFairnessPiece, piecesThatFitNow } from './game/trayFairness';
 import { GENERATED_PUZZLES, type GeneratedPuzzle } from './puzzleData';
 import { CAMPAIGN_STAR_BARS, CAMPAIGN_EXTRA_MOVES } from './campaignStarTable';
@@ -143,6 +143,18 @@ export const FAIR_REDEALS = 12;
 /** No tray holds the same shape more than this many times (deal version 2). */
 export const MAX_SAME_SHAPE_PER_TRAY = 2;
 
+// --- Seeded tray limits (deal version 3: Daily and Weekly) ---
+// Seeded trays never look at the board, so every player gets the same pieces. These limits only
+// change which shapes the shared stream can put together: a seeded tray holds at most one big
+// piece, and the solid 3x3 and 4x4 squares come half as often. Big pieces were what ended most
+// Daily runs (a 3x3 square or a 4x4 square with nowhere to go on a half-full board).
+/** A piece this many squares or more counts as big. */
+export const SEEDED_BIG_AREA = 5;
+/** Big pieces allowed in one seeded tray. */
+export const SEEDED_MAX_BIG_PER_TRAY = 1;
+/** How likely the solid 3x3 and 4x4 squares are in seeded trays, against 1 for every other shape. */
+export const SEEDED_SQUARE_WEIGHT = 0.5;
+
 const isAnywhereBlock = (b: { type?: BlockType }) => b.type === 'bomb' || b.type === 'gold' || b.type === 'multiplier';
 const blockToFairness = (b: { grid: number[][]; type?: BlockType }) => toFairnessPiece(b.grid, isAnywhereBlock(b));
 const shapeArea = (s: { grid: number[][] }) => s.grid.flat().filter(Boolean).length;
@@ -173,7 +185,8 @@ export function trayVerdict(grid: number[][], tray: ReadonlyArray<BlockShape | n
  *
  * Seeded runs (Daily, Weekly) never look at the board: every tray comes straight from the shared
  * stream, so every player gets the same pieces in the same order however they play. They still get
- * version 2's limit of two of one shape per tray.
+ * version 2's limit of two of one shape per tray, and from deal version 3 at most one piece of
+ * SEEDED_BIG_AREA+ squares per tray, with the solid 3x3 and 4x4 squares half as likely.
  *
  * Deal version 1 (Daily replays saved by 1.6.0 and earlier) deals exactly as before.
  */
@@ -185,7 +198,8 @@ export function getRandomBlocks(count: number, grid?: number[][], isEndless: boo
   }
   const gentle = !seeded && gentleTraysLeft > 0 && count >= 3;
   if (gentle) gentleTraysLeft--;
-  let dealt = dealRandomBlocks(count, grid, isEndless, momentum, gentle, { legacy: false, rng: gameRandom, boardAware: !seeded });
+  const seededLimits = seeded && prng.dealVersion !== DEAL_VERSION_V2;
+  let dealt = dealRandomBlocks(count, grid, isEndless, momentum, gentle, { legacy: false, rng: gameRandom, boardAware: !seeded, seededLimits });
   // Seeded trays are the same for every player, so the board never changes them.
   if (seeded || !isValidSquareGrid(grid)) return dealt;
 
@@ -323,6 +337,18 @@ interface DealOptions {
   rng: () => number;
   /** Weigh shapes by the board (unseeded deals only). */
   boardAware: boolean;
+  /** Deal version 3 seeded tray limits (Daily, Weekly). Never reads the board. */
+  seededLimits?: boolean;
+}
+
+const isSeededBigShape = (s: Omit<BlockShape, 'id'>) => shapeArea(s) >= SEEDED_BIG_AREA;
+const isSolidSquare = (s: Omit<BlockShape, 'id'>) =>
+  s.grid.length >= 3 && s.grid.length === s.grid[0].length && s.grid.every(row => row.every(Boolean));
+
+/** A shape's weight in a seeded tray (deal version 3), given how many big pieces the tray holds. */
+export function seededShapeWeight(s: Omit<BlockShape, 'id'>, bigInTray: number): number {
+  if (isSeededBigShape(s) && bigInTray >= SEEDED_MAX_BIG_PER_TRAY) return 0;
+  return isSolidSquare(s) ? SEEDED_SQUARE_WEIGHT : 1;
 }
 
 /** How likely a shape is on a crowded board (less than 35% empty). Small shapes come most, long
@@ -373,6 +399,7 @@ function dealRandomBlocks(count: number, grid: number[][] | undefined, isEndless
     crowdedWeights = sizeFilteredShapes.map((s, i) => crowdedWeight(s, fitNow[i]));
   }
   const usedCount = new Map<Omit<BlockShape, 'id'>, number>();
+  let bigInTray = 0;
 
   for (let i = 0; i < safeCount; i++) {
     let shapeTemplate;
@@ -400,7 +427,10 @@ function dealRandomBlocks(count: number, grid: number[][] | undefined, isEndless
        // Version 2: no shape more than MAX_SAME_SHAPE_PER_TRAY times in one tray, and board weights
        // when crowded. One draw per piece either way, so seeded streams stay in step.
        const weights = sizeFilteredShapes.map((s, k) =>
-         (usedCount.get(s) ?? 0) >= MAX_SAME_SHAPE_PER_TRAY ? 0 : crowdedWeights ? crowdedWeights[k] : 1);
+         (usedCount.get(s) ?? 0) >= MAX_SAME_SHAPE_PER_TRAY ? 0
+           : crowdedWeights ? crowdedWeights[k]
+           : opts.seededLimits ? seededShapeWeight(s, bigInTray)
+           : 1);
        let total = 0;
        for (const w of weights) total += w;
        const r = rng();
@@ -417,6 +447,7 @@ function dealRandomBlocks(count: number, grid: number[][] | undefined, isEndless
          shapeTemplate = sizeFilteredShapes[k];
        }
        usedCount.set(shapeTemplate, (usedCount.get(shapeTemplate) ?? 0) + 1);
+       if (isSeededBigShape(shapeTemplate)) bigInTray++;
     }
 
     const idToken = Math.floor(rng() * 1e9).toString(36);
