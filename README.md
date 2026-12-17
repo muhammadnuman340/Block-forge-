@@ -70,4 +70,4 @@ To sign release builds for Google Play, configure `android/keystore.properties` 
 
 ## License
 
-All rights reserved — NumanX Studios.
+All rights reserved — NumanX Studio.
