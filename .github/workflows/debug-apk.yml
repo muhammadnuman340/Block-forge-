@@ -13,6 +13,10 @@ on:
       - docs/**
       - store-assets/**
       - public/privacy.html
+  # Also run when this workflow itself changes in a pull request, to prove it still builds.
+  pull_request:
+    paths:
+      - .github/workflows/debug-apk.yml
 
 permissions:
   contents: read
